@@ -34,7 +34,8 @@ barrel 消费;**禁止 import `src/modules/*`**——依赖方向只允许 modul
 - `logger/` — `LoggerModule`:结构化日志、VictoriaLogs transport、trace 上下文;
   `RuntimeLogLevelService` 把配置中心发布的日志级别应用到运行中的 transport。
 - `metrics/` — `MetricsModule` 与指标采集/汇总工具。
-- `queue/` — BullMQ 队列工厂、`BaseAsyncQueueService`、CronJobs。
+- `queue/` — BullMQ 队列工厂、`BaseAsyncQueueService`、CronJobs，以及进程角色
+  (`worker-role.ts`：`WORKER_MODE` 的 `full`/`api`/`worker` 词汇表)。
 - `redis/` — `RedisModule`/`RedisService`(含原子计数等原语)。
 - `result/` — Result/ResultAsync 与 DomainFailure(ADR-0012 结果边界)。
 - `services/` — `LocalizedCopyService` 抽象基类(模块 AI/提示文案的 i18n)。
@@ -55,6 +56,11 @@ barrel 消费;**禁止 import `src/modules/*`**——依赖方向只允许 modul
   面板与按队列权限点都从同一注册表派生。`createQueue` 必须给 `runtimeKey`，
   `QueueRuntimeRegistry` 按 `QUEUE_CONCURRENCY_KEYS` 把运行时快照里的并发写到正在
   运行的 worker 上（只改 `worker.concurrency`，不重建 Queue/Worker）。
+  **进程角色**由 `WORKER_MODE` 决定，`factory.mode` 是 DI 图内的唯一读点：
+  `api` 只入队不消费（`worker: null`，仍轮询队列深度），`worker` 消费但不轮询，
+  `full` 两者兼有。切的是「本进程是否消费」，两种模式都建 Queue——worker 内的
+  processor 也可能给自己入队。api 角色下**任何同步回退都被禁止**：Redis 不可用时
+  直接返回 `DEPENDENCY_UNAVAILABLE`，绝不把重活拉回 HTTP 进程。
 - `MetricsModule`：Prometheus 注册表 + `MetricsService`；指标名与标签是告警/看板的
   稳定契约，改名前先确认真实消费方。标签只取固定枚举（"服务不可用"与"确实没查到"
   必须分属两个值，否则看板上无法区分），**绝不带 userId、日期或健康内容**——基数
