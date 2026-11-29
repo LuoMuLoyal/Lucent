@@ -1,0 +1,30 @@
+services:
+  victoriatraces:
+    # 钉具体版本:该项目尚在 0.x(官方 README 明说"磁盘结构与 API 可能不向后兼容"),
+    # 用 `latest` 会在某次 `docker compose pull` 后静默换大版本。
+    image: victoriametrics/victoria-traces:v0.12.0
+    restart: unless-stopped
+    ports:
+      # 10428 = HTTP API / Jaeger Query / OTLP-HTTP 写入,全在同端口。
+      - '10428:10428'
+    volumes:
+      - victoriatraces-data:/data
+    command:
+      - '-storageDataPath=/data'
+      # 追踪数据只保留 7 天(与 VM 的 30d 不同):span 是排查用的短期素材,
+      # 放久了既占盘也几乎不会再查。
+      - '-retentionPeriod=7d'
+      - '-httpListenAddr=0.0.0.0:10428'
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  # ⚠️ 必须显式声明:漏了会让 compose 静默创建匿名卷,容器重建即丢失全部 trace。
+  victoriatraces-data:

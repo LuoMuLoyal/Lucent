@@ -1,0 +1,38 @@
+services:
+  semantica:
+    image: ${SEMANTICA_IMAGE:-lucent-semantica:latest}
+    restart: unless-stopped
+    env_file:
+      - infra/semantica/.env
+    environment:
+      # 同一 compose 网络 → 走服务名;库独立于 lucent 的 Postgres。
+      NEO4J_URI: bolt://neo4j:7687
+    expose:
+      - '8099'
+    ports:
+      # 跨云部署的必要项 —— app 在另一台机器上,容器网络到不了这里的
+      # expose。直连还能用 curl 打 /schema、/rules 看图谱形态。
+      # 安全组只放行主站出口 IP 与运维 IP(见 `compose.graph.yaml` 文件头)。
+      #
+      # 鉴权已经就位(API_TOKEN,见 infra/semantica/.env.example),所以这是
+      # "发布端口 + bearer 鉴权"而不是"发布端口 + 裸奔"。
+      - '8099:8099'
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      # /health 真借一条 Bolt 连接读图规模,图不可达时返回 503 → 探针如实失败。
+      test:
+        [
+          'CMD-SHELL',
+          'python -c "import urllib.request;urllib.request.urlopen(\"http://127.0.0.1:8099/health\").read()" || exit 1',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'

@@ -1,0 +1,105 @@
+services:
+  # ── App(单 slot,直接对外提供 HTTP 入口)─────────────────────────
+  # 两种发布方式:
+  #   - 服务器构建:`docker compose up -d --build app`,
+  #     用仓库根 Dockerfile 就地构建,构建产物即 LUCENT_IMAGE 引用。
+  #   - 拉取 CI 镜像:先 `docker compose pull app`,再 up;LUCENT_IMAGE 指向
+  #     CI 推的 `sha-<短sha>` 引用时不会触发构建。常规走这条。
+  # 详见 docs/howto/deploy.md。日志只写 stdout(容器收集)+ VictoriaLogs,
+  # 不再挂载日志卷。
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${LUCENT_IMAGE:?LUCENT_IMAGE is required — full image ref, e.g. your-dockerhub-user/lucent:sha-1a2b3c4d}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://lucent:${POSTGRES_PASSWORD}@postgres:5432/lucent?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      # ⚠️ api/worker 进程分离（2026-11-29）：app 只处理 HTTP，**不消费任何队列**。
+      # 重活由下面的 `worker` service 承担。两者共用同一镜像 tag，一起升级/回滚。
+      # ⚠️ 不要把这个键写进 .env：两个 service 读同一份 env_file，写进去会让
+      #    worker 也变成 api（队列无人消费）。
+      WORKER_MODE: api
+      # ⚠️ 当前拓扑无反代,默认 false:trusting X-Forwarded-* 会让客户端
+      # 伪造 XFF 绕过按 IP 的限流。接入反代后再在 .env 里设为 true。
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      METRICS_USER: ${METRICS_USER}
+      METRICS_PASSWORD: ${METRICS_PASSWORD}
+      # JPush 推送密钥经环境变量注入(缺失时服务静默禁用推送并启动 warn)。
+      JPUSH_APP_KEY: ${JPUSH_APP_KEY:-}
+      JPUSH_MASTER_SECRET: ${JPUSH_MASTER_SECRET:-}
+      JPUSH_APNS_PRODUCTION: ${JPUSH_APNS_PRODUCTION:-false}
+      # 监控栈在另一台机器上,容器名 `victorialogs` 在主站解析不了 —— 跨云部署
+      # 须在 .env 里覆盖成监控机的公网地址(http://<监控机IP>:9428/insert/jsonline)。
+      # 默认值保留容器名,供单机全栈部署使用。
+      VICTORIALOGS_URL: ${VICTORIALOGS_URL:-http://victorialogs:9428/insert/jsonline}
+      # 配置中心 SDK 的客户端日志:默认 INFO 明显偏吵(实测 2 分钟 56KB),压到 ERROR。
+      # 这不属于 app 的 .env 白名单,只是 SDK 自己读的环境变量,由这里注入。
+      NACOS_CLIENT_LOGGER_LEVEL: ERROR
+    volumes:
+      # 冷启动策略依赖这两处持久化:rnacos 不可达时 getConfig 会交回磁盘上的
+      # 上一份文档(~HOME/nacos/config/<namespace>);SDK 日志(~HOME/logs/nacos)
+      # 不落卷则每次重建都丢,排查时无从对照。
+      #
+      # ⚠️ 属主:这两个目录由镜像预建并归 `lucent` 用户,命名卷首次创建时继承该属主。
+      #    若卷已经以 root 创建(存量机器,或未重建镜像就启用 rnacos),非 root 的
+      #    Rust SDK 写日志会 panic 并使容器崩溃循环 —— 先按 docs/howto/deploy.md
+      #    「启用 rnacos 前的卷属主修复」一次性 chown。
+      - nacos-client-cache:/home/lucent/nacos
+      - nacos-client-logs:/home/lucent/logs/nacos
+    expose:
+      - '3000'
+    ports:
+      # 公网入口;可达范围由安全组按来源 IP 收口(见 `compose.yaml` 文件头)。
+      - '3000:3000'
+    # ── 容器安全基线 ────────────────────────────────────────────
+    # 镜像本身已 `USER lucent`(uid 100);下面几条把"万一应用被拿下"的后果压到最小,
+    # 不依赖镜像里的 Dockerfile 约束单独生效。
+    read_only: true
+    tmpfs:
+      # 只读根文件系统下仍需可写目录:字体/缓存临时文件、Node 的临时解压。
+      - /tmp:size=256m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # 不挂 docker.sock、不加 privileged、不加额外 cap —— 保持默认最小权限。
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # SIGTERM 后给应用 60s 排空:SSE 注册表会先推终止事件再关闭连接,
+    # BullMQ worker 等进行中任务收尾(见 src/common/api/sse-connection-registry.service.ts)。
+    stop_grace_period: 60s
+    stop_signal: SIGTERM
+    healthcheck:
+      # ⚠️ 打 /live 而不是 /health。容器健康与否只应取决于**进程是否活着**，
+      # 不能取决于 Redis/PG 等下游：用 readiness 做容器 healthcheck 会让
+      # 「Redis 挂了」被误判成「app 挂了」进而重启整个容器，掩盖真实故障面。
+      # 依赖健康属于 /health/ready，供 LB / 就绪探针使用。
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O - http://127.0.0.1:3000/api/v1/health/live >/dev/null 2>&1 || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  # 配置中心 SDK 在 app 容器里的磁盘缓存与日志(冷启动策略依赖前者)。
+  nacos-client-cache:
+  nacos-client-logs:

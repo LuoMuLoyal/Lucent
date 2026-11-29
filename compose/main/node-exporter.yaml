@@ -1,0 +1,32 @@
+services:
+  # ── node-exporter(唯一留在主站的监控组件) ────────────────────
+  # VictoriaMetrics / Grafana / VictoriaLogs 在监控机那台(见
+  # compose.monitoring.yaml):Grafana 查询 VM 是密集链路,若两者分处两机就会让
+  # 同一份数据在公网上往返两次。node-exporter 不能走 —— 它必须采集**本机**
+  # 宿主机的 /proc、/sys、/,搬到别处就只是在采集那台的指标。
+  #
+  # 它走 bridge 网络,network 指标只反映容器 netns(已知取舍;CPU/内存/磁盘指标
+  # 均来自挂载的宿主机 /proc、/sys、/,不受影响)。
+  #
+  # 注意:它没有换成 host 网络 —— 换了才能拿到宿主机真实的网络指标,但那是另一个
+  # 取舍,与下面 9100 是否发布无关。
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    ports:
+      # 监控机的 VictoriaMetrics 要经公网抓它,所以必须发布。
+      # ⚠️ 绝不放行 0.0.0.0/0(无内建鉴权):只放行监控机出口 IP(见 `compose.yaml` 文件头)。
+      - '9100:9100'
+    command:
+      - '--path.rootfs=/host'
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'

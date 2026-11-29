@@ -1,0 +1,89 @@
+services:
+  # ── Orchestrator（Go，队列调度层，**独立镜像**）───────────────
+  # 不与 app/worker 共用镜像：它是 Go 二进制，与 Node 运行时没有共用层。
+  # 独立镜像意味着它可以单独发布、单独回滚，也不会因为升级 Node 侧而被
+  # 连带重启。构建上下文是仓库根（要读 go.work），Dockerfile 在
+  # `apps/orchestrator/` 下。
+  #
+  # ## 默认不启动
+  # `profiles: ['orchestrator']`：不带 profile 时 `docker compose up -d` 不会
+  # 创建它，部署零变化。启用：
+  #
+  #     docker compose --profile orchestrator up -d orchestrator
+  #
+  # 另需 `ORCHESTRATOR_ENABLED=true`（在 .env 里设）。两道门是刻意的：profile 决定
+  # 「这台机器上有没有这个进程」，ENABLED 决定「它要不要真正调节配额」。
+  # 灰度顺序：先起进程（只读看指标）→ 确认无误 → 改 ENABLED → 再把队列加进白名单。
+  #
+  # ## 它能做什么（取决于 ORCHESTRATOR_QUOTA_QUEUES）
+  # - 空（默认）：只读观察，把各队列积压暴露到 /metrics，**不写任何队列状态**
+  # - 非空：对白名单队列写 `meta.concurrency`，Node worker 自己遵守
+  #
+  # ## 并发是两层叠加的
+  # 编排器写**队列级**上限；Node 的 `QUEUE_*_CONCURRENCY` 是**进程内**上限，
+  # 实际取较小值。所以 `ORCHESTRATOR_QUOTA_CEILINGS` 要如实填写，否则编排器会写
+  # 一个 Node 达不到的值（症状：调高了却没提速，且没有任何报错）。
+  orchestrator:
+    profiles: ['orchestrator']
+    build:
+      # 仓库根：Go workspace 模式要读 `go.work` 与 `packages/contracts/go`。
+      context: .
+      dockerfile: apps/orchestrator/Dockerfile
+    # **独立镜像标签**，不复用 LUCENT_IMAGE。
+    image: ${LUCENT_ORCHESTRATOR_IMAGE:?LUCENT_ORCHESTRATOR_IMAGE is required — e.g. your-registry/lucent-orchestrator:sha-1a2b3c4d}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # 只连 Redis。**刻意不给 DATABASE_URL**：编排器的职责是调度，
+      # 一旦它能连库，「不读写业务表」这条边界就只能靠自觉了。
+      ORCHESTRATOR_REDIS_ADDR: redis:6379
+      ORCHESTRATOR_REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      ORCHESTRATOR_LISTEN_ADDR: 0.0.0.0:3100
+      # ⚠️ 采样周期不要低于 5 秒：「积压」是秒级量级的信号，更密只是在 Redis
+      # 上多一条高频短查询，没有额外信息量。
+      ORCHESTRATOR_SAMPLE_INTERVAL_MS: '30000'
+      # ⚠️ 默认 false。启用后（且白名单非空）它才开始**写**队列元数据。
+      ORCHESTRATOR_ENABLED: 'false'
+      # 白名单为空 = 只读。灰度时逐个加队列名，逗号分隔。
+      ORCHESTRATOR_QUOTA_QUEUES: ''
+      ORCHESTRATOR_QUOTA_MIN: '1'
+      ORCHESTRATOR_QUOTA_MAX: '4'
+      ORCHESTRATOR_QUOTA_BACKLOG_THRESHOLD: '20'
+      ORCHESTRATOR_QUOTA_IDLE_GRACE_MS: '120000'
+      # 如实填 Node 侧天花板；格式 `queue=n,queue=n`。
+      ORCHESTRATOR_QUOTA_CEILINGS: ''
+    ports:
+      # 监控机抓 /metrics 与 /healthz。
+      # ⚠️ 只放行监控机出口 IP，与 9100 / 3001 同一处置。
+      - '3100:3100'
+    depends_on:
+      redis:
+        condition: service_healthy
+    # 与 app/worker 相同的容器安全基线。
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    stop_signal: SIGTERM
+    healthcheck:
+      # 打自己的 /healthz。只测进程、不查依赖 —— Redis 抖动时重启编排器
+      # 毫无意义（它没有在途作业要排空）。
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O - http://127.0.0.1:3100/healthz >/dev/null 2>&1 || exit 1',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'
