@@ -95,12 +95,12 @@ METRICS_PASSWORD
 走哨兵发现——**不要直连主库 IP**，否则故障切换后仍指向旧主（旧主降为 replica，
 写入报 `READONLY`）。
 
-| 变量 | 说明 |
-|---|---|
-| `REDIS_SENTINELS` | 逗号分隔的 **Sentinel 进程**地址（非 Redis 主从地址），如 `10.0.0.1:26379,10.0.0.2:26379`。**非空即启用 Sentinel 模式**，此时 `REDIS_URL` 可留空（仅用于取 `db`）。 |
-| `REDIS_MASTER_NAME` | Sentinel 监控的 master 名，默认 `mymaster`。 |
-| `REDIS_PASSWORD` | 数据节点口令。Sentinel 模式下 `REDIS_URL` 通常不带口令，需单填。 |
-| `REDIS_SENTINEL_PASSWORD` | Sentinel 自身口令；与数据节点口令不同时才需要。 |
+| 变量                      | 说明                                                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REDIS_SENTINELS`         | 逗号分隔的 **Sentinel 进程**地址（非 Redis 主从地址），如 `10.0.0.1:26379,10.0.0.2:26379`。**非空即启用 Sentinel 模式**，此时 `REDIS_URL` 可留空（仅用于取 `db`）。 |
+| `REDIS_MASTER_NAME`       | Sentinel 监控的 master 名，默认 `mymaster`。                                                                                                                        |
+| `REDIS_PASSWORD`          | 数据节点口令。Sentinel 模式下 `REDIS_URL` 通常不带口令，需单填。                                                                                                    |
+| `REDIS_SENTINEL_PASSWORD` | Sentinel 自身口令；与数据节点口令不同时才需要。                                                                                                                     |
 
 > ⚠️ **BullMQ worker 必须保留 `maxRetriesPerRequest: null`**：Sentinel 切换期间它
 > 会一直重连等待新主——这正是期望行为。producer 与限流侧保持
@@ -859,6 +859,8 @@ LOG_FORMAT
 SLOW_REQUEST_THRESHOLD_MS
 SLOW_QUERY_THRESHOLD_MS
 METRICS_ENABLED
+WORKER_MODE
+WORKER_PROBE_PORT
 THROTTLE_TTL_MS
 THROTTLE_LIMIT
 THROTTLE_DISABLED
@@ -897,6 +899,23 @@ VICTORIALOGS_URL
   registered at bootstrap even when disabled, so enabling the switch later takes
   effect on the next scrape without a restart. See ADR-0006 for the full
   observability strategy.
+- `WORKER_MODE` — 本进程在 Queue/Worker 进程分离中的角色。取值 `full`（缺省，
+  Range 内唯一向后兼容值）/ `api` / `worker`。
+  - `full`：Queue + Worker + 队列深度轮询同进程 —— 本地开发、e2e、单机部署的唯一形态。
+  - `api`：建 Queue 与入队侧，**不建 Worker**，仍做队列深度轮询。此进程永不消费，
+    也**永不执行重活**（Redis 不可用时直接返回 503，而不是回退同步执行）。
+  - `worker`：建 Queue + Worker 消费，**不监听业务 HTTP**（不注册 `/api`、`/admin`），
+    只暴露 `WORKER_PROBE_PORT` 上的 `/healthz` 与 `/metrics`；不做队列深度轮询
+    （深度是全局事实，由 api 进程单一读取）。
+  - 它属于**进程引导键**：在 Nest/ConfigService 之前经 `process.env` 读取，但不进
+    运行时快照（角色不能热切换）。拼错的值在启动期被 schema 拒绝 —— 否则进程会以
+    `full` 起来并在 api 里消费队列，是最难察觉的故障形态。
+  - 生产拆分时由 `compose.yaml` 按 service 注入，**不要写进 `.env`**：两个 service
+    共用同一份 `env_file`，写进去会让两边读到同一个值。
+- `WORKER_PROBE_PORT` — `worker` 模式下的探针与指标端口。Default: `3001`，
+  Range: 1–65535。`api` 与 `full` 模式不监听该端口。默认只在容器网络内可达；
+  若要让跨机监控抓 worker 的 `/metrics`（`bullmq_jobs_total` 只在消费进程累加），
+  需显式发布该端口并用安全组按来源 IP 收口，与 `9100` 同一处置。
 - `THROTTLE_TTL_MS` — global rate-limit window in ms. Default: `60000`.
   Range: 1000–3600000.
 - `THROTTLE_LIMIT` — requests allowed per window per client. Default: `100`.

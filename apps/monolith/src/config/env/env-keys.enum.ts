@@ -4,6 +4,21 @@ export enum EnvKey {
   PORT = 'PORT',
   CORS_ORIGIN = 'CORS_ORIGIN',
   TRUST_PROXY = 'TRUST_PROXY',
+  /**
+   * 本进程在拆分后的角色。在 Nest 之外读取（`main.ts` 用 `process.env`，早于
+   * ConfigService 存在），因此它属于「进程引导键」而非普通配置项。
+   *
+   * - 未设置 / `full`：Queue + Worker 同进程（本地开发、e2e、单机部署，行为不变）
+   * - `api`：只建 Queue 与入队侧，**不建 Worker**，不消费任何队列
+   * - `worker`：建 Queue + Worker 消费，**不监听业务 HTTP**，只暴露内部探针
+   *
+   * 切的是「本进程是否消费」，不是「是否持有队列句柄」——`api` 与 `worker` 两种
+   * 模式都建 Queue，因为 worker 内的 processor 也可能给自己入队
+   * （如 suggestion recompute 的 event-trigger 路径）。
+   */
+  WORKER_MODE = 'WORKER_MODE',
+  /** worker 模式下的内部探针/指标端口（仅容器网络，默认 3001）。 */
+  WORKER_PROBE_PORT = 'WORKER_PROBE_PORT',
   DATABASE_URL = 'DATABASE_URL',
   /**
    * Schema the LangGraph checkpoint tables live in.

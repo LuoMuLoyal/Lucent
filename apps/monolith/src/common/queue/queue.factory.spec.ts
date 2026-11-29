@@ -4,6 +4,7 @@ import {
   DEFAULT_QUEUE_OPTIONS,
   DEFAULT_WORKER_RETENTION,
   QUEUE_METRICS_POLL_INTERVAL_MS,
+  resolveWorkerMode,
 } from './queue.factory.js';
 import type { MetricsService } from '../metrics/metrics.service.js';
 import { EnvKey } from '../../config/env/env-keys.enum.js';
@@ -242,6 +243,181 @@ describe('BullmqQueueFactory', () => {
       await vi.advanceTimersByTimeAsync(QUEUE_METRICS_POLL_INTERVAL_MS * 2);
 
       expect(getJobCountsSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resolveWorkerMode', () => {
+    it('returns full for undefined and empty values', () => {
+      expect(resolveWorkerMode(undefined)).toBe('full');
+      expect(resolveWorkerMode('')).toBe('full');
+      expect(resolveWorkerMode('   ')).toBe('full');
+    });
+
+    it('returns the explicit roles', () => {
+      expect(resolveWorkerMode('api')).toBe('api');
+      expect(resolveWorkerMode('worker')).toBe('worker');
+    });
+
+    it('normalises case and surrounding whitespace', () => {
+      expect(resolveWorkerMode(' API ')).toBe('api');
+      expect(resolveWorkerMode('Worker')).toBe('worker');
+    });
+
+    it('falls back to full for an unknown value', () => {
+      // The env schema rejects these at startup; this is the read-path safety
+      // net for callers that read `process.env` before validation runs.
+      expect(resolveWorkerMode('woker')).toBe('full');
+    });
+  });
+
+  describe('process-role gating (WORKER_MODE)', () => {
+    /** Builds a factory with `WORKER_MODE` and a configured Redis URL. */
+    function buildFactory(mode: string | undefined): BullmqQueueFactory {
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'REDIS_URL') return 'redis://127.0.0.1:6379';
+        if (key === 'WORKER_MODE') return mode;
+        return undefined;
+      });
+      return new BullmqQueueFactory(
+        configService,
+        metricsService,
+        new QueueRuntimeRegistry(),
+      );
+    }
+
+    it('defaults to full mode when WORKER_MODE is unset', () => {
+      const factory = buildFactory(undefined);
+
+      expect(factory.mode).toBe('full');
+      expect(factory.consumes).toBe(true);
+
+      return factory.onModuleDestroy();
+    });
+
+    it('api mode creates the queue but never the worker', async () => {
+      const factory = buildFactory('api');
+
+      const { queue, worker } = factory.createQueue({
+        name: 'test-queue',
+        runtimeKey: QUEUE_NAMES.cron,
+        processor: vi.fn(),
+      });
+
+      // The queue handle must survive: this process still enqueues, and its
+      // pollStatus paths read job state through it.
+      expect(queue).not.toBeNull();
+      expect(worker).toBeNull();
+      expect(factory.consumes).toBe(false);
+
+      vi.spyOn(queue!, 'close').mockResolvedValue();
+      await factory.onModuleDestroy();
+    });
+
+    it('api mode still polls queue depth', async () => {
+      vi.useFakeTimers();
+      const factory = buildFactory('api');
+      const { queue } = factory.createQueue({
+        name: 'test-queue',
+        runtimeKey: QUEUE_NAMES.cron,
+        processor: vi.fn(),
+      });
+      const getJobCountsSpy = vi
+        .spyOn(queue!, 'getJobCounts')
+        .mockResolvedValue({ active: 1, waiting: 2 });
+
+      await vi.advanceTimersByTimeAsync(QUEUE_METRICS_POLL_INTERVAL_MS);
+
+      expect(getJobCountsSpy).toHaveBeenCalledWith('active', 'waiting');
+      expect(metricsService.setBullmqWaitingJobs).toHaveBeenCalledWith(
+        'test-queue',
+        2,
+      );
+
+      vi.spyOn(queue!, 'close').mockResolvedValue();
+      await factory.onModuleDestroy();
+      vi.useRealTimers();
+    });
+
+    it('worker mode creates both halves but does not poll depth', async () => {
+      vi.useFakeTimers();
+      const factory = buildFactory('worker');
+
+      const { queue, worker } = factory.createQueue({
+        name: 'test-queue',
+        runtimeKey: QUEUE_NAMES.cron,
+        processor: vi.fn(),
+      });
+
+      expect(queue).not.toBeNull();
+      expect(worker).not.toBeNull();
+      expect(factory.consumes).toBe(true);
+
+      const getJobCountsSpy = vi
+        .spyOn(queue!, 'getJobCounts')
+        .mockResolvedValue({ active: 0, waiting: 0 });
+      vi.spyOn(worker!, 'close').mockResolvedValue();
+      vi.spyOn(queue!, 'close').mockResolvedValue();
+
+      await vi.advanceTimersByTimeAsync(QUEUE_METRICS_POLL_INTERVAL_MS * 2);
+
+      // Queue depth is global; the api process is the single reader.
+      expect(getJobCountsSpy).not.toHaveBeenCalled();
+
+      await factory.onModuleDestroy();
+      vi.useRealTimers();
+    });
+
+    it('worker mode registers the worker for runtime concurrency tuning', async () => {
+      const registry = new QueueRuntimeRegistry();
+      const registerSpy = vi.spyOn(registry, 'register');
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'REDIS_URL') return 'redis://127.0.0.1:6379';
+        if (key === 'WORKER_MODE') return 'worker';
+        return undefined;
+      });
+      const factory = new BullmqQueueFactory(
+        configService,
+        metricsService,
+        registry,
+      );
+
+      const { queue, worker } = factory.createQueue({
+        name: 'test-queue',
+        runtimeKey: QUEUE_NAMES.cron,
+        processor: vi.fn(),
+      });
+
+      expect(registerSpy).toHaveBeenCalledWith(QUEUE_NAMES.cron, worker);
+
+      vi.spyOn(worker!, 'close').mockResolvedValue();
+      vi.spyOn(queue!, 'close').mockResolvedValue();
+      await factory.onModuleDestroy();
+    });
+
+    it('api mode never registers a worker for concurrency tuning', async () => {
+      const registry = new QueueRuntimeRegistry();
+      const registerSpy = vi.spyOn(registry, 'register');
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'REDIS_URL') return 'redis://127.0.0.1:6379';
+        if (key === 'WORKER_MODE') return 'api';
+        return undefined;
+      });
+      const factory = new BullmqQueueFactory(
+        configService,
+        metricsService,
+        registry,
+      );
+
+      const { queue } = factory.createQueue({
+        name: 'test-queue',
+        runtimeKey: QUEUE_NAMES.cron,
+        processor: vi.fn(),
+      });
+
+      expect(registerSpy).not.toHaveBeenCalled();
+
+      vi.spyOn(queue!, 'close').mockResolvedValue();
+      await factory.onModuleDestroy();
     });
   });
 

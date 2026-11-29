@@ -114,6 +114,20 @@ const envSchema = z.object({
     ])
     .default(NodeEnvironment.Development),
   [EnvKey.TRUST_PROXY]: z.enum(['true', 'false']).optional(),
+  // 进程角色。缺省 `full` 保持单进程行为，因此本开关对本地开发与 e2e 完全透明。
+  // 读取点在 `main.ts`（早于 ConfigService），但仍在此校验：一个拼错的
+  // `WORKER_MODE=woker` 会让进程以 `full` 启动并在 api 里消费队列 —— 那是最难
+  // 察觉的故障形态，必须在启动期直接拒绝。
+  [EnvKey.WORKER_MODE]: z
+    .enum(['full', 'api', 'worker'])
+    .optional()
+    .transform((value) => value ?? 'full'),
+  [EnvKey.WORKER_PROBE_PORT]: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(65_535)
+    .default(3001),
   [EnvKey.OPENAPI_EXPORT_SKIP_DB_CONNECT]: z.enum(['true', 'false']).optional(),
   [EnvKey.OPENAPI_EXPORT_SKIP_REDIS]: z.enum(['true', 'false']).optional(),
   [EnvKey.OTEL_ENABLED]: z.enum(['true', 'false']).default('true'),

@@ -35,6 +35,24 @@ export const DEFAULT_WORKER_RETENTION = {
 /** How often queue job counts are sampled into the depth gauges. */
 export const QUEUE_METRICS_POLL_INTERVAL_MS = 30_000;
 
+/**
+ * Process role in a split deployment (`WORKER_MODE`).
+ *
+ * The split is about **whether this process consumes**, not whether it holds a
+ * queue handle: both `api` and `worker` create the `Queue`, because a processor
+ * may enqueue from inside the consuming process (suggestion recompute's
+ * `event-trigger` path does exactly that). Only the `Worker` is gated.
+ *
+ * Definition and readers live in `worker-role.ts` — this module re-exports the
+ * type so a caller asking "is this the api role?" has one answer.
+ */
+export { resolveWorkerMode, type QueueFactoryMode } from './worker-role.js';
+
+// Local binding for this module's own use. The re-export above does not create
+// one, and importing the same names twice via `import ... from` plus
+// `export ... from` is legal precisely because only the import binds a name.
+import { resolveWorkerMode, type QueueFactoryMode } from './worker-role.js';
+
 export interface QueueCreateOptions<TData, TResult> {
   name: string;
   /**
@@ -54,10 +72,12 @@ export interface QueueCreateOptions<TData, TResult> {
 
 interface ManagedQueue {
   queue: Queue;
-  worker: Worker;
+  /** `null` in `api` mode: this process does not consume. */
+  worker: Worker | null;
   name: string;
   runtimeKey: QueueName;
-  metricsInterval: ReturnType<typeof setInterval>;
+  /** `null` when no job-count poll was started (worker mode). */
+  metricsInterval: ReturnType<typeof setInterval> | null;
 }
 
 /**
@@ -69,6 +89,14 @@ interface ManagedQueue {
  * - Tracks all created workers/queues for graceful shutdown.
  * - Returns `null` queue/worker when Redis is not configured, so callers
  *   can fall back to inline processing.
+ *
+ * ## Process-role gating (`WORKER_MODE`)
+ *
+ * - `full` (default): queue + worker + polling — the single-process behaviour.
+ * - `api`: queue + polling, **no worker**. This process enqueues, never consumes.
+ * - `worker`: queue + worker, **no polling**. Queue depth is a global fact and is
+ *   read once by the api process; a second poller would just duplicate scrape
+ *   work under a different process.
  */
 @Injectable()
 export class BullmqQueueFactory implements OnModuleDestroy {
@@ -83,12 +111,17 @@ export class BullmqQueueFactory implements OnModuleDestroy {
   private readonly queues: Queue[] = [];
   /** BullMQ OTel telemetry instance, created once when OTel is enabled. */
   private readonly telemetry: Telemetry<unknown> | undefined;
+  /** Process role for this instance (`WORKER_MODE`). */
+  readonly mode: QueueFactoryMode;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly metricsService: MetricsService,
     private readonly runtimeRegistry: QueueRuntimeRegistry,
   ) {
+    this.mode = resolveWorkerMode(
+      this.configService.get<string>(EnvKey.WORKER_MODE),
+    );
     const url = this.configService.get<string>(EnvKey.REDIS_URL);
     const skipRedis =
       this.configService.get<string>(EnvKey.OPENAPI_EXPORT_SKIP_REDIS) ===
@@ -130,6 +163,11 @@ export class BullmqQueueFactory implements OnModuleDestroy {
     return this.redisConnection != null;
   }
 
+  /** Whether this process consumes queues (`Worker` creation is gated on it). */
+  get consumes(): boolean {
+    return this.mode !== 'api';
+  }
+
   /**
    * Every Queue instance created so far, as a copy. Empty when `REDIS_URL` is
    * not configured (queues are disabled and fall back to inline processing).
@@ -152,9 +190,6 @@ export class BullmqQueueFactory implements OnModuleDestroy {
     }
 
     const queueConnection = this.createConnection({ maxRetriesPerRequest: 1 });
-    const workerConnection = this.createConnection({
-      maxRetriesPerRequest: null,
-    });
 
     const queue = new Queue<TData, TResult>(options.name, {
       connection: queueConnection,
@@ -168,6 +203,54 @@ export class BullmqQueueFactory implements OnModuleDestroy {
       );
     });
 
+    // `api` mode: publish only. The queue handle above is still what callers
+    // (and the admin panel) need; the consuming half is simply absent.
+    const worker =
+      this.mode === 'api'
+        ? null
+        : this.createWorker(
+            options,
+            // Worker connections must keep `maxRetriesPerRequest: null`
+            // (BullMQ's persistent-connection requirement): during a Sentinel
+            // failover the worker has to wait for the new primary instead of
+            // failing every in-flight job. Created only when a worker exists —
+            // in `api` mode an orphaned connection would retry forever.
+            this.createConnection({ maxRetriesPerRequest: null }),
+          );
+
+    this.managed.push({
+      queue,
+      worker,
+      name: options.name,
+      runtimeKey: options.runtimeKey,
+      // Queue depth is a global fact; one poller (the api process) reads it.
+      // In `full` mode the same process both consumes and polls, as before.
+      metricsInterval:
+        this.mode === 'worker'
+          ? null
+          : this.startMetricsPolling(queue, options.name),
+    });
+    this.queues.push(queue);
+    this.logger.log(
+      `Queue enabled: ${options.name} (${worker ? 'consuming' : 'publish-only'})`,
+    );
+
+    return { queue, worker };
+  }
+
+  /**
+   * Builds the consuming half. Split out of `createQueue` so the `api` branch
+   * has a single, explicit alternative instead of a partially-wired worker.
+   *
+   * The worker connection is created here rather than in `createQueue` on
+   * purpose: in `api` mode nothing would own it, and an orphaned ioredis
+   * connection keeps reconnecting forever (`maxRetriesPerRequest: null`), which
+   * shows up as a silent reconnect loop in the api process's logs.
+   */
+  private createWorker<TData, TResult>(
+    options: QueueCreateOptions<TData, TResult>,
+    workerConnection: ConnectionOptions,
+  ): Worker<TData, TResult> {
     const worker = new Worker<TData, TResult>(
       options.name,
       async (job) => {
@@ -211,23 +294,20 @@ export class BullmqQueueFactory implements OnModuleDestroy {
     });
 
     this.runtimeRegistry.register(options.runtimeKey, worker);
-    this.managed.push({
-      queue,
-      worker,
-      name: options.name,
-      runtimeKey: options.runtimeKey,
-      metricsInterval: this.startMetricsPolling(queue, options.name),
-    });
-    this.queues.push(queue);
-    this.logger.log(`Queue enabled: ${options.name}`);
-
-    return { queue, worker };
+    return worker;
   }
 
   async onModuleDestroy(): Promise<void> {
     await Promise.all(
       this.managed.map(async (m) => {
-        clearInterval(m.metricsInterval);
+        if (m.metricsInterval != null) {
+          clearInterval(m.metricsInterval);
+        }
+        // Only registered when a worker was actually created.
+        if (m.worker == null) {
+          await m.queue.close();
+          return;
+        }
         this.runtimeRegistry.unregister(m.runtimeKey);
         // 强制关闭 worker:不等待当前 job 完成/重试,否则一个卡在 backoff
         // 重试循环的 job 会无限阻塞优雅停机(app.close 挂起,CI 里 reports
