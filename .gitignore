@@ -135,9 +135,12 @@ packages/contracts/go/openapi.gen.go
 .pytest_cache/
 
 # PDF 用的 CJK 静态字体是**构建产物**,不入库:
-# 由 tools/fonts/build-pdf-font.py 从 node_modules 里的可变字体生成
-# (含 postinstall / 构建前置步骤),与 **/generated/prisma/ 同一处置方式。
+# 由 tools/fonts/fetch-pdf-font.mjs 从 Google Fonts CDN 取静态 glyf 版本
+# (postinstall 的 `font:build` 与 Dockerfile 的 builder 阶段都会跑它)。
 # 22 MB 二进制进 git 会永久留在历史里,而下一次字体升级它还会再来一份。
+# ⚠️ 只忽略 *.ttf,目录本身由 fonts/.gitkeep 保留 —— Dockerfile 的
+#    `COPY apps/monolith/assets` 要求源目录在构建上下文里存在,目录整个空掉
+#    会让镜像构建失败（已实测过一次）。
 /apps/monolith/assets/fonts/*.ttf
 
 # Go 构建产物（apps/orchestrator）。`go build -o bin/...` 的落点；
