@@ -15,8 +15,10 @@ export abstract class MealAnalysisJobs {
   /**
    * 提交一个分析作业。
    *
-   * 实现**必须**在队列不可用时退化为同步执行，而不是把异常抛给请求方：
-   * 队列是性能优化，不是业务前置条件。
+   * 单进程（`full`）下实现**退化为同步执行**，而不是把异常抛给请求方：
+   * 队列是性能优化，不是业务前置条件。拆分后的 `api` 进程相反——抛
+   * `DEPENDENCY_UNAVAILABLE`，因为同步执行意味着把一次 LLM 调用塞回 HTTP
+   * 事件循环。两种角色由实现自己判断，应用层不参与。
    */
   abstract enqueue(job: MealAnalysisJob): Promise<void>;
 }

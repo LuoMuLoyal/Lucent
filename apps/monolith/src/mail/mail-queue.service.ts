@@ -8,6 +8,10 @@ import { EnvKey } from '../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../config/runtime/runtime-config.types.js';
 import type { MailConfig } from '../config/services/mail.config.js';
+import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../common/result/index.js';
 import { MailTransportService } from './mail-transport.service.js';
 
 const MAIL_QUEUE_NAME = QUEUE_NAMES.mail;
@@ -32,6 +36,7 @@ interface SendMailJobData {
 export class MailQueueService {
   private readonly logger = new Logger(MailQueueService.name);
   private readonly queue: Queue<SendMailJobData, void> | null;
+  private readonly canRunInline: boolean;
 
   constructor(
     private readonly configService: ConfigService,
@@ -41,6 +46,7 @@ export class MailQueueService {
     @Inject(RuntimeConfigService)
     private readonly runtimeConfig?: RuntimeConfigPort,
   ) {
+    this.canRunInline = factory.mode !== 'api';
     const handle = factory.createQueue<SendMailJobData>({
       name: MAIL_QUEUE_NAME,
       runtimeKey: MAIL_QUEUE_NAME,
@@ -53,6 +59,17 @@ export class MailQueueService {
 
   async enqueue(message: SendMailJobData): Promise<void> {
     if (!this.queue) {
+      if (!this.canRunInline) {
+        // api 角色却没有邮件队列：部署缺配置。同步 SMTP 会把注册/找回密码
+        // 这类请求拖在邮件服务器的响应时间上，正是拆分要消除的耦合。
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'dependency',
+            code: 'DEPENDENCY_UNAVAILABLE',
+            cause: 'mail_queue_not_configured',
+          }),
+        );
+      }
       await this.transport.send(message.to, message.subject, message.html);
       return;
     }
@@ -62,6 +79,21 @@ export class MailQueueService {
       // 新任务是唯一会读到新发布值的对象。
       await this.queue.add(SEND_MAIL_JOB, message, this.jobOptions());
     } catch (error) {
+      if (!this.canRunInline) {
+        this.logger.error(
+          `Failed to enqueue mail; this is the api role, refusing the synchronous send: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+          error instanceof Error ? error.stack : undefined,
+        );
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'dependency',
+            code: 'DEPENDENCY_UNAVAILABLE',
+            cause: 'mail_enqueue_failed',
+          }),
+        );
+      }
       // Redis 配置但断连时回退到同步发送，避免请求直接 500。
       this.logger.error(
         `Failed to enqueue mail, sending synchronously: ${

@@ -71,7 +71,9 @@ export class CreateDataExportRequest {
   }
 
   /** 取该用户最近一条请求（`null` = 从未导出过）。 */
-  latest(userId: string): ResultAsync<ExportRequestResult | null, DomainFailure> {
+  latest(
+    userId: string,
+  ): ResultAsync<ExportRequestResult | null, DomainFailure> {
     return fromPromise(this.requests.findLatestByUser(userId), (error) =>
       mapUnknownToDependencyFailure(error, 'Failed to load export'),
     ).andThen((row) => (row != null ? this.toDto(row) : okAsync(null)));
@@ -119,10 +121,16 @@ export class CreateDataExportRequest {
   }
 
   /**
-   * 入队；队列不可用或入队被拒时回退同步处理。
+   * 入队；队列不可用或入队被拒时，按进程角色决定回退还是失败。
    *
-   * 「入队被拒」是真实场景：Redis 配置了但连不上。回退保证任务不丢，
-   * 代价是请求变慢——原实现就是这个取舍，保留。
+   * 「入队被拒」是真实场景：Redis 配置了但连不上。
+   * - `canRunInline`（单进程 `full`）：同步内联处理，任务不丢，代价是请求变慢；
+   * - 否则（拆分后的 `api`）：**不**回退，如实返回依赖不可用。
+   *
+   * 后者是这个用例唯一的行为变更：把导出重活放在 HTTP 进程里跑，正是进程分离
+   * 要消除的故障（2026-11-28 压测：PDF 洪水让 `/health` 从 2.7 ms 劣化到 10 s 超时，
+   * 进程需 `kill -9` 才能恢复）。请求方拿到 503 后可以重试，而任务本身在队列恢复后
+   * 仍会被 worker 消费。
    */
   private dispatchOrProcessInline(
     created: ExportRequestRow,
@@ -142,6 +150,15 @@ export class CreateDataExportRequest {
         });
         return created;
       } catch (error) {
+        if (!this.queue.canRunInline) {
+          this.logger.error(
+            `Failed to enqueue data export ${created.id}; this is the api role, refusing the synchronous fallback: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+            error instanceof Error ? error.stack : undefined,
+          );
+          throw error;
+        }
         this.logger.error(
           `Failed to enqueue data export ${created.id}, processing inline: ${
             error instanceof Error ? error.message : String(error)
@@ -162,12 +179,30 @@ export class CreateDataExportRequest {
     ).andThen((row) => this.toDto(row));
   }
 
-  /** 同步内联处理（队列不可用时的兜底）。 */
+  /** 同步内联处理（队列不可用时的兜底；api 角色永不进入）。 */
   private processInline(
     created: ExportRequestRow,
     userId: string,
     language: string,
   ): ResultAsync<ExportRequestResult, DomainFailure> {
+    if (!this.queue.canRunInline) {
+      // 队列根本未配置却处在 api 角色：部署缺配置，不该把它变成一次静默的
+      // 同步重活。按依赖不可用拒绝，让问题在首次调用时就暴露。
+      return fromPromise(
+        Promise.reject(
+          new DomainFailureException(
+            createDomainFailure({
+              kind: 'dependency',
+              code: 'DEPENDENCY_UNAVAILABLE',
+              cause: 'export_queue_not_configured',
+            }),
+          ),
+        ),
+        (error) =>
+          mapUnknownToDependencyFailure(error, 'Failed to dispatch export'),
+      );
+    }
+
     const work = (async (): Promise<ExportRequestRow> => {
       await this.processExport.process({
         exportRequestId: created.id,

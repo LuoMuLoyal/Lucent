@@ -5,12 +5,15 @@ import {
   type RecomputeJobData,
 } from './queue.service.js';
 import { EventConsumerRegistry } from '../../../../common/index.js';
+import type { QueueFactoryMode } from '../../../../common/queue/worker-role.js';
 import type { RecomputeEventTriggerService } from './event-trigger.service.js';
 
-function buildFactory(queue: { add: vi.Mock; getJob: vi.Mock }): {
-  createQueue: vi.Mock;
-} {
+function buildFactory(
+  queue: { add: vi.Mock; getJob: vi.Mock } | null,
+  mode: QueueFactoryMode = 'full',
+): { createQueue: vi.Mock; mode: QueueFactoryMode } {
   return {
+    mode,
     createQueue: vi.fn().mockReturnValue({
       queue,
       worker: { close: vi.fn() },
@@ -241,5 +244,45 @@ describe('RecomputeQueueService', () => {
 
     expect(worker.process).toHaveBeenCalledWith(data());
     expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  /**
+   * `api` role: a recompute is a rule engine plus LLM copy generation, so it
+   * must never run on the HTTP event loop. Both "no queue configured" and
+   * "queue configured but disconnected" have to surface as a dependency
+   * failure instead of silently degrading to inline work.
+   */
+  describe('api role', () => {
+    it('refuses inline processing when no queue is configured', async () => {
+      const service = new RecomputeQueueService(
+        buildFactory(null, 'api') as never,
+        worker as never,
+        eventTrigger as unknown as RecomputeEventTriggerService,
+        consumers,
+      );
+
+      await expect(service.enqueue(data())).rejects.toMatchObject({
+        failure: { code: 'DEPENDENCY_UNAVAILABLE' },
+      });
+      expect(worker.process).not.toHaveBeenCalled();
+    });
+
+    it('refuses the inline fallback when the queue is unavailable at runtime', async () => {
+      const queue = {
+        add: vi.fn(),
+        getJob: vi.fn().mockRejectedValue(new Error('Redis connection lost')),
+      };
+      const service = new RecomputeQueueService(
+        buildFactory(queue, 'api') as never,
+        worker as never,
+        eventTrigger as unknown as RecomputeEventTriggerService,
+        consumers,
+      );
+
+      await expect(service.enqueue(data())).rejects.toMatchObject({
+        failure: { code: 'DEPENDENCY_UNAVAILABLE' },
+      });
+      expect(worker.process).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,8 +1,12 @@
 import { BullmqExportQueue } from './export-queue.js';
 import type { ProcessExport } from '../../application/use_cases/process-export.js';
 import type { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
+import type { QueueFactoryMode } from '../../../../common/queue/worker-role.js';
 
-function buildFactory(queueAvailable: boolean): {
+function buildFactory(
+  queueAvailable: boolean,
+  mode: QueueFactoryMode = 'full',
+): {
   factory: BullmqQueueFactory;
   mockQueue: { add: vi.Mock; close: vi.Mock } | null;
 } {
@@ -10,6 +14,7 @@ function buildFactory(queueAvailable: boolean): {
     return {
       factory: {
         isAvailable: false,
+        mode,
         createQueue: () => ({ queue: null, worker: null }),
       } as unknown as BullmqQueueFactory,
       mockQueue: null,
@@ -21,6 +26,7 @@ function buildFactory(queueAvailable: boolean): {
   return {
     factory: {
       isAvailable: true,
+      mode,
       createQueue: () => ({ queue: mockQueue, worker: mockWorker }),
     } as unknown as BullmqQueueFactory,
     mockQueue,
@@ -105,5 +111,27 @@ describe('BullmqExportQueue', () => {
           (error as { failure?: { detail?: string } }).failure,
       );
     expect(failure?.detail).toBeUndefined();
+  });
+
+  describe('canRunInline', () => {
+    it('allows inline execution in the full role', () => {
+      const { factory } = buildFactory(true, 'full');
+      const service = new BullmqExportQueue(factory, {
+        process: vi.fn(),
+      } as unknown as ProcessExport);
+
+      expect(service.canRunInline).toBe(true);
+    });
+
+    it('forbids inline execution in the api role', () => {
+      // The api role enqueues and nothing else: an export build is a PDF
+      // pipeline, i.e. the work the split moved off the HTTP event loop.
+      const { factory } = buildFactory(true, 'api');
+      const service = new BullmqExportQueue(factory, {
+        process: vi.fn(),
+      } as unknown as ProcessExport);
+
+      expect(service.canRunInline).toBe(false);
+    });
   });
 });

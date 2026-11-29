@@ -2,8 +2,13 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 
 import { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
+import type { QueueFactoryMode } from '../../../../common/queue/worker-role.js';
 import { QUEUE_NAMES } from '../../../../common/queue/queue-names.js';
 import { MetricsService } from '../../../../common/metrics/metrics.service.js';
+import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
 import {
   SUGGESTION_EVENT_TRIGGER_JOB,
   type DomainEventJobData,
@@ -37,6 +42,7 @@ export class RecomputeQueueService {
   private readonly logger = new Logger(RecomputeQueueService.name);
   private readonly queue: Queue<RecomputeJobData | DomainEventJobData> | null;
   private readonly inlineJobs = new Map<string, Promise<void>>();
+  private readonly mode: QueueFactoryMode;
 
   constructor(
     factory: BullmqQueueFactory,
@@ -45,6 +51,7 @@ export class RecomputeQueueService {
     private readonly consumers: EventConsumerRegistry,
     @Optional() private readonly metricsService?: MetricsService,
   ) {
+    this.mode = factory.mode;
     const handle = factory.createQueue<RecomputeJobData | DomainEventJobData>({
       name: RECOMPUTE_QUEUE_NAME,
       runtimeKey: RECOMPUTE_QUEUE_NAME,
@@ -90,10 +97,29 @@ export class RecomputeQueueService {
     return this.queue != null;
   }
 
+  /**
+   * Inline execution is a single-process convenience (local dev, e2e, `full`
+   * deployments). In the `api` role this process must not run a recompute —
+   * it is a rule engine plus LLM copy generation, i.e. exactly the class of work
+   * the split moved off the HTTP event loop.
+   */
+  get canRunInline(): boolean {
+    return this.mode !== 'api';
+  }
+
   async enqueue(data: RecomputeJobData): Promise<string | null> {
     this.metricsService?.recordSuggestionRecomputeEnqueue();
 
     if (!this.queue) {
+      if (!this.canRunInline) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'dependency',
+            code: 'DEPENDENCY_UNAVAILABLE',
+            cause: 'suggestion_recompute_queue_not_configured',
+          }),
+        );
+      }
       await this.processInline(data);
       return null;
     }
@@ -143,6 +169,21 @@ export class RecomputeQueueService {
       });
       return job.id ?? jobId;
     } catch (error) {
+      if (!this.canRunInline) {
+        this.logger.error(
+          `Failed to enqueue suggestion recompute; this is the api role, refusing the inline fallback: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+          error instanceof Error ? error.stack : undefined,
+        );
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'dependency',
+            code: 'DEPENDENCY_UNAVAILABLE',
+            cause: 'suggestion_recompute_enqueue_failed',
+          }),
+        );
+      }
       this.logger.error(
         `Failed to enqueue suggestion recompute, processing inline: ${
           error instanceof Error ? error.message : String(error)

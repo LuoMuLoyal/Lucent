@@ -193,4 +193,96 @@ describe('enqueueOrFallback', () => {
       expect.stringContaining('Enqueue failed for queue "test-queue"'),
     );
   });
+
+  /**
+   * The `api` role must never absorb a Redis outage by running the job itself:
+   * the whole point of the split is that PDF/LLM work stays off the HTTP event
+   * loop. These cases pin the refusal so a future "simplification" cannot
+   * silently restore the fallback.
+   */
+  describe('api role (WORKER_MODE=api)', () => {
+    const ORIGINAL_MODE = process.env['WORKER_MODE'];
+
+    beforeEach(() => {
+      process.env['WORKER_MODE'] = 'api';
+    });
+
+    afterEach(() => {
+      if (ORIGINAL_MODE === undefined) {
+        delete process.env['WORKER_MODE'];
+      } else {
+        process.env['WORKER_MODE'] = ORIGINAL_MODE;
+      }
+    });
+
+    it('refuses the synchronous fallback on a connection error', async () => {
+      const fallback = vi.fn().mockResolvedValue('sync-result');
+      const enqueue = vi.fn().mockRejectedValue(
+        Object.assign(new Error('connect ECONNREFUSED'), {
+          code: 'ECONNREFUSED',
+        }),
+      );
+
+      await expect(
+        enqueueOrFallback(
+          true,
+          'clinic-summary-pdf',
+          enqueue,
+          fallback,
+          'pdfBase64',
+        ),
+      ).rejects.toMatchObject({
+        failure: { code: 'DEPENDENCY_UNAVAILABLE' },
+      });
+
+      expect(fallback).not.toHaveBeenCalled();
+    });
+
+    it('still returns the jobId when enqueue succeeds', async () => {
+      const fallback = vi.fn().mockResolvedValue('sync-result');
+
+      const result = await enqueueOrFallback(
+        true,
+        'clinic-summary-pdf',
+        () => Promise.resolve('job-9'),
+        fallback,
+        'pdfBase64',
+      );
+
+      expect(result).toEqual({ jobId: 'job-9' });
+      expect(fallback).not.toHaveBeenCalled();
+    });
+
+    it('keeps the fallback for an unconfigured queue', async () => {
+      // `isConfigured === false` means no Redis at all — a legitimate
+      // single-process shape (local dev). The role only governs the
+      // "configured but disconnected" path.
+      const fallback = vi.fn().mockResolvedValue('sync-result');
+
+      const result = await enqueueOrFallback(
+        false,
+        'clinic-summary-pdf',
+        () => Promise.resolve('job-1'),
+        fallback,
+        'pdfBase64',
+      );
+
+      expect(result).toEqual({ pdfBase64: 'sync-result' });
+      expect(fallback).toHaveBeenCalledTimes(1);
+    });
+
+    it('rethrows non-connection errors unchanged', async () => {
+      const boom = new TypeError('programming error');
+
+      await expect(
+        enqueueOrFallback(
+          true,
+          'clinic-summary-pdf',
+          () => Promise.reject(boom),
+          () => Promise.resolve('sync-result'),
+          'pdfBase64',
+        ),
+      ).rejects.toBe(boom);
+    });
+  });
 });

@@ -3,6 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import { MailQueueService } from './mail-queue.service.js';
 import type { MailTransportService } from './mail-transport.service.js';
 import type { BullmqQueueFactory } from '../common/queue/queue.factory.js';
+import type { QueueFactoryMode } from '../common/queue/worker-role.js';
 import { EnvKey } from '../config/env/env-keys.enum.js';
 import type { RuntimeConfigPort } from '../config/runtime/runtime-config.types.js';
 
@@ -22,10 +23,14 @@ function runtimeWith(values: Record<string, unknown>): RuntimeConfigPort {
   };
 }
 
-function buildFactory(queueAvailable: boolean): BullmqQueueFactory {
+function buildFactory(
+  queueAvailable: boolean,
+  mode: QueueFactoryMode = 'full',
+): BullmqQueueFactory {
   if (!queueAvailable) {
     return {
       isAvailable: false,
+      mode,
       createQueue: () => ({ queue: null, worker: null }),
     } as unknown as BullmqQueueFactory;
   }
@@ -34,6 +39,7 @@ function buildFactory(queueAvailable: boolean): BullmqQueueFactory {
   const mockWorker = { on: vi.fn(), close: vi.fn() };
   return {
     isAvailable: true,
+    mode,
     createQueue: () => ({ queue: mockQueue, worker: mockWorker }),
   } as unknown as BullmqQueueFactory;
 }
@@ -223,5 +229,67 @@ describe('MailQueueService', () => {
     );
 
     expect(service).toBeDefined();
+  });
+
+  /**
+   * In the `api` role, a Redis outage must fail the request instead of turning
+   * a registration email into a synchronous SMTP round-trip on the HTTP path.
+   */
+  describe('api role', () => {
+    it('refuses the synchronous send when enqueue raises a connection error', async () => {
+      const transport = {
+        send: vi.fn().mockResolvedValue(undefined),
+      } as unknown as vi.Mocked<MailTransportService>;
+      const factory = buildFactory(true, 'api');
+      const queue = (
+        factory as unknown as { createQueue: () => { queue: unknown } }
+      ).createQueue().queue as { add: ReturnType<typeof vi.fn> };
+      queue.add.mockRejectedValue(
+        Object.assign(new Error('connect ECONNREFUSED'), {
+          code: 'ECONNREFUSED',
+        }),
+      );
+
+      const service = new MailQueueService(
+        { get: vi.fn().mockReturnValue(undefined) } as unknown as ConfigService,
+        transport,
+        factory,
+      );
+
+      await expect(
+        service.enqueue({
+          to: 'user@example.com',
+          subject: 'Verify',
+          html: '<p>code</p>',
+        }),
+      ).rejects.toMatchObject({
+        failure: { code: 'DEPENDENCY_UNAVAILABLE' },
+      });
+
+      expect(transport.send).not.toHaveBeenCalled();
+    });
+
+    it('refuses to send at all when no queue is configured in the api role', async () => {
+      const transport = {
+        send: vi.fn().mockResolvedValue(undefined),
+      } as unknown as vi.Mocked<MailTransportService>;
+      const service = new MailQueueService(
+        { get: vi.fn().mockReturnValue(undefined) } as unknown as ConfigService,
+        transport,
+        buildFactory(false, 'api'),
+      );
+
+      await expect(
+        service.enqueue({
+          to: 'user@example.com',
+          subject: 'Verify',
+          html: '<p>code</p>',
+        }),
+      ).rejects.toMatchObject({
+        failure: { code: 'DEPENDENCY_UNAVAILABLE' },
+      });
+
+      expect(transport.send).not.toHaveBeenCalled();
+    });
   });
 });
