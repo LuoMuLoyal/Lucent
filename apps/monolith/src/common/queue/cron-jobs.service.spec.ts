@@ -25,6 +25,9 @@ interface CapturedQueue {
 function buildFactory(
   available: boolean,
   rejectScheduler = false,
+  // `consumes` 模拟进程角色：api 角色不建 Worker、也不该注册周期任务。
+  // 桩默认 true —— 与 full 模式一致，既有用例的语义不变。
+  consumes = true,
 ): {
   factory: BullmqQueueFactory;
   captured: CapturedQueue[];
@@ -35,6 +38,7 @@ function buildFactory(
     return {
       factory: {
         isAvailable: false,
+        consumes,
         createQueue: () => ({ queue: null, worker: null }),
       } as unknown as BullmqQueueFactory,
       captured,
@@ -64,6 +68,7 @@ function buildFactory(
   return {
     factory: {
       isAvailable: true,
+      consumes,
       createQueue,
     } as unknown as BullmqQueueFactory,
     captured,
@@ -139,6 +144,37 @@ describe('CronJobsService', () => {
   describe('onModuleInit — Redis unavailable', () => {
     it('skips queue creation when REDIS_URL is not configured', async () => {
       const built = buildFactory(false);
+      factory = built.factory;
+      captured = built.captured;
+      const svcs = buildServices();
+      retentionService = svcs.retentionService;
+      lifecycleService = svcs.lifecycleService;
+      weeklyInsightSchedulerService = svcs.weeklyInsightSchedulerService;
+      mealAnalysisSweeperService = svcs.mealAnalysisSweeperService;
+
+      service = new CronJobsService(
+        factory,
+        retentionService,
+        lifecycleService,
+        weeklyInsightSchedulerService,
+        mealAnalysisSweeperService,
+      );
+
+      await service.onModuleInit();
+
+      expect(captured).toHaveLength(0);
+    });
+  });
+
+  // 进程分工：api 角色不建 Worker，因此也不该注册周期任务。
+  //
+  // 为什么这条要单独测：`upsertJobScheduler` 是幂等的，两边都注册**不会**
+  // 造成重复执行 —— 所以这个错误在运行时没有任何可见症状，只能靠测试钉住。
+  // 它的真实代价是「谁负责这条周期任务」被写在一个不负责执行的进程上：
+  // api 重启会重置 cron 规则，而真正干活的 worker 什么都没变。
+  describe('onModuleInit — 非消费角色（WORKER_MODE=api）', () => {
+    it('does not create the cron queue nor register any scheduler', async () => {
+      const built = buildFactory(true, false, false);
       factory = built.factory;
       captured = built.captured;
       const svcs = buildServices();

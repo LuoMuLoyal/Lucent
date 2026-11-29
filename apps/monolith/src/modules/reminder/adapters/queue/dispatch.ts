@@ -60,6 +60,15 @@ export class ReminderDispatchQueue
       this.logger.log('Reminder dispatch disabled; REDIS_URL not configured');
       return;
     }
+    // 只有消费角色才注册周期任务：注册写的是 Redis 里的 scheduler 定义，
+    // 而消费它的是本进程的 Worker。api 角色既不建 Worker 也不跑这些任务，
+    // 让它注册等于把「谁负责这条周期任务」写在不负责执行的进程上。
+    if (!this.factory.consumes) {
+      this.logger.log(
+        'Reminder dispatch skipped: this process does not consume queues (WORKER_MODE=api).',
+      );
+      return;
+    }
     if (this.queue != null) {
       // 幂等：重复调用只更新已存在的任务定义，不产生第二条节奏。
       this.logger.debug('Reminder dispatch schedule already registered');

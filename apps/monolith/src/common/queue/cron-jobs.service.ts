@@ -81,6 +81,22 @@ export class CronJobsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    // 只有**消费角色**才注册周期任务（ADR-0025 之后的进程分工，见 worker-role.ts）。
+    //
+    // 为什么必须分开：注册期任务写的是 Redis 里的 scheduler 定义，而消费它的
+    // 是本进程的 Worker。api 角色既不建 Worker、也不会去跑这些任务，让它注册
+    // 等于把「谁负责这条周期任务」写在一个不负责执行的进程上 —— 结果是
+    // api 重启会重置 cron 规则，而真正干活的 worker 什么都没变。
+    //
+    // `upsertJobScheduler` 是幂等的，所以历史上两边都注册并没有造成重复执行；
+    // 但那只是运气，不是设计。
+    if (!this.factory.consumes) {
+      this.logger.log(
+        'Cron jobs skipped: this process does not consume queues (WORKER_MODE=api).',
+      );
+      return;
+    }
+
     // Low-frequency queue: retention (daily) + lifecycle (every 5 min)
     const cronHandle = this.factory.createQueue({
       name: CRON_QUEUE_NAME,
