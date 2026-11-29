@@ -11,9 +11,9 @@ BullMQ 队列的**调度层**（Go）。它不实现 PDF/LLM 业务逻辑，也�
 业务执行始终在 `apps/monolith` 的 Node worker 里。编排器只决定「谁来跑、跑多快、
 失败了怎么办」。
 
-当前阶段是 **4.2「配额调节」**：在白名单内，把观察到的积压翻译成 BullMQ 的
-队列级并发上限（`meta.concurrency`），由 Node worker 自己遵守。**编排器不取任务、
-不执行任务** —— 执行路径一行不改。白名单默认空，即退回 4.1 的纯只读形态。
+当前形态：在白名单内，把观察到的积压翻译成 BullMQ 的队列级并发上限
+（`meta.concurrency`），由 Node worker 自己遵守。**编排器不取任务、不执行任务**
+—— 执行路径一行不改。白名单默认空，即退回纯只读观察。
 
 ## 分层（DDD 四层，与 `apps/monolith/src/modules/*` 同构）
 
@@ -36,11 +36,11 @@ internal/config/         ORCHESTRATOR_* 解析（基础设施关注点）。
 2. `application/` 不 import `redisbackend`、不碰 `net/http`。
 3. 只 import `bullmq-go/redisbackend`，**绝不 import `postgresbackend`** ——
    后者会把 `pgx/v5` 链进二进制，而编排器只连 Redis。
-4. 只读阶段的 `QueueLoadReader` **只有读方法**。一旦给它加写方法，4.1 的
+4. 只读的 `QueueLoadReader` **只有读方法**。一旦给它加写方法，
    「无副作用」就失去代码层面的保障。写侧是**另一个端口**（`QueueQuota`），
    且只有 `SetConcurrency` / `Concurrency` 两个方法。
 
-## 4.2 配额调节的机制
+## 配额调节的机制
 
 **关键事实（2026-11-29 实测）**：BullMQ 把队列级并发上限存在
 `bull:<queue>:meta` 的 `concurrency` 字段，而 `moveToActive` 的 Lua 脚本会检查它。
@@ -85,11 +85,31 @@ Node 侧存在**两套独立**的并发控制：
    报告被钳**（只在状态变化时报一次，不是每轮重复）：
    `quota target clamped by the Node worker ceiling`。
    不配它也不会出错，但编排器会设一个 Node 达不到的值 —— 症状是「调高了却没提速，
-   而且没有任何报错」，那是 4.3 灰度时最容易走偏的地方。
+   而且没有任何报错」，那是灰度时最容易走偏的地方。
 
 灰度核对：把队列加入白名单后，核对 `meta.concurrency`（Go 写的）、对应
 `QUEUE_*_CONCURRENCY`（Node 天花板）与队列计数三者是否自洽。**只验调度层，
 不压业务链路** —— 业务压测的判据不同，混在一起会让失败原因不可分辨。
+
+## 为什么是 Go、为什么选 bullmq-go
+
+调度层用 Go，不是因为它能让单次任务变快 —— **goroutine 提升的是调度吞吐与隔离**
+（几千个在途任务下稳定控制节奏、快速失败、按队列分配资源），
+**不加速单次 PDF**；那是 Node 侧的 CPU 计算。把它当性能银弹是错的。
+
+队列实现选 `taskforcesh/bullmq-go` 而不是 `mkq`：前者由 BullMQ 官方团队维护，
+**复用与 Node 完全相同的 Lua 脚本**，msgpack 编码器显式对齐 Node 的 `Packr`。
+后者是第三方兼容实现，宣称有集成测试，但拿不到「官方布局」这层保证。
+
+**互通是实测通过的**，不是读文档推断的：Node 写/Go 读、Go 写/Node 读、
+Go 消费 Node 的 job、Node 消费 Go 的 job 四个方向全部成立，10 项边界值保真
+（`0` 不当缺失、`false` 不退化、`""` 不转 null、`null` 保持 nil、中文正确）。
+
+选型的风险不在兼容性，而在**版本年轻**（`v0.1.0`）—— 所以先只读观察再逐队列接管。
+
+> 编排器为什么是**独立镜像**而不是与 app/worker 共用：它是 Go 二进制，与
+> `node:26-alpine + pnpm + prisma + CJK 字体`没有共用层。共用标签会让升级 Node 侧
+> 连带重启调度进程，而它本该独立发布、独立回滚。
 
 ## 入站/出站适配器
 
@@ -101,7 +121,7 @@ Node 侧存在**两套独立**的并发控制：
 ## 配置
 
 全部经环境变量，前缀 `ORCHESTRATOR_`，见 `internal/config/config.go` 的常量。
-**`ORCHESTRATOR_ENABLED` 默认为 false**：4.1 是新增进程，未显式启用时不启动。
+**`ORCHESTRATOR_ENABLED` 默认为 false**：这是新增进程，未显式启用时不启动。
 
 | 键                                                  | 默认           | 说明                                       |
 | --------------------------------------------------- | -------------- | ------------------------------------------ |

@@ -11,8 +11,7 @@ updated: 2026-11-29
 并（在白名单内）写队列级并发上限。执行始终在 `apps/monolith` 的 Node worker 里。
 
 本文只讲**怎么在线上用它**：怎么起、怎么灰度、怎么看结果、怎么回退。
-机制与设计理由见 `apps/orchestrator/README.md` 与
-`plans/2026-07-24-worker-separation-and-cron-repeatable.md`。
+机制、代码约束与选型理由见 `apps/orchestrator/README.md`。
 
 ## 一、它是什么、不是什么
 
