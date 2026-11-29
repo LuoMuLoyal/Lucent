@@ -11,9 +11,9 @@ BullMQ 队列的**调度层**（Go）。它不实现 PDF/LLM 业务逻辑，也�
 业务执行始终在 `apps/monolith` 的 Node worker 里。编排器只决定「谁来跑、跑多快、
 失败了怎么办」。
 
-当前阶段是 **4.1「只读旁路」**：只读队列计数并暴露 Prometheus 指标，**不 Add、
-不取 job、不建 Worker、不写任何队列状态**。接管（4.2 起）会新增 dispatch 相关
-的端口与用例，而不是改动现有代码。
+当前阶段是 **4.2「配额调节」**：在白名单内，把观察到的积压翻译成 BullMQ 的
+队列级并发上限（`meta.concurrency`），由 Node worker 自己遵守。**编排器不取任务、
+不执行任务** —— 执行路径一行不改。白名单默认空，即退回 4.1 的纯只读形态。
 
 ## 分层（DDD 四层，与 `apps/monolith/src/modules/*` 同构）
 
@@ -22,7 +22,7 @@ cmd/orchestrator/        唯一装配点（对应 Node 的 xxx.module.ts）
 internal/domain/         聚合与值对象。零第三方依赖。
 internal/application/    用例 + 出站 port + 读模型。不碰 Redis/HTTP。
 internal/adapters/       入站：gin 路由（运维端点）。不含业务 API。
-internal/infrastructure/ 出站实现：redis backend、将来的 dispatch 与 quota。
+internal/infrastructure/ 出站实现：redis backend、并发配额写入。
 internal/config/         ORCHESTRATOR_* 解析（基础设施关注点）。
 ```
 
@@ -37,7 +37,33 @@ internal/config/         ORCHESTRATOR_* 解析（基础设施关注点）。
 3. 只 import `bullmq-go/redisbackend`，**绝不 import `postgresbackend`** ——
    后者会把 `pgx/v5` 链进二进制，而编排器只连 Redis。
 4. 只读阶段的 `QueueLoadReader` **只有读方法**。一旦给它加写方法，4.1 的
-   「无副作用」就失去代码层面的保障。
+   「无副作用」就失去代码层面的保障。写侧是**另一个端口**（`QueueQuota`），
+   且只有 `SetConcurrency` / `Concurrency` 两个方法。
+
+## 4.2 配额调节的机制
+
+**关键事实（2026-11-29 实测）**：BullMQ 把队列级并发上限存在
+`bull:<queue>:meta` 的 `concurrency` 字段，而 `moveToActive` 的 Lua 脚本会检查它。
+所以 Go 只写这一个值，**Node worker 立刻遵守，业务代码零改动**。
+
+实测证据：
+
+| 场景                                                 | 结果                               |
+| ---------------------------------------------------- | ---------------------------------- |
+| Go 写 `concurrency=2`，Node worker `concurrency: 10` | 峰值被压到 **2**                   |
+| 运行中从 8 收紧到 1                                  | 已有在途任务不中断，新任务不再取用 |
+| 队列排空                                             | 经 `idleGrace` 后降到 `min`        |
+| 重新积压                                             | 立即提回 `max`                     |
+
+**一个语义反直觉点，代码里守了两道闸**：`bullmq-go` 的
+`SetGlobalConcurrency(0)` 表示**移除限制**，而 Node 的
+`setGlobalConcurrency(0)` 会把 0 存进 meta、语义是**停止所有 worker**。两者相反。
+领域层拒绝 `min < 1`，infrastructure 层在收到 `max < 1` 时显式报错而不是
+悄悄退化成「移除限制」—— 一个本意是暂停的调用若导致全速消费，是最危险的静默失败。
+
+**白名单是安全边界**：`ORCHESTRATOR_QUOTA_QUEUES` 默认空，一个队列都没列入时
+编排器**不写任何队列状态**（实测确认 `meta.concurrency` 保持为空）。
+未列入的队列仍完全由 Node 自己调度。**任何一步都可单独回退，不需要回滚镜像。**
 
 ## 入站/出站适配器
 
@@ -60,6 +86,13 @@ internal/config/         ORCHESTRATOR_* 解析（基础设施关注点）。
 | `ORCHESTRATOR_QUEUES`                               | 4 条候选       | 逗号分隔，与 `queue-names.ts` 对齐         |
 | `ORCHESTRATOR_SAMPLE_INTERVAL_MS`                   | `30000`        | 下限 1 秒                                  |
 | `ORCHESTRATOR_LISTEN_ADDR`                          | `0.0.0.0:3100` | 运维端点                                   |
+| `ORCHESTRATOR_QUOTA_QUEUES`                         | **空**         | 配额白名单；空 = 不接管任何队列            |
+| `ORCHESTRATOR_QUOTA_MIN` / `_MAX`                   | `1` / `4`      | 并发上下限；`MIN` 必须 ≥ 1                 |
+| `ORCHESTRATOR_QUOTA_BACKLOG_THRESHOLD`              | `20`           | 等待数超过它即提到 `MAX`                   |
+| `ORCHESTRATOR_QUOTA_IDLE_GRACE_MS`                  | `120000`       | 零积压持续多久才降到 `MIN`                 |
+
+> 白名单里的队列**必须同时出现在 `ORCHESTRATOR_QUEUES` 里**：只调不读会让调节器
+> 拿不到积压，于是只按初始值写一次上限、之后再也不变。这种半配置在启动期即被拒绝。
 
 ## 指标
 

@@ -37,6 +37,18 @@ const (
 	EnvSampleIntervalMs = "ORCHESTRATOR_SAMPLE_INTERVAL_MS"
 	// EnvListenAddr 运维端点监听地址，默认 0.0.0.0:3100。
 	EnvListenAddr = "ORCHESTRATOR_LISTEN_ADDR"
+	// EnvQuotaQueues 是要调节配额的队列白名单，逗号分隔。
+	//
+	// **默认空**。这是 4.2 的安全底线：一个队列都没列入时，编排器只做
+	// 4.1 的只读观察，不写任何队列状态 —— 部署它不改变现有行为。
+	EnvQuotaQueues = "ORCHESTRATOR_QUOTA_QUEUES"
+	// EnvQuotaMin / EnvQuotaMax 是白名单队列的并发上下限，默认 1 / 4。
+	EnvQuotaMin = "ORCHESTRATOR_QUOTA_MIN"
+	EnvQuotaMax = "ORCHESTRATOR_QUOTA_MAX"
+	// EnvQuotaBacklogThreshold 等待数超过多少算需要提速，默认 20。
+	EnvQuotaBacklogThreshold = "ORCHESTRATOR_QUOTA_BACKLOG_THRESHOLD"
+	// EnvQuotaIdleGraceMs 零积压持续多久才降到下限，默认 120000（2 分钟）。
+	EnvQuotaIdleGraceMs = "ORCHESTRATOR_QUOTA_IDLE_GRACE_MS"
 )
 
 // MinSampleInterval 是采样周期的下限。
@@ -68,7 +80,34 @@ type Config struct {
 	Queues         []string
 	SampleInterval time.Duration
 	ListenAddr     string
+	// Quota 是 4.2 的配额调节配置。Quota.Queues 为空即"不接管任何队列"。
+	Quota QuotaConfig
 }
+
+// QuotaConfig 是配额调节的配置。
+//
+// 与只读观察（`Config.Queues`）分开：两者是不同的权限面。观察全部队列是
+// 安全的，**改配额**只允许白名单里的队列 —— 混成一个列表会让「加一条观察
+// 队列」意外变成「接管这条队列」。
+type QuotaConfig struct {
+	// Queues 白名单。空表示不调节任何队列。
+	Queues []string
+	// Min / Max 并发上下限。
+	Min int64
+	Max int64
+	// BacklogThreshold 等待数超过它即提到 Max。
+	BacklogThreshold int64
+	// IdleGrace 零积压持续多久才降到 Min。
+	IdleGrace time.Duration
+}
+
+// 默认值：Min=1（不能是 0，那会停掉队列）、Max=4、阈值 20、宽限 2 分钟。
+const (
+	DefaultQuotaMin              int64 = 1
+	DefaultQuotaMax              int64 = 4
+	DefaultQuotaBacklogThreshold int64 = 20
+	DefaultQuotaIdleGrace              = 2 * time.Minute
+)
 
 // Loader 抽象「从哪儿读配置」，让测试不必碰 os.Getenv。
 type Loader func(key string) (string, bool)
@@ -90,6 +129,13 @@ func Load(loader Loader) (Config, error) {
 		SampleInterval: 30 * time.Second,
 		ListenAddr:     "0.0.0.0:3100",
 		Queues:         append([]string(nil), DefaultQueues...),
+		Quota: QuotaConfig{
+			// 白名单默认空 —— 4.2 的安全底线。
+			Min:              DefaultQuotaMin,
+			Max:              DefaultQuotaMax,
+			BacklogThreshold: DefaultQuotaBacklogThreshold,
+			IdleGrace:        DefaultQuotaIdleGrace,
+		},
 	}
 
 	enabled, ok := loader(EnvEnabled)
@@ -152,6 +198,44 @@ func Load(loader Loader) (Config, error) {
 		cfg.ListenAddr = strings.TrimSpace(v)
 	}
 
+	// ── 4.2 配额调节 ────────────────────────────────────────────
+	// 白名单默认空；只有显式列出队列才会写队列状态。
+	if v, ok := loader(EnvQuotaQueues); ok && strings.TrimSpace(v) != "" {
+		queues, err := parseQueues(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("%s: %w", EnvQuotaQueues, err)
+		}
+		cfg.Quota.Queues = queues
+	}
+	if v, ok := loader(EnvQuotaMin); ok && strings.TrimSpace(v) != "" {
+		n, err := parseInt64(EnvQuotaMin, v)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Quota.Min = n
+	}
+	if v, ok := loader(EnvQuotaMax); ok && strings.TrimSpace(v) != "" {
+		n, err := parseInt64(EnvQuotaMax, v)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Quota.Max = n
+	}
+	if v, ok := loader(EnvQuotaBacklogThreshold); ok && strings.TrimSpace(v) != "" {
+		n, err := parseInt64(EnvQuotaBacklogThreshold, v)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Quota.BacklogThreshold = n
+	}
+	if v, ok := loader(EnvQuotaIdleGraceMs); ok && strings.TrimSpace(v) != "" {
+		n, err := parseInt64(EnvQuotaIdleGraceMs, v)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Quota.IdleGrace = time.Duration(n) * time.Millisecond
+	}
+
 	if cfg.Enabled {
 		// 启用时这些是硬条件。放在 Enabled 分支里而不是无条件校验：
 		// 关闭状态下不该因为缺 Redis 地址而让整个进程起不来。
@@ -163,7 +247,65 @@ func Load(loader Loader) (Config, error) {
 		}
 	}
 
+	// 配额上下限在任何情况下都要校验：Min=0 会让队列停摆，Max<Min 则永远
+	// 提不到上限。这类错误不该等到第一次写 Redis 才发作。
+	if err := validateQuota(cfg.Quota); err != nil {
+		return Config{}, err
+	}
+	if err := assertQuotaQueuesAreObserved(cfg.Queues, cfg.Quota.Queues); err != nil {
+		return Config{}, err
+	}
+
 	return cfg, nil
+}
+
+// validateQuota 校验配额上下限与宽限。
+func validateQuota(q QuotaConfig) error {
+	if q.Min < 1 {
+		return fmt.Errorf("%s must be at least 1 (0 stops the queue entirely), got %d", EnvQuotaMin, q.Min)
+	}
+	if q.Max < q.Min {
+		return fmt.Errorf("%s (%d) must not be below %s (%d)", EnvQuotaMax, q.Max, EnvQuotaMin, q.Min)
+	}
+	if q.BacklogThreshold < 0 {
+		return fmt.Errorf("%s must not be negative, got %d", EnvQuotaBacklogThreshold, q.BacklogThreshold)
+	}
+	if q.IdleGrace < 0 {
+		return fmt.Errorf("%s must not be negative, got %s", EnvQuotaIdleGraceMs, q.IdleGrace)
+	}
+	return nil
+}
+
+// assertQuotaQueuesAreObserved 要求配额白名单里的队列同时也在观察列表里。
+//
+// 只调不读会让调节器拿不到积压：它只能按初始值写一次上限，然后再也不变，
+// 看起来「在调节」其实什么都没做。这种半配置必须在启动期拦住。
+func assertQuotaQueuesAreObserved(observed, quotaQueues []string) error {
+	if len(quotaQueues) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(observed))
+	for _, q := range observed {
+		seen[q] = struct{}{}
+	}
+	for _, q := range quotaQueues {
+		if _, ok := seen[q]; !ok {
+			return fmt.Errorf(
+				"%s lists %q but it is not in %s; a quota-managed queue must also be observed, otherwise the tuner never sees its backlog",
+				EnvQuotaQueues, q, EnvQueues,
+			)
+		}
+	}
+	return nil
+}
+
+// parseInt64 解析一个整数环境变量，错误信息带上键名。
+func parseInt64(key, raw string) (int64, error) {
+	n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%s must be an integer, got %q", key, raw)
+	}
+	return n, nil
 }
 
 // parseQueues 解析逗号分隔的队列名。

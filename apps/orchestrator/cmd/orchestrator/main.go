@@ -24,6 +24,7 @@ import (
 	probe "github.com/LuoMuLoyal/lucent/orchestrator/internal/adapters/http"
 	usercases "github.com/LuoMuLoyal/lucent/orchestrator/internal/application/use_cases"
 	"github.com/LuoMuLoyal/lucent/orchestrator/internal/config"
+	"github.com/LuoMuLoyal/lucent/orchestrator/internal/domain/quota"
 	redisinfra "github.com/LuoMuLoyal/lucent/orchestrator/internal/infrastructure/redis"
 )
 
@@ -82,6 +83,41 @@ func main() {
 	// 的那 30 秒里 /metrics 会没有任何积压数据，看起来像"没队列"。
 	go sampleLoop(ctx, logger, observer, holder, cfg.SampleInterval)
 
+	// ── 4.2 配额调节（仅白名单队列）────────────────────────────
+	// 白名单为空时这一段整个不装配：编排器退回 4.1 的纯只读形态，
+	// 一个队列状态都不写。这是默认行为，也是部署 4.2 不改变现有行为的保证。
+	if len(cfg.Quota.Queues) > 0 {
+		limits := make(map[string]quota.Limit, len(cfg.Quota.Queues))
+		for _, queue := range cfg.Quota.Queues {
+			limits[queue] = quota.Limit{Min: cfg.Quota.Min, Max: cfg.Quota.Max}
+		}
+		tuner, err := quota.NewTuner(quota.TunerOptions{
+			Limits:           limits,
+			BacklogThreshold: cfg.Quota.BacklogThreshold,
+			IdleFor:          cfg.Quota.IdleGrace,
+		})
+		if err != nil {
+			logger.Error("cannot build the quota tuner", "error", err)
+			os.Exit(1)
+		}
+		enforcer, err := usercases.NewQuotaEnforcer(reader, reader, systemClock{}, tuner)
+		if err != nil {
+			logger.Error("cannot build the quota enforcer", "error", err)
+			os.Exit(1)
+		}
+		logger.Info("quota tuning enabled",
+			"queues", cfg.Quota.Queues,
+			"min", cfg.Quota.Min,
+			"max", cfg.Quota.Max,
+			"backlogThreshold", cfg.Quota.BacklogThreshold,
+			"idleGrace", cfg.Quota.IdleGrace.String(),
+		)
+		go quotaLoop(ctx, logger, enforcer, holder, cfg.SampleInterval)
+	} else {
+		logger.Info("quota tuning disabled",
+			"hint", "set "+config.EnvQuotaQueues+" to take over scheduling for specific queues")
+	}
+
 	if err := serveProbe(ctx, logger, holder, cfg.ListenAddr); err != nil {
 		logger.Error("probe server failed", "error", err)
 		os.Exit(1)
@@ -120,6 +156,53 @@ func sampleLoop(
 			return
 		case <-ticker.C:
 			sample()
+		}
+	}
+}
+
+// quotaLoop 周期调节配额，永不退出除非 ctx 结束。
+//
+// 与 sampleLoop 同周期：两者读的是同一份积压。合成一次采样既省一次
+// Redis 往返，也让「指标里看到的积压」与「据它做出的配额决定」出自
+// 同一个时刻 —— 分开采样时两者会差一个周期，排查时会让人怀疑数据。
+func quotaLoop(
+	ctx context.Context,
+	logger *slog.Logger,
+	enforcer *usercases.QuotaEnforcer,
+	holder *probe.Holder,
+	interval time.Duration,
+) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	apply := func() {
+		for _, applied := range enforcer.Enforce(ctx) {
+			if applied.Error != nil {
+				logger.Warn("quota enforcement failed",
+					"queue", applied.Queue, "error", applied.Error)
+				continue
+			}
+			if !applied.Written {
+				logger.Debug("quota unchanged",
+					"queue", applied.Queue,
+					"concurrency", applied.Target.Concurrency,
+					"reason", string(applied.Target.Reason))
+				continue
+			}
+			logger.Info("quota applied",
+				"queue", applied.Queue,
+				"concurrency", applied.Target.Concurrency,
+				"reason", string(applied.Target.Reason))
+		}
+	}
+
+	apply()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			apply()
 		}
 	}
 }
