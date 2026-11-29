@@ -23,7 +23,7 @@
 #          故障点。**不是**架构调整,也不改变 semantica 的职责。
 #   - 环境变量是服务器上的 `.env`(不入库,模板 `.env.graph.example`)。
 #     compose 的 ${VAR} 插值来自它;两个服务各自的 env_file
-#     (deploy/semantica/.env)是独立文件,不与 app 的 .env 共用。
+#     (infra/semantica/.env)是独立文件,不与 app 的 .env 共用。
 #
 # 端口与暴露面:**端口发布到 0.0.0.0 不等于对全网开放** —— 可达范围由云安全组的
 # 来源 IP 白名单决定(把端口限定到指定 IP 后,等同于"只有该 IP 能连")。因此判断
@@ -103,7 +103,7 @@ services:
   # /health 外每个端点都校验它。早期版本刻意不带凭据,因为当时只走容器网络、
   # 不发布宿主端口;跨云部署后该前提消失(见下面的 ports 注释)。
   #
-  # 配置来自独立文件 deploy/semantica/.env(模板见该目录 .env.example),与 app 的
+  # 配置来自独立文件 infra/semantica/.env(模板见该目录 .env.example),与 app 的
   # .env **不共用**:那是独立进程、独立镜像、独立升级周期,不该读到 JWT_* /
   # DATABASE_URL / 微信密钥。其中 NEO4J_* 按环境填(含口令,不入库),图在
   # Neo4j 中,**完全不进 Prisma 的 Postgres 域**。
@@ -115,7 +115,7 @@ services:
     image: ${SEMANTICA_IMAGE:-lucent-semantica:latest}
     restart: unless-stopped
     env_file:
-      - deploy/semantica/.env
+      - infra/semantica/.env
     environment:
       # 同一 compose 网络 → 走服务名;库独立于 lucent 的 Postgres。
       NEO4J_URI: bolt://neo4j:7687
@@ -126,7 +126,7 @@ services:
       # expose。直连还能用 curl 打 /schema、/rules 看图谱形态。
       # 安全组只放行主站出口 IP 与运维 IP(见文件头)。
       #
-      # 鉴权已经就位(API_TOKEN,见 deploy/semantica/.env.example),所以这是
+      # 鉴权已经就位(API_TOKEN,见 infra/semantica/.env.example),所以这是
       # "发布端口 + bearer 鉴权"而不是"发布端口 + 裸奔"。
       - '8099:8099'
     depends_on:
