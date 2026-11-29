@@ -232,6 +232,11 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: '3000'
+      # ⚠️ api/worker 进程分离（2026-11-29）：app 只处理 HTTP，**不消费任何队列**。
+      # 重活由下面的 `worker` service 承担。两者共用同一镜像 tag，一起升级/回滚。
+      # ⚠️ 不要把这个键写进 .env：两个 service 读同一份 env_file，写进去会让
+      #    worker 也变成 api（队列无人消费）。
+      WORKER_MODE: api
       # ⚠️ 当前拓扑无反代,默认 false:trusting X-Forwarded-* 会让客户端
       # 伪造 XFF 绕过按 IP 的限流。接入反代后再在 .env 里设为 true。
       TRUST_PROXY: ${TRUST_PROXY:-false}
@@ -304,6 +309,90 @@ services:
       options:
         max-size: '10m'
         max-file: '3'
+
+  # ── Worker(Queue 消费者,进程分离的另一半)─────────────────────
+  # 与 app **同一镜像、同一 env_file**,只靠 WORKER_MODE 区分角色:
+  #   app    = api     → 只处理 HTTP,不建 BullMQ Worker
+  #   worker = worker  → 建 Worker 消费队列,不监听业务 HTTP
+  #
+  # 为什么必须分开(2026-11-28 压测实测):PDF 渲染与 LLM 调用和 HTTP 共享同一
+  # 事件循环时,重活洪水会把进程打成 `STAT=Rl`、主线程 74% 空转,**撤除负载也
+  # 不自愈**,只能 `kill -9`。分开后 worker 崩了/内存吃爆都只影响它自己。
+  #
+  # 几个约束:
+  #   - **迁移只由 app 跑**:worker 设 MIGRATE_SKIP,否则两边并发跑
+  #     `prisma migrate deploy`,在 Prisma 的 advisory lock 上互相等待。
+  #   - **rnacos 卷必须独立**:SDK 的磁盘缓存/日志是进程级状态,两个进程共写
+  #     同一卷会出现「worker 读到 api 未提交的半份文档」。
+  #   - **3001 只放行监控机**:它是 worker 的 /healthz 与 /metrics 探针口。
+  #     bullmq_jobs_total 只在消费进程累加,不发布该端口则看板上这条指标
+  #     会静默归零(api 侧永远是 0)。安全组按来源 IP 收口,同 9100 的处置。
+  #   - **不挂 app 的业务端口**:worker 收不到任何 /api 请求,容器里也没有
+  #     路由表(app.init() 而非 listen,见 src/main.ts)。
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${LUCENT_IMAGE:?LUCENT_IMAGE is required — must match the app service}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://lucent:${POSTGRES_PASSWORD}@postgres:5432/lucent?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      NODE_ENV: production
+      WORKER_MODE: worker
+      # 迁移的唯一执行者是 app(见 entrypoint.sh 的 MIGRATE_SKIP)。
+      MIGRATE_SKIP: 'true'
+      # 探针/指标端口。必须与下面 ports 的宿主侧一致。
+      WORKER_PROBE_PORT: '3001'
+      # 与 app 保持一致:两个进程写同一套 VictoriaLogs,日志要能按角色区分靠
+      # 采集侧的 service 标签(见 monitoring/ 的 vmscraper 配置)。
+      VICTORIALOGS_URL: ${VICTORIALOGS_URL:-http://victorialogs:9428/insert/jsonline}
+      NACOS_CLIENT_LOGGER_LEVEL: ERROR
+    volumes:
+      # 独立于 app 的 nacos 卷(见上方约束)。
+      - nacos-worker-cache:/home/lucent/nacos
+      - nacos-worker-logs:/home/lucent/logs/nacos
+    ports:
+      # ⚠️ 只放行监控机出口 IP;worker 不提供服务端口,3001 也不该对全网开放。
+      - '3001:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # 与 app 相同的安全基线:只读根 + tmpfs + 丢 cap + 非 root(镜像已 USER lucent)。
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # SIGTERM 后给 worker 时间排空在途作业:factory 的 onModuleDestroy 会
+    # worker.close(true)(强制关闭,不等待重试循环),但当前正在执行的 job 需要
+    # 一点时间落库。给满 60s 与 app 一致。
+    stop_grace_period: 60s
+    stop_signal: SIGTERM
+    healthcheck:
+      # 打 worker 自己的 /healthz,而不是 kill -0 1:镜像 PID 1 是 tini,node 崩了
+      # 容器整体退出,kill -0 1 永远成功,形同虚设。该探针只测进程,不查依赖 ——
+      # Redis 抖动时重启 worker 只会丢掉它正要排空的在途作业。
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O - http://127.0.0.1:3001/healthz >/dev/null 2>&1 || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
 
   # ── RabbitMQ(跨服务领域事件)─────────────────────────────────
   # 与 redis 的分工:BullMQ 走 Redis 承担「命令/任务」(恰好一个执行者);
@@ -614,3 +703,7 @@ volumes:
   # 配置中心 SDK 在 app 容器里的磁盘缓存与日志(冷启动策略依赖前者)。
   nacos-client-cache:
   nacos-client-logs:
+  # worker 的 SDK 缓存/日志,刻意与 app 分开:两者是进程级状态,共写同一卷会
+  # 出现半份文档被另一个进程读到(见 worker service 的注释)。
+  nacos-worker-cache:
+  nacos-worker-logs:

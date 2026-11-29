@@ -24,7 +24,25 @@ scrape_configs:
       # 鲲鹏的 app。公网抓取要走 app 发布的 3000 端口。
       - targets: ['%{LUCENT_PUBLIC_HOST}:3000']
         labels:
-          service: 'lucent-backend'
+          service: 'lucent-api'
+          role: 'api'
+    # ⚠️ **Basic Auth 只对 app 生效**（301 的 /metrics 有鉴权）。
+    # worker 的探针口（3001）不加鉴权：它不发布给公网，只在 compose 网络内
+    # 与安全组白名单的监控机可达，真正的控制是「谁能连」。若此处也套
+    # basic_auth，worker 侧会 401，指标抓不到。
+    # 因此 worker 单独一个 job，不带 basic_auth。
+    #
+    # 为什么必须抓 worker：`bullmq_jobs_total{queue,status}` 只在消费进程
+    # 累加，app 侧恒为 0。只抓 app 的话，这条指标会变成一条永久平线，
+    # 看板与告警会静默失效。
+  - job_name: 'lucent-worker'
+    metrics_path: /metrics
+    static_configs:
+      # 鲲鹏的 worker。3001 必须发布到宿主才有公网可达路径（见 compose.yaml）。
+      - targets: ['%{LUCENT_PUBLIC_HOST}:3001']
+        labels:
+          service: 'lucent-worker'
+          role: 'worker'
 
   - job_name: 'node'
     static_configs:

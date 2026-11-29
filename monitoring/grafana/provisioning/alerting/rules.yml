@@ -113,6 +113,86 @@ groups:
             'isPaused': false,
           },
           {
+            'uid': 'lucent_worker_down',
+            'title': 'LucentWorkerDown',
+            'condition': 'C',
+            'data':
+              [
+                {
+                  'refId': 'A',
+                  'relativeTimeRange': { 'from': 300, 'to': 0 },
+                  'datasourceUid': 'prometheus',
+                  'model':
+                    {
+                      'editorMode': 'code',
+                      'expr': 'up{job="lucent-worker"} or on() vector(0)',
+                      'instant': false,
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'range': true,
+                      'refId': 'A',
+                    },
+                },
+                {
+                  'refId': 'B',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['B'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'A',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'reducer': 'last',
+                      'refId': 'B',
+                      'type': 'reduce',
+                    },
+                },
+                {
+                  'refId': 'C',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [1], 'type': 'lt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['C'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'B',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'refId': 'C',
+                      'type': 'threshold',
+                    },
+                },
+              ],
+            'noDataState': 'OK',
+            'execErrState': 'Error',
+            'for': '2m',
+            'labels': { 'severity': 'critical', 'service': 'lucent' },
+            'annotations':
+              {
+                'summary': '鲲鹏 worker 的 /metrics 已连续 2 分钟抓不到（up=0），队列可能无人消费。',
+                'runbook': '⚠️ worker 挂掉时 **api 仍然正常**（这正是进程分离的目的），所以 HTTP 侧不会有任何症状 —— 只能靠这条告警发现。先看面：app 的 `/health/live` 应是 200；再看队列积压在涨。确认 `docker compose ps worker` 与 `docker logs lucent-worker-1`。也可能是 3001 被安全组收口：从阿里云那台手工 `curl http://<鲲鹏IP>:3001/healthz`。',
+              },
+            'isPaused': false,
+          },
+          {
             'uid': 'lucent_node_down',
             'title': 'KunpengHostDown',
             'condition': 'C',
@@ -632,7 +712,7 @@ groups:
                   'model':
                     {
                       'editorMode': 'code',
-                      'expr': 'max by (queue) (bullmq_waiting_jobs{job="lucent"}) or on() vector(0)',
+                      'expr': 'max by (queue) (bullmq_waiting_jobs{job=~"lucent|lucent-worker"}) or on() vector(0)',
                       'instant': false,
                       'intervalMs': 1000,
                       'maxDataPoints': 43200,
@@ -712,7 +792,7 @@ groups:
                   'model':
                     {
                       'editorMode': 'code',
-                      'expr': 'sum(increase(bullmq_jobs_total{job="lucent",status="failed"}[15m])) or on() vector(0)',
+                      'expr': 'sum(increase(bullmq_jobs_total{job=~"lucent|lucent-worker",status="failed"}[15m])) or on() vector(0)',
                       'instant': false,
                       'intervalMs': 1000,
                       'maxDataPoints': 43200,

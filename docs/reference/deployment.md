@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-10-19
+updated: 2026-11-29
 ---
 
 # Lucent Deployment
@@ -27,7 +27,8 @@ updated: 2026-10-19
 ┌───────────────▼──────────────────────────┐
 │ 主站(华为云 鲲鹏, aarch64)               │
 │   /opt/lucent/compose.yaml               │
-│   app                 :3000  公网入口     │
+│   app                 :3000  公网入口     │  WORKER_MODE=api
+│   worker              :3001  仅监控机     │  WORKER_MODE=worker
 │   postgres            :5432              │
 │   redis               :6379              │
 │   lightrag            :9621              │
@@ -35,7 +36,7 @@ updated: 2026-10-19
 │   node-exporter       :9100              │
 └───┬───────────────────────────────┬──────┘
     │ 公网(跨云唯一通路)           │
-    │ app→semantica                 │ app push 日志/追踪
+    │ app→semantica                 │ app/worker push 日志/追踪
     │ ◀── 监控机 pull 指标 ─────────┤
 ┌───▼──────────────────────┐  ┌─────▼────────────────────────────┐
 │ 图库机(腾讯云, amd64)     │  │ 监控机(阿里云, amd64)            │
@@ -48,6 +49,12 @@ updated: 2026-10-19
 └───────────────────────────┘  └──────────────────────────────────┘
 ```
 
+> **app 与 worker 是同一镜像的两个角色**（2026-11-29 起）。`WORKER_MODE` 决定
+> 进程职责：`api` 只处理 HTTP、不消费队列；`worker` 只消费队列、不监听业务
+> HTTP。分开的原因是压测实测：PDF 渲染与 LLM 调用和 HTTP 共享事件循环时，
+> 重活洪水会把进程打成不自愈的卡死态（撤除负载后仍需 `kill -9`）。
+> 两者**必须一起升级/回滚**（同一个 `${LUCENT_IMAGE}` tag）。
+
 > ⚠️ **跨云走公网,不是内网 VPC。** 三家云之间没有 VPC 对等连接,私网网段互不可达。
 > 所有跨机地址必须填**对方的公网地址**(如 `SEMANTICA_BASE_URL=http://<图库IP>:8099`),
 > 安全组按**对方的公网出口 IP** 做白名单。三家均为 1:1 NAT,出口 IP == 公网 IP。
@@ -55,19 +62,24 @@ updated: 2026-10-19
 
 **流量方向决定安全组往哪边开**:
 
-| 链路                             | 方向            | 安全组开在哪             |
-| -------------------------------- | --------------- | ------------------------ |
-| 监控机 → 主站 `3000`/`9100`      | 监控机主动 pull | 主站侧,放行监控机出口 IP |
-| 主站 app → 监控机 `9428`/`10428` | 应用主动 push   | 监控机侧,放行主站出口 IP |
-| 主站 app → 图库机 `8099`         | 应用主动调用    | 图库机侧,放行主站出口 IP |
+| 链路                               | 方向            | 安全组开在哪             |
+| ---------------------------------- | --------------- | ------------------------ |
+| 监控机 → 主站 `3000`/`3001`/`9100` | 监控机主动 pull | 主站侧,放行监控机出口 IP |
+| 主站 app → 监控机 `9428`/`10428`   | 应用主动 push   | 监控机侧,放行主站出口 IP |
+| 主站 app → 图库机 `8099`           | 应用主动调用    | 图库机侧,放行主站出口 IP |
+
+> `3001` 是 worker 的探针/指标口（`/healthz` + `/metrics`）。它**没有鉴权**，
+> 所以和 `9100` 同一条处置：只放行监控机出口 IP，绝不对 `0.0.0.0/0`。不发布它
+> 也不是选项 —— `bullmq_jobs_total` 只在消费进程累加，不抓 worker 的话那条指标
+> 会变成一条恒 0 的平线，看板与告警会静默失效（`LucentWorkerDown` 同理）。
 
 ## 三台机器
 
-| 机器           | 架构    | 工作目录                 | compose                   | 起的服务                                                     |
-| -------------- | ------- | ------------------------ | ------------------------- | ------------------------------------------------------------ |
-| 主站(华为云)   | aarch64 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `lightrag` `rnacos` `node-exporter` |
-| 图库机(腾讯云) | amd64   | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                          |
-| 监控机(阿里云) | amd64   | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces`  |
+| 机器           | 架构    | 工作目录                 | compose                   | 起的服务                                                              |
+| -------------- | ------- | ------------------------ | ------------------------- | --------------------------------------------------------------------- |
+| 主站(华为云)   | aarch64 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `worker` `lightrag` `rnacos` `node-exporter` |
+| 图库机(腾讯云) | amd64   | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                                   |
+| 监控机(阿里云) | amd64   | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces`           |
 
 **一台机器 = 一份 compose,该文件里的服务就是这台机器的全部服务**,所以
 `docker compose up -d`(不带服务名)即可。`semantica` 不再需要
@@ -91,21 +103,22 @@ VM 与 Grafana 同机会让同一份数据在公网上往返两次并穿过窄�
 
 ## 组件与端口
 
-| 机器   | 服务              | 镜像                                       | 端口                  | 说明                                                                                                                                |
-| ------ | ----------------- | ------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 主站   | `app`             | `<registry>/lucent:sha-<sha8>`             | `3000`                | 公网入口;容器健康检查 `/api/v1/health/live`,依赖就绪 `/api/v1/health/ready`;multi-arch(tag 不含架构)                                                                         |
-| 主站   | `app`(管理面)     | 同 `lucent` 镜像                           | `3000`(同 app)        | `/admin` 控制台与 `/admin/queues` 队列面板(bull-board)同源;**不新开端口**;管理员 JWT + `AdminUser` 角色鉴权,面板变更写 `audit_logs` |
-| 主站   | `postgres`        | `<registry>/lucent-db:sha-<sha8>`          | `5432`                | 卷 `postgres-data`;镜像自带 `vector` + `zhparser`;**`lucent` 与 `lightrag` 两库各需 `CREATE EXTENSION vector`**                     |
-| 主站   | `redis`           | `redis:8-alpine`                           | `6379`                | requirepass + appendonly;卷 `redis-data`                                                                                            |
-| 主站   | `lightrag`        | `ghcr.io/hkuds/lightrag:latest`            | `9621`                | 中文散文检索 sidecar;独立 `infra/lightrag/.env`;卷 `lightrag-data`                                                                 |
-| 主站   | `rnacos`          | `qingpan/rnacos:v0.8.7`(钉版本)            | `8848`/`9848`/`10848` | 运行时配置中心;卷 `rnacos-data`;文档只收非密钥热键;控制台口令必须显式给,端口只放行受信来源                                          |
-| 主站   | `node-exporter`   | `prom/node-exporter:v1.9.1`                | `9100`                | 宿主机指标;**只放行监控机出口 IP**                                                                                                  |
-| 图库机 | `neo4j`           | `neo4j:5.26.31-community`                  | `7474`/`7687`         | 固定 heap 512m + pagecache 256m                                                                                                     |
-| 图库机 | `semantica`       | `<registry>/lucent-semantica:latest-amd64` | `8099`                | 英文侧 OAG;bearer 鉴权(`API_TOKEN` / `SEMANTICA_API_KEY`)                                                                           |
-| 监控机 | `victoriametrics` | `victoria-metrics:v1.151.0`                | `8428`                | 抓主站 `3000`/`9100`                                                                                                                |
-| 监控机 | `grafana`         | `grafana:12.1.0`                           | `3001`                | provisioning/dashboards 来自 `monitoring/grafana/`                                                                                  |
-| 监控机 | `victorialogs`    | `victoria-logs:v1.51.1`                    | `9428`                | 接收应用 JSON 日志（pino）                                                                                                          |
-| 监控机 | `victoriatraces`  | `victoria-traces:v0.12.0`                  | `10428`               | OTLP trace 入口                                                                                                                     |
+| 机器   | 服务              | 镜像                                       | 端口                  | 说明                                                                                                                                       |
+| ------ | ----------------- | ------------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 主站   | `app`             | `<registry>/lucent:sha-<sha8>`             | `3000`                | 公网入口;`WORKER_MODE=api`(**不消费队列**);容器健康检查 `/api/v1/health/live`,依赖就绪 `/api/v1/health/ready`;multi-arch(tag 不含架构)     |
+| 主站   | `worker`          | 同 `lucent` 镜像(同一 tag)                 | `3001`                | `WORKER_MODE=worker`(**只消费队列,不监听业务 HTTP**);`MIGRATE_SKIP=true`(迁移由 app 跑);`/healthz` + `/metrics`;`3001` 只放行监控机出口 IP |
+| 主站   | `app`(管理面)     | 同 `lucent` 镜像                           | `3000`(同 app)        | `/admin` 控制台与 `/admin/queues` 队列面板(bull-board)同源;**不新开端口**;管理员 JWT + `AdminUser` 角色鉴权,面板变更写 `audit_logs`        |
+| 主站   | `postgres`        | `<registry>/lucent-db:sha-<sha8>`          | `5432`                | 卷 `postgres-data`;镜像自带 `vector` + `zhparser`;**`lucent` 与 `lightrag` 两库各需 `CREATE EXTENSION vector`**                            |
+| 主站   | `redis`           | `redis:8-alpine`                           | `6379`                | requirepass + appendonly;卷 `redis-data`                                                                                                   |
+| 主站   | `lightrag`        | `ghcr.io/hkuds/lightrag:latest`            | `9621`                | 中文散文检索 sidecar;独立 `infra/lightrag/.env`;卷 `lightrag-data`                                                                         |
+| 主站   | `rnacos`          | `qingpan/rnacos:v0.8.7`(钉版本)            | `8848`/`9848`/`10848` | 运行时配置中心;卷 `rnacos-data`;文档只收非密钥热键;控制台口令必须显式给,端口只放行受信来源                                                 |
+| 主站   | `node-exporter`   | `prom/node-exporter:v1.9.1`                | `9100`                | 宿主机指标;**只放行监控机出口 IP**                                                                                                         |
+| 图库机 | `neo4j`           | `neo4j:5.26.31-community`                  | `7474`/`7687`         | 固定 heap 512m + pagecache 256m                                                                                                            |
+| 图库机 | `semantica`       | `<registry>/lucent-semantica:latest-amd64` | `8099`                | 英文侧 OAG;bearer 鉴权(`API_TOKEN` / `SEMANTICA_API_KEY`)                                                                                  |
+| 监控机 | `victoriametrics` | `victoria-metrics:v1.151.0`                | `8428`                | 抓主站 `3000`/`9100`                                                                                                                       |
+| 监控机 | `grafana`         | `grafana:12.1.0`                           | `3001`                | provisioning/dashboards 来自 `monitoring/grafana/`                                                                                         |
+| 监控机 | `victorialogs`    | `victoria-logs:v1.51.1`                    | `9428`                | 接收应用 JSON 日志（pino）                                                                                                                 |
+| 监控机 | `victoriatraces`  | `victoria-traces:v0.12.0`                  | `10428`               | OTLP trace 入口                                                                                                                            |
 
 所有服务 `restart: unless-stopped`,主机重启后自动恢复。
 
@@ -119,6 +132,7 @@ VM 与 Grafana 同机会让同一份数据在公网上往返两次并穿过窄�
 
 - 对外入口只有 app 的 `3000`;
 - `9100` **只放行监控机出口 IP**,绝不放行 `0.0.0.0/0`;
+- `3001`(worker 探针)**同样只放行监控机出口 IP**,与 `9100` 同一处置;
 - 数据与 sidecar 端口(`5432`/`6379`/`9621`/`7687`/`7474`/`8099`)只放行
   运维 IP 与确实需要对端的来源 IP;
 - 监控栈端口只放行运维 IP。
@@ -128,8 +142,9 @@ VM 与 Grafana 同机会让同一份数据在公网上往返两次并穿过窄�
 > 包括监控机。运维需要直连调试时走 SSH 隧道,不要往安全组里加一条"临时放行"。
 > 同理 `9100` 无内建鉴权,只允许监控机 `/32`。
 >
-> 核对方式:从监控机与运维机分别 `nc -z <主站IP> 9621` 与 `9100`,预期**只在监控机对
-> `9100` 通、`9621` 两处都不通**。`nmap` 全端口扫描的结果应只有 `22`/`3000` 对外可达。
+> 核对方式:从监控机与运维机分别 `nc -z <主站IP> 9621`、`9100` 与 `3001`,预期
+> **`9100` 与 `3001` 只在监控机通、`9621` 两处都不通**。`nmap` 全端口扫描的结果应
+> 只有 `22`/`3000` 对外可达。
 
 比放行本机 IP 更严的做法是开 SSH 隧道(端口不必对任何 IP 放行):
 
@@ -228,12 +243,12 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
 | `.env.graph.example`      | `compose.graph.yaml`(图库机)      | `.env`       |
 | `.env.monitoring.example` | `compose.monitoring.yaml`(监控机) | `.env`       |
 
-| 机器   | 配置文件                           | 关键键                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 主站   | `/opt/lucent/.env`                 | `LUCENT_IMAGE` `LUCENT_DB_IMAGE` `RNACOS_IMAGE` `POSTGRES_PASSWORD` `REDIS_PASSWORD` `METRICS_USER` `METRICS_PASSWORD` `PUBLIC_BASE_URL` `CORS_ORIGIN` `SEMANTICA_BASE_URL` `VICTORIALOGS_URL` `OTEL_EXPORTER_OTLP_ENDPOINT`;启用配置中心另加 `RNACOS_ENABLED` `RNACOS_SERVER_ADDR` `RNACOS_NAMESPACE` `RNACOS_CONSOLE_PASSWORD`(=`RNACOS_USERNAME`/`RNACOS_PASSWORD`);启用业务图查询另加 `NEO4J_URI` `NEO4J_USER` `NEO4J_PASSWORD` |
-| 主站   | `/opt/lucent/infra/lightrag/.env` | `EMBEDDING_*` `EXTRACT_LLM_MODEL` `EMBEDDING_SEND_DIM` `ENTITY_TYPE_PROMPT_FILE`;模板 `infra/lightrag/.env.example`                                                                                                                                                                                                                                                                                                                |
-| 图库机 | `/opt/lucent-neo4j/.env`           | `NEO4J_PASSWORD` `API_TOKEN` `SEMANTICA_IMAGE` `NEO4J_IMAGE`                                                                                                                                                                                                                                                                                                                                                                        |
-| 监控机 | `/opt/lucent-monitoring/.env`      | `LUCENT_PUBLIC_HOST` `METRICS_USER` `METRICS_PASSWORD` `GRAFANA_ADMIN_PASSWORD` `ALERT_EMAIL_TO` `MAIL_*` `GF_SMTP_ENABLED`                                                                                                                                                                                                                                                                                                         |
+| 机器   | 配置文件                          | 关键键                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 主站   | `/opt/lucent/.env`                | `LUCENT_IMAGE` `LUCENT_DB_IMAGE` `RNACOS_IMAGE` `POSTGRES_PASSWORD` `REDIS_PASSWORD` `METRICS_USER` `METRICS_PASSWORD` `PUBLIC_BASE_URL` `CORS_ORIGIN` `SEMANTICA_BASE_URL` `VICTORIALOGS_URL` `OTEL_EXPORTER_OTLP_ENDPOINT`;启用配置中心另加 `RNACOS_ENABLED` `RNACOS_SERVER_ADDR` `RNACOS_NAMESPACE` `RNACOS_CONSOLE_PASSWORD`(=`RNACOS_USERNAME`/`RNACOS_PASSWORD`);启用业务图查询另加 `NEO4J_URI` `NEO4J_USER` `NEO4J_PASSWORD` |
+| 主站   | `/opt/lucent/infra/lightrag/.env` | `EMBEDDING_*` `EXTRACT_LLM_MODEL` `EMBEDDING_SEND_DIM` `ENTITY_TYPE_PROMPT_FILE`;模板 `infra/lightrag/.env.example`                                                                                                                                                                                                                                                                                                                 |
+| 图库机 | `/opt/lucent-neo4j/.env`          | `NEO4J_PASSWORD` `API_TOKEN` `SEMANTICA_IMAGE` `NEO4J_IMAGE`                                                                                                                                                                                                                                                                                                                                                                        |
+| 监控机 | `/opt/lucent-monitoring/.env`     | `LUCENT_PUBLIC_HOST` `METRICS_USER` `METRICS_PASSWORD` `GRAFANA_ADMIN_PASSWORD` `ALERT_EMAIL_TO` `MAIL_*` `GF_SMTP_ENABLED`                                                                                                                                                                                                                                                                                                         |
 
 - `DATABASE_URL` / `REDIS_URL` 由 `compose.yaml` 的 `environment` 块用
   `POSTGRES_PASSWORD` / `REDIS_PASSWORD` 拼接,不需手填;两者必须与 `.env` 里的
@@ -280,17 +295,34 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
 `entrypoint.sh` 在容器启动时自动执行 `prisma migrate deploy`,**失败则容器不启动**,
 不会带坏 schema 上线。验证:`curl http://<主站IP>:3000/api/v1/health/deep`。
 
+**迁移的唯一执行者是 `app`。** `worker` 通过 `MIGRATE_SKIP=true` 跳过整个迁移段
+(以及 Mem0 的 database 引导),因为两个 service 共用同一份 `.env` 与镜像,若两边
+都跑 `prisma migrate deploy`,并发迁移会在 Prisma 的 advisory lock 上互相等待,
+慢的一侧超时后容器退出。`MIGRATE_SKIP` 只认精确的 `true`,其余取值(含空)保持
+既有行为。
+
 发布窗口:单 slot 停机(容器重建期间约 15–45s;就地构建含构建耗时会更长),
 SSE 连接会收到终止事件后关闭,建议低峰发布。
 
 ## 监控与日志
 
-- **指标**:主站 `node-exporter`(`9100`)与 app `/metrics`(`3000`)由监控机的
-  VictoriaMetrics 经公网抓取;`LUCENT_PUBLIC_HOST` 在监控机侧指定主站地址。
+- **指标**:主站 `node-exporter`(`9100`)、app `/metrics`(`3000`)与 worker
+  `/metrics`(`3001`)由监控机的 VictoriaMetrics 经公网抓取;`LUCENT_PUBLIC_HOST`
+  在监控机侧指定主站地址。
+  - `job="lucent"`(app,带 Basic Auth)与 `job="lucent-worker"`(worker,**不**带
+    Basic Auth)是两个独立 job,分别挂 `service=lucent-api` / `service=lucent-worker`。
+  - 拆分后指标口径变了,查询必须按维度聚合:
+    - `bullmq_jobs_total` 只在**消费进程**(worker)累加,app 侧恒 0 →
+      用 `sum by (queue,status)`(且 `job=~"lucent|lucent-worker"`),只看 app 的旧
+      查询会变成一条恒 0 的平线。
+    - `bullmq_active_jobs`/`bullmq_waiting_jobs` 的轮询留在 app(队列深度是全局
+      事实),worker 侧不 poll。
+    - `sse_active_connections` 与 HTTP 指标只在 app。
 - **面板**:Grafana `http://<监控IP>:3001`、VMUI `http://<监控IP>:8428`、
   VictoriaLogs UI `http://<监控IP>:9428`。
-- **日志**:app 只写 stdout(容器收集)+ VictoriaLogs(`VICTORIALOGS_URL`),
+- **日志**:app 与 worker 都只写 stdout(容器收集)+ VictoriaLogs(`VICTORIALOGS_URL`),
   不写文件系统、不挂日志卷。字段约定见 [logging-conventions.md](logging-conventions.md)。
+  两个进程写同一套采集,按容器名区分来源。
 - **链路追踪**:OTLP 推到监控机 `10428`,采样率由 `OTEL_TRACES_SAMPLER` /
   `OTEL_TRACES_SAMPLER_ARG` 控制(改环境变量即可,不必重建镜像)。tracing **默认开启**
   (Prisma query 也已插桩),仅 `OTEL_ENABLED=false` 关闭;端点必须写全路径
