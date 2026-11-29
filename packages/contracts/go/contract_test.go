@@ -59,9 +59,11 @@ func TestGeneratedTypesMatchPublishedContract(t *testing.T) {
 	}
 
 	var doc struct {
-		OpenAPI string                                `json:"openapi"`
-		Paths   map[string]json.RawMessage            `json:"paths"`
-		Comp    struct{ Schemas map[string]struct{ } `json:"schemas"` } `json:"components"`
+		OpenAPI string                     `json:"openapi"`
+		Paths   map[string]json.RawMessage `json:"paths"`
+		Comp    struct {
+			Schemas map[string]struct{} `json:"schemas"`
+		} `json:"components"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		t.Fatalf("parse contract: %v", err)
@@ -78,7 +80,12 @@ func TestGeneratedTypesMatchPublishedContract(t *testing.T) {
 	}
 
 	// Types the generated file must expose if it was built from this document.
-	for _, name := range []string{"ProblemDetailsDto", "HealthContextResponse"} {
+	//
+	// These are spot checks, not a full comparison: they pin the two shapes a Go
+	// consumer cannot work around — the ADR-0012 error body and the health
+	// response — so a rename in the backend fails the build instead of surfacing
+	// as a nil field at runtime.
+	for _, name := range []string{"ProblemDetailsDto", "HealthResponse"} {
 		if _, ok := doc.Comp.Schemas[name]; !ok {
 			t.Errorf("contract no longer declares %q but the generated Go file still references it; regenerate", name)
 		}
