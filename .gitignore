@@ -139,3 +139,8 @@ packages/contracts/go/openapi.gen.go
 # (含 postinstall / 构建前置步骤),与 **/generated/prisma/ 同一处置方式。
 # 22 MB 二进制进 git 会永久留在历史里,而下一次字体升级它还会再来一份。
 /apps/monolith/assets/fonts/*.ttf
+
+# Go 构建产物（apps/orchestrator）。`go build -o bin/...` 的落点；
+# 构建产物不入库，与 admin/dist、apps/monolith/dist 同一处置。
+apps/orchestrator/bin/
+apps/orchestrator/.turbo/
