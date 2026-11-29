@@ -5,7 +5,12 @@ services:
   #
   # 端口与其他 dev 服务(redis/postgres)一致映射到宿主,便于本机进程与容器内进程
   # 用同一套 `amqp://127.0.0.1:5672` 配置。
+  #
+  # profile 门控:跨服务领域事件只在需要演练事件流时才起。不带 profile 的
+  # `docker compose up -d` 与 `pnpm dev:stack` 都不会创建它。
+  #   docker compose -f compose.dev.yaml --profile mq up -d
   rabbitmq:
+    profiles: ['mq']
     image: rabbitmq:4-management-alpine
     container_name: lucent-rabbitmq
     restart: unless-stopped

@@ -10,7 +10,17 @@ services:
   # ⚠️ 除 NEO4J_AUTH 外,任何 `NEO4J_` 前缀变量都被当作配置键解析,未声明的键
   # 会让容器**拒绝启动**(实测 `server.memory.recovery_policy` 在 5.26 不存在)。
   #
+  # profile 门控:图库只在需要英文侧 OAG 检索时才起。不带 profile 的
+  # `docker compose up -d` 与 `pnpm dev:stack` 都不会创建它。
+  #   docker compose -f compose.dev.yaml --profile neo4j up -d
+  #
+  # ⚠️ 同时挂 `semantica` profile:semantica 的 depends_on 指向本服务,而 compose
+  #    拒绝"依赖的目标不在当前 profile 集合里"(`invalid compose project`)。
+  #    所以启 semantica 时必须把它带进来。挂两个 profile 让两种单独启法都成立:
+  #      --profile neo4j      → 只起图库
+  #      --profile semantica  → 图库 + sidecar
   neo4j-dev:
+    profiles: ['neo4j', 'semantica']
     image: ${NEO4J_IMAGE:-neo4j:5.26.31-community}
     container_name: lucent-neo4j
     restart: unless-stopped
