@@ -60,6 +60,15 @@ updated: 2026-11-29
 > 也不随它们一起升级 —— 可以单独发布、单独回滚。它默认不启动
 > （`--profile orchestrator`），不启用时部署与之前完全一致。
 
+> **编排文件的形态**（2026-11-29 起）：每台机器的 `compose*.yaml` 只是一份
+> `include:` **清单**，服务定义在同目录的 `compose/<机器>/` 下 ——
+> `compose/main/`（11 个文件）、`compose/graph/`（2 个）、`compose/monitoring/`
+> （4 个）、`compose/dev/`（11 个）。一条容器一个文件（`redis` 三件套合并为一份，
+> 它们是一个拓扑）。
+> **拷贝/同步时必须连 `compose/` 目录一起带上**，只拷 manifest 会让
+> `docker compose up -d` 在加载阶段失败。机器边界没变：每台仍只读自己那份 manifest
+> 与 `.env`，`docker compose up -d` 不带服务名起的就是它应有的全部服务。
+
 > ⚠️ **跨云走公网,不是内网 VPC。** 三家云之间没有 VPC 对等连接,私网网段互不可达。
 > 所有跨机地址必须填**对方的公网地址**(如 `SEMANTICA_BASE_URL=http://<图库IP>:8099`),
 > 安全组按**对方的公网出口 IP** 做白名单。三家均为 1:1 NAT,出口 IP == 公网 IP。
@@ -345,11 +354,14 @@ SSE 连接会收到终止事件后关闭,建议低峰发布。
 
 ## 服务器前置要求
 
-- **三台共同**:Docker 20.10+ 与 `docker compose` 插件;云安全组按上文原则放行;
+- **三台共同**:Docker 20.10+ 与 `docker compose` 插件(需支持 `include:` 与
+  `project_directory`,v2.20+);云安全组按上文原则放行;
   无需 Node/pnpm/PM2(应用在容器里跑,不需要宿主运行时)。
-- **主站**:工作目录下有 `compose.yaml`、`.env`、
+  **每台都要带 `compose/<机器>/` 目录** —— manifest 只是清单,服务定义在那个目录里。
+- **主站**:工作目录下有 `compose.yaml`、`compose/main/`(11 个文件)、`.env`、
   `infra/lightrag/.env`。
-- **图库机**:工作目录下有 `compose.graph.yaml` 与 `.env`;Neo4j 固定内存约 852 MiB,
-  注意主机余量。
-- **监控机**:工作目录下有 `compose.monitoring.yaml`、`.env` 与 `monitoring/`
-  (provisioning 与 dashboards)。首次接入步骤见 [howto/deploy.md](../howto/deploy.md)。
+- **图库机**:工作目录下有 `compose.graph.yaml`、`compose/graph/` 与 `.env`;
+  Neo4j 固定内存约 852 MiB,注意主机余量。
+- **监控机**:工作目录下有 `compose.monitoring.yaml`、`compose/monitoring/`、`.env`
+  与 `monitoring/`(provisioning 与 dashboards)。首次接入步骤见
+  [howto/deploy.md](../howto/deploy.md)。

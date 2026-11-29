@@ -35,14 +35,24 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
   否则依赖故障会被误判为进程故障。
 - 启动顺序:`pnpm dev:stack` → `pnpm db:migrate` → `pnpm start:dev`
 - `pnpm dev:stack`(`compose.dev.yaml`)以 `pgvector/pgvector:pg18` 启动
-  postgres-dev / postgres-test——Assistant RAG 的向量索引与查询依赖
-  `CREATE EXTENSION vector`;同时启动 RustFS(S3 兼容自建对象存储,S3 API 端口 9000、
-  管理控制台 9001,`STORAGE_PROVIDER=s3` 启用)与 Jaeger UI(OTLP 4318)。若本地卷由旧版
+  **一个** postgres-dev 实例,它同时承载 `lucent`(开发)与 `test`(e2e)两个
+  database——Assistant RAG 的向量索引与查询依赖 `CREATE EXTENSION vector`;
+  同时启动 RustFS(S3 兼容自建对象存储,S3 API 端口 9000、
+  管理控制台 9001,`STORAGE_PROVIDER=s3` 启用)。若本地卷由旧版
   纯 Postgres 镜像创建,重建 dev/test 卷即可补齐扩展二进制
-- LightRAG sidecar 默认**不在** dev 栈里(拖慢启动且需要模型 key),它在
-  `compose.dev.yaml` 的 `lightrag` profile 内:
-  `docker compose -f compose.dev.yaml --profile lightrag up -d lightrag`
-  起在 `127.0.0.1:9621`;变量见下方 LightRAG 小节
+- 其余 sidecar **全部**在 profile 内,`pnpm dev:stack` 默认一个都不起:
+
+  | profile     | 服务                  | 何时需要                                                |
+  | ----------- | --------------------- | ------------------------------------------------------- |
+  | `lightrag`  | lightrag              | 中文散文检索(需模型 key,拖慢启动)                       |
+  | `semantica` | semantica(+ neo4j)    | 英文侧 OAG;neo4j 同时挂 `semantica`,因为 sidecar 依赖它 |
+  | `neo4j`     | neo4j                 | 只起图库(演示/排查);要用 sidecar 则用上面的 `semantica` |
+  | `mem0`      | mem0 + mem0-dashboard | 长期记忆                                                |
+  | `rnacos`    | rnacos                | 运行时配置中心                                          |
+  | `mq`        | rabbitmq              | 跨服务领域事件                                          |
+
+  起法:`docker compose -f compose.dev.yaml --profile <name> up -d`。
+  Jaeger 与 dev 的 redis/rustfs 一样**无 profile**,默认随栈启动(OTLP 追踪后端)
 
 ## 常用脚本
 
@@ -830,7 +840,9 @@ cd apps/ontology && uv run uvicorn semantica_service.main:app --port 8099
 ```
 
 **Neo4j 容器由编排提供**（图库机 `compose.graph.yaml`；本地 dev 在
-`compose.dev.yaml` 的 `neo4j-dev`）：
+`compose.dev.yaml` 的 `neo4j-dev`，profile 门控。它同时挂在 `neo4j` 与 `semantica`
+两个 profile 下——后者要起 sidecar，而 sidecar 的 `depends_on` 指向它，compose 不接受
+依赖目标不在当前 profile 集合里）：
 
 ```text
 NEO4J_PASSWORD  # 必填（按 :?required 硬失败）；同时用于 NEO4J_AUTH 与健康探针

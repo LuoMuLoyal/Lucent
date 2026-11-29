@@ -44,11 +44,16 @@ updated: 2026-10-16
 
    ```bash
    mkdir -p /opt/lucent && cd /opt/lucent
-   cp /path/to/compose.yaml .
+   cp -r /path/to/compose.yaml /path/to/compose .
    cp .env.production.example .env && vim .env      # 填值,清单见 §四
    mkdir -p infra/lightrag
    cp infra/lightrag/.env.example infra/lightrag/.env && vim infra/lightrag/.env
    ```
+
+   > ⚠️ **`compose/` 目录必须一起拷。** `compose.yaml` 只是一份 `include:` 清单,
+   > 服务定义在同目录的 `compose/main/` 下;只拷 `compose.yaml` 会让
+   > `docker compose up -d` 在加载阶段就失败(找不到被包含的文件),服务一个都起不来。
+   > 一次性拷贝用 `cp -r`,后续增量用 `rsync -a compose.yaml compose/ /opt/lucent/`。
 
 3. **拉镜像**(tag 是 multi-arch,Docker 自动选本机架构那一层):
 
@@ -136,7 +141,9 @@ docker logs lucent-lightrag-1 --tail 50 | grep -i 'dimension\|model'   # 确认�
 
 ```bash
 cd /opt/lucent
-# 更新 compose.yaml 后
+# 更新编排后（compose.yaml 是 include 清单，服务定义在 compose/main/ 下，
+# 改的通常是后者；两类文件都要同步，漏拷 compose/ 会在加载阶段直接失败）
+rsync -a compose.yaml compose/ /opt/lucent/
 docker compose up -d
 docker compose ps
 ```
@@ -176,7 +183,7 @@ docker logs lucent-app-1 --tail 20      # 期望不再出现 panic
 
 ```bash
 cd /opt/lucent-neo4j
-cp /path/to/compose.graph.yaml .
+cp -r /path/to/compose.graph.yaml /path/to/compose .
 cp .env.graph.example .env && vim .env        # NEO4J_PASSWORD / SEMANTICA_IMAGE
 docker compose up -d neo4j          # 先起图库
 docker compose ps                   # 等 neo4j healthy
@@ -213,6 +220,7 @@ docker compose up -d --force-recreate semantica
 
 ```bash
 cd /opt/lucent-monitoring
+cp -r /path/to/compose.monitoring.yaml /path/to/compose .
 vim .env                     # LUCENT_PUBLIC_HOST=<主站IP> / METRICS_* / GRAFANA_ADMIN_PASSWORD
                              # + 告警那组: ALERT_EMAIL_TO / MAIL_* / GF_SMTP_ENABLED
 docker compose up -d
