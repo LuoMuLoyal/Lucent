@@ -1,10 +1,17 @@
 # BullMQ Worker 进程分离 + Go 编排器计划
 
-> **状态：重开（2026-11-28 修订）。** 本计划自 2026-07-24 起草后从未实现，2026-08-16 裁决
-> 「阶段错配、暂缓」。**2026-11-28 压测证伪了暂缓依据，现已重开，并升级为两阶段**：
-> 阶段一 Node 进程分离（本文件 Phase 1–3），阶段二 Go 编排器（Phase 4）。
+> **状态：Phase 1–3 已完成（2026-11-29），Phase 4（Go 编排器）未开始。**
+> **本文件现在只承担 Phase 4 的执行源。** Phase 1–3 的实施记录在
+> `docs/logs/migration-log/2026-11-29.md`，相关小节已随之删除；
+> Phase 4 完成后再删本文件。
 >
-> **重开依据（2026-11-28 压测实测）**：
+> **沿革**：2026-07-24 起草 → 2026-08-16 因「阶段错配」暂缓 → **2026-11-28
+> 压测证伪暂缓依据，重开**并升级为两阶段（Node 分离 → Go 编排器）→ 2026-11-29
+> 实施前逐条核对代码，修正 3 处设计缺陷 + 补 4 处漏项（R1–R7）→ **2026-11-29
+> Phase 1–3 落地**。
+>
+> **重开依据（2026-11-28 压测实测，Phase 1–3 已据此完成）**：
+>
 > - 原暂缓理由「队列并发均为 1–3，单机量级下不是已观测痛点」**不成立**：
 >   PDF 单次渲染 5.3 s，`concurrency: 1` 时第 2 个请求排 10 s、第 50 个排 4.3 分钟。
 > - 原触发条件「p95 HTTP 延迟与队列高峰相关」**已满足**：PDF 并发下 `/health`
@@ -13,6 +20,11 @@
 >   只能 `kill -9` 重启。根因即「重活与 HTTP 共享同一进程生命周期」。
 >
 > 目标：API 进程只处理 HTTP；重活由独立 worker 进程执行；调度层最终由 Go 编排器接管。
+>
+> **R1–R7 修订记录已随 Phase 1–3 的实施归档到当日迁移日志**，此处只保留对
+> Phase 4 仍然有效的结论：**api/worker 边界的语义是「本进程是否消费」（Queue 两种
+> 角色都建、只门控 Worker）**，且 **api 角色永不执行重活**。Go 编排器接管的必须是
+> 这个边界。
 
 ## 一、架构目标
 
@@ -43,14 +55,19 @@
                        └──────────────────┘
 ```
 
+**当前实现状态**：api 与 worker 两个 Node 角色**已就位**（Phase 1–3，2026-11-29），
+`orchestrator(Go)` 是剩余部分 —— 本计划现在只规划它。也就是说，图中的
+api → Redis → worker 这一段**已按图运行**（消费者是 Node worker 自己，Go 还没接管），
+Phase 4 要做的是把 `consume → dispatch` 这两步换成 Go 编排器。
+
 **分工原则（不许混）**
 
-| 层 | 语言 | 职责 | 不做什么 |
-|---|---|---|---|
-| api | Node | HTTP、鉴权、校验、读写库、入队 | **不消费重活队列** |
+| 层           | 语言   | 职责                                                                 | 不做什么                           |
+| ------------ | ------ | -------------------------------------------------------------------- | ---------------------------------- |
+| api          | Node   | HTTP、鉴权、校验、读写库、入队                                       | **不消费重活队列**                 |
 | orchestrator | **Go** | 任务调度、并发闸门、限流、重试退避、超时、熔断、跨语言分发、死信重放 | **不做业务逻辑、不直接读写业务表** |
-| worker | Node | 执行 PDF 渲染、LLM 调用等既有实现 | **不监听业务 HTTP** |
-| RabbitMQ | — | 跨服务**事件**扇出（0..N，可回放） | **不派发命令/任务** |
+| worker       | Node   | 执行 PDF 渲染、LLM 调用等既有实现                                    | **不监听业务 HTTP**                |
+| RabbitMQ     | —      | 跨服务**事件**扇出（0..N，可回放）                                   | **不派发命令/任务**                |
 
 > ⚠️ **为何 RabbitMQ 不承接 PDF 任务**：本仓库 `compose.yaml` 头部已写明分工——
 > BullMQ 走 Redis 承担「命令/任务」（恰好一个执行者），RabbitMQ 承担「事实/事件」的
@@ -65,139 +82,9 @@
 
 ---
 
-## 二、为什么先做 Node 进程分离（Phase 1–3），而不是直接上 Go
+## 二、Phase 4：Go 编排器
 
-即便最终目标是 Go 编排器，**第一步仍应是 Node 侧的进程拆分**，理由是可验证性：
-
-- 进程分离解决的是**架构耦合**（HTTP 与重活共享进程），与调度器用什么语言无关；
-- 它能在 1 周内上线并立刻止血，且**不引入新语言运行时**，风险面最小；
-- 有了 `WORKER_MODE=worker` 这个「纯执行器」边界之后，Go 编排器接管的才是**一个已经
-  存在的稳定契约**（任务载荷 schema + 队列名），而不是同时改两件事。
-
-> 用户裁决（2026-11-28）：**直接一步到位，做 Go 编排器 + Node worker**。
-> 因此本计划把 Phase 1–3 与 Phase 4 合并为一条主线，但**保留 Phase 1–3 作为
-> Phase 4 的前置**——Go 编排器需要一个「不消费队列、只监听 HTTP」的 api 进程和一个
-> 「只执行、不监听 HTTP」的 worker 进程作为边界，否则它会接管到一个仍与 HTTP 共享
-> 事件循环的目标上，失去意义。
-
----
-
-## 三、Phase 1：`BullmqQueueFactory` 支持模式分离
-
-**目标**：factory 能按模式创建 Queue-only / Worker-only，不改变现有行为。
-
-### 改动文件
-
-1. `apps/monolith/src/common/queue/queue.factory.ts`
-   - 新增 `private readonly mode`（从 `WORKER_MODE` 推断）：
-     - 未设置 / `''` → `full`（当前行为，向后兼容）
-     - `api` → `queue-only`
-     - `worker` → `worker-only`
-   - `createQueue()` 按 `options.mode ?? this.mode` 分支：
-     - `full`：Queue + Worker + metrics poll（现状）
-     - `queue-only`：Queue + metrics poll，`worker: null`
-     - `worker-only`：Worker，`queue: null`，不启动 metrics poll
-   - 返回类型不变：`{ queue: Queue | null; worker: Worker | null }`
-   - `OnModuleDestroy` 已兼容 null（确认遍历跳过）
-   - **`lucent-cron` 特例**：worker-only 模式下仍以 `full` 创建，保证 scheduler 注册后
-     由本进程 Worker 消费（原计划 D2 已记录此点）
-
-2. `apps/monolith/src/common/queue/queue.factory.spec.ts`
-   - 新增 `queue-only` / `worker-only` 用例
-
-3. `apps/monolith/src/common/queue/base-async-queue.service.ts`
-   - 无代码改动（`this.queue` 已是 `Queue | null`）
-   - 补测试：worker-only 下 `isConfigured === false`、`pollStatus` 返回 `null`
-
-**验证**：`pnpm --filter monolith test -- queue.factory.spec`、`base-async-queue.service.spec`、`pnpm build`、`pnpm typecheck`
-
----
-
-## 四、Phase 2：Worker 进程引导 + 探针
-
-**目标**：`WORKER_MODE=worker` 时启动 Nest 应用但**不监听业务 HTTP**，只暴露内部探针。
-
-### 改动文件
-
-1. `apps/monolith/src/main.ts` 分叉：
-
-```ts
-const mode = process.env[EnvKey.WORKER_MODE] ?? 'full';
-// 所有模式都建 Nest app（模块装配一致，避免 worker 漏初始化依赖）
-const app = await createApp();
-if (mode === 'worker') {
-  await setupWorkerProbe(app);      // 只注册 /healthz + /metrics
-} else {
-  await setupApp(app, configService);
-  await registerAdminConsole(app, configService);
-  await app.listen(port, host);
-}
-```
-
-2. **新增 `setupWorkerProbe(app)`**（约 30 行）
-   - `GET /healthz` → 200
-   - `GET /metrics` → 复用 MetricsModule 的 registry（解决 job completed/failed 计数缺口）
-   - 监听内部端口 `3001`（仅容器网络，不经公网）
-   - ⚠️ 不要用 `kill -0 1` 做 healthcheck：镜像 PID 1 是 tini，node 崩了容器整体退出，
-     `kill -0 1` 永远成功，形同虚设
-
-3. `apps/monolith/src/config/env/env-keys.enum.ts` + `environment.validation.ts`
-   - 新增 `WORKER_MODE`：`z.enum(['full','api','worker']).default('full')`
-
-**验证**：worker 模式起进程后 `ss -ltn` 无 3000 监听、有 3001；`curl :3001/healthz` 200。
-
----
-
-## 五、Phase 3：Compose 编排（Node 阶段）
-
-### `compose.yaml` 新增两个 service
-
-| service | 镜像 | `WORKER_MODE` | 端口 | 资源 |
-|---|---|---|---|---|
-| `app`（改） | `${LUCENT_IMAGE}` | `api` | 3000 | 现有 |
-| `worker`（新） | 同镜像 | `worker` | 仅内部 3001 | `mem_limit` / `cpuset` 独立 |
-
-关键点：
-
-- **同镜像不同命令**，deploy 流程无需额外拉镜像步骤
-- `worker` 不发布业务端口；`depends_on` 只需 postgres/redis healthy
-- `DEPLOY`/`ROLLBACK`：两个 service 用同一个 `LUCENT_IMAGE` tag，切换镜像时一起换
-- **DB 迁移只由 app 的 entrypoint 执行**（`MIGRATE_*`）；worker 设
-  `MIGRATE_MAX_RETRIES=0` 或跳过迁移，避免两边并发跑 migrate
-
-```yaml
-worker:
-  image: ${LUCENT_IMAGE:?LUCENT_IMAGE is required}
-  restart: unless-stopped
-  env_file: [.env]
-  environment:
-    WORKER_MODE: worker
-    MIGRATE_SKIP: 'true'       # 迁移由 app 执行
-  expose: ['3001']
-  depends_on:
-    postgres: { condition: service_healthy }
-    redis: { condition: service_healthy }
-  stop_grace_period: 60s
-  stop_signal: SIGTERM          # factory 的 OnModuleDestroy 会 worker.close()
-  deploy:
-    resources:
-      limits: { memory: 2g }
-```
-
-### 验收
-
-| 场景 | 目标 |
-|---|---|
-| `docker compose up` 后 | `api` 无 Worker、`worker` 无 3000 监听 |
-| 50 并发 PDF | api 进程 `/health` < 200 ms（不卡死） |
-| `kill -9 worker` | **api 不受影响**，任务由新 worker 接管 |
-| worker 内存超限 | 仅 worker 重启，api 正常 |
-
----
-
-## 六、Phase 4：Go 编排器（核心新增）
-
-### 6.1 为什么 Go 能接现有队列：不换 broker
+### 2.1 为什么 Go 能接现有队列：不换 broker
 
 **关键事实**：Go 侧已有与 BullMQ **wire 兼容**的实现，可读写同一套 Redis 键：
 
@@ -213,16 +100,16 @@ worker:
 > 契约最可靠）；`mkq` 作为备选。落地前必须用**真实 Redis + 真实 job** 做一次互通
 > 验证（Phase 4.0 验收门），不可只信文档。
 
-### 6.2 编排器职责边界
+### 2.2 编排器职责边界
 
-| 做 | 不做 |
-|---|---|
-| 从 BullMQ 取任务、按优先级/队列配额分发 | 不读写业务表（不 import Prisma、不连 PG 业务库） |
-| goroutine 池并发控制（每队列配额、全局上限） | 不实现 PDF/LLM 业务逻辑 |
-| 重试/退避/超时/熔断 | 不改 HTTP 契约 |
-| 跨语言分发（Node worker、Python sidecar） | 不做鉴权（由 api 层负责） |
-| 死信、重放、积压告警 | 不碰 RabbitMQ 事件通道 |
-| 暴露 `/metrics`、`/healthz` | — |
+| 做                                           | 不做                                             |
+| -------------------------------------------- | ------------------------------------------------ |
+| 从 BullMQ 取任务、按优先级/队列配额分发      | 不读写业务表（不 import Prisma、不连 PG 业务库） |
+| goroutine 池并发控制（每队列配额、全局上限） | 不实现 PDF/LLM 业务逻辑                          |
+| 重试/退避/超时/熔断                          | 不改 HTTP 契约                                   |
+| 跨语言分发（Node worker、Python sidecar）    | 不做鉴权（由 api 层负责）                        |
+| 死信、重放、积压告警                         | 不碰 RabbitMQ 事件通道                           |
+| 暴露 `/metrics`、`/healthz`                  | —                                                |
 
 **编排契约**：Go 编排器**不直接调渲染**，而是把任务分发到 Node worker 的执行端点
 （内部 HTTP）。即：
@@ -236,7 +123,7 @@ orchestrator.Parse(job) → 组装 render request → POST http://worker:3100/re
 从队列直接消费，orchestrator 通过调整**队列配额与并发令牌**来控制节奏。两种形态
 在 Phase 4.1 做一次取舍，**倾向后者**（少一跳、少一个失败面）。
 
-### 6.3 仓库内落位
+### 2.3 仓库内落位
 
 - 新增 `apps/orchestrator/`（Go module），加入 `go.work`
   （现有 `go.work` 已 use `./packages/contracts/go`，追加一项即可）
@@ -253,28 +140,36 @@ Lucent/
 └── go.work                # 追加 use ./apps/orchestrator
 ```
 
-### 6.4 分阶段落地
+### 2.4 分阶段落地
 
-| 步骤 | 内容 | 验收 |
-|---|---|---|
-| **4.0 互通验证** | 用 `bullmq-go` 在真实 Redis 上读一个 Node 写入的 job、写回结果 | Node 侧 `queue.getJob()` 能读到 Go 写的结果 |
-| **4.1 只读旁路** | orchestrator 只订阅 metrics、观察积压，**不参与调度** | 与现状行为一致，无副作用 |
-| **4.2 接管单一队列** | 先接管 `clinic-summary-pdf`（CPU 最重、最容易验证） | 50 并发 PDF 下 api `/health` < 200 ms |
-| **4.3 灰度其余队列** | 逐队列切换，保留 Node 原生 worker 作回退 | 每切一个队列跑一轮压测回归 |
-| **4.4 下线 Node 侧的调度逻辑** | Node worker 退化为纯执行器 | — |
+| 步骤                           | 内容                                                           | 验收                                        |
+| ------------------------------ | -------------------------------------------------------------- | ------------------------------------------- |
+| **4.0 互通验证**               | 用 `bullmq-go` 在真实 Redis 上读一个 Node 写入的 job、写回结果 | Node 侧 `queue.getJob()` 能读到 Go 写的结果 |
+| **4.1 只读旁路**               | orchestrator 只订阅 metrics、观察积压，**不参与调度**          | 与现状行为一致，无副作用                    |
+| **4.2 接管单一队列**           | 先接管 `clinic-summary-pdf`（CPU 最重、最容易验证）            | 50 并发 PDF 下 api `/health` < 200 ms       |
+| **4.3 灰度其余队列**           | 逐队列切换，保留 Node 原生 worker 作回退                       | 每切一个队列跑一轮压测回归                  |
+| **4.4 下线 Node 侧的调度逻辑** | Node worker 退化为纯执行器                                     | —                                           |
 
 > **回退开关**：编排器接管与否由 env 控制（如 `ORCHESTRATOR_ENABLED` +
 > 按队列名白名单 `ORCHESTRATOR_QUEUES=clinic-summary-pdf`），未列入的队列仍走
 > Node 原生消费。**任何一步都可单独回退，不需要回滚镜像。**
 
-### 6.5 可观测性
+### 2.5 可观测性
 
-- orchestrator 暴露 `/metrics`（Prometheus）：队列积压、分发延迟、各 worker 成功率、
-  熔断状态、goroutine 数
-- 复用现有 VictoriaMetrics 抓取（`monitoring/victoriametrics/vmscraper.yml` 加一个 target）
-- 日志沿用现有结构化字段约定（`docs/reference/logging-conventions.md`）
+api/worker 的指标分工**已在 Phase 1–3 落地**（`job="lucent"` + `job="lucent-worker"`，
+`service=lucent-api` / `service=lucent-worker`，`LucentWorkerDown` 告警；口径见
+`docs/reference/deployment.md` 的「监控与日志」）。Phase 4 需要在此之上接第三个进程：
 
-### 6.6 Go 编排器的并发模型（为何用 goroutine 是合理的）
+- orchestrator 暴露 `/metrics`：队列积压、分发延迟、各 worker 成功率、熔断状态、
+  goroutine 数。
+- `vmscraper.yml` 再加一个 job（同样不带 Basic Auth 的取舍见该文件注释），并给它
+  自己的 `service` 标签，避免与两个 Node 进程的指标混淆。
+- ⚠️ **接管期间同一条队列只允许一个调度者**（见 §2.4 的白名单），所以
+  `bullmq_jobs_total` 在切换窗口内会同时出现 Node 与 Go 两侧的增量 —— 看板要能区分
+  「谁在执行」，否则切换期的数据无法解释。
+- 日志沿用 `docs/reference/logging-conventions.md`。
+
+### 2.6 Go 编排器的并发模型（为何用 goroutine 是合理的）
 
 - 每个在途任务一个 goroutine，`errgroup` + 信号量控制总并发
 - 每队列独立配额（`chan struct{}` 令牌桶），防止单队列耗尽全局额度
@@ -285,90 +180,53 @@ Lucent/
 
 ---
 
-## 七、Redis 高可用（与编排器并行推进）
+## 三、执行顺序与验收门
 
-用户裁决（2026-11-28）：**先单机 Sentinel，后续再扩多机。**
+> **2026-11-29 现状核对**：原「第 1 批」里的 Redis 超时/探针隔离/live-ready 分离、
+> PDF `subset: true`、SSE 上限、登录限流、容器安全基线 **均已落地**（见
+> `docs/logs/migration-log/2026-11-28.md`）。Redis Sentinel 也已实现。因此第 1 批
+> 实际只剩 Phase 1–3，本轮就做这些。
 
-### 现状与根因
+```
+已完成（Phase 1–3，Node 进程分离，2026-11-29）
+  └─ 见 docs/logs/migration-log/2026-11-29.md
 
-- `apps/monolith/src/config/services/cache.config.ts:28` 的 `createKeyv(redisUrl)`
-  **未传任何超时参数** → Redis 不可达时命令无限等待，实测把 `/health` 拖到 **12 s 超时**。
-- `common/health/cache.indicator.ts` 的探针**无超时保护**，且 `getReadyHealth()`
-  把 cache 与 DB 探针并列无 timeout → cache 一卡，整个 `/health` + `/health/ready` 全废。
-- `/health` 当前**等于** `/health/ready`（`app.service.ts:38-40`），而 Docker healthcheck
-  打的正是 `/health` → 依赖挂就被判不健康。
+本计划剩余（Phase 4.0 硬门）
+  ├─ Phase 4.0 bullmq-go 互通验证（不通则回退 mkq 或暂缓）
+  └─ Phase 4.1 只读旁路
 
-### 修法（先做这步，与 Sentinel 解耦）
-
-1. **客户端超时 + 快速失败**（根因修复）
-
-```ts
-createKeyv(redisUrl, {
-  socket: { connectTimeout: 2_000, keepAlive: true },
-  disableOfflineQueue: true,       // 断连立即 reject，不无限排队
-})
+再后（Phase 4.2–4.4）
+  ├─ 接管 clinic-summary-pdf → 逐队列灰度 → Node 侧调度下线
 ```
 
-2. **探针硬超时**：`CacheHealthIndicator.ping` 对 `set/get/del` 套
-   `Promise.race([probe, timeout(1500)])`，超时即 down，**绝不让探针自身挂住**
-3. **live/ready 分离**（[语义依据](https://soundscode.com/nestjs/nest-health)）：
-   - `/health/live`：只测进程 → Redis 挂时**仍 200**（否则编排器误杀全部实例）
-   - `/health/ready`：进程 + DB + cache → 快速 503
-   - **Docker healthcheck 改指向 `/health/live`**
+**进 Phase 4.1 的硬门**：
 
-### Sentinel 落地（单机先行）
-
-单机上 Sentinel **防不了整机故障**，只能防 Redis 进程挂。按用户决定先做，但须明确边界：
-
-- 同机跑 1 master + 1 replica + Sentinel（`quorum` 不能靠同机多进程伪装成高可用）
-- 客户端改为**哨兵模式连接**（非直连主库 IP），否则切换后客户端不知道新主
-- 防脑裂：`min-replicas-to-write=1` + `min-replicas-max-lag=10`
-- `REDIS_URL` 改为可表达 sentinel 配置（新增 `REDIS_SENTINELS` / `REDIS_MASTER_NAME`，
-  `parseRedisUrl` 扩展；BullMQ 的 `createConnection` 同样要支持，且 worker 侧
-  `maxRetriesPerRequest: null` 必须保留）
-- BullMQ 官方明确 worker 连接**必须** `maxRetriesPerRequest: null`（[Persistent connections](https://docs.bullmq.io:8443/bull/patterns/persistent-connections)），
-  接入 Sentinel 时不要顺手改掉
-
-**扩多机后**：加一台机器即可把 replica + Sentinel 拆到独立故障域；真正的高可用在那时成立。
+1. **Phase 4.0 必须用真实 Redis + 真实 job 验证互通**（Node 写入 → Go 读取并写回结果
+   → Node 侧 `queue.getJob()` 能读到）。只信文档不算通过；不通则换 `mkq` 或暂缓。
+2. **基线要重取，不用 11-28 的数字。** 11-28 记录的是「单 PDF 5.3 s / 25.2 MB」，
+   而那次压测之后同期已把 CJK 字体改成可子集化的静态字体，实测同内容 PDF 降到
+   约 60 ms / 10 KB 量级。用旧数字对账，等于在测一个已经不存在的故障。
+3. **D1 的真判据是「撤负载后自愈」，不是「延迟低」。** 11-28 的核心证据是撤负载
+   3 分钟后 `health` 仍超时、进程 `STAT=Rl`、`node-MainThread` 74% 空转、只能
+   `kill -9`。接管每个队列后都要复现这条：压满重活 → 撤负载 → **进程自行恢复**
+   （不重启容器）。
+4. `sum by (queue,status)(bullmq_jobs_total)` 在接管后仍有增量 —— 证明指标没有因为
+   多一个调度者而失联。
 
 ---
 
-## 八、执行顺序与验收门
+## 四、风险与明确不做的事
 
-```
-第 1 批（止血，1 周）
-  ├─ Redis 客户端超时 + 探针隔离 + live/ready 分离
-  ├─ Phase 1 factory 模式分离
-  ├─ Phase 2 worker 引导 + 探针
-  ├─ Phase 3 compose 增加 worker service
-  └─ 顺手：PDF 改 subset: true（验证能否直接砍体积/耗时）
+| 风险                                       | 处置                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `bullmq-go` 与 TS 版行为差异               | 4.0 用真实 Redis + 真实 job 验证；不通则换 `mkq` 或退回 Node 调度       |
+| 双份调度逻辑漂移                           | 4.x 期间**同一队列只允许一个调度者**（白名单控制），不做双活            |
+| Go 编排器被误当成「性能银弹」              | 计划明确：goroutine 提升**调度吞吐**，不加速单次 PDF                    |
+| **接管期两套调度器同时在跑，指标无法解释** | 每切一个队列都更新白名单；`bullmq_jobs_total` 需能区分执行者（见 §2.5） |
 
-第 2 批（编排器接入）
-  ├─ Phase 4.0 bullmq-go 互通验证（硬门：不通则回退 mkq 或暂缓）
-  ├─ Phase 4.1 只读旁路
-  ├─ Phase 4.2 接管 clinic-summary-pdf
-  └─ Redis Sentinel（单机）
-
-第 3 批（灰度其余）
-  ├─ Phase 4.3 逐队列切换 + 每步压测回归
-  ├─ Phase 4.4 Node 侧调度下线
-  └─ SSE 上限 / 登录限流分层 / 安全组收口（见 11-28 修复计划其余项）
-```
-
-**统一回归门**：每批完成后重跑 2026-11-28 压测所用脚本，对照
-2026-11-28 压测记录的「现状」列逐项验收。
-**Phase 4.0 不通不进 4.1**；**api 的 `/health` 在 50 并发 PDF 下不达 < 200 ms 不进第 3 批**。
-
----
-
-## 九、风险与明确不做的事
-
-| 风险 | 处置 |
-|---|---|
-| `bullmq-go` 与 TS 版行为差异 | 4.0 用真实 Redis + 真实 job 验证；不通则换 `mkq` 或退回 Node 调度 |
-| 双份调度逻辑漂移 | 4.x 期间**同一队列只允许一个调度者**（白名单控制），不做双活 |
-| worker 与 app 并发跑迁移 | worker 跳过迁移（`MIGRATE_SKIP`），迁移只由 app 执行 |
-| Go 编排器被误当成「性能银弹」 | 计划明确：goroutine 提升**调度吞吐**，不加速单次 PDF |
+> Phase 1–3 期间的六条风险（Redis 抖动把重活拉回 api、指标静默归零、worker 误开
+> 业务路由、rnacos 卷双写、并发迁移、本地/e2e 回归）**均已处置并验证**，记录见
+> `docs/logs/migration-log/2026-11-29.md`，不再列在这里。
 
 **不做**：
 
@@ -376,3 +234,5 @@ createKeyv(redisUrl, {
 - ❌ 用 Go 重写 PDF 渲染（双份业务逻辑 + CJK 字体生态风险，见 §一）
 - ❌ Redis Cluster（当前数据 15 MB，无分片需求；[Sentinel 足够](https://cn.hostease.com/blog/comparisons/redis-sentinel-cluster-deployment/)）
 - ❌ 编排器双活（切换期单调度者，避免重复执行）
+
+---
