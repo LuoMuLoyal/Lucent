@@ -47,6 +47,13 @@ type Target struct {
 	// Changed 表示与上一次写入的目标不同。调用方据此跳过无意义的 Redis 写入
 	// ——每次写入都会改变所有 worker 的下一轮取任务行为，不该白写。
 	Changed bool
+	// Clamped 表示目标值被 Node 侧的进程内并发钳住了。
+	//
+	// 这不是错误，但必须能被看见：操作者把配额调高却发现没提速时，
+	// 「被谁钳的」是第一个要回答的问题。
+	Clamped bool
+	// WorkerCeiling 是生效的 Node 侧天棚（未登记时为 0）。
+	WorkerCeiling int64
 }
 
 // Reason 是目标值的来源。
@@ -71,9 +78,26 @@ const (
 // 都改变所有 worker 的取任务行为 —— 那是拿调度抖动换一点点敏捷。
 type Tuner struct {
 	limits           map[string]Limit
+	ceiling          Ceiling
 	backlogThreshold int64
 	idleFor          time.Duration
 	last             map[string]state
+}
+
+// clamped 把目标值钳到 Node 的天棚以下，并把「被钳」的事实写进 Target。
+func (t *Tuner) clamped(queue string, target int64, reason Reason) Target {
+	value, wasClamped := t.ceiling.Clamp(queue, target)
+	ceiling, hasCeiling := t.ceiling.CeilingFor(queue)
+	out := Target{
+		Queue:       queue,
+		Concurrency: value,
+		Reason:      reason,
+		Clamped:     wasClamped,
+	}
+	if hasCeiling {
+		out.WorkerCeiling = ceiling
+	}
+	return out
 }
 
 type state struct {
@@ -87,6 +111,12 @@ type TunerOptions struct {
 	// Limits 是受调节的队列与其上下限。空 map 合法 —— 表示「没有队列要调节」，
 	// 编排器什么都不写，部署它不改变任何行为。
 	Limits map[string]Limit
+	// Ceiling 是 Node 侧的进程内并发天花板（可选）。
+	//
+	// 编排器写的目标值会被钳到它以下，因为两层并发取较小值。不传即
+	// 「不知道天花板」，此时按无天棚处理 —— 但调用方应意识到，对未登记
+	// 天棚的队列，编排器可能设了一个永远达不到的值。
+	Ceiling Ceiling
 	// BacklogThreshold 是等待数超过多少算「需要提速」。
 	BacklogThreshold int64
 	// IdleFor 是零积压持续多久才降到 Min。
@@ -104,6 +134,9 @@ func NewTuner(opts TunerOptions) (*Tuner, error) {
 	if opts.IdleFor < 0 {
 		return nil, fmt.Errorf("idle grace must not be negative, got %s", opts.IdleFor)
 	}
+	if err := opts.Ceiling.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid worker ceiling: %w", err)
+	}
 	copied := make(map[string]Limit, len(opts.Limits))
 	for queue, limit := range opts.Limits {
 		if queue == "" {
@@ -116,6 +149,7 @@ func NewTuner(opts TunerOptions) (*Tuner, error) {
 	}
 	return &Tuner{
 		limits:           copied,
+		ceiling:          opts.Ceiling,
 		backlogThreshold: opts.BacklogThreshold,
 		idleFor:          opts.IdleFor,
 		last:             make(map[string]state, len(copied)),
@@ -146,23 +180,22 @@ func (t *Tuner) Decide(queue string, waiting int64, now time.Time) (Target, bool
 	if !seen {
 		// 首次决定：从积压状态出发，越线用上限、未越线也用上限。
 		// 「首次」不设 Min 起点 —— 刚接管的队列不该先爬坡。
-		next := state{concurrency: limit.Max}
+		target := t.clamped(queue, limit.Max, ReasonInitial)
+		next := state{concurrency: target.Concurrency}
 		if waiting == 0 {
 			next.idleSince = now
 		}
 		t.last[queue] = next
-		return Target{Queue: queue, Concurrency: limit.Max, Reason: ReasonInitial, Changed: true}, true
+		target.Changed = true
+		return target, true
 	}
 
 	// 积压越线：立刻提上限。这里不设宽限 —— 队列已经在排队了。
 	if waiting > t.backlogThreshold {
-		t.last[queue] = state{concurrency: limit.Max}
-		return Target{
-			Queue:       queue,
-			Concurrency: limit.Max,
-			Reason:      ReasonRaising,
-			Changed:     prev.concurrency != limit.Max,
-		}, true
+		target := t.clamped(queue, limit.Max, ReasonRaising)
+		t.last[queue] = state{concurrency: target.Concurrency}
+		target.Changed = prev.concurrency != target.Concurrency
+		return target, true
 	}
 
 	if waiting > 0 {
@@ -197,11 +230,8 @@ func (t *Tuner) Decide(queue string, waiting int64, now time.Time) (Target, bool
 	}
 
 	// 空闲期满：降到下限，并保留 idleSince（仍是空闲，不需要重新计时）。
-	t.last[queue] = state{concurrency: limit.Min, idleSince: prev.idleSince}
-	return Target{
-		Queue:       queue,
-		Concurrency: limit.Min,
-		Reason:      ReasonIdle,
-		Changed:     prev.concurrency != limit.Min,
-	}, true
+	target := t.clamped(queue, limit.Min, ReasonIdle)
+	t.last[queue] = state{concurrency: target.Concurrency, idleSince: prev.idleSince}
+	target.Changed = prev.concurrency != target.Concurrency
+	return target, true
 }

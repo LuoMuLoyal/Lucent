@@ -65,6 +65,30 @@ internal/config/         ORCHESTRATOR_* 解析（基础设施关注点）。
 编排器**不写任何队列状态**（实测确认 `meta.concurrency` 保持为空）。
 未列入的队列仍完全由 Node 自己调度。**任何一步都可单独回退，不需要回滚镜像。**
 
+## 两层并发会叠加（灰度时必须知道）
+
+Node 侧存在**两套独立**的并发控制：
+
+| 层                  | 机制                                         | 写入位置           | 影响范围    |
+| ------------------- | -------------------------------------------- | ------------------ | ----------- |
+| 队列级（编排器）    | `queue.SetGlobalConcurrency`                 | `meta.concurrency` | 所有 worker |
+| 进程内（Node 热键） | `QUEUE_*_CONCURRENCY` → `worker.concurrency` | 内存属性           | 单个 worker |
+
+**实测（2026-11-29）：两者共存时实际并发取较小值。** 队列级 6 + worker 级 3 → 实际 3。
+
+由此推出两条运行约束：
+
+1. **编排器只能收紧、不能放宽。** Node 的进程内并发永远是天花板：把配额从 2 调到 8，
+   若 worker 仍是 3，一点变化都不会有。
+2. **`ORCHESTRATOR_QUOTA_CEILINGS` 用来显式告知天花板**（形如
+   `clinic-summary-pdf=3,export=2`）。编排器会把目标值钳到它以下，并**在日志里
+   报告被钳**（只在状态变化时报一次，不是每轮重复）：
+   `quota target clamped by the Node worker ceiling`。
+   不配它也不会出错，但编排器会设一个 Node 达不到的值 —— 症状是「调高了却没提速，
+   而且没有任何报错」，那是 4.3 灰度时最容易走偏的地方。
+
+灰度核对工具：`ops/stress-test/biz/gray-regression.mjs`（只验调度层，不压业务链路）。
+
 ## 入站/出站适配器
 
 - 入站只有运维端点（`gin`）：`GET /healthz`、`GET /metrics`。**没有业务 API**
@@ -90,6 +114,7 @@ internal/config/         ORCHESTRATOR_* 解析（基础设施关注点）。
 | `ORCHESTRATOR_QUOTA_MIN` / `_MAX`                   | `1` / `4`      | 并发上下限；`MIN` 必须 ≥ 1                 |
 | `ORCHESTRATOR_QUOTA_BACKLOG_THRESHOLD`              | `20`           | 等待数超过它即提到 `MAX`                   |
 | `ORCHESTRATOR_QUOTA_IDLE_GRACE_MS`                  | `120000`       | 零积压持续多久才降到 `MIN`                 |
+| `ORCHESTRATOR_QUOTA_CEILINGS`                       | 空             | Node 侧并发天花板，`queue=n,queue=n`       |
 
 > 白名单里的队列**必须同时出现在 `ORCHESTRATOR_QUEUES` 里**：只调不读会让调节器
 > 拿不到积压，于是只按初始值写一次上限、之后再也不变。这种半配置在启动期即被拒绝。

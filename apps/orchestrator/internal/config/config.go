@@ -49,6 +49,13 @@ const (
 	EnvQuotaBacklogThreshold = "ORCHESTRATOR_QUOTA_BACKLOG_THRESHOLD"
 	// EnvQuotaIdleGraceMs 零积压持续多久才降到下限，默认 120000（2 分钟）。
 	EnvQuotaIdleGraceMs = "ORCHESTRATOR_QUOTA_IDLE_GRACE_MS"
+	// EnvQuotaCeilings 是 Node 侧进程内并发天花板，形如
+	// `clinic-summary-pdf=3,export=2`，逗号分隔。
+	//
+	// 并发是**两层叠加**的：编排器写队列级上限，Node 的 QUEUE_*_CONCURRENCY
+	// 改 worker 进程内并发，实际取较小值。不提供天花棚时编排器可能设一个
+	// 永远达不到的值（写 8 但 Node 只有 3），然后被误认为"没生效"。
+	EnvQuotaCeilings = "ORCHESTRATOR_QUOTA_CEILINGS"
 )
 
 // MinSampleInterval 是采样周期的下限。
@@ -99,6 +106,10 @@ type QuotaConfig struct {
 	BacklogThreshold int64
 	// IdleGrace 零积压持续多久才降到 Min。
 	IdleGrace time.Duration
+	// Ceilings 是 Node 侧的进程内并发天花板（队列名 → 并发数）。
+	//
+	// 编排器把目标值钳到它以下。未列出的队列按"不知道天花板"处理。
+	Ceilings map[string]int64
 }
 
 // 默认值：Min=1（不能是 0，那会停掉队列）、Max=4、阈值 20、宽限 2 分钟。
@@ -235,6 +246,13 @@ func Load(loader Loader) (Config, error) {
 		}
 		cfg.Quota.IdleGrace = time.Duration(n) * time.Millisecond
 	}
+	if v, ok := loader(EnvQuotaCeilings); ok && strings.TrimSpace(v) != "" {
+		ceilings, err := parseCeilings(v)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Quota.Ceilings = ceilings
+	}
 
 	if cfg.Enabled {
 		// 启用时这些是硬条件。放在 Enabled 分支里而不是无条件校验：
@@ -257,6 +275,43 @@ func Load(loader Loader) (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// parseCeilings 解析 `queue=n,queue=n` 形式的 Node 侧并发天花板。
+//
+// 格式错误一律拒绝：把 `clinic-summary-pdf=3` 写成 `clinic-summary-pdf:3`
+// 会让编排器以为「没有天花板」，然后设一个 Node 根本达不到的配额 —— 症状是
+// 「调高了却没提速」，而不会有任何报错。
+func parseCeilings(raw string) (map[string]int64, error) {
+	out := make(map[string]int64)
+	for _, pair := range strings.Split(raw, ",") {
+		pair = strings.TrimSpace(pair)
+		if pair == "" {
+			return nil, fmt.Errorf("%s contains an empty entry: %q", EnvQuotaCeilings, raw)
+		}
+		eq := strings.IndexByte(pair, '=')
+		if eq <= 0 || eq == len(pair)-1 {
+			return nil, fmt.Errorf(
+				"%s entry %q must be <queue>=<concurrency>", EnvQuotaCeilings, pair,
+			)
+		}
+		queue := strings.TrimSpace(pair[:eq])
+		if _, dup := out[queue]; dup {
+			return nil, fmt.Errorf("%s lists %q twice", EnvQuotaCeilings, queue)
+		}
+		n, err := parseInt64(EnvQuotaCeilings, strings.TrimSpace(pair[eq+1:]))
+		if err != nil {
+			return nil, fmt.Errorf("%s entry %q: %w", EnvQuotaCeilings, pair, err)
+		}
+		if n < 1 {
+			return nil, fmt.Errorf(
+				"%s entry %q must be at least 1 (%d would make the worker take no jobs)",
+				EnvQuotaCeilings, pair, n,
+			)
+		}
+		out[queue] = n
+	}
+	return out, nil
 }
 
 // validateQuota 校验配额上下限与宽限。

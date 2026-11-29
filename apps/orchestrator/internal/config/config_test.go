@@ -148,3 +148,47 @@ func TestRedisDBRejectsNegative(t *testing.T) {
 		t.Fatal("expected an error for a negative DB index")
 	}
 }
+
+func TestParseCeilingsAcceptsValidInput(t *testing.T) {
+	cfg, err := Load(loader(map[string]string{
+		EnvEnabled:       "true",
+		EnvRedisAddr:     "127.0.0.1:6379",
+		EnvQuotaQueues:   "clinic-summary-pdf,export",
+		EnvQuotaCeilings: "clinic-summary-pdf=3, export=2",
+	}))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Quota.Ceilings["clinic-summary-pdf"] != 3 {
+		t.Fatalf("clinic-summary-pdf ceiling = %d, want 3", cfg.Quota.Ceilings["clinic-summary-pdf"])
+	}
+	if cfg.Quota.Ceilings["export"] != 2 {
+		t.Fatalf("export ceiling = %d, want 2", cfg.Quota.Ceilings["export"])
+	}
+}
+
+func TestParseCeilingsRejectsMalformedInput(t *testing.T) {
+	cases := map[string]string{
+		// 把 = 写成 : 会让编排器以为「没有天花板」，然后设一个 Node 达不到的
+		// 配额 —— 症状是「调高了却没提速」，且没有任何报错。
+		"colon separator": "clinic-summary-pdf:3",
+		"missing value":   "clinic-summary-pdf=",
+		"missing name":    "=3",
+		"zero value":      "clinic-summary-pdf=0",
+		"duplicate":       "a=3,a=4",
+		"empty entry":     "a=3,,b=4",
+		"non numeric":     "a=three",
+	}
+	for name, raw := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := Load(loader(map[string]string{
+				EnvEnabled:       "true",
+				EnvRedisAddr:     "127.0.0.1:6379",
+				EnvQuotaCeilings: raw,
+			}))
+			if err == nil {
+				t.Fatalf("expected an error for %q", raw)
+			}
+		})
+	}
+}

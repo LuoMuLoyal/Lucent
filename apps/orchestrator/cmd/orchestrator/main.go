@@ -93,6 +93,7 @@ func main() {
 		}
 		tuner, err := quota.NewTuner(quota.TunerOptions{
 			Limits:           limits,
+			Ceiling:          quota.Ceiling(cfg.Quota.Ceilings),
 			BacklogThreshold: cfg.Quota.BacklogThreshold,
 			IdleFor:          cfg.Quota.IdleGrace,
 		})
@@ -175,12 +176,34 @@ func quotaLoop(
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
+	// 已被钳住的队列：避免每轮重复告警（采样是 30 秒一次，重复会淹没信号）。
+	clampReported := make(map[string]struct{})
+
 	apply := func() {
 		for _, applied := range enforcer.Enforce(ctx) {
 			if applied.Error != nil {
 				logger.Warn("quota enforcement failed",
 					"queue", applied.Queue, "error", applied.Error)
 				continue
+			}
+			// 被 Node 侧进程内并发钳住时单独报：否则「调高配额却没提速」
+			// 会被当成编排器故障，而它其实完全正常。
+			//
+			// 只在**状态变化**时报，不是每轮都报：采样是 30 秒一次，每轮一条
+			// 告警会让这条本身重要的信号被自己的重复淹没。
+			if applied.Target.Clamped {
+				if _, reported := clampReported[applied.Queue]; !reported {
+					clampReported[applied.Queue] = struct{}{}
+					logger.Warn("quota target clamped by the Node worker ceiling",
+						"queue", applied.Queue,
+						"target", applied.Target.Concurrency,
+						"workerCeiling", applied.Target.WorkerCeiling,
+						"hint", "raise the queue's QUEUE_*_CONCURRENCY to go faster",
+					)
+				}
+			} else {
+				// 不再被钳：把记录清掉，将来再被钳时能重新报告一次。
+				delete(clampReported, applied.Queue)
 			}
 			if !applied.Written {
 				logger.Debug("quota unchanged",
