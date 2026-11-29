@@ -1,4 +1,4 @@
-const prepareSse = vi.fn();
+const openSse = vi.fn();
 const writeSseEvent = vi.fn();
 const endSse = vi.fn();
 
@@ -6,8 +6,12 @@ vi.mock('../../../../common/index.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
-    prepareSse: (...args: unknown[]): void => {
-      prepareSse(...args);
+    // Controllers open SSE streams through `openSse`, which bundles the
+    // admission check with `prepareSse` (2026-11-28 connection limits). There is
+    // deliberately no `prepareSse` mock here: the controller never calls it
+    // directly, and a mock nobody invokes only hides that fact.
+    openSse: (...args: unknown[]): void => {
+      openSse(...args);
     },
     writeSseEvent: (...args: unknown[]): void => {
       writeSseEvent(...args);
@@ -211,7 +215,7 @@ describe('AssistantController', () => {
   });
 
   it('streams chunk, result, and done SSE events', async () => {
-    // 带上真实头：`prepareSse` 必须收到 `getHeaders()` 的产物，否则插件注册的
+    // 带上真实头：`openSse` 内部会把这些头交给底层 `prepareSse`，否则插件注册的
     // CORS 头到不了裸 socket，浏览器会直接断开流。
     const response = createMockReply({
       'access-control-allow-origin': 'http://localhost:9100',
@@ -287,14 +291,10 @@ describe('AssistantController', () => {
       response,
     );
 
-    expect(prepareSse).toHaveBeenCalledWith(
-      response.raw,
-      sseRegistry,
-      'en-US',
-      {
-        'access-control-allow-origin': 'http://localhost:9100',
-      },
-    );
+    // `openSse(reply, registry, language, userId)` — the admission check lives
+    // inside it (2026-11-28 connection limits), so the controller hands over the
+    // reply rather than the raw socket.
+    expect(openSse).toHaveBeenCalledWith(response, sseRegistry, 'en-US', 'u1');
     expect(writeSseEvent).toHaveBeenNthCalledWith(1, response.raw, {
       event: 'chunk',
       data: { content: 'Hello' },
@@ -741,14 +741,10 @@ describe('AssistantController', () => {
       'conversation-1',
       expect.any(Function),
     );
-    expect(prepareSse).toHaveBeenCalledWith(
-      response.raw,
-      sseRegistry,
-      'en-US',
-      {
-        'access-control-allow-origin': 'http://localhost:9100',
-      },
-    );
+    // `openSse(reply, registry, language, userId)` — the admission check lives
+    // inside it (2026-11-28 connection limits), so the controller hands over the
+    // reply rather than the raw socket.
+    expect(openSse).toHaveBeenCalledWith(response, sseRegistry, 'en-US', 'u1');
     expect(writeSseEvent).toHaveBeenNthCalledWith(1, response.raw, {
       event: 'chunk',
       data: { content: '新的' },
@@ -798,5 +794,35 @@ describe('AssistantController', () => {
       },
     });
     expect(endSse).toHaveBeenCalledWith(response.raw, sseRegistry);
+  });
+
+  // 准入被拒的路径此前没有任何覆盖：2026-11-28 加了 SSE 并发上限，
+  // 控制器改成 `openSse`（被拒时抛 DEPENDENCY_UNAVAILABLE），但测试仍只
+  // 断言「正常开流」。这条钉住拒绝路径，避免上限失效时静默回归。
+  it('propagates the dependency failure when SSE admission is refused', async () => {
+    openSse.mockImplementationOnce(() => {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'dependency',
+          code: 'DEPENDENCY_UNAVAILABLE',
+          cause: 'sse_user_limit',
+        }),
+      );
+    });
+
+    const response = createMockReply();
+    const call = controller.streamMessages(
+      { sub: 'u1' } as never,
+      { message: 'hi' } as never,
+      'en-US',
+      response,
+    );
+
+    await expect(call).rejects.toMatchObject({
+      failure: { code: 'DEPENDENCY_UNAVAILABLE', cause: 'sse_user_limit' },
+    });
+    // 准入失败发生在写出任何事件之前：不能有半条流留在连接上。
+    expect(writeSseEvent).not.toHaveBeenCalled();
+    expect(endSse).not.toHaveBeenCalled();
   });
 });
