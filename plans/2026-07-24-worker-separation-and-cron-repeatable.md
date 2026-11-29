@@ -1,9 +1,9 @@
 # BullMQ Worker 进程分离 + Go 编排器计划
 
-> **状态：Phase 1–3 已完成，Phase 4.0 已验证通过，Phase 4.1 未开始。**
+> **状态：Phase 1–3 已完成，Phase 4.0 已验证通过，Phase 4.1（只读旁路）已完成。**
 > 本文件现在只承担 **Phase 4（Go 编排器）** 的执行源。
 > Phase 1–3 的实施记录在 `docs/logs/migration-log/2026-11-29.md`；
-> Phase 4.0 的验证结论在 §2.4。整份计划执行完毕后删除本文件。
+> Phase 4.0 的验证结论在 §2.4，4.1 的实现在同节末尾。整份计划执行完毕后删除本文件。
 >
 > **沿革**：2026-07-24 起草 → 2026-08-16 因「阶段错配」暂缓 → **2026-11-28
 > 压测证伪暂缓依据，重开**并升级为两阶段（Node 分离 → Go 编排器）→ 2026-11-29
@@ -146,13 +146,13 @@ Lucent/
 
 ### 2.4 分阶段落地
 
-| 步骤                           | 内容                                                  | 验收                                   |
-| ------------------------------ | ----------------------------------------------------- | -------------------------------------- |
-| **4.0 互通验证**               | ✅ **通过（2026-11-29）**，结论见本节末尾             | Node `queue.getJob()` 读到 Go 写的结果 |
-| **4.1 只读旁路**               | orchestrator 只订阅 metrics、观察积压，**不参与调度** | 与现状行为一致，无副作用               |
-| **4.2 接管单一队列**           | 先接管 `clinic-summary-pdf`（CPU 最重、最容易验证）   | 50 并发 PDF 下 api `/health` < 200 ms  |
-| **4.3 灰度其余队列**           | 逐队列切换，保留 Node 原生 worker 作回退              | 每切一个队列跑一轮压测回归             |
-| **4.4 下线 Node 侧的调度逻辑** | Node worker 退化为纯执行器                            | —                                      |
+| 步骤                           | 内容                                                | 验收                                   |
+| ------------------------------ | --------------------------------------------------- | -------------------------------------- |
+| **4.0 互通验证**               | ✅ **通过（2026-11-29）**，结论见本节末尾           | Node `queue.getJob()` 读到 Go 写的结果 |
+| **4.1 只读旁路**               | ✅ **已完成（2026-11-29）**，结论见本节末尾         | 与现状行为一致，无副作用               |
+| **4.2 接管单一队列**           | 先接管 `clinic-summary-pdf`（CPU 最重、最容易验证） | 50 并发 PDF 下 api `/health` < 200 ms  |
+| **4.3 灰度其余队列**           | 逐队列切换，保留 Node 原生 worker 作回退            | 每切一个队列跑一轮压测回归             |
+| **4.4 下线 Node 侧的调度逻辑** | Node worker 退化为纯执行器                          | —                                      |
 
 > **回退开关**：编排器接管与否由 env 控制（如 `ORCHESTRATOR_ENABLED` +
 > 按队列名白名单 `ORCHESTRATOR_QUEUES=clinic-summary-pdf`），未列入的队列仍走
@@ -199,6 +199,39 @@ Go 侧复用 Node 的 Lua 脚本，msgpack 编码器刻意对齐 Node 的 `Packr
 3. 拉取时 `sum.golang.org` 在本机不可达，需要 `GOSUMDB=off` 或配 `GOPROXY`；
    CI 侧要先确认校验和数据库可达，否则构建会卡在模块验证。
 
+#### 4.1 验证结论（实测，2026-11-29）
+
+**代码落位**：`apps/orchestrator/`（Go module，无 `package.json`，`go.work` 第二个成员），
+按 DDD 四层组织：`domain/load`（积压聚合，零第三方依赖）、`application/{ports,use_cases}`、
+`adapters/http`（gin，仅运维端点）、`infrastructure/redis`、`config`。
+
+**端到端实测**（Node 侧写队列 → 编排器读 → 对照 Redis 前后状态）：
+
+| 项            | 结果                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 读到的计数    | `clinic-summary-pdf=3`、`export=2`、`report-summary=1`、`medicine-recognition=0`（与 Node 写入完全一致，空队列也出现在指标里） |
+| active 实时性 | 起一个 worker 取走 2 条后，`waiting 3→1`、`active=2`，读取准确                                                                 |
+| **无副作用**  | 采样前后 `meta` hash、`wait` 长度、`events` 流长度**逐项一致**，keys 总数恒为 21                                               |
+| 非 GET 请求   | gin 按「方法+路径」注册，POST 返回 404（测试断言已写实际行为）                                                                 |
+| 未知路径      | `/`、`/api/v1/health`、`/admin`、`/queues` 全部 404 —— 编排器不暴露业务 API                                                    |
+| 配置校验      | 启用但缺 `ORCHESTRATOR_REDIS_ADDR` → 退出 1；非法布尔值 → 退出 1；未启用 → 静默退出 0                                          |
+| Redis 不可达  | **进程不退出**、`/healthz` 仍 200（存活探针不查依赖）、失败以 `load_failures=1` 暴露而非从序列消失                             |
+
+**「无副作用」是靠一行代码保证的**：建 Queue 时 `SkipMetasUpdate: true`
+（该库文档写明它「用于只能读的角色」）。没有它，只读采样会把队列元数据写回 Redis，
+4.1 的验收就不成立。
+
+**turbo 接入**：`go.work` 加成员后 turbo 的 packages 列表多出 `orchestrator`，
+且**不需要 `package.json`**（实测：加了假 manifest 反而多出一个
+`...-placeholder` 包）。根 `turbo.json` 显式声明 `orchestrator#{build,test,lint}`
+的 `command`——Go 任务不能靠推断，turbo 会警告「Go 二进制输出可能覆盖源文件」。
+三者均通过 `pnpm turbo run ... --filter=orchestrator` 实跑成功，`contracts` 未受影响。
+
+**HTTP 框架选型**：用 **gin**（v1.12.0）。路由集中在一个 `NewRouter`，只注册
+`/healthz` 与 `/metrics`；用 `gin.New()` + `gin.Recovery()` 而不是 `gin.Default()`
+——后者的 access log 会被 Prometheus 的持续抓取淹没。`gin.SetMode(ReleaseMode)`
+在 `main` 里设置，否则生产日志会混进整张路由表的 `GIN-debug` 彩色输出。
+
 ### 2.5 可观测性
 
 api/worker 的指标分工**已在 Phase 1–3 落地**（`job="lucent"` + `job="lucent-worker"`，
@@ -238,8 +271,8 @@ api/worker 的指标分工**已在 Phase 1–3 落地**（`job="lucent"` + `job=
   └─ Phase 4.0（bullmq-go 互通验证，2026-11-29）→ 结论见 §2.4
 
 本计划剩余
-  ├─ Phase 4.1 只读旁路（下一个动作）
-  └─ Phase 4.2–4.4 接管 → 灰度 → Node 调度下线
+  ├─ Phase 4.2 接管 clinic-summary-pdf（下一个动作）
+  └─ Phase 4.3–4.4 灰度 → Node 调度下线
 ```
 
 **进 Phase 4.1 的硬门**（4.0 已通过，以下是对 4.1 本身的要求）：
@@ -259,12 +292,11 @@ api/worker 的指标分工**已在 Phase 1–3 落地**（`job="lucent"` + `job=
 5. **`v0.1.0` 的生产风险要在 4.1 里被看见。** 这是发布 4 天、版本号很低的库；
    只读旁路是它的第一次真实负载接触，任何 panic / 事件解码失败都应在这里暴露，
    而不是等到 4.2 接管生产队列。
-6. **D1 的真判据是「撤负载后自愈」，不是「延迟低」。** 11-28 的核心证据是撤负载
-   3 分钟后 `health` 仍超时、进程 `STAT=Rl`、`node-MainThread` 74% 空转、只能
-   `kill -9`。接管每个队列后都要复现这条：压满重活 → 撤负载 → **进程自行恢复**
-   （不重启容器）。
-7. `sum by (queue,status)(bullmq_jobs_total)` 在接管后仍有增量 —— 证明指标没有因为
-   多一个调度者而失联。
+
+> **4.1 的实际结论**：只读旁路已跑通并验证「无副作用」（§2.4 末尾）。`v0.1.0`
+> 在真实积压与「Redis 不可达」两种状态下都没有 panic，读取准确、失败可控。
+> 但 4.1 只覆盖了**读**；它的**写**路径（`Worker` 消费、`ReturnValue` 回写）在 4.0
+> 验证过，尚未在真实积压下持续运行过 —— 那是 4.2 要看的。
 
 ---
 
