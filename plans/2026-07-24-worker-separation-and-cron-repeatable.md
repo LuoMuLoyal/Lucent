@@ -1,14 +1,14 @@
 # BullMQ Worker 进程分离 + Go 编排器计划
 
-> **状态：Phase 1–3 已完成（2026-11-29），Phase 4（Go 编排器）未开始。**
-> **本文件现在只承担 Phase 4 的执行源。** Phase 1–3 的实施记录在
-> `docs/logs/migration-log/2026-11-29.md`，相关小节已随之删除；
-> Phase 4 完成后再删本文件。
+> **状态：Phase 1–3 已完成，Phase 4.0 已验证通过，Phase 4.1 未开始。**
+> 本文件现在只承担 **Phase 4（Go 编排器）** 的执行源。
+> Phase 1–3 的实施记录在 `docs/logs/migration-log/2026-11-29.md`；
+> Phase 4.0 的验证结论在 §2.4。整份计划执行完毕后删除本文件。
 >
 > **沿革**：2026-07-24 起草 → 2026-08-16 因「阶段错配」暂缓 → **2026-11-28
 > 压测证伪暂缓依据，重开**并升级为两阶段（Node 分离 → Go 编排器）→ 2026-11-29
 > 实施前逐条核对代码，修正 3 处设计缺陷 + 补 4 处漏项（R1–R7）→ **2026-11-29
-> Phase 1–3 落地**。
+> Phase 1–3 落地** → **2026-11-29 Phase 4.0 互通验证通过**（四个方向 + 10 项边界值）。
 >
 > **重开依据（2026-11-28 压测实测，Phase 1–3 已据此完成）**：
 >
@@ -96,9 +96,9 @@ Phase 4 要做的是把 `consume → dispatch` 这两步换成 Go 编排器。
 因此 Go 编排器**可以直接消费现有 `clinic-summary-pdf` 等队列**，无需重写队列层、
 无需引入新 broker。这消掉了「上 Go 就要动整个队列栈」的风险。
 
-> 选型建议：**优先用官方 `taskforcesh/bullmq-go`**（维护方与 TS 版同一团队，兼容性
-> 契约最可靠）；`mkq` 作为备选。落地前必须用**真实 Redis + 真实 job** 做一次互通
-> 验证（Phase 4.0 验收门），不可只信文档。
+> **4.0 已验证通过（2026-11-29）**：用 `bullmq-go v0.1.0` + 真实 Redis，
+> 与仓库现用的 `bullmq`（Node）做了双向互通，见 §2.4 的结论与 §三 的验收记录。
+> **选型确定为官方 `taskforcesh/bullmq-go`**，`mkq` 不再需要评估。
 
 ### 2.2 编排器职责边界
 
@@ -129,30 +129,75 @@ orchestrator.Parse(job) → 组装 render request → POST http://worker:3100/re
   （现有 `go.work` 已 use `./packages/contracts/go`，追加一项即可）
 - 复用 `packages/contracts/go` 的生成类型（`openapi.gen.go`）做请求/响应结构，
   **禁止手写重复结构**（`go generate ./...` 已是现成流程）
-- Turborepo 会自动把它识别为 package（`go.work` 的 use 即声明）
+- **不需要 `package.json`**（2026-11-29 实测确认）：`apps/*` 通配会扫到该目录，
+  但 pnpm 只把**含 `package.json` 的目录**当成员，没有就静默跳过、不报错 ——
+  `packages/contracts/go` 一直如此（`pnpm ls -r` 里根本不出现）。Turborepo 通过
+  `go.work` 的 `use` 识别 Go 成员（`turbo run build --dry=json` 的 packages 列表里
+  有 `contracts` 与 `go-workspace`）。**不要为了"让 turbo 认识"而造一个假 manifest。**
 
 ```
 Lucent/
 ├── apps/
 │   ├── monolith/          # Node: api + worker
-│   └── orchestrator/      # Go: 调度编排（新增）
+│   └── orchestrator/      # Go: 调度编排（新增，无 package.json）
 ├── packages/contracts/go/ # 已有：OpenAPI 生成绑定（复用）
 └── go.work                # 追加 use ./apps/orchestrator
 ```
 
 ### 2.4 分阶段落地
 
-| 步骤                           | 内容                                                           | 验收                                        |
-| ------------------------------ | -------------------------------------------------------------- | ------------------------------------------- |
-| **4.0 互通验证**               | 用 `bullmq-go` 在真实 Redis 上读一个 Node 写入的 job、写回结果 | Node 侧 `queue.getJob()` 能读到 Go 写的结果 |
-| **4.1 只读旁路**               | orchestrator 只订阅 metrics、观察积压，**不参与调度**          | 与现状行为一致，无副作用                    |
-| **4.2 接管单一队列**           | 先接管 `clinic-summary-pdf`（CPU 最重、最容易验证）            | 50 并发 PDF 下 api `/health` < 200 ms       |
-| **4.3 灰度其余队列**           | 逐队列切换，保留 Node 原生 worker 作回退                       | 每切一个队列跑一轮压测回归                  |
-| **4.4 下线 Node 侧的调度逻辑** | Node worker 退化为纯执行器                                     | —                                           |
+| 步骤                           | 内容                                                  | 验收                                   |
+| ------------------------------ | ----------------------------------------------------- | -------------------------------------- |
+| **4.0 互通验证**               | ✅ **通过（2026-11-29）**，结论见本节末尾             | Node `queue.getJob()` 读到 Go 写的结果 |
+| **4.1 只读旁路**               | orchestrator 只订阅 metrics、观察积压，**不参与调度** | 与现状行为一致，无副作用               |
+| **4.2 接管单一队列**           | 先接管 `clinic-summary-pdf`（CPU 最重、最容易验证）   | 50 并发 PDF 下 api `/health` < 200 ms  |
+| **4.3 灰度其余队列**           | 逐队列切换，保留 Node 原生 worker 作回退              | 每切一个队列跑一轮压测回归             |
+| **4.4 下线 Node 侧的调度逻辑** | Node worker 退化为纯执行器                            | —                                      |
 
 > **回退开关**：编排器接管与否由 env 控制（如 `ORCHESTRATOR_ENABLED` +
 > 按队列名白名单 `ORCHESTRATOR_QUEUES=clinic-summary-pdf`），未列入的队列仍走
 > Node 原生消费。**任何一步都可单独回退，不需要回滚镜像。**
+
+#### 4.0 验证结论（实测，2026-11-29）
+
+**用 `bullmq-go v0.1.0`（2026-11-25 发布）对真实 Redis 8 做的双向验证，四个方向全部通过：**
+
+| #   | 方向                                            | 结果                                                  |
+| --- | ----------------------------------------------- | ----------------------------------------------------- |
+| 1   | Node 写 → Go `Jobs()` + `DecodeData` 读         | ✅ 嵌套对象/数组/中文字段完整                         |
+| 2   | Go `Add` 写 → Node `getJob(id)` 读              | ✅ 同名同 data，`state=waiting`                       |
+| 3   | Go `Worker` 消费 Node 的 job → 回写 returnvalue | ✅ Node 读到 `state=completed` 与 Go 写的 returnvalue |
+| 4   | Node `Worker` 消费 Go 的 job → 回写 returnvalue | ✅ Go 读到 Node 写的 returnvalue                      |
+
+**边界值保真（10/10 通过）**：`0` 不被当缺失、`false` 不变零值、`""` 不变 null、
+`null` 保持 nil、负数、浮点、中文与 em dash 全部正确。用 `map[string]any` 解码而不是
+结构体，否则类型差异会被结构体吞掉。
+
+**wire 层证据**：两边写的是同一套键（`bull:interop-verify:1/2/wait/id/meta/events`），
+Go 侧复用 Node 的 Lua 脚本，msgpack 编码器刻意对齐 Node 的 `Packr`。
+
+**API 形状与计划的差异**（写代码时踩到，记录以免重犯）：
+
+- `redisbackend.New()` 返回的是 **`BackendFactory`**，不是 `*Backend`——工厂本身按队列名
+  建 backend，不要把它存成单例后到处传。
+- **`bullmq.NewWorker(name, proc, opts)` 的 processor 是第二个参数**，签名是
+  `func(ctx context.Context, job *Job) (any, error)`（带 ctx）。
+- **`Worker` 创建后必须调 `Run(ctx)` 才开始取 job。** 只 `NewWorker` + 等事件会一直空转
+  ——这是验证时第一个坑，README 的「Shutting down」章节写明 `Run` blocks until stopped。
+- 状态常量是 `bullmq.StateWaiting/StateActive/StateCompleted/StateFailed/StateDelayed`，
+  不是 `JobState*`。
+- 读 job 用 `Queue.Jobs(ctx, start, end, asc, states...)`，没有 `GetJobs`；
+  计数用 `Queue.JobCounts(ctx, states...)`。
+- **job data / returnvalue 是 JSON**，不是整包 msgpack；用 `DecodeData` / `DecodeReturnValue`。
+
+**对 4.1 的直接影响**：
+
+1. `v0.1.0` 是**发布 4 天**的新库（2026-11-25），版本号很低，生产接入要按「新依赖」
+   对待——4.1 先在**只读旁路**里跑，验证它在真实积压下的行为再谈接管。
+2. 它是**纯 Go、无 CGO**，但依赖 `pgx/v5`（自带 PostgreSQL backend）。我们只用 Redis，
+   注意别把 postgres backend 链进镜像。
+3. 拉取时 `sum.golang.org` 在本机不可达，需要 `GOSUMDB=off` 或配 `GOPROXY`；
+   CI 侧要先确认校验和数据库可达，否则构建会卡在模块验证。
 
 ### 2.5 可观测性
 
@@ -188,21 +233,20 @@ api/worker 的指标分工**已在 Phase 1–3 落地**（`job="lucent"` + `job=
 > 实际只剩 Phase 1–3，本轮就做这些。
 
 ```
-已完成（Phase 1–3，Node 进程分离，2026-11-29）
-  └─ 见 docs/logs/migration-log/2026-11-29.md
+已完成
+  ├─ Phase 1–3（Node 进程分离，2026-11-29）→ 见当日迁移日志
+  └─ Phase 4.0（bullmq-go 互通验证，2026-11-29）→ 结论见 §2.4
 
-本计划剩余（Phase 4.0 硬门）
-  ├─ Phase 4.0 bullmq-go 互通验证（不通则回退 mkq 或暂缓）
-  └─ Phase 4.1 只读旁路
-
-再后（Phase 4.2–4.4）
-  ├─ 接管 clinic-summary-pdf → 逐队列灰度 → Node 侧调度下线
+本计划剩余
+  ├─ Phase 4.1 只读旁路（下一个动作）
+  └─ Phase 4.2–4.4 接管 → 灰度 → Node 调度下线
 ```
 
-**进 Phase 4.1 的硬门**：
+**进 Phase 4.1 的硬门**（4.0 已通过，以下是对 4.1 本身的要求）：
 
-1. **Phase 4.0 必须用真实 Redis + 真实 job 验证互通**（Node 写入 → Go 读取并写回结果
-   → Node 侧 `queue.getJob()` 能读到）。只信文档不算通过；不通则换 `mkq` 或暂缓。
+1. **只读旁路不得有副作用。** 4.1 期间编排器只消费 `QueueEvents` 与 `Queue.JobCounts`
+   ——**不 `Add`、不取 job、不建 Worker**。验收方式是同一段时间内 Node 侧处理的任务数
+   与积压曲线不受影响。
 2. **基线要重取，不用 11-28 的数字。** 11-28 记录的是「单 PDF 5.3 s / 25.2 MB」，
    而那次压测之后同期已把 CJK 字体改成可子集化的静态字体，实测同内容 PDF 降到
    约 60 ms / 10 KB 量级。用旧数字对账，等于在测一个已经不存在的故障。
@@ -212,17 +256,27 @@ api/worker 的指标分工**已在 Phase 1–3 落地**（`job="lucent"` + `job=
    （不重启容器）。
 4. `sum by (queue,status)(bullmq_jobs_total)` 在接管后仍有增量 —— 证明指标没有因为
    多一个调度者而失联。
+5. **`v0.1.0` 的生产风险要在 4.1 里被看见。** 这是发布 4 天、版本号很低的库；
+   只读旁路是它的第一次真实负载接触，任何 panic / 事件解码失败都应在这里暴露，
+   而不是等到 4.2 接管生产队列。
+6. **D1 的真判据是「撤负载后自愈」，不是「延迟低」。** 11-28 的核心证据是撤负载
+   3 分钟后 `health` 仍超时、进程 `STAT=Rl`、`node-MainThread` 74% 空转、只能
+   `kill -9`。接管每个队列后都要复现这条：压满重活 → 撤负载 → **进程自行恢复**
+   （不重启容器）。
+7. `sum by (queue,status)(bullmq_jobs_total)` 在接管后仍有增量 —— 证明指标没有因为
+   多一个调度者而失联。
 
 ---
 
 ## 四、风险与明确不做的事
 
-| 风险                                       | 处置                                                                    |
-| ------------------------------------------ | ----------------------------------------------------------------------- |
-| `bullmq-go` 与 TS 版行为差异               | 4.0 用真实 Redis + 真实 job 验证；不通则换 `mkq` 或退回 Node 调度       |
-| 双份调度逻辑漂移                           | 4.x 期间**同一队列只允许一个调度者**（白名单控制），不做双活            |
-| Go 编排器被误当成「性能银弹」              | 计划明确：goroutine 提升**调度吞吐**，不加速单次 PDF                    |
-| **接管期两套调度器同时在跑，指标无法解释** | 每切一个队列都更新白名单；`bullmq_jobs_total` 需能区分执行者（见 §2.5） |
+| 风险                                       | 处置                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `bullmq-go` 与 TS 版行为差异               | ✅ 4.0 已用真实 Redis 双向验证通过（§2.4）；风险转为「低版本库」而非「不兼容」 |
+| **`bullmq-go` v0.1.0 过于年轻**            | 发布仅 4 天。4.1 只读旁路是第一次真实负载接触，暴露问题后再谈接管              |
+| 双份调度逻辑漂移                           | 4.x 期间**同一队列只允许一个调度者**（白名单控制），不做双活                   |
+| Go 编排器被误当成「性能银弹」              | 计划明确：goroutine 提升**调度吞吐**，不加速单次 PDF                           |
+| **接管期两套调度器同时在跑，指标无法解释** | 每切一个队列都更新白名单；`bullmq_jobs_total` 需能区分执行者（见 §2.5）        |
 
 > Phase 1–3 期间的六条风险（Redis 抖动把重活拉回 api、指标静默归零、worker 误开
 > 业务路由、rnacos 卷双写、并发迁移、本地/e2e 回归）**均已处置并验证**，记录见
