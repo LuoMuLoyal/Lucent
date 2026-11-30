@@ -882,6 +882,8 @@ METRICS_USER
 METRICS_PASSWORD
 OTEL_ENABLED
 OTEL_EXPORTER_OTLP_ENDPOINT
+OTEL_SERVICE_NAME
+OTEL_RESOURCE_ATTRIBUTES
 OTEL_METRICS_EXPORTER
 OTEL_TRACES_SAMPLER
 OTEL_TRACES_SAMPLER_ARG
@@ -958,19 +960,37 @@ VICTORIALOGS_URL
   读裸 `process.env`）与校验层（`z.enum(['true','false']).default('true')`）**两处必须
   一致**。未起 collector 时导出失败走静默丢弃路径，不阻断业务。见 ADR-0010。
 - `OTEL_EXPORTER_OTLP_ENDPOINT` — OTLP HTTP trace reporting endpoint. Default:
-  `http://127.0.0.1:4318/v1/traces` (local Jaeger all-in-one port 4318). 仅在 tracing
-  启用（`OTEL_ENABLED` 非 `false`）时使用。导出失败会被静默丢弃（不影响主流程）。
-  In development, the endpoint points to the Jaeger all-in-one container
-  (`compose.dev.yaml`). See ADR-0016 Decision 3 for the trace backend strategy.
-  **生产指向 VictoriaTraces（阿里云）时路径不是标准的 `/v1/traces`**：
-  该服务的 OTLP/HTTP 端点是 `/insert/opentelemetry/v1/traces`，端口 10428：
-  `http://<阿里云公网IP>:10428/insert/opentelemetry/v1/traces`。
+  `http://127.0.0.1:4318/v1/traces`。**一律填本机 otel-collector 的基地址**
+  （`http://<collector>:4318`，不带 `/v1/traces`）：后端（VictoriaTraces / OpenObserve）
+  只由 `monitoring/otel-collector/config.yaml` 的 `exporters` 决定，换后端改那份配置
+  - 热加载，**不必改这里、不必重启 app**。
+  * 归一化逻辑在 `src/config/env/observability.endpoint.ts` 的 `resolveTracesEndpoint`：
+    基地址自动补 `/v1/traces`，去掉结尾斜杠避免拼出 `//v1/traces`；已经是
+    `/v1/traces` 结尾的完整 URL 原样使用（增量迁移期指向非标准后端时的写法）。
+  * ⚠️ **容器里填 `127.0.0.1` 指的是 app 容器自己**，不是宿主机。app 与 collector
+    不在同一网络命名空间时必须填 `host.docker.internal` 或宿主机内网地址，否则
+    **一个 span 都到不了 collector 且不会有任何报错**（导出失败是静默丢弃的）。
+  * 该地址在 `src/tracing.ts` 里读取（早于 ConfigModule），读的是裸 `process.env`。
+  * 未起 collector 时导出失败走静默丢弃路径，不阻断业务。见 ADR-0010。
+- `OTEL_SERVICE_NAME` — OTel 语义约定的 `service.name`。Default: `lucent-monolith`
+  （`src/config/env/observability.resource.ts` 的 `DEFAULT_SERVICE_NAME`）。空白串按
+  「未设置」处理并回落默认值。
+  ⚠️ 缺这项或填空串时，SDK 会把它变成 `unknown_service:node`，平台侧的服务过滤与
+  归组**静默失效** —— 不报错，只是查不到。
+- `OTEL_RESOURCE_ATTRIBUTES` — OTel 标准的附加资源属性（`k=v,k=v`）。用它可以注入
+  `deployment.environment.name` 与 `service.version`（建议填构建期 git 短 SHA，
+  不要写静态字符串）。`deployment.environment.name` 不设时回落 `NODE_ENV`；
+  两项都不定会让 staging 流量混进生产统计。
+  解析用最小实现（见 `parseResourceAttributes`）：值里的 URL 若含逗号需按 OTel 规范
+  做百分号编码，本仓库不额外解码。
 - `OTEL_METRICS_EXPORTER` — OTel SDK 的标准变量，**Lucent 自己不读**（不在 zod 校验层里），
-  由 `src/tracing.ts` 里的 `NodeSDK` 解析。默认值是 `otlp`，此时 SDK 会把
-  `OTEL_EXPORTER_OTLP_ENDPOINT` 当**基地址**再拼 `/v1/metrics`：生产端点已带非标准路径，
-  拼出来是 `/insert/opentelemetry/v1/traces/v1/metrics`，VictoriaTraces 每分钟回一条
-  `unsupported path`（2026-10-07 实测）。Lucent 的应用指标走 prom-client 的 `/metrics`
-  由 VictoriaMetrics 抓取，与 OTLP 指标无关 —— 所以生产填 `none`。
+  由 `src/tracing.ts` 里的 `NodeSDK` 解析。**必须显式填 `none`**：NodeSDK 的默认值不是
+  `none` 而是 `otlp`（`sdk-node` 的 `getMetricReadersFromEnv` 在变量为空时直接
+  `push('otlp')`），缺了这行就会开始往 `OTEL_EXPORTER_OTLP_ENDPOINT` 推指标。
+  Lucent 的应用指标走 prom-client 的 `/metrics` 由 VictoriaMetrics 抓取；同时走 OTLP
+  会让同一份业务指标出现在两个注册表，口径不一致时查询结果跳变。端点现在已是标准
+  基地址，路径不再构成障碍 —— 保持 `none` 的理由是**指标口径**，不是路径。
+  要打开的前提：先确定业务指标只在一个注册表里产出（二选一）。
 - `OTEL_TRACES_SAMPLER` — trace 采样器，取 OTel 规范的标准取值：`always_on` /
   `always_off` / `traceidratio` / `parentbased_always_on` / `parentbased_always_off` /
   `parentbased_traceidratio`。`src/tracing.ts` **不传** `sampler`，NodeSDK 因此走
