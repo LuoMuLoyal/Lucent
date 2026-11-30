@@ -375,4 +375,43 @@ describe('MetricsService', () => {
       }).not.toThrow();
     });
   });
+
+  // ── Observability self-monitoring (2026-11-28 follow-up) ────────────────
+  //
+  // These metrics exist so the *observability stack itself* degrading is
+  // alertable: log loss and throttler fallback both happen while the process is
+  // unhealthy, i.e. exactly when the absence of a signal is most misleading.
+  describe('observability self-monitoring', () => {
+    it('exposes log-shipping loss counters', async () => {
+      service.recordVictoriaLogsDrops(3, 1);
+
+      const metrics = await service.getMetrics();
+      expect(metrics).toContain('victorialogs_dropped_lines_total');
+      expect(metrics).toContain('victorialogs_failed_flushes_total');
+    });
+
+    it('converts cumulative totals into monotonic increments', async () => {
+      service.recordVictoriaLogsDrops(5, 1);
+      // Reporting the running total again must not double-count.
+      service.recordVictoriaLogsDrops(5, 1);
+      service.recordVictoriaLogsDrops(8, 2);
+
+      const metrics = await service.getMetrics();
+      const dropped = /victorialogs_dropped_lines_total (\d+)/.exec(metrics);
+      expect(Number(dropped?.[1])).toBe(8);
+    });
+
+    it('exposes the throttler degraded gauge', async () => {
+      const metrics = await service.getMetrics();
+      expect(metrics).toContain('throttler_storage_degraded');
+    });
+
+    it('does not throw when disabled', () => {
+      const svc = createService('test', 'false');
+      expect(() => {
+        svc.recordVictoriaLogsDrops(1, 1);
+        svc.markThrottlerStorageDegraded();
+      }).not.toThrow();
+    });
+  });
 });

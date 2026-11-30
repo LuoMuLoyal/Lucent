@@ -212,6 +212,13 @@ export interface LoggerOptionsInput {
   destination?: DestinationStream;
   /** Sink for ingest warnings; defaults to `console.error`. */
   onWarn?: (message: string) => void;
+  /**
+   * Sink for cumulative log-shipping loss (dropped lines, failed flushes).
+   *
+   * Optional so tests that build the params directly stay unaffected; the real
+   * wiring passes `MetricsService.recordVictoriaLogsDrops`.
+   */
+  onDrop?: (droppedLines: number, failedFlushes: number) => void;
 }
 
 /**
@@ -308,6 +315,7 @@ export function createPinoParams(input: LoggerOptionsInput): Params {
         batchCount: 100,
         batchIntervalMs: 5000,
         onWarn,
+        ...(input.onDrop !== undefined ? { onDrop: input.onDrop } : {}),
       }),
     });
   }

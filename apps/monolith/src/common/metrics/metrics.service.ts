@@ -13,9 +13,39 @@ import {
   Registry,
 } from '@prometheus-io/client';
 import { EnvKey } from '../../config/env/env-keys.enum.js';
+import { isThrottlerStorageDegraded } from '../../config/services/throttler.config.js';
 import { RuntimeConfigService } from '../../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
 import type { HealthProbeEndpoint } from './metrics.utils.js';
+
+/**
+ * Process-wide sink for log-shipping loss, so the pino stream (built before
+ * Nest DI exists) can report into the metrics registry once it is available.
+ *
+ * A module-level indirection rather than an injected dependency because
+ * `LoggerModule` constructs the pino stream during `forRootAsync`, which runs
+ * before any provider can be resolved — and making the logger depend on metrics
+ * while metrics is itself a provider would close a DI cycle.
+ */
+let logDropSink: (() => MetricsService | undefined) | null = null;
+
+/** Registers the provider that owns the log-shipping counters. */
+export function registerLogDropSink(resolve: () => MetricsService | undefined) {
+  logDropSink = resolve;
+}
+
+/**
+ * Forwards cumulative loss from the pino stream to the metrics registry.
+ *
+ * Safe to call before the registry exists: the sink is simply absent then, and
+ * the totals it reports are monotonic so the first real call catches up.
+ */
+export function reportVictoriaLogsDrops(
+  droppedLines: number,
+  failedFlushes: number,
+): void {
+  logDropSink?.()?.recordVictoriaLogsDrops(droppedLines, failedFlushes);
+}
 
 /**
  * Centralised Prometheus metrics registry for the Lucent backend.
@@ -58,6 +88,20 @@ export class MetricsService implements OnApplicationBootstrap {
   // into a histogram makes it queryable (rate/quantile) instead of greppable,
   // and pairing it with event-loop lag is what separates "queued" from "slow".
   private readonly prismaQueryDuration: Histogram<'model' | 'operation'>;
+
+  // ── Log shipping metrics ──────────────────────────────────────────────────
+  // Log loss happens exactly when the process is unwell, so it must be
+  // countable — otherwise the gap in the log reads as "nothing went wrong".
+  private readonly victorialogsDroppedLines: Counter;
+  private readonly victorialogsFailedFlushes: Counter;
+
+  // ── Throttler storage metrics ─────────────────────────────────────────────
+  // 0 = shared Redis counting, 1 = degraded to per-instance memory counting.
+  private readonly throttlerStorageDegraded: Gauge;
+
+  /** Last cumulative totals seen from the log stream, so we can emit deltas. */
+  private victorialogsDroppedSeen = 0;
+  private victorialogsFlushesSeen = 0;
 
   // ── BullMQ metrics ────────────────────────────────────────────────────────
 
@@ -110,6 +154,10 @@ export class MetricsService implements OnApplicationBootstrap {
   ) {
     this.registry = new Registry();
 
+    // The pino stream is created before this provider exists; once it does,
+    // later drops reach the counters through this sink.
+    registerLogDropSink(() => this);
+
     const nodeEnv =
       this.configService.get<string>(EnvKey.NODE_ENV) ?? 'development';
     this.envEnabled =
@@ -155,6 +203,24 @@ export class MetricsService implements OnApplicationBootstrap {
         '(includes time queued behind a blocked event loop)',
       labelNames: ['model', 'operation'],
       buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+      registers: [this.registry],
+    });
+
+    this.victorialogsDroppedLines = new Counter({
+      name: 'victorialogs_dropped_lines_total',
+      help: 'Log lines discarded before reaching VictoriaLogs (retry budget exhausted or buffer full)',
+      registers: [this.registry],
+    });
+
+    this.victorialogsFailedFlushes = new Counter({
+      name: 'victorialogs_failed_flushes_total',
+      help: 'VictoriaLogs flush attempts that failed after exhausting retries',
+      registers: [this.registry],
+    });
+
+    this.throttlerStorageDegraded = new Gauge({
+      name: 'throttler_storage_degraded',
+      help: '1 when the throttler permanently fell back to per-instance memory counting',
       registers: [this.registry],
     });
 
@@ -330,6 +396,10 @@ export class MetricsService implements OnApplicationBootstrap {
 
   /** Returns the Prometheus exposition-format text. */
   async getMetrics(): Promise<string> {
+    // Sample the throttler flag at scrape time. The storage object that flips it
+    // is created during config resolution, before any provider could push into
+    // this registry, so a pull keeps the two from having to know each other.
+    this.throttlerStorageDegraded.set(isThrottlerStorageDegraded() ? 1 : 0);
     return this.registry.metrics();
   }
 
@@ -395,6 +465,30 @@ export class MetricsService implements OnApplicationBootstrap {
   ): void {
     if (!this.is_enabled()) return;
     this.prismaQueryDuration.observe({ model, operation }, durationSeconds);
+  }
+
+  /**
+   * Records cumulative log-shipping loss, using a `reset` counter delta so the
+   * Prometheus counter stays monotonic even though the stream reports totals.
+   */
+  recordVictoriaLogsDrops(droppedLines: number, failedFlushes: number): void {
+    if (!this.is_enabled()) return;
+    this.victorialogsDroppedLines.inc(
+      droppedLines - this.victorialogsDroppedSeen,
+    );
+    this.victorialogsDroppedSeen = droppedLines;
+    if (failedFlushes > this.victorialogsFlushesSeen) {
+      this.victorialogsFailedFlushes.inc(
+        failedFlushes - this.victorialogsFlushesSeen,
+      );
+      this.victorialogsFlushesSeen = failedFlushes;
+    }
+  }
+
+  /** Marks the throttler storage as degraded (per-instance counting). */
+  markThrottlerStorageDegraded(): void {
+    if (!this.is_enabled()) return;
+    this.throttlerStorageDegraded.set(1);
   }
 
   /**

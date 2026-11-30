@@ -117,6 +117,7 @@ class ResilientThrottlerStorage implements IThrottlerStorage {
   constructor(
     private readonly primary: IThrottlerStorage,
     private readonly fallback: IThrottlerStorage,
+    private readonly onDegrade?: () => void,
   ) {}
 
   /** True once the primary storage has failed and been bypassed. */
@@ -150,6 +151,7 @@ class ResilientThrottlerStorage implements IThrottlerStorage {
               error instanceof Error ? error.message : String(error)
             }`,
         );
+        this.onDegrade?.();
       }
     }
     return this.fallback.increment(
@@ -160,6 +162,22 @@ class ResilientThrottlerStorage implements IThrottlerStorage {
       throttlerName,
     );
   }
+}
+
+/**
+ * Set to `true` once any throttler storage in this process degraded.
+ *
+ * Module-level because the degradation happens inside a guard-adjacent object
+ * created during config resolution, while the metric is exported by
+ * `MetricsService`. A gauge reader (`onScrape`) would be the alternative, but
+ * this flag is read cheaply on the `/metrics` path and survives the fact that
+ * the storage object is created before the registry.
+ */
+let throttlerStorageDegraded = false;
+
+/** True when this process fell back to per-instance rate-limit counting. */
+export function isThrottlerStorageDegraded(): boolean {
+  return throttlerStorageDegraded;
 }
 
 /**
@@ -224,6 +242,9 @@ export async function buildThrottlerOptions(
             )(clientOptions),
           ),
           new ThrottlerStorageService(),
+          () => {
+            throttlerStorageDegraded = true;
+          },
         );
       }
     } catch (error) {

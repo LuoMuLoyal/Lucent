@@ -56,6 +56,16 @@ export interface VictoriaLogsStreamOptions {
   onWarn?: (message: string) => void;
   /** Max buffered lines before the oldest are dropped. Default: 10000. */
   maxBufferedLines?: number;
+  /**
+   * Reports cumulative loss to the metrics registry.
+   *
+   * Log loss must be *countable*: it happens precisely when the process is in
+   * trouble, so the resulting gap would otherwise read as "nothing went wrong".
+   * Called on every drop with the running totals rather than as a delta, so the
+   * consumer can expose them as Prometheus counters (which the client library
+   * itself expects to be monotonic).
+   */
+  onDrop?: (droppedLines: number, failedFlushes: number) => void;
 }
 
 /**
@@ -106,6 +116,10 @@ export class VictoriaLogsStream extends Writable {
   private readonly timeoutMs: number;
   private readonly onWarn: (message: string) => void;
   private readonly maxBuffered: number;
+  private readonly onDrop: (
+    droppedLines: number,
+    failedFlushes: number,
+  ) => void;
   private buffer: string[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -125,6 +139,7 @@ export class VictoriaLogsStream extends Writable {
     this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.onWarn = opts.onWarn ?? (() => {});
     this.maxBuffered = opts.maxBufferedLines ?? DEFAULT_MAX_BUFFERED_LINES;
+    this.onDrop = opts.onDrop ?? (() => {});
   }
 
   /** Lines discarded since start-up (retry budget exhausted or buffer full). */
@@ -160,6 +175,7 @@ export class VictoriaLogsStream extends Writable {
       this.onWarn(
         `VictoriaLogs buffer exceeded ${String(this.maxBuffered)} lines; dropped ${String(overflow)} oldest line(s)`,
       );
+      this.onDrop(this.droppedLines, this.failedFlushes);
     }
 
     if (this.buffer.length >= this.maxBatch) {
@@ -241,6 +257,7 @@ export class VictoriaLogsStream extends Writable {
       this.onWarn(
         `VictoriaLogs ingest dropped ${String(batch.length)} log lines after ${String(MAX_FLUSH_ATTEMPTS)} attempts: ${reason}`,
       );
+      this.onDrop(this.droppedLines, this.failedFlushes);
     };
 
     const req = request(options, (res) => {
