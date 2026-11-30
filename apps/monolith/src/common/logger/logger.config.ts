@@ -84,11 +84,27 @@ const LEVEL_COLORS: Record<string, string> = {
 };
 
 /**
- * `<ts> <severity> [context] [trace:span] body {attributes}`。
+ * LogRecord 的顶层字段；其余键都是调用方元数据，进 dev console 的 `{k=v}` 后缀。
+ *
+ * pino 把 `logger.warn({ userId }, 'msg')` 的元数据写在**顶层**，采集端
+ * （collector 的 json_parser）再整行摊平成 OTLP attributes —— 所以这里也按顶层读，
+ * 不需要在 pino 里再嵌一层 `attributes` 对象。
+ */
+const LOG_RECORD_KEYS = new Set([
+  'severityText',
+  'severityNumber',
+  'body',
+  'timeUnixNano',
+  'traceId',
+  'spanId',
+]);
+
+/**
+ * `<ts> <severity> [context] [trace:span] body {metadata}`。
  *
  * 读的是 OTLP/JSON LogRecord 的字段名（见 `buildPinoOptions`）。
- * Errors keep their stack inside `attributes.error.stack`, so the console prints
- * it on the following lines rather than as a separate field.
+ * Errors keep their stack inside `error.stack`, so the console prints it on the
+ * following lines rather than as a separate field.
  */
 export function formatPrettyEntry(entry: Record<string, unknown>): string {
   const timeUnixNano =
@@ -101,10 +117,8 @@ export function formatPrettyEntry(entry: Record<string, unknown>): string {
     typeof entry['severityText'] === 'string'
       ? entry['severityText'].toLowerCase()
       : 'info';
-  const attributes =
-    entry['attributes'] !== null && typeof entry['attributes'] === 'object'
-      ? (entry['attributes'] as Record<string, unknown>)
-      : {};
+  const context =
+    typeof entry['context'] === 'string' ? entry['context'] : 'App';
   const message = typeof entry['body'] === 'string' ? entry['body'] : '';
   const traceId =
     typeof entry['traceId'] === 'string' ? entry['traceId'] : undefined;
@@ -130,16 +144,12 @@ export function formatPrettyEntry(entry: Record<string, unknown>): string {
       : `${C.green}[trace=${tracePart}${spanPart === undefined ? '' : `:${spanPart}`}]${C.reset} `;
   const color = LEVEL_COLORS[level] ?? '';
   const levelTag = `${color}${level.padEnd(5)}${C.reset}`;
-  const contextTag =
-    typeof attributes['context'] === 'string'
-      ? `${C.gray}[${attributes['context']}]${C.reset} `
-      : '';
-  const meta = formatMeta(attributes);
+  const meta = formatMeta(entry);
   const metaTag = meta === undefined ? '' : ` ${C.gray}${meta}${C.reset}`;
 
-  const line = `${C.gray}${ts}${C.reset} ${levelTag} ${contextTag}${traceTag}${message}${metaTag}`;
+  const line = `${C.gray}${ts}${C.reset} ${levelTag} ${C.gray}[${context}]${C.reset} ${traceTag}${message}${metaTag}`;
 
-  const errorStack = readErrorStack(attributes['error']);
+  const errorStack = readErrorStack(entry['error']);
   return errorStack === undefined ? line : `${line}\n${errorStack}`;
 }
 
@@ -149,11 +159,13 @@ function readErrorStack(error: unknown): string | undefined {
   return typeof stack === 'string' ? stack : undefined;
 }
 
-function formatMeta(attributes: Record<string, unknown>): string | undefined {
+function formatMeta(entry: Record<string, unknown>): string | undefined {
   const parts: string[] = [];
-  for (const [key, value] of Object.entries(attributes)) {
-    // `context` 与 `error` 已在上面单独渲染，不再重复。
-    if (key === 'context' || key === 'error') continue;
+  for (const [key, value] of Object.entries(entry)) {
+    // LogRecord 的顶层字段、以及已在上面单独渲染的 context / error 都不进后缀。
+    if (LOG_RECORD_KEYS.has(key) || key === 'context' || key === 'error') {
+      continue;
+    }
     parts.push(
       typeof value === 'string'
         ? `${key}=${value}`

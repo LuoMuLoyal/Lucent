@@ -71,13 +71,23 @@ export interface VictoriaLogsStreamOptions {
 /**
  * Rewrites one pino JSON line into what VictoriaLogs expects.
  *
- * Two fields are mandatory/mapped:
- * - `_msg` — the message body. Without it VictoriaLogs files every entry under
- *   a `missing _msg field` placeholder and collapses them into one empty
- *   stream. We *copy* rather than rename so the same line stays readable for
- *   other consumers.
- * - `_time` — event time. Without it entries are indexed by arrival time, so a
- *   batch flushed 5s late lands 5s late in the timeline.
+ * pino 现在输出 **OTLP/JSON 的 LogRecord 字段名**（`body` / `severityText` /
+ * `timeUnixNano` / `traceId` / `spanId`），而 VictoriaLogs 与既有查询用的是
+ * `message` / `level` / `timestamp` / `trace_id` / `span_id`。这层负责两者之间的
+ * 翻译 —— 它是 Victoria 兼容路径上**唯一**的耦合点，集中在这里才能保证
+ * "OO 出问题时改一个环境变量就切回 Victoria，且查询不用重写"。
+ *
+ * 两个字段是 VictoriaLogs 的硬要求：
+ * - `_msg` — 消息正文。缺失时 VictoriaLogs 会把每条都归到
+ *   `missing _msg field` 占位符下、坍缩成一坨空流。**复制而不是改名**，
+ *   原始字段留着，同一行对其他消费者仍可读。
+ * - `_time` — 事件时间。缺失时按到达时间索引，晚 5 秒刷出的批次就落在 5 秒后。
+ *   `timeUnixNano` 是纳秒字符串（已超出 JS number 精度），必须转成 RFC3339。
+ *
+ * 兼容映射（新名 → 旧名，旧名已存在时不覆盖）：
+ * `body`→`_msg`、`timeUnixNano`→`_time`、`severityText`→`level`、
+ * `traceId`→`trace_id`、`spanId`→`span_id`。
+ * 这样 Victoria 侧按旧名写的查询与看板**一行都不用改**。
  *
  * Caller-supplied `_msg` / `_time` always win.
  */
@@ -95,18 +105,58 @@ export function toVictoriaLogsLine(
     return JSON.stringify({ _msg: line, _time: fallbackTimestamp() });
   }
 
+  // ── 新名 → 旧名（旧名优先，不覆盖已有值）──────────────────────────
+  const body = typeof entry['body'] === 'string' ? entry['body'] : undefined;
+  if (body !== undefined && entry['message'] === undefined) {
+    entry['message'] = body;
+  }
+  if (
+    typeof entry['severityText'] === 'string' &&
+    entry['level'] === undefined
+  ) {
+    entry['level'] = entry['severityText'];
+  }
+  if (typeof entry['traceId'] === 'string' && entry['trace_id'] === undefined) {
+    entry['trace_id'] = entry['traceId'];
+  }
+  if (typeof entry['spanId'] === 'string' && entry['span_id'] === undefined) {
+    entry['span_id'] = entry['spanId'];
+  }
+
   if (entry['_msg'] === undefined) {
     entry['_msg'] =
       typeof entry['message'] === 'string' ? entry['message'] : '';
   }
   if (entry['_time'] === undefined) {
-    entry['_time'] =
-      typeof entry['timestamp'] === 'string'
-        ? entry['timestamp']
-        : fallbackTimestamp();
+    entry['_time'] = resolveEventTime(entry, fallbackTimestamp);
   }
 
   return JSON.stringify(entry);
+}
+
+/**
+ * 解析事件时间，返回 VictoriaLogs 的 `_time`。
+ *
+ * 优先 `timestamp`（旧的 ISO 字符串），其次把 `timeUnixNano` 转成 RFC3339。
+ * 两者都没有时用注入的 fallback（调用时刻），避免整批按到达时间索引。
+ */
+function resolveEventTime(
+  entry: Record<string, unknown>,
+  fallbackTimestamp: () => string,
+): string {
+  if (typeof entry['timestamp'] === 'string') {
+    return entry['timestamp'];
+  }
+  if (typeof entry['timeUnixNano'] === 'string') {
+    try {
+      const millis = Number(BigInt(entry['timeUnixNano']) / 1_000_000n);
+      return new Date(millis).toISOString();
+      // eslint-disable-next-line error-handling/no-silent-catch -- a malformed nanosecond string must not drop the entry; the fallback timestamp below keeps it indexed
+    } catch {
+      return fallbackTimestamp();
+    }
+  }
+  return fallbackTimestamp();
 }
 
 export class VictoriaLogsStream extends Writable {
