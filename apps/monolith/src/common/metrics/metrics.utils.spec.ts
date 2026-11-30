@@ -1,4 +1,8 @@
-import { normalizeRoute, shouldSkip } from './metrics.utils.js';
+import {
+  healthProbeEndpoint,
+  normalizeRoute,
+  shouldSkip,
+} from './metrics.utils.js';
 
 describe('metrics.utils', () => {
   // ── normalizeRoute ──────────────────────────────────────────────────────
@@ -67,16 +71,14 @@ describe('metrics.utils', () => {
       expect(shouldSkip('/metrics')).toBe(true);
     });
 
-    it('returns true for /api/v1/health', () => {
-      expect(shouldSkip('/api/v1/health')).toBe(true);
-    });
-
-    it('returns true for /api/v1/healthz', () => {
-      expect(shouldSkip('/api/v1/healthz')).toBe(true);
-    });
-
-    it('returns true for /api/v1/health with query params', () => {
-      expect(shouldSkip('/api/v1/health?check=db')).toBe(true);
+    it('does not skip health probes — they have their own series', () => {
+      // 2026-11-28: 27,806 `429 GET /api/v1/health` produced zero metric
+      // samples because probes were skipped. They are now recorded as
+      // `health_probe_total` instead of being dropped entirely.
+      expect(shouldSkip('/api/v1/health')).toBe(false);
+      expect(shouldSkip('/api/v1/health/live')).toBe(false);
+      expect(shouldSkip('/api/v1/health/ready')).toBe(false);
+      expect(shouldSkip('/api/v1/health/deep')).toBe(false);
     });
 
     it('returns false for normal API paths', () => {
@@ -89,6 +91,36 @@ describe('metrics.utils', () => {
 
     it('returns false for admin paths', () => {
       expect(shouldSkip('/admin')).toBe(false);
+    });
+  });
+
+  // ── healthProbeEndpoint ─────────────────────────────────────────────────
+
+  describe('healthProbeEndpoint', () => {
+    it('classifies the three real probe endpoints', () => {
+      expect(healthProbeEndpoint('/api/v1/health/live')).toBe('live');
+      expect(healthProbeEndpoint('/api/v1/health/ready')).toBe('ready');
+      expect(healthProbeEndpoint('/api/v1/health/deep')).toBe('deep');
+    });
+
+    it('ignores query strings', () => {
+      expect(healthProbeEndpoint('/api/v1/health/ready?verbose=1')).toBe(
+        'ready',
+      );
+    });
+
+    it('buckets an unrecognised /health* path instead of dropping it', () => {
+      // The retired bare `/api/v1/health` is still probe traffic.
+      expect(healthProbeEndpoint('/api/v1/health')).toBe('live');
+      expect(healthProbeEndpoint('/api/v1/healthz')).toBe('live');
+    });
+
+    it('returns null for non-probe paths', () => {
+      expect(healthProbeEndpoint('/api/v1/medicines')).toBeNull();
+      expect(healthProbeEndpoint('/metrics')).toBeNull();
+      expect(healthProbeEndpoint('/')).toBeNull();
+      // `/health-events` is a business resource, not a probe.
+      expect(healthProbeEndpoint('/api/v1/user/health-events')).toBeNull();
     });
   });
 });

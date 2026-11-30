@@ -140,6 +140,27 @@ describe('MetricsService', () => {
     });
   });
 
+  describe('recordHealthProbe', () => {
+    it('records probe outcomes onto their own series', async () => {
+      service.recordHealthProbe('ready', 429, 0.003);
+
+      const metrics = await service.getMetrics();
+      expect(metrics).toContain('health_probe_total');
+      expect(metrics).toContain('health_probe_duration_seconds');
+      // The probe must not leak into the general HTTP route series.
+      expect(metrics).not.toMatch(
+        /http_requests_total\{[^}]*route="\/api\/v1\/health/,
+      );
+    });
+
+    it('does not throw when disabled', () => {
+      const svc = createService('test', 'false');
+      expect(() => {
+        svc.recordHealthProbe('live', 200, 0.001);
+      }).not.toThrow();
+    });
+  });
+
   describe('recordBullmqJob', () => {
     it('records a BullMQ job completion', async () => {
       service.recordBullmqJob('lucent-mail', 'completed');

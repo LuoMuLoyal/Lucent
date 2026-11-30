@@ -15,6 +15,7 @@ import {
 import { EnvKey } from '../../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
+import type { HealthProbeEndpoint } from './metrics.utils.js';
 
 /**
  * Centralised Prometheus metrics registry for the Lucent backend.
@@ -40,6 +41,14 @@ export class MetricsService implements OnApplicationBootstrap {
     'method' | 'route' | 'status'
   >;
   private readonly httpRequestsTotal: Counter<'method' | 'route' | 'status'>;
+
+  // ── Health probe metrics ──────────────────────────────────────────────────
+  // Probes are split out of the general HTTP series (see `shouldSkip`) but must
+  // stay observable: a probe that starts returning 429/503 is the machine-level
+  // signal that the instance is about to be taken out of rotation. Cardinality
+  // stays bounded because `endpoint` is a fixed enum and there is no `route`.
+  private readonly healthProbeTotal: Counter<'endpoint' | 'status'>;
+  private readonly healthProbeDuration: Histogram<'endpoint' | 'status'>;
 
   // ── BullMQ metrics ────────────────────────────────────────────────────────
 
@@ -111,6 +120,22 @@ export class MetricsService implements OnApplicationBootstrap {
       name: 'http_requests_total',
       help: 'Total number of HTTP requests',
       labelNames: ['method', 'route', 'status'],
+      registers: [this.registry],
+    });
+
+    this.healthProbeTotal = new Counter<'endpoint' | 'status'>({
+      name: 'health_probe_total',
+      help: 'Total health probe requests by endpoint and status',
+      labelNames: ['endpoint', 'status'],
+      registers: [this.registry],
+    });
+
+    this.healthProbeDuration = new Histogram<'endpoint' | 'status'>({
+      name: 'health_probe_duration_seconds',
+      help: 'Health probe duration in seconds by endpoint and status',
+      labelNames: ['endpoint', 'status'],
+      // Probes are expected to be sub-second; the long tail is the point.
+      buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
       registers: [this.registry],
     });
 
@@ -312,6 +337,27 @@ export class MetricsService implements OnApplicationBootstrap {
     const labels = { method, route, status: String(status) };
     this.httpRequestDuration.observe(labels, durationSeconds);
     this.httpRequestsTotal.inc(labels);
+  }
+
+  /**
+   * Records a single health probe observation.
+   *
+   * Separate from {@link recordHttpRequest} so probes never inflate the
+   * `route` label: `endpoint` is a fixed enum and there is no `method`.
+   * 2026-11-28 showed why dropping probes entirely is worse than the cardinality
+   * it would cost — 27,806 `429`s left no trace in metrics at all.
+   */
+  recordHealthProbe(
+    endpoint: HealthProbeEndpoint,
+    status: number,
+    durationSeconds: number,
+  ): void {
+    if (!this.is_enabled()) {
+      return;
+    }
+    const labels = { endpoint, status: String(status) };
+    this.healthProbeTotal.inc(labels);
+    this.healthProbeDuration.observe(labels, durationSeconds);
   }
 
   /**
