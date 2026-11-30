@@ -1,0 +1,133 @@
+# Lucent — OpenTelemetry Collector（单一接缝）
+# ---------------------------------------------------------------------------
+# 应用（apps/monolith）**只认识本文件左侧的三个 OTLP 出口**，不认识任何后端。
+# 想换后端（VictoriaTraces ↔ OpenObserve ↔ …）、想双发、想回滚，都只改本文件的
+# exporters 列表 + 重载，不碰应用代码、不重启业务进程。
+#
+# 运行方式见 monitoring/otel-collector/README.md（起容器、重载、回滚、排错）。
+# 服务定义在 compose/main/otel-collector.yaml（根 compose.yaml 经 include 引入）。
+# 校验：docker compose exec otel-collector \
+#         otelcol-contrib validate --config=/etc/otelcol/config.yaml
+#
+# ⚠️ 本文件里**不要**出现任何凭据。后端地址用 ${env:...} 从容器环境读取，
+#    凭据（如下游 OpenObserve 的 Authorization 头）同理，绝不写进被提交的 YAML。
+# ---------------------------------------------------------------------------
+
+receivers:
+  # 应用侧推入的唯一入口。HTTP 用 4318（SDK 的基地址默认走这里），gRPC 用 4317。
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  # 必须排在每条 pipeline 的**首位**：内存逼近上限时先拒收（有界丢弃 + 计数），
+  # 而不是让容器被 OOM 杀掉。没有它时 Collector 会一直收到撑爆为止。
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+
+  # 批处理。OTLP 一次一条请求的吞吐很差，且下游按批写入时压缩率更高。
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+  # ── 日志的 trace↔log 联动 ───────────────────────────────────────────
+  # pino 把 trace_id / span_id 写在**日志 JSON 的顶层字段**里（见
+  # logger.config.ts 的 mixin）。但 OTLP 的 LogRecord 里 trace/span id 是
+  # **顶层字段**，不是 attributes。平台（OpenObserve）的"从日志跳 trace"依赖后者，
+  # 所以这里把前者搬到后者。
+  #
+  # 字段名按固定顺序回退：pino 用 snake_case（trace_id），部分 SDK 用 camelCase。
+  # 只写字段、不删原 attributes：原字段留着，SQL 查询与既有看板不受影响。
+  #
+  # ⚠️ OTTL 的 Log context 里**路径不带 `log.` 前缀**：写 `log.trace_id` 会在启动期
+  #    直接报 "segment log is not a valid path nor a valid OTTL keyword"。正确写法是
+  #    裸的 `trace_id` / `span_id`（`attributes[...]` 则用于读取源字段）。
+  #    `where` 不能读被写入的字段本身，所以先后退回到 attributes 判断存在性。
+  #
+  # ⚠️ 若某天日志改由 OTel Logs SDK 直推（方案 B），SDK 已自动带上这两个字段，
+  #    本处理器会读到同样的值再写一遍 —— 幂等，不需要改。
+  transform/logs_trace_context:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(trace_id, attributes["trace_id"]) where attributes["trace_id"] != nil
+          - set(trace_id, attributes["traceId"]) where attributes["trace_id"] == nil and attributes["traceId"] != nil
+          - set(span_id, attributes["span_id"]) where attributes["span_id"] != nil
+          - set(span_id, attributes["spanId"]) where attributes["span_id"] == nil and attributes["spanId"] != nil
+
+exporters:
+  # ── 兼容出口：VictoriaTraces（增量迁移期的唯一出口）─────────────────
+  # VictoriaTraces 的 OTLP/HTTP 路径**不是**标准的 /v1/traces，所以用
+  # `traces_endpoint`（完整 URL）而不是 `endpoint`（基地址，由 exporter 拼路径）。
+  # 两者混用是这类接入最常见的故障：请求发出去了、后端 404、业务侧无感知。
+  #
+  # 地址来自 compose.yaml 的 OTEL_VICTORIA_TRACES_ENDPOINT（跨云时是对方公网地址，
+  # 三家云之间没有 VPC 对等，填内网地址的失败形态是超时）。
+  # ⚠️ 未设置时 exporter 仍会启动并把请求发往空地址，表现为持续 failed to send
+  #    而业务一切正常 —— 这正是设计意图（观测链路故障不得影响业务），
+  #    但也是它容易被忽略的原因，排查时先看 collector 容器日志。
+  otlphttp/victoria_traces:
+    traces_endpoint: ${env:OTEL_VICTORIA_TRACES_ENDPOINT}
+    # 内网 / 无 TLS 的跨云直连；启用 HTTPS 后删掉这一段。
+    tls:
+      insecure: true
+    retry_on_failure:
+      enabled: true
+    # 导出队列有界并开持久化，Collector 重启时未发出的批次不丢。
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
+
+  # ── 调试出口（默认注释）─────────────────────────────────────────────
+  # 排错用：把收到的数据打到 Collector 自己的 stdout。开启后日志量很大，只做临时诊断。
+  # debug:
+  #   verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  pprof:
+    endpoint: 127.0.0.1:1777
+
+service:
+  extensions: [health_check, pprof]
+  # Collector 自身的观测：它的接收量、丢弃量、导出失败数是判断"数据到底断在哪一跳"
+  # 的唯一线索，必须以 Prometheus 格式暴露出来。
+  telemetry:
+    metrics:
+      level: normal
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+
+  # ⚠️ 每条 pipeline 的第一位必须是 memory_limiter，最后一位才能是调试/导出器。
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/victoria_traces]
+
+    # 日志 pipeline 目前**没有 receiver**：应用仍由 pino 直推 VictoriaLogs
+    # （VICTORIALOGS_URL），尚未改由 Collector 采集。启用它要在 receivers 里加
+    # filelog / docker_logs，并把应用的 VICTORIALOGS_URL 清空 —— 两件事必须同时做，
+    # 否则同一份日志会被投递两次。届时本 pipeline 一并生效：
+    #   receivers: [filelog]
+    #   processors: [memory_limiter, transform/logs_trace_context, batch]
+    #   exporters: [otlphttp/victoria_logs]
+    #
+    # 现在不声明它，是因为一个没有 receiver 的 pipeline 会让 Collector 校验失败。
+    #
+    # 指标 pipeline 同理推迟：OTEL_METRICS_EXPORTER 仍是 none，应用侧指标走
+    # prom-client 的 /metrics 由 VictoriaMetrics 抓取。

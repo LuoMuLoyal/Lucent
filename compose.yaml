@@ -41,6 +41,11 @@
 # 并调用图库机的 semantica(8099)。三家云之间**没有 VPC 对等**,私网网段互不可达,
 # 所以跨机地址必须填**对方公网地址**,安全组按对方出口 IP 白名单
 # (三家均 1:1 NAT,出口 IP == 公网 IP)。填内网地址的失败形态是**超时**。
+#
+# 遥测接缝:app 不再直连任何 trace 后端,而是推本机的 otel-collector(4317/4318)。
+# 后端(VictoriaTraces / OpenObserve)只出现在 monitoring/otel-collector/config.yaml,
+# 换后端只改那份配置 + 热加载。因此上面说的"跨机地址"里,10428 那一条已经从
+# app 的 .env 移到了 collector 的配置。
 
 include:
   - path: compose/main/postgres.yaml
@@ -64,4 +69,6 @@ include:
   - path: compose/main/rnacos.yaml
     project_directory: .
   - path: compose/main/node-exporter.yaml
+    project_directory: .
+  - path: compose/main/otel-collector.yaml
     project_directory: .
