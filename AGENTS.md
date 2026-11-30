@@ -5,12 +5,20 @@
 Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独的 NestJS 应用。
 所有命令在**仓库根**执行；不要 `cd` 进 app 目录再跑，根脚本会经 `--filter` 转给成员。
 
-| 成员（turbo 名）    | 路径                    | 语言 | 说明                                 |
-| ------------------- | ----------------------- | ---- | ------------------------------------ |
-| `monolith`          | `apps/monolith`         | TS   | NestJS 后端（未拆走的单体）          |
-| `semantica-service` | `apps/ontology`         | Py   | OAG 推理 sidecar（uv，FastAPI）      |
-| `shadcn-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目） |
-| `contracts`         | `packages/contracts/go` | Go   | 从 `openapi.json` 生成的 Go 绑定     |
+| 成员（turbo 名）    | 路径                    | 语言 | 说明                                       |
+| ------------------- | ----------------------- | ---- | ------------------------------------------ |
+| `monolith`          | `apps/monolith`         | TS   | NestJS 后端（未拆走的单体）                |
+| `semantica-service` | `apps/ontology`         | Py   | OAG 推理 sidecar（uv，FastAPI）            |
+| `shadcn-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目）       |
+| `contracts`         | `packages/contracts/go` | Go   | 从 `openapi.json` 生成的 Go 绑定           |
+| `@lucent/site`      | `apps/site`             | TS   | 官网 + 文档站（TanStack Start 静态 SPA）   |
+| `@lucent/lumine`    | `apps/lumine`           | TS   | 药品知识工作台（Tauri 2 + TanStack Start） |
+| `@lucent/sync`      | `packages/sync`         | TS   | 文档同步与站点门禁（库，无构建步骤）       |
+
+`apps/site` 与 `apps/lumine` 各自有 README 说明约束，**不要套用 `apps/monolith` 的
+`src/` 约定**（NestJS 模块结构、DDD 分层、barrel 规则都不适用）。
+`apps/site` 的文档站内容由 `packages/sync` 从本仓 `docs/`、`plans/`、模块 README 与
+同级 `Luminous` 检出生成，源目录结构即映射，**没有手写映射表**。
 
 `go.work` 与根 `pyproject.toml`/`uv.lock` 是跨语言编排入口；`infra/` 放基础设施
 （`ci/` 门禁脚本、`lightrag/` 与 `semantica/` sidecar 部署），文档与计划在**仓库根**的
