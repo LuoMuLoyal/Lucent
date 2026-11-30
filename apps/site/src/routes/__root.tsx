@@ -1,52 +1,40 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import { TanStackDevtools } from '@tanstack/react-devtools'
+import { RootProvider } from 'fumadocs-ui/provider/tanstack'
 
+import { SearchDialog } from '@/components/search'
 import appCss from '../styles.css?url'
 
+/**
+ * Root route for the whole site.
+ *
+ * `RootProvider` (the TanStack Start flavour from fumadocs-ui) has to wrap the
+ * entire app: theme switching, the search dialog and the client-side parts of
+ * MDX all come from it.
+ *
+ * `suppressHydrationWarning` is required: the theme script writes a class onto
+ * `<html>` before the first paint, so the DOM necessarily differs from the
+ * prerendered markup — that difference is expected, not a bug.
+ */
 export const Route = createRootRoute({
   head: () => ({
     meta: [
-      {
-        charSet: 'utf-8',
-      },
-      {
-        name: 'viewport',
-        content: 'width=device-width, initial-scale=1',
-      },
-      {
-        title: 'TanStack Start Starter',
-      },
+      { charSet: 'utf-8' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { title: 'Luminous' },
     ],
-    links: [
-      {
-        rel: 'stylesheet',
-        href: appCss,
-      },
-    ],
+    links: [{ rel: 'stylesheet', href: appCss }],
   }),
   shellComponent: RootDocument,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body>
-        {children}
-        <TanStackDevtools
-          config={{
-            position: 'bottom-right',
-          }}
-          plugins={[
-            {
-              name: 'Tanstack Router',
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-          ]}
-        />
+      <body className="flex min-h-screen flex-col">
+        <RootProvider search={{ SearchDialog }}>{children}</RootProvider>
         <Scripts />
       </body>
     </html>

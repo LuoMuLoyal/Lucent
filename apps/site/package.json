@@ -6,10 +6,14 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "build": "vite build",
+    "dev": "node scripts/build-prerender-pages.ts && vite dev",
+    "prebuild": "node scripts/build-prerender-pages.ts",
+    "build": "vite build && node scripts/build-search-index.ts && node scripts/finalize-export.ts",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:docs": "node ../../packages/sync/src/sync-docs.ts",
+    "verify:docs": "node ../../packages/sync/src/verify-docs.ts",
+    "ci:docs": "pnpm sync:docs && pnpm verify:docs && pnpm build"
   },
   "dependencies": {
     "@tanstack/react-router": "1.170.46",

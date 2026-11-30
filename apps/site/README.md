@@ -1,179 +1,79 @@
-Welcome to your new TanStack Start app!
+# @lucent/site
 
-# Getting Started
+Documentation site and landing page for Lucent and Luminous.
 
-To run this application:
+TanStack Start SPA, prerendered to static output in `dist/client/`. Served from
+GitHub Pages at `https://<owner>.github.io/Lucent/`, and embeddable in a Tauri shell.
 
-```bash
-pnpm install
-pnpm dev
-```
-
-# Building For Production
-
-To build this application for production:
+## Commands
 
 ```bash
-pnpm build
+pnpm dev            # http://localhost:3300
+pnpm sync:docs      # copy documentation from the source repositories
+pnpm verify:docs    # check that every source page reached the site
+pnpm build          # prerender + search index + .nojekyll/404.html
+pnpm typecheck
+pnpm ci:docs        # sync, verify, build
 ```
 
-## Styling
+`pnpm build` runs three stages, in order:
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+1. `scripts/build-prerender-pages.ts` (as `prebuild`) lists every documentation
+   route from the content tree;
+2. `vite build` compiles MDX and prerenders every route to `<route>/index.html`;
+3. `scripts/build-search-index.ts` and `scripts/finalize-export.ts` write the
+   search index, `.nojekyll` and `404.html`.
 
-### Removing Tailwind CSS
+## Where content comes from
 
-If you prefer not to use Tailwind CSS:
+`content/docs/` is generated. It is rebuilt from scratch on every `sync:docs`
+by `packages/sync`, which reads:
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
+| Source                                    | Publication path                        |
+| ----------------------------------------- | --------------------------------------- |
+| `<repo>/docs/**` (this repository)        | `content/docs/lucent/**`                |
+| `<repo>/plans/*.md`                       | `content/docs/lucent/plans/`            |
+| `apps/monolith/src/modules/<m>/README.md` | `content/docs/lucent/modules/<m>.md`    |
+| `../Luminous/docs/**`                     | `content/docs/luminous/**`              |
+| `../Luminous/plans/*.md`                  | `content/docs/luminous/plans/`          |
+| `../Luminous/lib/features/<f>/README.md`  | `content/docs/luminous/features/<f>.md` |
 
-## Routing
+Nothing in that table is a hand-written mapping: `packages/sync` discovers the
+sources from the directory tree, and `verify:docs` compares the source tree
+against the synced tree so a missing page fails the gate.
 
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
+Do not edit `content/docs/{lucent,luminous}` — the next sync deletes it.
 
-### Adding A Route
+The only hand-written content is:
 
-To add a new route to your application just add a new file in the `./src/routes` directory.
+- `content/nav/` — section landing pages and `meta.json`, copied over the synced
+  tree last;
+- `content/docs/index.mdx`, `content/docs/getting-started.mdx` — top-level pages.
 
-TanStack will automatically generate the content of the route file for you.
+## Deployment prefix
 
-Now that you have two routes you can use a `Link` component to navigate between them.
+The site is served under `/Lucent/`. That prefix appears in three places that must
+stay identical:
 
-### Adding Links
+- `base` in `vite.config.ts`;
+- `BASE_PATH` in `src/lib/sites.ts`;
+- the search index URL built from it.
 
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
+Internal links stay prefix-free: the router and Vite's `base` add it.
 
-```tsx
-import { Link } from '@tanstack/react-router';
-```
+## Search
 
-Then anywhere in your JSX you can use it like so:
+Search runs entirely in the browser. The build emits one JSON index to
+`dist/client/api/search.json`; the client downloads it once on first use and
+searches locally. There is no search endpoint, because a static host cannot
+answer query parameters.
 
-```tsx
-<Link to="/about">About</Link>
-```
+## Constraints
 
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-});
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start';
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString();
-});
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('');
-
-  useEffect(() => {
-    getServerTime().then(setTime);
-  }, []);
-
-  return <div>Server time: {time}</div>;
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router';
-import { json } from '@tanstack/react-start';
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-});
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router';
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people');
-    return response.json();
-  },
-  component: PeopleComponent,
-});
-
-function PeopleComponent() {
-  const data = Route.useLoaderData();
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  );
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+- **Static output only.** No `createServerFn`, no Nitro, no SSR: the Tauri shell
+  cannot run a server, and the same bundle serves the web.
+- **`src/routes/**.tsx` conventions are TanStack Router's.** A `$` in a filename is
+  a splat segment.
+- `source.config.ts` sets `fallbackLanguage: 'plaintext'` for code blocks. The
+  synced documents use language identifiers shiki does not ship, and an unknown
+  one fails the entire build rather than the block.

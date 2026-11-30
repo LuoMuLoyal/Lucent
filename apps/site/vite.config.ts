@@ -1,14 +1,56 @@
 import { defineConfig } from 'vite'
-import { devtools } from '@tanstack/devtools-vite'
-
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
-
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { fumadocsMdx } from 'fumadocs-mdx/vite'
 
-const config = defineConfig({
+import prerenderPages from './scripts/generated/prerender-pages.json' with { type: 'json' }
+
+/**
+ * The site is served from a GitHub Pages project path:
+ * `https://<owner>.github.io/Lucent/`.
+ *
+ * This prefix drives three coupled settings. Changing one means changing all:
+ *   1. Vite's `base` — emitted `assets/*` references carry the prefix;
+ *   2. `BASE_PATH` in `src/lib/sites.ts` — runtime links and the search index URL;
+ *   3. the search index `from` address.
+ *
+ * The trailing slash is required: Vite treats `base` as a directory, so
+ * `/Lucent` would produce URLs like `Lucentassets/...`.
+ */
+const BASE_PATH = '/Lucent/'
+
+export default defineConfig({
+  base: BASE_PATH,
+  // 3300, not the scaffold's 3000: the monolith owns 3000 on this machine and
+  // `pnpm dev` in a monorepo runs both. Ports are declared here rather than in
+  // the npm script so `vite dev` and `vite preview` agree.
+  server: { port: 3300 },
   resolve: { tsconfigPaths: true },
-  plugins: [devtools(), tailwindcss(), tanstackStart(), viteReact()],
+  plugins: [
+    // fumadocsMdx must run before tanstackStart: it compiles the MDX under
+    // content/ into virtual modules that the Start build pipeline has to see
+    // before it can prerender anything.
+    fumadocsMdx(),
+    tailwindcss(),
+    tanstackStart({
+      // Static output only: dist/client/ holds index.html plus assets/, which
+      // GitHub Pages serves and the Tauri shell can embed. No nitro and no
+      // SSR — Tauri does not support server-backed frontends.
+      //
+      // The docs live behind one catch-all route (`/docs/$`), and router
+      // discovery deliberately skips dynamic segments — without the explicit
+      // list every doc page would ship as an empty client-rendered shell.
+      // `scripts/build-prerender-pages.ts` writes it from the content tree
+      // before this config is read.
+      pages: prerenderPages,
+      prerender: {
+        enabled: true,
+        // Crawling the rendered HTML would also walk into the copied compodoc
+        // site: a few hundred static files that need no prerendering.
+        crawlLinks: false,
+      },
+    }),
+    viteReact(),
+  ],
 })
-
-export default config
