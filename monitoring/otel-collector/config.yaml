@@ -36,6 +36,56 @@ processors:
     send_batch_size: 1024
     send_batch_max_size: 2048
 
+  # ── 尾部采样：只留在 Collector 这一层做 ─────────────────────────────
+  # SDK 侧是头部采样（traceidratio 0.1，见 OTEL_TRACES_SAMPLER_ARG），成功失败
+  # 一视同仁 —— 200 次失败里只留 20 条，且分散在不同 trace 上，根本看不出失败时
+  # 的完整调用栈。尾部采样能看到完整 trace 后再决定，所以失败与慢请求全留。
+  #
+  # ⚠️ 上游的头部采样已经丢了 90% 的 trace，尾部只能"从收到的里面挑"，
+  #    不能把没发出来的补回来。要真正提高错误覆盖率，根本手段是把头部放开
+  #    （如 parentbased_always_on）再全部压到这里 —— 那是 Phase 2，本次不做。
+  #
+  # ⚠️ `decision_wait` 窗口内所有 span 留在内存。单服务量级下 10s 可忽略；
+  #    扩到数百 rps 时先压到 5s，再加机型。
+  # ⚠️ 尾部采样按 traceID 路由，**单实例部署无影响**。将来扩成多实例时必须同时
+  #    引入 loadbalancing exporter，否则同一 trace 的 span 落到不同实例、
+  #    谁都拼不完整，表现为"偶尔缺 span"而不是报错。
+  #
+  # 实测提醒：OpenObserve 收到数据后先落 WAL（`POST /v1/traces` 已返回 200），
+  # 要等 WAL 轮转成 Parquet 才能被搜索到。冒烟测试时"Streams 里 docs=0"是正常的
+  # 统计延迟，不是摄入失败 —— 判据看 OO 的 access log 与 8888 的
+  # otelcol_exporter_sent_spans，不要看刚建出来的流统计。
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100000
+    expected_new_traces_per_sec: 100
+    policies:
+      # 1. 出错的全留 —— 排查最需要的信号，优先级最高。
+      - name: errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      # 2. 慢请求全留。阈值先给宽（5s），避免正常慢查询灌满存储；
+      #    拿到真实 p99 后再收紧到这个值附近。
+      - name: slow
+        type: latency
+        latency: { threshold_ms: 5000 }
+      # 3. 其余按比例 —— 与头部采样配合，整体再降一档，控制存储成本。
+      - name: baseline
+        type: probabilistic
+        probabilistic: { sampling_percentage: 50 }
+
+  # ── 丢弃类降噪（默认关闭）──────────────────────────────────────────
+  # 健康探针与 /metrics 抓取的 span 已在应用侧被 FilteringSpanProcessor 丢掉，
+  # 这里再兜一层，用于过滤别的客户端（如 k8s 探针直连）产生的噪声。
+  # 只在确认真是噪声时打开 —— 误删的 span 不报错，只是查不到。
+  # filter/probe_noise:
+  #   error_mode: ignore
+  #   traces:
+  #     span:
+  #       - 'attributes["http.route"] == "/api/v1/health/live"'
+  #       - 'attributes["http.route"] == "/api/v1/health/ready"'
+  #       - 'attributes["http.route"] == "/metrics"'
+
   # ── 日志的 trace↔log 联动 ───────────────────────────────────────────
   # pino 把 trace_id / span_id 写在**日志 JSON 的顶层字段**里（见
   # logger.config.ts 的 mixin）。但 OTLP 的 LogRecord 里 trace/span id 是
@@ -63,29 +113,60 @@ processors:
           - set(span_id, attributes["spanId"]) where attributes["span_id"] == nil and attributes["spanId"] != nil
 
 exporters:
-  # ── 兼容出口：VictoriaTraces（增量迁移期的唯一出口）─────────────────
-  # VictoriaTraces 的 OTLP/HTTP 路径**不是**标准的 /v1/traces，所以用
-  # `traces_endpoint`（完整 URL）而不是 `endpoint`（基地址，由 exporter 拼路径）。
-  # 两者混用是这类接入最常见的故障：请求发出去了、后端 404、业务侧无感知。
+  # ── 主出口：OpenObserve ─────────────────────────────────────────────
+  # `endpoint` 写**基地址 + org 段**（`https://<host>/api/<org>`），Collector 自己拼
+  # `/v1/traces` `/v1/logs` `/v1/metrics`。
   #
-  # 地址来自 compose.yaml 的 OTEL_VICTORIA_TRACES_ENDPOINT（跨云时是对方公网地址，
-  # 三家云之间没有 VPC 对等，填内网地址的失败形态是超时）。
-  # ⚠️ 未设置时 exporter 仍会启动并把请求发往空地址，表现为持续 failed to send
-  #    而业务一切正常 —— 这正是设计意图（观测链路故障不得影响业务），
-  #    但也是它容易被忽略的原因，排查时先看 collector 容器日志。
-  otlphttp/victoria_traces:
-    traces_endpoint: ${env:OTEL_VICTORIA_TRACES_ENDPOINT}
-    # 内网 / 无 TLS 的跨云直连；启用 HTTPS 后删掉这一段。
-    tls:
-      insecure: true
+  # ⚠️ 三个开箱即踩的坑，都在这一块：
+  #    1. **结尾不能带 `/`**。带了就是 404，且 exporter 只报 failed to send。
+  #    2. **不要再自己拼 `/v1/*`**。拼了就是 `/v1/traces/v1/traces`，静默收不到。
+  #       这与 SigNoz 的形态相反（那边写纯基地址、没有 org 段），不能互抄。
+  #    3. 凭据走 headet 环境变量（`${env:...}`），**绝不写进被提交的 YAML**。
+  #       `${env:OO_AUTH_HEADER}` 的取值形如 `Basic <base64(email:password)>`。
+  #
+  # 未配置时（两个 env 都空）本 exporter 仍会加载并把请求发往空地址 —— 这是刻意的：
+  # 观测链路故障不得影响业务。排查时先看 8888 端口的 exporter 失败计数。
+  otlphttp/openobserve:
+    endpoint: ${env:OTEL_OPENOBSERVE_ENDPOINT}
+    headers:
+      Authorization: ${env:OTEL_OPENOBSERVE_AUTH}
+      # 日志流名。traces/metrics 各自落到 OpenObserve 自动建的 traces / metrics 流，
+      # 只有日志需要显式命名；同一 org 下换名字等于换一条流，看板与告警要跟着改。
+      stream-name: ${env:OTEL_OPENOBSERVE_STREAM}
     retry_on_failure:
       enabled: true
-    # 导出队列有界并开持久化，Collector 重启时未发出的批次不丢。
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
     sending_queue:
       enabled: true
       num_consumers: 4
       queue_size: 1000
     compression: gzip
+    # 跨云 + 公网必开 TLS。自签证书时才需要 insecure_skip_verify，默认不放开。
+
+  # ── 兼容出口：VictoriaTraces（**默认注释掉**）──────────────────────
+  # ⚠️ 不能"先留着但空着端点"：otlphttp exporter 即使不接入任何 pipeline，只要被
+  #    加载就会做端点校验，空串直接让 collector 起不来（
+  #    `exporters::otlphttp/victoria_traces: at least one endpoint must be specified`）。
+  #    这与"未配置时静默不发"的预期相反，是实测踩到的。
+  #    所以它是**显式开关**：要接回 Victoria 时取消注释，并确保
+  #    OTEL_VICTORIA_TRACES_ENDPOINT 非空，再把它加进 pipelines.traces.exporters。
+  #
+  # VictoriaTraces 的 OTLP/HTTP 路径**不是**标准的 /v1/traces，所以用
+  # `traces_endpoint`（完整 URL）而不是 `endpoint`（基地址，由 exporter 拼路径）。
+  # 两者混用是这类接入最常见的故障：请求发出去了、后端 404、业务侧无感知。
+  # otlphttp/victoria_traces:
+  #   traces_endpoint: ${env:OTEL_VICTORIA_TRACES_ENDPOINT}
+  #   tls:
+  #     insecure: true
+  #   retry_on_failure:
+  #     enabled: true
+  #   sending_queue:
+  #     enabled: true
+  #     num_consumers: 4
+  #     queue_size: 1000
+  #   compression: gzip
 
   # ── 调试出口（默认注释）─────────────────────────────────────────────
   # 排错用：把收到的数据打到 Collector 自己的 stdout。开启后日志量很大，只做临时诊断。
@@ -113,21 +194,26 @@ service:
                 port: 8888
 
   # ⚠️ 每条 pipeline 的第一位必须是 memory_limiter，最后一位才能是调试/导出器。
+  #    尾部采样的位置：memory_limiter → batch → tail_sampling → exporter。
+  #    batch 在 tail_sampling 之前，是为了让同批 span 一起进决策窗口；反过来会让
+  #    采样器看到零散的批次，决策开销变大。
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [otlphttp/victoria_traces]
+      processors: [memory_limiter, batch, tail_sampling]
+      exporters: [otlphttp/openobserve]
 
-    # 日志 pipeline 目前**没有 receiver**：应用仍由 pino 直推 VictoriaLogs
-    # （VICTORIALOGS_URL），尚未改由 Collector 采集。启用它要在 receivers 里加
-    # filelog / docker_logs，并把应用的 VICTORIALOGS_URL 清空 —— 两件事必须同时做，
-    # 否则同一份日志会被投递两次。届时本 pipeline 一并生效：
-    #   receivers: [filelog]
-    #   processors: [memory_limiter, transform/logs_trace_context, batch]
-    #   exporters: [otlphttp/victoria_logs]
+    # 日志：OpenObserve 主出口（VictoriaLogs 兼容出口在 Phase 1 之后按需加回）。
     #
-    # 现在不声明它，是因为一个没有 receiver 的 pipeline 会让 Collector 校验失败。
+    # ⚠️ 目前**没有 receiver**，所以这一段是注释状态。启用前必须同时做两件事：
+    #    ① receivers 里加 filelog / docker_logs（读容器 stdout 的 json-file）；
+    #    ② 清空应用侧的 VICTORIALOGS_URL。
+    #    只做其中一件 = 同一份日志被投递两次（或一次都没有）。
+    #    生效形态：
+    #      receivers: [filelog]
+    #      processors: [memory_limiter, transform/logs_trace_context, batch]
+    #      exporters: [otlphttp/openobserve]
     #
-    # 指标 pipeline 同理推迟：OTEL_METRICS_EXPORTER 仍是 none，应用侧指标走
-    # prom-client 的 /metrics 由 VictoriaMetrics 抓取。
+    # 指标：同样推迟。OTEL_METRICS_EXPORTER 还是 none，应用指标走 prom-client 的
+    # /metrics 由 VictoriaMetrics 抓取。打开前必须先确定业务指标只在一个注册表里
+    # 产出（否则双注册表互污），顺序见计划 §5 第 4 步。

@@ -51,12 +51,28 @@ docker compose kill -s SIGHUP otel-collector
    `http://127.0.0.1:4318`（或容器网络内的 collector 地址）。
 2. **Collector 接收**：`http://127.0.0.1:8888/metrics` 里的
    `otelcol_receiver_accepted_spans` 在涨。不涨 = 应用没发出来，或地址拼错。
-3. **Collector 导出**：`otelcol_exporter_send_failed_spans` /
-   `otelcol_exporter_queue_size`。失败在涨 = 后端不可达或路径错。
-   临时把 `exporters` 里的 `debug` 打开可以直接看到收到的数据结构。
+3. **Collector 导出**：`otelcol_exporter_sent_spans` 涨而
+   `otelcol_exporter_send_failed_spans` 不动 = 已成功推给后端。
+   失败在涨 = 后端不可达、路径错或凭据错。
 4. **后端侧**：再查后端自己的接收日志。
 
 每一步都有独立的计数器是刻意设计的结果 —— 否则"数据没了"这件事无从归因。
+
+### OpenObserve 特有的三个误判
+
+- **`Streams` 里新流的 `doc_num=0` 不代表没收到。** 数据先进 WAL，轮转成 Parquet 后
+  才可搜索。判据是 OO 的 access log 有没有
+  `POST /api/<org>/v1/traces 200`，以及上一步的 `otelcol_exporter_sent_spans`。
+- **`endpoint` 结尾多一个 `/` 就是 404**，只有 exporter 的 `failed to send` 日志有痕迹。
+- **org 段只写在 `endpoint` 里**（`/api/<org>`），`/v1/traces` 由 Collector 拼。两边
+  都拼就是 `/v1/traces/v1/traces`，静默收不到。
+
+### VictoriaTraces 兼容出口为什么是注释状态
+
+`otlphttp` exporter **即使不接入任何 pipeline，只要被加载就会校验端点**，空串直接让
+collector 起不来（`at least one endpoint must be specified`）。这与"未配置就静默不发"
+的直觉相反，所以 Victoria 出口在 `config.yaml` 里是**显式开关**：要用时取消注释、
+确保 `OTEL_VICTORIA_TRACES_ENDPOINT` 非空、再加进 `pipelines.traces.exporters`。
 
 ## 已知边界
 

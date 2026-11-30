@@ -18,10 +18,18 @@ services:
     command:
       - --config=/etc/otelcol/config.yaml
     environment:
-      # 兼容出口的完整 URL(VictoriaTraces 的非标准路径),来自 .env。
-      # 未设置时 exporter 仍会启动并把请求发往空地址,表现为持续 failed to send
-      # 而业务一切正常 —— 这是设计意图(观测链路故障不得影响业务),也是它容易被
-      # 忽略的原因,排查时先看 collector 容器日志与 8888 的导出失败计数器。
+      # ── 主出口：OpenObserve ──
+      # endpoint 写**基地址 + org 段**（`https://<host>/api/<org>`），
+      # ⚠️ 结尾不要带 `/`：带了就是 404,且只有 exporter 的 failed to send 日志有痕迹。
+      # ⚠️ 也不要自己拼 `/v1/traces`：Collector 会拼,重复拼是静默收不到。
+      OTEL_OPENOBSERVE_ENDPOINT: ${OTEL_OPENOBSERVE_ENDPOINT:-}
+      # 形如 `Basic <base64(email:password)>`。**凭据只从环境读,不进被提交的 YAML。**
+      OTEL_OPENOBSERVE_AUTH: ${OTEL_OPENOBSERVE_AUTH:-}
+      # 日志落哪条流。traces/metrics 由 OpenObserve 自动建流,只有日志需要指定。
+      OTEL_OPENOBSERVE_STREAM: ${OTEL_OPENOBSERVE_STREAM:-lucent}
+      # ── 兼容出口：VictoriaTraces ──
+      # 完整 URL(非标准路径)。当前未接入 traces pipeline(见 config.yaml 的
+      # exporters 列表),留空即可;要接回去把 exporter 加进列表并 SIGHUP。
       OTEL_VICTORIA_TRACES_ENDPOINT: ${OTEL_VICTORIA_TRACES_ENDPOINT:-}
     volumes:
       # 配置只读挂载。改完不必重启容器,校验后 SIGHUP 热加载(见 README.md)。
