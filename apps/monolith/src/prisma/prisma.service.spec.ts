@@ -1,6 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { EnvKey } from '../config/env/env-keys.enum.js';
+import type { MetricsService } from '../common/metrics/metrics.service.js';
 
 const DB_URL = 'postgresql://user:pass@localhost:5432/test';
 
@@ -246,7 +247,42 @@ describe('PrismaService', () => {
           durationMs: 150,
           query: 'SELECT * FROM users WHERE id = $1',
         }),
-        'Slow query detected',
+        'Prisma query exceeded threshold (duration includes event-loop queueing)',
+      );
+    });
+
+    it('records every query on the duration histogram with model/operation labels', () => {
+      const configService = makeConfigService({
+        [EnvKey.SLOW_QUERY_THRESHOLD_MS]: '500',
+      });
+      const metrics = { recordPrismaQuery: vi.fn() };
+
+      new PrismaService(
+        configService,
+        undefined,
+        metrics as unknown as MetricsService,
+      );
+
+      const handler = mockOn.mock.calls.find(
+        ([event]) => event === 'query',
+      )?.[1] as (e: {
+        duration: number;
+        query: string;
+        target: string;
+      }) => void;
+
+      handler({
+        duration: 12,
+        query:
+          'SELECT "public"."records"."id" FROM "public"."records" WHERE "public"."records"."user_id" = $1',
+        target: 'ClientEngine',
+      });
+
+      // Fast queries are still recorded — the histogram is not a slow-query log.
+      expect(metrics.recordPrismaQuery).toHaveBeenCalledWith(
+        'records',
+        'select',
+        0.012,
       );
     });
 

@@ -50,6 +50,15 @@ export class MetricsService implements OnApplicationBootstrap {
   private readonly healthProbeTotal: Counter<'endpoint' | 'status'>;
   private readonly healthProbeDuration: Histogram<'endpoint' | 'status'>;
 
+  // ── Prisma query metrics ──────────────────────────────────────────────────
+  // Queries used to be observable only as "Slow query detected" log lines.
+  // Those lines carry `QueryEvent.duration`, which is wall-clock from send to
+  // receive — so when the event loop is starved, a primary-key lookup reports
+  // 138 s and the log reads as "the database is slow". Turning the same number
+  // into a histogram makes it queryable (rate/quantile) instead of greppable,
+  // and pairing it with event-loop lag is what separates "queued" from "slow".
+  private readonly prismaQueryDuration: Histogram<'model' | 'operation'>;
+
   // ── BullMQ metrics ────────────────────────────────────────────────────────
 
   private readonly bullmqJobsTotal: Counter<'queue' | 'status'>;
@@ -136,6 +145,16 @@ export class MetricsService implements OnApplicationBootstrap {
       labelNames: ['endpoint', 'status'],
       // Probes are expected to be sub-second; the long tail is the point.
       buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+      registers: [this.registry],
+    });
+
+    this.prismaQueryDuration = new Histogram<'model' | 'operation'>({
+      name: 'prisma_query_duration_seconds',
+      help:
+        'Prisma query wall-clock duration in seconds by model and operation ' +
+        '(includes time queued behind a blocked event loop)',
+      labelNames: ['model', 'operation'],
+      buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
       registers: [this.registry],
     });
 
@@ -358,6 +377,24 @@ export class MetricsService implements OnApplicationBootstrap {
     const labels = { endpoint, status: String(status) };
     this.healthProbeTotal.inc(labels);
     this.healthProbeDuration.observe(labels, durationSeconds);
+  }
+
+  /**
+   * Records one Prisma query's wall-clock duration.
+   *
+   * `model` / `operation` are low-cardinality by construction (a bounded set of
+   * Prisma models and operations). The value intentionally includes event-loop
+   * queueing — see the `prisma_query_duration_seconds` help text. Read it next
+   * to `nodejs_eventloop_lag_p99_seconds`: a rising query p95 with flat event
+   * loop means the database is slow; both rising means the process is starved.
+   */
+  recordPrismaQuery(
+    model: string,
+    operation: string,
+    durationSeconds: number,
+  ): void {
+    if (!this.is_enabled()) return;
+    this.prismaQueryDuration.observe({ model, operation }, durationSeconds);
   }
 
   /**

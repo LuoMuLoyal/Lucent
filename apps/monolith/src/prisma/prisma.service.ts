@@ -13,6 +13,8 @@ import { EnvKey } from '../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../config/runtime/runtime-config.types.js';
 import { getActiveTraceId } from '../common/logger/trace-context.utils.js';
+import { MetricsService } from '../common/metrics/metrics.service.js';
+import { prismaQueryLabels } from './query-labels.js';
 import {
   applySoftDeleteExtension,
   type ExtendedPrismaClient,
@@ -53,6 +55,9 @@ export class PrismaService
     @Optional()
     @Inject(RuntimeConfigService)
     private readonly runtimeConfig?: RuntimeConfigPort,
+    @Optional()
+    @Inject(MetricsService)
+    private readonly _metrics?: MetricsService,
   ) {
     const connectionString = configService.get<string>(EnvKey.DATABASE_URL);
     if (connectionString === undefined) {
@@ -90,16 +95,33 @@ export class PrismaService
         cb: (e: Prisma.QueryEvent) => void,
       ) => void
     )('query', (e) => {
+      // `e.duration` is wall-clock from send to receive, so it includes time the
+      // query spent queued behind a blocked event loop. Recording it as a
+      // histogram (rather than only as log lines) makes it queryable, and the
+      // event-loop lag next to it tells "database slow" from "process starved".
+      const labels = prismaQueryLabels(e.query);
+      this._metrics?.recordPrismaQuery(
+        labels.model,
+        labels.operation,
+        e.duration / 1000,
+      );
+
       if (e.duration >= this.slowQueryThresholdMs) {
         // pino-native argument order: metadata first, message second.
+        // The wording names the event-loop caveat on purpose: on 2026-11-28
+        // this line reported 10,714 "slow queries" averaging 28.9 s — all of
+        // them primary-key lookups queued behind a wedged main thread, which
+        // reads as "the database is slow" and sends readers the wrong way.
         this._logger.warn(
           {
             durationMs: e.duration,
+            model: labels.model,
+            operation: labels.operation,
             query: e.query,
             target: e.target,
             traceId: getActiveTraceId(),
           },
-          'Slow query detected',
+          'Prisma query exceeded threshold (duration includes event-loop queueing)',
         );
       }
     });
