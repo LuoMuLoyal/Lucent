@@ -39,7 +39,7 @@ describe('DomainEventOutboxService', () => {
   let prisma: {
     $transaction: vi.Mock;
     $queryRaw: vi.Mock;
-    domainEvent: { create: vi.Mock; findUnique: vi.Mock };
+    domainEvent: { create: vi.Mock; update: vi.Mock; findUnique: vi.Mock };
   };
   let fanOut: { fanOut: vi.Mock };
   let service: DomainEventOutboxService;
@@ -66,6 +66,7 @@ describe('DomainEventOutboxService', () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       domainEvent: {
         create: vi.fn().mockResolvedValue({ id: 'evt-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'evt-1' }),
         findUnique: vi.fn().mockResolvedValue(null),
       },
     };
@@ -197,23 +198,51 @@ describe('DomainEventOutboxService', () => {
       expect(claimed.id).toBe('evt-1');
       expect(claimed.eventName).toBe('user_registered');
       expect(claimed.payload).toEqual({ userId: 'u1' });
-      const settle = tx.domainEvent.update.mock.calls[0]?.[0] as {
+    });
+
+    it('stamps dispatchedAt inside the claim transaction and publishedAt after commit', async () => {
+      const tx = makeTx([makeRow({})]);
+      useTx(tx);
+      await service.publishPending();
+
+      // Claim used only its own connection.
+      const lease = tx.domainEvent.update.mock.calls[0]?.[0] as {
+        where: { id: string };
+        data: { dispatchedAt: unknown };
+      };
+      expect(lease.where.id).toBe('evt-1');
+      expect(lease.data.dispatchedAt).toBeInstanceOf(Date);
+
+      // Settlement leaves the transaction.
+      const settle = prisma.domainEvent.update.mock.calls[0]?.[0] as {
         where: { id: string };
         data: { publishedAt: unknown };
       };
       expect(settle.where.id).toBe('evt-1');
-      expect(settle.data.publishedAt).toBeTruthy();
+      expect(settle.data.publishedAt).toBeInstanceOf(Date);
     });
 
-    it('stamps both dispatchedAt and publishedAt on a fresh delivery', async () => {
+    it('fans out outside the claim transaction', async () => {
+      // The fan-out enqueues Redis jobs; it must not run while a Postgres
+      // connection is leased (see prisma-transaction.runner.ts).
       const tx = makeTx([makeRow({})]);
       useTx(tx);
+      let transactionOpen = false;
+      prisma.$transaction.mockImplementation(
+        (fn: (t: unknown) => Promise<unknown>) => {
+          transactionOpen = true;
+          return fn(tx).finally(() => {
+            transactionOpen = false;
+          });
+        },
+      );
+      fanOut.fanOut.mockImplementation(() => {
+        expect(transactionOpen).toBe(false);
+        return Promise.resolve({ kind: 'delivered', jobs: 1 });
+      });
+
       await service.publishPending();
-      const settle = tx.domainEvent.update.mock.calls[0]?.[0] as {
-        data: { publishedAt: unknown; dispatchedAt: unknown };
-      };
-      expect(settle.data.dispatchedAt).toBeInstanceOf(Date);
-      expect(settle.data.publishedAt).toBeInstanceOf(Date);
+      expect(fanOut.fanOut).toHaveBeenCalled();
     });
 
     it('settles an already-dispatched row without fanning it out again', async () => {
@@ -224,7 +253,9 @@ describe('DomainEventOutboxService', () => {
       const outcome = await service.publishPending();
       expect(outcome).toEqual({ delivered: 1, failed: 0, parked: 0 });
       expect(fanOut.fanOut).not.toHaveBeenCalled();
-      const settle = tx.domainEvent.update.mock.calls[0]?.[0] as {
+      // No re-stamping of dispatchedAt, only settlement.
+      expect(tx.domainEvent.update).not.toHaveBeenCalled();
+      const settle = prisma.domainEvent.update.mock.calls[0]?.[0] as {
         data: { publishedAt: unknown };
       };
       expect(settle.data.publishedAt).toBeInstanceOf(Date);
@@ -239,7 +270,7 @@ describe('DomainEventOutboxService', () => {
       useTx(tx);
       const outcome = await service.publishPending();
       expect(outcome).toEqual({ delivered: 0, failed: 1, parked: 0 });
-      const fail = tx.domainEvent.update.mock.calls[0]?.[0] as {
+      const fail = prisma.domainEvent.update.mock.calls[0]?.[0] as {
         where: { id: string };
         data: { attempts: unknown; lastError: unknown };
       };
@@ -254,7 +285,7 @@ describe('DomainEventOutboxService', () => {
       useTx(tx);
       const outcome = await service.publishPending();
       expect(outcome).toEqual({ delivered: 0, failed: 1, parked: 0 });
-      const fail = tx.domainEvent.update.mock.calls[0]?.[0] as {
+      const fail = prisma.domainEvent.update.mock.calls[0]?.[0] as {
         data: { lastError: string };
       };
       expect(fail.data.lastError).toContain('redis down');
@@ -266,7 +297,7 @@ describe('DomainEventOutboxService', () => {
       useTx(tx);
       const outcome = await service.publishPending();
       expect(outcome).toEqual({ delivered: 1, failed: 0, parked: 0 });
-      expect(tx.domainEvent.update).toHaveBeenCalled();
+      expect(prisma.domainEvent.update).toHaveBeenCalled();
     });
 
     it('returns no-op when nothing is claimable', async () => {
@@ -275,6 +306,7 @@ describe('DomainEventOutboxService', () => {
       const outcome = await service.publishPending();
       expect(outcome).toEqual({ delivered: 0, failed: 0, parked: 0 });
       expect(tx.domainEvent.update).not.toHaveBeenCalled();
+      expect(prisma.domainEvent.update).not.toHaveBeenCalled();
     });
 
     it('stops iterating after the batch cap', async () => {
@@ -285,6 +317,81 @@ describe('DomainEventOutboxService', () => {
       useTx(tx);
       const outcome = await service.publishPending();
       expect(outcome.delivered).toBe(OUTBOX_BATCH_SIZE);
+    });
+
+    it('parks a row that exhausts its attempt budget', async () => {
+      fanOut.fanOut.mockRejectedValue(new Error('redis down'));
+      const tx = makeTx([
+        makeRow({ id: 'evt-park', attempts: OUTBOX_MAX_ATTEMPTS - 1 }),
+      ]);
+      useTx(tx);
+      const outcome = await service.publishPending();
+      expect(outcome).toEqual({ delivered: 0, failed: 0, parked: 1 });
+    });
+  });
+
+  // ── Non-reentrant polling (D3) ──────────────────────────────────────────
+  describe('poll cycle concurrency', () => {
+    it('skips a tick while the previous cycle is still running', async () => {
+      let release: (() => void) | undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      // First cycle blocks inside the transaction until we release it.
+      prisma.$transaction.mockImplementationOnce(async () => {
+        await gate;
+        return null;
+      });
+      useTx(makeTx([]));
+
+      const first = (
+        service as unknown as {
+          safePublishPending: () => Promise<void>;
+        }
+      ).safePublishPending();
+      const second = (
+        service as unknown as {
+          safePublishPending: () => Promise<void>;
+        }
+      ).safePublishPending();
+
+      // Second tick returned immediately instead of opening a second cycle.
+      await expect(second).resolves.toBeUndefined();
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+
+      release?.();
+      await first;
+    });
+
+    it('clears the in-flight flag so the next tick runs', async () => {
+      useTx(makeTx([]));
+      const fn = (
+        service as unknown as {
+          safePublishPending: () => Promise<void>;
+        }
+      ).safePublishPending.bind(service);
+
+      await fn();
+      await fn();
+      await fn();
+
+      // Every tick after the previous one completed is allowed through.
+      expect(prisma.$transaction).toHaveBeenCalledTimes(3);
+    });
+
+    it('releases the in-flight flag when a cycle throws', async () => {
+      prisma.$transaction.mockRejectedValueOnce(new Error('pool exhausted'));
+      useTx(makeTx([]));
+      const fn = (
+        service as unknown as {
+          safePublishPending: () => Promise<void>;
+        }
+      ).safePublishPending.bind(service);
+
+      await fn(); // swallows the error and logs it
+      await fn();
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(2);
     });
   });
 

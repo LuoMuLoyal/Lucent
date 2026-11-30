@@ -24,7 +24,11 @@ import type { FastifyRequestWithMetrics } from './common/types/metrics.types.js'
 import { getActiveTraceIds } from './common/logger/trace-context.utils.js';
 import { buildAccessLogEntry } from './common/logger/access-log.utils.js';
 import { MetricsService } from './common/metrics/metrics.service.js';
-import { normalizeRoute, shouldSkip } from './common/metrics/metrics.utils.js';
+import {
+  healthProbeEndpoint,
+  normalizeRoute,
+  shouldSkip,
+} from './common/metrics/metrics.utils.js';
 
 /**
  * Configures the NestJS application with global middleware, pipes, filters,
@@ -139,7 +143,17 @@ export async function setupApp(
   const metricsPassword = appConfig?.metricsPassword;
 
   void fastify.addHook('preHandler', (request, _reply, done) => {
-    if (!metricsService.is_enabled() || shouldSkip(request.url)) {
+    if (!metricsService.is_enabled()) {
+      done();
+      return;
+    }
+    // Probes are recorded on their own series rather than dropped (D5).
+    if (healthProbeEndpoint(request.url) !== null) {
+      (request as FastifyRequestWithMetrics).__metricsStart = performance.now();
+      done();
+      return;
+    }
+    if (shouldSkip(request.url)) {
       done();
       return;
     }
@@ -165,6 +179,16 @@ export async function setupApp(
       return;
     }
     const durationSeconds = (performance.now() - req.__metricsStart) / 1000;
+    const probeEndpoint = healthProbeEndpoint(request.url);
+    if (probeEndpoint !== null) {
+      metricsService.recordHealthProbe(
+        probeEndpoint,
+        reply.statusCode,
+        durationSeconds,
+      );
+      done();
+      return;
+    }
     const route = normalizeRoute(request.url);
     metricsService.recordHttpRequest(
       request.method,

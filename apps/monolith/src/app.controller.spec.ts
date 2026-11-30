@@ -74,6 +74,25 @@ describe('AppController', () => {
     await expect(controller.getDeepHealth(response)).resolves.toBe(result);
     expect(response.status).toHaveBeenCalledWith(503);
   });
+
+  /**
+   * 探针被自己限流的回归护栏。
+   *
+   * 2026-11-28 实测 `429 GET /api/v1/health` 27,806 次：探针是机器驱动的高频流量，
+   * 同 IP 共享限流桶时会被打满，编排器据此判定实例不就绪。此处断言类级
+   * `@SkipThrottle()` 元数据存在（键名为 `THROTTLER_SKIP + 限流器名`），
+   * 删除该装饰器会让本测试失败。
+   */
+  it('declares skip-throttle metadata so probes are never rate limited', () => {
+    // 键名 = `THROTTLER_SKIP`（'THROTTLER:SKIP'）+ 限流器名（'default'），
+    // 与 @nestjs/throttler 的 `SkipThrottle()` 实现一致。
+    const skipDefault = Reflect.getMetadata(
+      'THROTTLER:SKIPdefault',
+      AppController,
+    ) as boolean | undefined;
+
+    expect(skipDefault).toBe(true);
+  });
 });
 
 function makeReply(): FastifyReply {

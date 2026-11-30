@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { core } from 'zod';
 import { EnvKey } from './env-keys.enum.js';
+import { DEFAULT_SERVICE_NAME } from './observability.resource.js';
 import type { RuntimeFieldSpec } from '../runtime/schema/field-spec.js';
 import {
   RUNTIME_CONFIG_FIELDS,
@@ -131,7 +132,18 @@ const envSchema = z.object({
   [EnvKey.OPENAPI_EXPORT_SKIP_DB_CONNECT]: z.enum(['true', 'false']).optional(),
   [EnvKey.OPENAPI_EXPORT_SKIP_REDIS]: z.enum(['true', 'false']).optional(),
   [EnvKey.OTEL_ENABLED]: z.enum(['true', 'false']).default('true'),
+  // 一律指向**本机 OTel Collector** 的基地址（`http://<collector>:4318`），
+  // 不指向任何具体后端：后端只由 Collector 的 exporter 决定。也给完整 URL（以
+  // `/v1/traces` 结尾）留了口子，那是增量迁移期指向非标准后端时的写法，见
+  // `observability.endpoint.ts` 的 `resolveTracesEndpoint`。
   [EnvKey.OTEL_EXPORTER_OTLP_ENDPOINT]: optionalEmptyUri,
+  // service.name 的取值。缺省时回落 `lucent-monolith`（见
+  // `observability.resource.ts`）。刻意在这里补齐默认值，好让运行时配置快照
+  // （rnacos）能显示"当前生效的是哪个服务名"，而不是留下一片空白。
+  [EnvKey.OTEL_SERVICE_NAME]: z.string().min(1).default(DEFAULT_SERVICE_NAME),
+  // OTel 标准的资源属性补充（`k=v,k=v`）。用它注入 deployment.environment.name
+  // 与 service.version（构建期 git SHA 之类）。空串允许 —— 不设置是正常形态。
+  [EnvKey.OTEL_RESOURCE_ATTRIBUTES]: z.string().optional(),
   // 采样器由 OTel 标准环境变量控制，`tracing.ts` 不传 `sampler` 时
   // NodeSDK 会走 `createSamplerFromEnv()` 读取这两项，因此无需改代码。
   // 取值与 OTel 规范一致（`specification/sdk-environment-variables.md`）。

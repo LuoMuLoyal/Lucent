@@ -1,0 +1,7 @@
+# extensions：健康检查与 pprof
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  # pprof 只绑回环，不发布端口：只能容器内 docker exec 访问。
+  pprof:
+    endpoint: 127.0.0.1:1777

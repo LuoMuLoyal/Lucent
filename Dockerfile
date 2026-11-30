@@ -32,6 +32,16 @@ COPY apps/monolith/src ./apps/monolith/src
 # PDF 用的 CJK 静态字体（`nest build` 的 assets 配置会把它复制进 dist/fonts/）。
 # 它是本仓库的构建产物而非 node_modules 资产，必须显式带进来，否则运行时会
 # 回退到可变字体、每份 PDF 多背 ~24 MB。
+#
+# ⚠️ 字体文件被 gitignore（22 MB 二进制不入库），**构建上下文里没有**，直接
+# `COPY apps/monolith/assets` 会因源路径不存在而失败（实测 CI：
+# `failed to calculate checksum of ref ...: "/apps/monolith/assets": not found`）。
+# 两处配套：
+#   1. `assets/fonts/.gitkeep` 让目录始终存在于上下文（空目录也能 COPY）；
+#   2. 这里先跑取字体脚本，只依赖 Node 内置（fetch + fs）。脚本自带降级语义
+#      ——拉不到就 warn 并回退可变字体，不会让镜像构建失败。
+COPY tools/fonts ./tools/fonts
+RUN node tools/fonts/fetch-pdf-font.mjs
 COPY apps/monolith/assets ./apps/monolith/assets
 # 生成 Prisma Client（输出到 generated/prisma，由 schema.prisma output 字段决定）
 # 使用 pnpm prisma:generate 而非直接 prisma generate：prisma 7 的 prisma-client

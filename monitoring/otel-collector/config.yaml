@@ -1,0 +1,60 @@
+# 总入口：只声明组件与 pipeline，不放任何组件细节。
+# ---------------------------------------------------------------------------
+# 组件定义拆在同目录的 5 个文件里，由 compose 的 --config 多次传入后合并：
+#
+#   receivers/*.yaml      数据怎么进来（OTLP / 容器日志 / 指标抓取）
+#   processors.yaml       进来后怎么处理（限流 / 批 / 采样 / 字段改写）
+#   exporters.yaml        最终流向哪个后端 ← 唯一出现后端地址的文件
+#   extensions.yaml       健康检查、pprof
+#
+# 合并而不是单文件：改「后端」只开 exporters.yaml，改「采集」只开 receivers/。
+# 一个 400 行的文件每次都要通读，拆开后各文件都是 50–120 行。
+#
+# 为什么不用 !include：Collector 的配置解析器不支持 YAML 自定义标签，
+# 用原生 `--config` 多文件合并才是它认的方式（见 compose/main/otel-collector.yaml）。
+#
+# ⚠️ 任何一份文件里都不要出现凭据，一律 ${env:...}。
+# 校验 / 热加载 / 排错见 README.md。
+# ---------------------------------------------------------------------------
+
+service:
+  extensions: [health_check, pprof]
+
+  # Collector 自身的观测：接收量 / 丢弃量 / 导出失败数是判断"数据断在哪一跳"的唯一线索。
+  telemetry:
+    metrics:
+      level: normal
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+
+  # 每条 pipeline 首位是 memory_limiter，末位是 exporter。
+  #   batch 在 tail_sampling 之前 —— 同批 span 一起进决策窗口。
+  #   日志的 transform 在 batch 之前 —— trace/span 关联字段随每条记录一起进批。
+  #   日志的 resource/environment 同理，在 batch 之前。
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, tail_sampling]
+      exporters: [otlphttp/openobserve]
+
+    logs:
+      receivers: [filelog]
+      processors:
+        [
+          memory_limiter,
+          transform/logs_trace_context,
+          resource/environment,
+          batch,
+        ]
+      # 日志走**带 stream-name** 的那个 exporter；traces / metrics 用不带流名的，
+      # 否则三信号抢同一个流名，metrics 会整批写不进去（见 exporters.yaml）。
+      exporters: [otlphttp/openobserve_logs]
+
+    metrics:
+      receivers: [prometheus]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/openobserve]

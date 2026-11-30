@@ -1,0 +1,109 @@
+services:
+  # ── otel-collector(遥测的单一接缝)──────────────────────────────
+  # 应用只往这里推 OTLP,后端是谁由 monitoring/otel-collector/config.yaml 的
+  # exporters 决定。换后端/双发/回滚都只改那份配置 + 热加载,不碰应用代码,
+  # 不重启业务进程。
+  #
+  # 为什么放在**主站**而不是监控机那台:这是"本机 Collector"的字面含义 ——
+  # 应用唯一认识的地址就是它。而且它必须能独立于任何后端存活:后端全挂时它仍然
+  # 接住数据(有界队列),后端恢复后补发。监控机那台已按"先 stop"处理,把接缝
+  # 绑过去等于让接缝跟着后端一起消失。
+  #
+  # 配置与运维(热加载、回滚、排错顺序)见 monitoring/otel-collector/README.md。
+  otel-collector:
+    # 固定版本,不用 latest:processor 的字段在 minor 版本间有改名,浮动 tag 会让
+    # "昨天还能跑的配置今天校验失败"。
+    image: otel/opentelemetry-collector-contrib:0.115.1
+    restart: unless-stopped
+    command:
+      # Collector 的配置由多个 --config 合并（它不支持 YAML !include）。
+      # config.yaml 只有 service/pipelines，其余按职责分文件。
+      - --config=/etc/otelcol/config.yaml
+      - --config=/etc/otelcol/receivers/otlp.yaml
+      - --config=/etc/otelcol/receivers/filelog.yaml
+      - --config=/etc/otelcol/receivers/prometheus.yaml
+      - --config=/etc/otelcol/processors.yaml
+      - --config=/etc/otelcol/exporters.yaml
+      - --config=/etc/otelcol/extensions.yaml
+    environment:
+      # ── 自指排除 ──
+      # filelog 抓宿主机全部容器日志，**必须把自己排除掉**，否则它处理自己写出的
+      # 错误日志、再写、再被抓到，形成自指放大（CPU 与磁盘一起涨）。
+      # 用容器 ID 前缀匹配：`exclude` 里的通配前缀覆盖整个 id 目录。
+      # 见 config.yaml 的 filelog.exclude。
+      OTEL_COLLECTOR_CONTAINER_ID: $$HOSTNAME
+      # ── 主出口：OpenObserve ──
+      # endpoint 写**基地址 + org 段**（`https://<host>/api/<org>`），
+      # ⚠️ 结尾不要带 `/`：带了就是 404,且只有 exporter 的 failed to send 日志有痕迹。
+      # ⚠️ 也不要自己拼 `/v1/traces`：Collector 会拼,重复拼是静默收不到。
+      OTEL_OPENOBSERVE_ENDPOINT: ${OTEL_OPENOBSERVE_ENDPOINT:-}
+      # 形如 `Basic <base64(email:password)>`。**凭据只从环境读,不进被提交的 YAML。**
+      OTEL_OPENOBSERVE_AUTH: ${OTEL_OPENOBSERVE_AUTH:-}
+      # 日志落哪条流。traces/metrics 由 OpenObserve 自动建流,只有日志需要指定。
+      OTEL_OPENOBSERVE_STREAM: ${OTEL_OPENOBSERVE_STREAM:-lucent}
+      # ── 兼容出口：VictoriaTraces ──
+      # 完整 URL（非标准路径）。当前未接入 traces pipeline（见 config.yaml 的
+      # exporters 列表），留空即可；要接回去把 exporter 加进列表并 SIGHUP。
+      OTEL_VICTORIA_TRACES_ENDPOINT: ${OTEL_VICTORIA_TRACES_ENDPOINT:-}
+      # ── 日志采集 ──
+      # filelog 拿不到 compose 容器名，环境靠这里灌进 resource 处理器。
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-production}
+      # ── 指标抓取 ──
+      # 走容器网络名而不是公网：Collector 与 app/worker/node-exporter 同机。
+      # worker 必须单独抓（bullmq_jobs_total 只在消费进程累加，见 config.yaml）。
+      LUCENT_API_METRICS_TARGET: ${LUCENT_API_METRICS_TARGET:-app:3000}
+      LUCENT_WORKER_METRICS_TARGET: ${LUCENT_WORKER_METRICS_TARGET:-worker:3001}
+      LUCENT_NODE_EXPORTER_TARGET: ${LUCENT_NODE_EXPORTER_TARGET:-node-exporter:9100}
+      METRICS_USER: ${METRICS_USER:-}
+      METRICS_PASSWORD: ${METRICS_PASSWORD:-}
+    volumes:
+      # 配置逐文件只读挂载到 /etc/otelcol/conf/（不覆盖镜像内自带的 /etc/otelcol）。
+      # 改哪个文件都只需 SIGHUP，不必重建容器。
+      - ./monitoring/otel-collector/config.yaml:/etc/otelcol/conf/config.yaml:ro
+      - ./monitoring/otel-collector/receivers:/etc/otelcol/conf/receivers:ro
+      - ./monitoring/otel-collector/processors.yaml:/etc/otelcol/conf/processors.yaml:ro
+      - ./monitoring/otel-collector/exporters.yaml:/etc/otelcol/conf/exporters.yaml:ro
+      - ./monitoring/otel-collector/extensions.yaml:/etc/otelcol/conf/extensions.yaml:ro
+      # ── 容器日志采集 ──
+      # filelog receiver 读 docker json-file 驱动的落盘文件。
+      # **只读**挂载，collector 不写日志目录只 follow。
+      # ⚠️ 这是本服务唯一的"贴近宿主机"的挂载；容器内仍是只读根文件系统。
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    ports:
+      # ── OTLP 入口:应用推数据用 ──
+      # 只绑回环。应用与 Collector 同机,走 127.0.0.1 足够;绑 0.0.0.0 会让整个
+      # 互联网都能往存储里灌数据(otlp receiver 无内建鉴权)。
+      # 将来接前端 RUM(浏览器直推)时,改绑内网地址并按来源 IP 收口。
+      - '127.0.0.1:4317:4317'
+      - '127.0.0.1:4318:4318'
+      # ── 运维口 ──
+      # 健康检查给容器编排用;自监控指标(接收/丢弃/导出失败)是判断"数据断在哪一
+      # 跳"的唯一线索。两者都只绑回环。
+      - '127.0.0.1:13133:13133'
+      - '127.0.0.1:8888:8888'
+    # pprof(1777)刻意不发布:只能容器内 `docker exec` 访问,不把运行时堆栈
+    # 暴露到网络上。
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O - http://127.0.0.1:13133/ >/dev/null 2>&1 || exit 1',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # ── 容器安全基线 ────────────────────────────────────────────
+    # 与 app 服务同一套最小权限,不依赖镜像里的 Dockerfile 约束单独生效。
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'

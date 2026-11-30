@@ -130,18 +130,18 @@ describe('createPinoParams', () => {
 // ── JSON field contract ──────────────────────────────────────────────────
 
 describe('JSON field contract', () => {
-  it('keeps message/timestamp as strings and level as a label', () => {
+  it('emits the OTLP LogRecord field names', () => {
     const { logger, lastEntry } = makeLogger();
 
     logger.info({ context: 'Test', userId: 'u1' }, 'hello');
 
     const entry = lastEntry();
-    expect(entry['message']).toBe('hello');
-    expect(entry['level']).toBe('info');
-    expect(typeof entry['timestamp']).toBe('string');
-    expect(new Date(entry['timestamp'] as string).toString()).not.toBe(
-      'Invalid Date',
-    );
+    expect(entry['body']).toBe('hello');
+    expect(entry['severityText']).toBe('INFO');
+    expect(entry['severityNumber']).toBe(9);
+    // 纳秒字符串，避免超过 Number 精度。
+    expect(typeof entry['timeUnixNano']).toBe('string');
+    expect(Number(BigInt(entry['timeUnixNano'] as string))).toBeGreaterThan(0);
   });
 
   it('puts caller metadata at the top level, not under a params object', () => {
@@ -178,8 +178,8 @@ describe('otel trace mixin', () => {
     logger.info('hello');
 
     const entry = lastEntry();
-    expect(entry['trace_id']).toBe('0123456789abcdef0123456789abcdef');
-    expect(entry['span_id']).toBe('fedcba9876543210');
+    expect(entry['traceId']).toBe('0123456789abcdef0123456789abcdef');
+    expect(entry['spanId']).toBe('fedcba9876543210');
   });
 
   it('adds no trace ids outside a span', () => {
@@ -188,8 +188,8 @@ describe('otel trace mixin', () => {
     logger.info('hello');
 
     const entry = lastEntry();
-    expect(entry).not.toHaveProperty('trace_id');
-    expect(entry).not.toHaveProperty('span_id');
+    expect(entry).not.toHaveProperty('traceId');
+    expect(entry).not.toHaveProperty('spanId');
   });
 
   it('keeps explicitly provided trace ids over the span ones', () => {
@@ -199,9 +199,9 @@ describe('otel trace mixin', () => {
       spanId: 'fedcba9876543210',
     };
 
-    logger.info({ trace_id: 'explicit-trace' }, 'hello');
+    logger.info({ traceId: 'explicit-trace' }, 'hello');
 
-    expect(lastEntry()['trace_id']).toBe('explicit-trace');
+    expect(lastEntry()['traceId']).toBe('explicit-trace');
   });
 });
 
@@ -238,15 +238,16 @@ describe('error serialization', () => {
 // ── Development console format ───────────────────────────────────────────
 
 describe('formatPrettyEntry', () => {
-  it('prints timestamp, level, context and message', () => {
+  it('prints timestamp, severity, context and body', () => {
     const line = formatPrettyEntry({
-      message: 'hello',
-      level: 'info',
+      body: 'hello',
+      severityText: 'INFO',
       context: 'Test',
-      timestamp: '2026-10-27 10:00:00.000',
+      // Unix 1700000000s —— 2023-11-14T22:13:20Z。
+      timeUnixNano: '1700000000000000000',
     });
 
-    expect(line).toContain('2026-10-27 10:00:00.000');
+    expect(line).toContain('2023-11-14T22:13:20.000Z');
     expect(line).toContain('info');
     expect(line).toContain('[Test]');
     expect(line).toContain('hello');
@@ -254,11 +255,11 @@ describe('formatPrettyEntry', () => {
 
   it('shows the trace tag when a trace id is present', () => {
     const line = formatPrettyEntry({
-      message: 'hello',
-      level: 'info',
+      body: 'hello',
+      severityText: 'INFO',
       context: 'Test',
-      trace_id: '0123456789abcdef',
-      span_id: 'fedcba98',
+      traceId: '0123456789abcdef',
+      spanId: 'fedcba98',
     });
 
     expect(line).toContain('trace=01234567:fedcba98');
@@ -266,8 +267,8 @@ describe('formatPrettyEntry', () => {
 
   it('omits the trace tag when no trace id is present', () => {
     const line = formatPrettyEntry({
-      message: 'hello',
-      level: 'info',
+      body: 'hello',
+      severityText: 'INFO',
       context: 'Test',
     });
 
@@ -276,8 +277,8 @@ describe('formatPrettyEntry', () => {
 
   it('appends caller metadata as a key=value suffix', () => {
     const line = formatPrettyEntry({
-      message: 'hello',
-      level: 'info',
+      body: 'hello',
+      severityText: 'INFO',
       context: 'Test',
       userId: 'u1',
     });
@@ -287,8 +288,8 @@ describe('formatPrettyEntry', () => {
 
   it('prints the error stack on its own line', () => {
     const line = formatPrettyEntry({
-      message: 'failed',
-      level: 'error',
+      body: 'failed',
+      severityText: 'ERROR',
       context: 'Test',
       error: { message: 'boom', stack: 'Error: boom\n    at one' },
     });

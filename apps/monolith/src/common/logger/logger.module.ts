@@ -2,6 +2,7 @@ import { Global, Logger, Module } from '@nestjs/common';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 import { ConfigService } from '@nestjs/config';
 import { EnvKey } from '../../config/env/env-keys.enum.js';
+import { reportVictoriaLogsDrops } from '../metrics/metrics.service.js';
 import { createPinoParams } from './logger.config.js';
 import { LifecycleService } from './lifecycle.service.js';
 import { RuntimeLogLevelService } from './runtime-log-level.service.js';
@@ -39,6 +40,12 @@ import { RuntimeLogLevelService } from './runtime-log-level.service.js';
           victoriaLogsUrl,
           onWarn: (message: string) => {
             ingestLogger.warn(message);
+          },
+          // Log loss is reported through a module-level sink instead of an
+          // injected MetricsService: this factory runs before providers are
+          // resolvable, and metrics depending on the logger would be a cycle.
+          onDrop: (droppedLines: number, failedFlushes: number) => {
+            reportVictoriaLogsDrops(droppedLines, failedFlushes);
           },
         });
       },

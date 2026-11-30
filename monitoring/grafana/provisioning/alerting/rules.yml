@@ -1110,3 +1110,259 @@ groups:
           },
         ],
     }
+  # ─────────────────────────────────────────────────────────────────────────
+  # 观测盲区自检：这三条守的是"这次事故我们看不见"这件事本身。
+  #
+  # 2026-11-28 的复盘结论不是"某个接口慢了"，而是整套观测在最需要它的时候失效：
+  # 探针被自己限流 27,806 次却在指标侧留下 0 个样本；日志落盘在故障窗口里丢批次；
+  # 限流存储随 Redis 一起塌掉。若这些信号不可见，下次同样的事故仍然只能靠猜。
+  # 所以这里给三类"观测能力本身降级"建告警，而不是再给业务指标加阈值。
+  - {
+      'orgId': 1,
+      'name': 'lucent-observability',
+      'folder': 'lucent-observability',
+      'interval': '1m',
+      'rules':
+        [
+          {
+            'uid': 'health_probe_not_200',
+            'title': 'HealthProbeNot200',
+            'condition': 'C',
+            'data':
+              [
+                {
+                  'refId': 'A',
+                  'relativeTimeRange': { 'from': 300, 'to': 0 },
+                  'datasourceUid': 'prometheus',
+                  'model':
+                    {
+                      'editorMode': 'code',
+                      'expr': 'sum(increase(health_probe_total{job=~"lucent|lucent-worker",status!="200"}[5m])) or on() vector(0)',
+                      'instant': false,
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'range': true,
+                      'refId': 'A',
+                    },
+                },
+                {
+                  'refId': 'B',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['B'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'A',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'reducer': 'last',
+                      'refId': 'B',
+                      'type': 'reduce',
+                    },
+                },
+                {
+                  'refId': 'C',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [0], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['C'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'B',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'refId': 'C',
+                      'type': 'threshold',
+                    },
+                },
+              ],
+            'noDataState': 'OK',
+            'execErrState': 'Error',
+            'for': '5m',
+            'labels': { 'severity': 'critical', 'service': 'lucent' },
+            'annotations':
+              {
+                'summary': '健康探针 5 分钟内返回了非 200（含 429/503），编排器可能已在摘除实例。',
+                'runbook': '按 endpoint/status 定位：`sum by (endpoint,status) (increase(health_probe_total{status!="200"}[5m]))`。若 status=429，说明限流又打到了探针 —— 检查 AppController 的 @SkipThrottle 是否还在、THROTTLE_LIMIT 是否被运行时配置调低。',
+              },
+            'isPaused': false,
+          },
+          {
+            'uid': 'throttler_storage_degraded',
+            'title': 'ThrottlerStorageDegraded',
+            'condition': 'C',
+            'data':
+              [
+                {
+                  'refId': 'A',
+                  'relativeTimeRange': { 'from': 300, 'to': 0 },
+                  'datasourceUid': 'prometheus',
+                  'model':
+                    {
+                      'editorMode': 'code',
+                      'expr': 'max(throttler_storage_degraded{job=~"lucent|lucent-worker"}) or on() vector(0)',
+                      'instant': false,
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'range': true,
+                      'refId': 'A',
+                    },
+                },
+                {
+                  'refId': 'B',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['B'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'A',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'reducer': 'last',
+                      'refId': 'B',
+                      'type': 'reduce',
+                    },
+                },
+                {
+                  'refId': 'C',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [0], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['C'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'B',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'refId': 'C',
+                      'type': 'threshold',
+                    },
+                },
+              ],
+            'noDataState': 'OK',
+            'execErrState': 'Error',
+            'for': '5m',
+            'labels': { 'severity': 'warning', 'service': 'lucent' },
+            'annotations':
+              {
+                'summary': '限流存储已降级为进程内存计数：Redis 曾在运行期不可用（请求未被拒，属预期降级）。',
+                'runbook': '查 app 日志 `Throttler storage failed` 那条 error（只打一次，含原因）。Redis 恢复后重启进程即回到共享限流；不重启则限流按单实例计。',
+              },
+            'isPaused': false,
+          },
+          {
+            'uid': 'victorialogs_dropping',
+            'title': 'VictoriaLogsDroppingLines',
+            'condition': 'C',
+            'data':
+              [
+                {
+                  'refId': 'A',
+                  'relativeTimeRange': { 'from': 300, 'to': 0 },
+                  'datasourceUid': 'prometheus',
+                  'model':
+                    {
+                      'editorMode': 'code',
+                      'expr': 'sum(increase(victorialogs_dropped_lines_total{job=~"lucent|lucent-worker"}[10m])) or on() vector(0)',
+                      'instant': false,
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'range': true,
+                      'refId': 'A',
+                    },
+                },
+                {
+                  'refId': 'B',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['B'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'A',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'reducer': 'last',
+                      'refId': 'B',
+                      'type': 'reduce',
+                    },
+                },
+                {
+                  'refId': 'C',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [0], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['C'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'B',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'refId': 'C',
+                      'type': 'threshold',
+                    },
+                },
+              ],
+            'noDataState': 'OK',
+            'execErrState': 'Error',
+            'for': '10m',
+            'labels': { 'severity': 'warning', 'service': 'lucent' },
+            'annotations':
+              {
+                'summary': '日志落盘正在丢行（10 分钟内有丢弃）：VictoriaLogs 不可达或重试预算耗尽。',
+                'runbook': '先确认阿里云 47.94.95.42:9428 可达（安全组/磁盘/VictoriaLogs 容器）。丢弃意味着这段时间日志**不全**，排障时要先意识到这个盲区，不要据"没有错误日志"下结论。',
+              },
+            'isPaused': false,
+          },
+        ],
+    }

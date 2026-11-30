@@ -131,10 +131,11 @@ Local toolchain baseline:
 
 Local infrastructure note:
 
-- `pnpm dev:stack` starts both local PostgreSQL services from the self-built
+- `pnpm dev:stack` starts one local PostgreSQL instance from the self-built
   `${LUCENT_DB_IMAGE:-lucent-db:18}` image (`docker/postgres/`), which layers
   **zhparser** on top of `pgvector/pgvector:pg18`. Build it once with
-  `docker build -t lucent-db:18 docker/postgres`.
+  `docker build -t lucent-db:18 docker/postgres`. A single instance carries both
+  the `lucent` (dev) and `test` (e2e) databases.
 - pgvector is required for Lucent assistant RAG indexing because local scripts and `PGVectorStore`
   expect the `vector` extension to exist.
 - The English-side OAG graph lives in **Neo4j**, entirely outside Postgres and the Prisma migration
@@ -146,9 +147,13 @@ Local infrastructure note:
   storage, the same image and service definition production runs (S3 API on port `9000`,
   console on `9001`). Set `STORAGE_PROVIDER=s3` and configure `STORAGE_S3_*` in
   `.env.development` to use it instead of a hosted provider. See ADR-0014.
-- The LightRAG and Semantica sidecars are declared in `compose.dev.yaml` behind profiles, so a plain
-  `pnpm dev:stack` does not start them. Without them the corresponding assistant tools report
+- The LightRAG, Semantica, mem0, rnacos, Neo4j and RabbitMQ sidecars are declared in
+  `compose.dev.yaml` behind profiles, so a plain `pnpm dev:stack` does not start them.
+  Without the retrieval sidecars the corresponding assistant tools report
   `retrieval_unavailable` rather than silently returning empty evidence.
+  Start one on demand with `docker compose -f compose.dev.yaml --profile <name> up -d`
+  (`lightrag` / `semantica` / `mem0` / `rnacos` / `neo4j` / `mq`);
+  `--profile semantica` also pulls in `neo4j`, which it depends on.
 
 For the mobile full-stack E2E lane, run Lucent against the test database so
 the test-only support route is available:

@@ -7,7 +7,10 @@ const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(thisDir, '..', '..');
 const COMPOSE_FILE = path.join(REPO_ROOT, 'compose.dev.yaml');
 
-const DEFAULT_SERVICES = ['postgres-dev', 'postgres-test', 'redis', 'rustfs'];
+// `postgres-dev` 一个实例承载 dev 与 test 两个 database（2026-11-24 合并），
+// 早先单列的 `postgres-test` 服务已不存在 —— 留在这里会让 `dev:stack` 直接
+// 以 `no such service` 失败。
+const DEFAULT_SERVICES = ['postgres-dev', 'redis', 'rustfs'];
 const RNACOS_SERVICE = 'rnacos';
 const RNACOS_PASSWORD_ENV = 'RNACOS_CONSOLE_PASSWORD';
 

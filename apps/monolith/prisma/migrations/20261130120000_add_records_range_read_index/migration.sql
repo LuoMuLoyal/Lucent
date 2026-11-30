@@ -1,0 +1,29 @@
+-- Cover the hot range-read on `records` with one index.
+--
+-- `RecordQueries.listFactsInRange` filters
+--   user_id = $1 AND deleted_at IS NULL AND occurred_at BETWEEN $2 AND $3
+-- and orders by
+--   occurred_at ASC, created_at ASC
+--
+-- The existing `(user_id, occurred_at, occurred_time)` index serves the WHERE
+-- clause but not that ORDER BY: `created_at` is not in it, so Postgres has to
+-- fetch every matching row and sort them before `LIMIT` can apply. The wider
+-- the date window, the worse it gets — this is the shape that appeared as the
+-- single most frequent "slow query" in the 2026-11-28 incident (885 occurrences;
+-- 10,714 total slow-query log lines that day).
+--
+-- Two things to be explicit about:
+--
+-- 1. The 2026-11-28 slowdown was *mostly* an artifact: `QueryEvent.duration`
+--    includes time queued behind a blocked event loop, so primary-key lookups
+--    were also reported as 138 s. The work here is not based on that number.
+--    It is based on the query shape itself, which genuinely cannot use the
+--    existing index for its ordering and genuinely degrades with window size.
+--
+-- 2. `deleted_at` sits between the equality column and the range column on
+--    purpose. Postgres can use an index for `(eq, range, order-by)` only when
+--    the columns are ordered that way; putting the nullable filter first lets
+--    the planner satisfy WHERE and ORDER BY from a single index scan, which
+--    also removes the sort node entirely.
+CREATE INDEX "records_user_id_deleted_at_occurred_at_created_at_idx"
+    ON "records"("user_id", "deleted_at", "occurred_at", "created_at");
