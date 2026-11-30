@@ -25,23 +25,26 @@
 > ② **观测体系自身的缺陷**（这才是最大收获——它让①在发生时看不见）；
 > ③ **契约 / 工具链漂移**（与业务无关但会误导排查）。
 
+> **本轮复核又撤回了 D11 一条**（扇出写放大）：去抖早已实现且生产去重率 98%，
+> 详见其小节。保留撤回记录是为了不让后人用同样的推理再走一遍。
+
 ---
 
 ## 1. 缺陷总账（按修复优先级）
 
-| #       | 缺陷                                                                                  | 性质                          | 严重度  | 关键证据                                                                                                                                     |
-| ------- | ------------------------------------------------------------------------------------- | ----------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **D1**  | **健康检查端点未 `@SkipThrottle()`，探针被自己限流**                                  | 代码缺陷                      | 🔴 高   | `429 GET /api/v1/health` **27,806** 次（11-28 单小时）                                                                                       |
-| **D2**  | **限流存储无运行时降级：Redis 抖动 → 全站 500**                                       | 代码缺陷                      | 🔴 高   | 构造期 try/catch 对 ioredis 惰性连接**是死分支**                                                                                             |
-| **D3**  | **Outbox 在 DB 事务内做 Redis 入队，且轮询无重入保护**                                | 代码缺陷（违反自身 ADR 注释） | 🔴 高   | 247 次 `Outbox poll cycle failed` + 294 次 `Unable to start a transaction`                                                                   |
-| **D4**  | **"慢查询"日志记录的是事件循环排队，不是 DB 耗时**                                    | 代码缺陷（误导性观测）        | 🟠 中高 | 10,714 条，avg **28.9 s**、max **138 s**，而均为 PK/索引等值查询                                                                             |
-| **D5**  | **`/metrics` 与 `/api/v1/health*` 被同时踢出指标与链路**                              | 观测缺陷                      | 🟠 中高 | `shouldSkip` + 1,000 条 trace 里只有 20 个 HTTP span，全为 `/metrics` 与扫描器                                                               |
-| **D6**  | **BullMQ 轮询自动埋点制造 trace 噪声，业务请求 trace 近乎为零**                       | 观测缺陷                      | 🟠 中高 | 3,594 span 中 `moveStalledJobsToWait` **388**、`evalsha` **417**；业务 HTTP span **0**                                                       |
-| **D7**  | **VictoriaLogs 落盘是 at-most-once：超时即丢批次，无重试无计数**                      | 代码缺陷                      | 🟠 中   | 151 次 `VictoriaLogs ingest failed`；`flush()` 先清空 buffer 再发                                                                            |
-| **D8**  | **`records` 列表 ORDER BY 含 `createdAt`，索引不覆盖 → 窗口内排序**                   | 性能缺陷（潜在）              | 🟡 中   | 慢查询首条 SQL：`ORDER BY occurred_at ASC, created_at ASC`，索引仅 `[userId, occurredAt, occurredTime]`                                      |
-| **D9**  | **`openapi.json` 残留不存在的 `GET /api/v1/health`（`getHealth`）**                   | 契约漂移                      | 🟡 中   | 契约有该 operation，`src/` 内无该 operationId                                                                                                |
-| **D10** | **搜索端点 `.strict()` + 参数名 `q/pageSize`，自家运维脚本用 `query/limit` 恒定 400** | 契约 / 工具链漂移             | 🟡 中   | 7,557 × 400；占全部被度量请求的 **67%**（11,296 中的 7,557）                                                                                 |
-| **D11** | **单条 domain event 扇出 3 个队列，写放大**                                           | 架构 / 性能                   | 🟡 低中 | `today_suggestion_recompute_enqueue_total` = **1,999**；`daily-record.changed` → analysis / suggestion-recompute / report-cache-invalidation |
+| #       | 缺陷                                                                                  | 性质                          | 严重度  | 关键证据                                                                                                |
+| ------- | ------------------------------------------------------------------------------------- | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| **D1**  | **健康检查端点未 `@SkipThrottle()`，探针被自己限流**                                  | 代码缺陷                      | 🔴 高   | `429 GET /api/v1/health` **27,806** 次（11-28 单小时）                                                  |
+| **D2**  | **限流存储无运行时降级：Redis 抖动 → 全站 500**                                       | 代码缺陷                      | 🔴 高   | 构造期 try/catch 对 ioredis 惰性连接**是死分支**                                                        |
+| **D3**  | **Outbox 在 DB 事务内做 Redis 入队，且轮询无重入保护**                                | 代码缺陷（违反自身 ADR 注释） | 🔴 高   | 247 次 `Outbox poll cycle failed` + 294 次 `Unable to start a transaction`                              |
+| **D4**  | **"慢查询"日志记录的是事件循环排队，不是 DB 耗时**                                    | 代码缺陷（误导性观测）        | 🟠 中高 | 10,714 条，avg **28.9 s**、max **138 s**，而均为 PK/索引等值查询                                        |
+| **D5**  | **`/metrics` 与 `/api/v1/health*` 被同时踢出指标与链路**                              | 观测缺陷                      | 🟠 中高 | `shouldSkip` + 1,000 条 trace 里只有 20 个 HTTP span，全为 `/metrics` 与扫描器                          |
+| **D6**  | **BullMQ 轮询自动埋点制造 trace 噪声，业务请求 trace 近乎为零**                       | 观测缺陷                      | 🟠 中高 | 3,594 span 中 `moveStalledJobsToWait` **388**、`evalsha` **417**；业务 HTTP span **0**                  |
+| **D7**  | **VictoriaLogs 落盘是 at-most-once：超时即丢批次，无重试无计数**                      | 代码缺陷                      | 🟠 中   | 151 次 `VictoriaLogs ingest failed`；`flush()` 先清空 buffer 再发                                       |
+| **D8**  | **`records` 列表 ORDER BY 含 `createdAt`，索引不覆盖 → 窗口内排序**                   | 性能缺陷（潜在）              | 🟡 中   | 慢查询首条 SQL：`ORDER BY occurred_at ASC, created_at ASC`，索引仅 `[userId, occurredAt, occurredTime]` |
+| **D9**  | **`openapi.json` 残留不存在的 `GET /api/v1/health`（`getHealth`）**                   | 契约漂移                      | 🟡 中   | 契约有该 operation，`src/` 内无该 operationId                                                           |
+| **D10** | **搜索端点 `.strict()` + 参数名 `q/pageSize`，自家运维脚本用 `query/limit` 恒定 400** | 契约 / 工具链漂移             | 🟡 中   | 7,557 × 400；占全部被度量请求的 **67%**（11,296 中的 7,557）                                            |
+| **D11** | ~~单条 domain event 扇出 3 个队列，写放大~~ **前提错误 → 已撤回**                     | —                             | 撤回    | `enqueue` 1,999 / **`dedupe` 1,960（98%）**：扇出已用 `jobId` 去抖+合并，非缺陷                         |
 
 **已被证伪、不必修的**（避免误导后续排查）：
 
@@ -379,7 +382,19 @@ LIMIT $4 OFFSET $5
 1. 短期：给 `suggestion-recompute` 的入队加**去抖/合并**（同一 `userId+date` 在 N 秒内只入队一次，用 `jobId` 天然去重即可）。
 2. 中期：把 `report-cache-invalidation` 从事件扇出改为**读时惰性失效**（按 `max(updatedAt)` 比对），它本质是缓存一致性问题，不必是写路径上的同步扇出。
 
-**验收**：压力下（D3 修好后）`today_suggestion_recompute_enqueue_total` 的增速 ≤ 写入条数，而非 3 倍。
+> **实施记录（2026-11-30）：本条前提错误，不需要修。** 去抖**早已实现**且生产上确实生效：
+> `queue.service.ts` 用 `buildRecomputeJobId(userId, localDate)` 作 `jobId`，命中已有任务时
+> `updateData` 合并并 `changeDelay(RECOMPUTE_DEBOUNCE_MS = 1000)`。生产实测计数器
+> **enqueue = 1,999 / dedupe = 1,960**，即 **98% 的入队被合并掉**，真正落到执行层的只有 39 次。
+>
+> 我最初把「1,999 次入队 vs 2,800 条写入」读成了写放大，实际两者不是同一口径：入队计数的是
+> **尝试**（每次写都可能触发一次 attempt），合并发生在 attempt 之后。D11 归零。
+>
+> 剩下真正值得做的是第 2 条（`report-cache-invalidation` 读时惰性失效），但它属架构调整、
+> 且没有可观测证据表明它在成本上构成问题（该队列 waiting/active 长期为 0），因此**不列入本轮**。
+
+**验收**：~~压力下 `today_suggestion_recompute_enqueue_total` 的增速 ≤ 写入条数~~ —— 改为：
+`dedupe / enqueue ≥ 0.9`（当前 0.98），且 `bullmq_waiting_jobs{queue="suggestion-recompute"}` 不积压。
 
 ---
 
@@ -405,7 +420,7 @@ LIMIT $4 OFFSET $5
 
 - C1 `records` 复合索引迁移 + keyset 分页（D8）—— 需在 11-28 备份（`ops/backup/20261103-200208/`）之外的**新备份**上先跑 `EXPLAIN` 验证
 - C2 `export:openapi` 反向校验 + 重新导出 + 下游三处重新生成（D9）
-- C3 `suggestion-recompute` 去抖（D11）
+- ~~C3 `suggestion-recompute` 去抖（D11）~~ —— 复核后撤回：去抖已实现，生产合并率 98%
 
 **阶段 D：验收与固化**
 
@@ -417,19 +432,19 @@ LIMIT $4 OFFSET $5
 
 ## 4. 验收口径（可直接复制到 Grafana / 日志查询）
 
-| 缺陷 | 验收查询                                                                                                                    | 期望                                              |
-| ---- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| D1   | LogsQL `message:"Too Many Requests"`                                                                                        | 0                                                 |
-| D2   | 停 Redis 60 s 期间业务接口状态码分布                                                                                        | 无 5xx                                            |
-| D3   | LogsQL `message:"Outbox poll cycle failed"` / `"Unable to start a transaction"`                                             | 0 / 0                                             |
-| D4   | `histogram_quantile(0.95, prisma_query_duration_seconds)` 与 `max_over_time(nodejs_eventloop_lag_p99_seconds[1h])` 同时可见 | 两条曲线存在且相关                                |
-| D5   | `count(http_requests_total{route="/api/v1/health"})`；`health_probe_total`                                                  | 前者可为 0，后者必须 > 0                          |
-| D6   | Jaeger `?service=lucent` 抽样 100 条                                                                                        | 业务 HTTP span ≥ 90%，`moveStalledJobsToWait` = 0 |
-| D7   | `victorialogs_dropped_lines_total`                                                                                          | 拔线 30 s 有增量，恢复后无未计数空洞              |
-| D8   | `EXPLAIN (ANALYZE, BUFFERS)` on records 列表                                                                                | `Index Scan`，无 `Sort`                           |
-| D9   | `grep getHealth docs/reference/generated/openapi.json`                                                                      | 无命中                                            |
-| D10  | `sum(http_requests_total{route="/api/v1/medicines",status="400"})`                                                          | 0                                                 |
-| D11  | `today_suggestion_recompute_enqueue_total` 增速 / 写入条数                                                                  | ≤ 1                                               |
+| 缺陷    | 验收查询                                                                                                                    | 期望                                              |
+| ------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| D1      | LogsQL `message:"Too Many Requests"`                                                                                        | 0                                                 |
+| D2      | 停 Redis 60 s 期间业务接口状态码分布                                                                                        | 无 5xx                                            |
+| D3      | LogsQL `message:"Outbox poll cycle failed"` / `"Unable to start a transaction"`                                             | 0 / 0                                             |
+| D4      | `histogram_quantile(0.95, prisma_query_duration_seconds)` 与 `max_over_time(nodejs_eventloop_lag_p99_seconds[1h])` 同时可见 | 两条曲线存在且相关                                |
+| D5      | `count(http_requests_total{route="/api/v1/health"})`；`health_probe_total`                                                  | 前者可为 0，后者必须 > 0                          |
+| D6      | Jaeger `?service=lucent` 抽样 100 条                                                                                        | 业务 HTTP span ≥ 90%，`moveStalledJobsToWait` = 0 |
+| D7      | `victorialogs_dropped_lines_total`                                                                                          | 拔线 30 s 有增量，恢复后无未计数空洞              |
+| D8      | `EXPLAIN (ANALYZE, BUFFERS)` on records 列表                                                                                | `Index Scan`，无 `Sort`                           |
+| D9      | `grep getHealth docs/reference/generated/openapi.json`                                                                      | 无命中                                            |
+| D10     | `sum(http_requests_total{route="/api/v1/medicines",status="400"})`                                                          | 0                                                 |
+| ~~D11~~ | 撤回：实测 `dedupe / enqueue` = 1,960 / 1,999                                                                               | ≥ 0.9（当前 0.98）✓                               |
 
 ---
 
