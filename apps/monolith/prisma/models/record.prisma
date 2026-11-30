@@ -63,6 +63,10 @@ model UserRecord {
 
   // userId+occurredAt index removed — redundant prefix of (userId, occurredAt, occurredTime)
   @@index([userId, occurredAt, occurredTime])
+  // Covers the listFactsInRange range read: WHERE user_id + deleted_at IS NULL
+  // + occurred_at BETWEEN … ORDER BY occurred_at, created_at. Without
+  // created_at in the index Postgres must sort the whole window before LIMIT.
+  @@index([userId, deletedAt, occurredAt, createdAt])
   @@index([userId, kind])
   @@index([userId, mealAnalysisStatus])
   @@index([userId, mealAnalysisUpdatedAt])

@@ -315,6 +315,15 @@ LIMIT $4 OFFSET $5
 2. 把 `ORDER BY occurred_at, created_at` 改成仅按 `occurred_at`（若 `created_at` 只是为了稳定排序，可用 `id` 兜底或直接用 `occurred_at, id`，并把 `id` 纳入索引）。
 3. 列表端点改为 **keyset 分页**（`WHERE (occurred_at, id) > (:lastOccurredAt, :lastId)`），去掉 `OFFSET`；计数与列表分离，不要在分页事务里跑带 `OFFSET` 的 `COUNT`。
 
+> **实施记录（2026-11-30）**：第 1 条已落地（迁移
+> `20261130120000_add_records_range_read_index`）。实施时核对了原计划的三点：
+>
+> - 「日均 885 次」是误读——885 是 30 天内该 SQL 形状的**总**出现次数，不是日均。
+> - 第 2 条**不做**：`created_at` 是同一 `occurred_at` 内的稳定次序（同一天多条记录需要它才能确定性排序），
+>   去掉会改变 API 排序契约。
+> - 第 3 条**不做**：`listFactsInRange` 是**读模型内部**的 `take: MAX_READER_FACTS` 取数，
+>   不暴露分页，也不跑 `COUNT`/`OFFSET`。真正带 `OFFSET` 的是其它列表端点，属独立改造。
+
 **验收**：`EXPLAIN (ANALYZE, BUFFERS)` 上首次查询出现 `Index Scan` 且**无 `Sort` 节点**；深翻页（offset=10000）p95 与首屏同一量级。
 
 ---
