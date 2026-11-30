@@ -35,10 +35,13 @@ services:
       JPUSH_APP_KEY: ${JPUSH_APP_KEY:-}
       JPUSH_MASTER_SECRET: ${JPUSH_MASTER_SECRET:-}
       JPUSH_APNS_PRODUCTION: ${JPUSH_APNS_PRODUCTION:-false}
-      # 监控栈在另一台机器上,容器名 `victorialogs` 在主站解析不了 —— 跨云部署
-      # 须在 .env 里覆盖成监控机的公网地址(http://<监控机IP>:9428/insert/jsonline)。
-      # 默认值保留容器名,供单机全栈部署使用。
-      VICTORIALOGS_URL: ${VICTORIALOGS_URL:-http://victorialogs:9428/insert/jsonline}
+      # ⚠️ 日志改由 otel-collector 从容器 stdout 采集（filelog receiver），
+      #    **不再直推 VictoriaLogs**。这一行刻意留空：与 collector 采集同时开
+      #    会让每条日志投递两次。VictoriaLogs 退役后本键整段删除。
+      VICTORIALOGS_URL: ''
+      # 采集侧要区分环境（production / staging），但 filelog 拿不到 compose 容器名，
+      # 所以由这里把环境灌给 collector 的 resource 处理器。
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-production}
       # 配置中心 SDK 的客户端日志:默认 INFO 明显偏吵(实测 2 分钟 56KB),压到 ERROR。
       # 这不属于 app 的 .env 白名单,只是 SDK 自己读的环境变量,由这里注入。
       NACOS_CLIENT_LOGGER_LEVEL: ERROR

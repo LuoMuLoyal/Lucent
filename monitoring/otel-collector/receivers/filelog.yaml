@@ -1,0 +1,67 @@
+# filelog：采集容器 stdout
+# ---------------------------------------------------------------------------
+# **这里不解析 pino 的字段语义**。应用侧（common/logger/logger.config.ts）已经把
+# 每条日志写成 OTLP/JSON 的 LogRecord 形状（body / severityText / timeUnixNano /
+# traceId / spanId / attributes），所以这里只做两件机械的事：
+#   ① 解 docker 的 json-file 封装（这层是 docker 加的，应用改不了）
+#   ② 把封装里的那行 JSON 解析成 attributes —— 解出来的键名就是 LogRecord 的字段名
+# 不需要任何"哪个字段是 message"的映射。
+#
+# Docker json-file 每行是：
+#   {"log":"<pino 输出的那行 JSON>\n","stream":"stdout","time":"..."}
+#
+# ⚠️ json_parser 只能从 body 读，没有 from 参数，所以解 payload 必须先
+#    move 到 body 再解析（这也是 English docs 里的标准做法）。
+receivers:
+  filelog:
+    include:
+      - /var/lib/docker/containers/*/*-json.log
+    # 必须排除自己：collector 也在同一日志目录下，抓自己会把「处理自己日志时
+    # 产生的错误日志」再抓一遍，自指放大。
+    exclude:
+      - /var/lib/docker/containers/${env:OTEL_COLLECTOR_CONTAINER_ID}/*-json.log
+    start_at: end
+    include_file_path: true
+    include_file_name: false
+    operators:
+      # ① 解 docker 封装 → body 仍是那行 pino JSON 字符串
+      - type: json_parser
+        id: docker_envelope
+        parse_from: body
+        parse_to: attributes
+        timestamp:
+          parse_from: attributes.time
+          layout_type: gotime
+          layout: '2006-01-02T15:04:05.999999999Z07:00'
+
+      # ② 把 pino 那行搬进 body，解析成 attributes，再把正文挪回 body
+      - type: move
+        id: unwrap_payload
+        if: 'attributes.log != nil'
+        from: attributes.log
+        to: body
+      - type: json_parser
+        id: log_record
+        if: 'body != nil and body matches "^\\s*\\{"'
+        parse_from: body
+        parse_to: attributes
+      - type: move
+        id: promote_body
+        if: 'attributes.body != nil'
+        from: attributes.body
+        to: body
+
+      # ③ stdout/stderr 用 OTel 语义名保留，再清掉 docker 的三个外层字段
+      - type: copy
+        id: stream_label
+        if: 'attributes.stream != nil'
+        from: attributes.stream
+        to: attributes["log.iostream"]
+      - type: remove
+        id: drop_stream
+        if: 'attributes.stream != nil'
+        field: attributes.stream
+      - type: remove
+        id: drop_time
+        if: 'attributes.time != nil'
+        field: attributes.time

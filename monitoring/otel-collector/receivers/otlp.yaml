@@ -1,0 +1,10 @@
+# OTLP：应用推入的入口
+# ---------------------------------------------------------------------------
+# 应用（src/tracing.ts）只认这个地址，用标准 OTLP/HTTP 基地址，路径由 SDK 拼。
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317

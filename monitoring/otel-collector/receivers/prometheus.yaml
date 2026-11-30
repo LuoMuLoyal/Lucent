@@ -1,0 +1,40 @@
+# prometheus：抓应用 /metrics，作为指标进入 OTLP 的桥
+# ---------------------------------------------------------------------------
+# **为什么不是打开 OTEL_METRICS_EXPORTER=otlp**：本后端全部业务指标都注册在
+# prom-client 的 Registry 上，仓库里没有 `getMeter`，即没有 OTel Meter 的对应物。
+# 只打开 SDK 的 OTLP 指标导出，推出去的是空壳，业务指标一条不动。
+#
+# 所以方向反过来：prom-client 的 /metrics 就是 source of truth，collector 像
+# Prometheus 一样抓它，再转成 OTLP 发给后端。应用侧零改动。
+#
+# ⚠️ worker 必须单独抓，且**不能**套 basic_auth：它的 3001 探针口无鉴权，套了 401。
+#    `bullmq_jobs_total` 只在消费进程累加，app 侧恒为 0；漏抓就是一条永久平线。
+receivers:
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: 'lucent-api'
+          scrape_interval: 30s
+          metrics_path: /metrics
+          basic_auth:
+            username: ${env:METRICS_USER}
+            password: ${env:METRICS_PASSWORD}
+          static_configs:
+            - targets: ['${env:LUCENT_API_METRICS_TARGET}']
+              labels:
+                service: 'lucent-api'
+
+        - job_name: 'lucent-worker'
+          scrape_interval: 30s
+          metrics_path: /metrics
+          static_configs:
+            - targets: ['${env:LUCENT_WORKER_METRICS_TARGET}']
+              labels:
+                service: 'lucent-worker'
+
+        - job_name: 'node'
+          scrape_interval: 30s
+          static_configs:
+            - targets: ['${env:LUCENT_NODE_EXPORTER_TARGET}']
+              labels:
+                service: 'lucent-host'

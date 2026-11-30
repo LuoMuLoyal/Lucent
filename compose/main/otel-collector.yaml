@@ -16,8 +16,22 @@ services:
     image: otel/opentelemetry-collector-contrib:0.115.1
     restart: unless-stopped
     command:
+      # Collector 的配置由多个 --config 合并（它不支持 YAML !include）。
+      # config.yaml 只有 service/pipelines，其余按职责分文件。
       - --config=/etc/otelcol/config.yaml
+      - --config=/etc/otelcol/receivers/otlp.yaml
+      - --config=/etc/otelcol/receivers/filelog.yaml
+      - --config=/etc/otelcol/receivers/prometheus.yaml
+      - --config=/etc/otelcol/processors.yaml
+      - --config=/etc/otelcol/exporters.yaml
+      - --config=/etc/otelcol/extensions.yaml
     environment:
+      # ── 自指排除 ──
+      # filelog 抓宿主机全部容器日志，**必须把自己排除掉**，否则它处理自己写出的
+      # 错误日志、再写、再被抓到，形成自指放大（CPU 与磁盘一起涨）。
+      # 用容器 ID 前缀匹配：`exclude` 里的通配前缀覆盖整个 id 目录。
+      # 见 config.yaml 的 filelog.exclude。
+      OTEL_COLLECTOR_CONTAINER_ID: $$HOSTNAME
       # ── 主出口：OpenObserve ──
       # endpoint 写**基地址 + org 段**（`https://<host>/api/<org>`），
       # ⚠️ 结尾不要带 `/`：带了就是 404,且只有 exporter 的 failed to send 日志有痕迹。
@@ -28,12 +42,33 @@ services:
       # 日志落哪条流。traces/metrics 由 OpenObserve 自动建流,只有日志需要指定。
       OTEL_OPENOBSERVE_STREAM: ${OTEL_OPENOBSERVE_STREAM:-lucent}
       # ── 兼容出口：VictoriaTraces ──
-      # 完整 URL(非标准路径)。当前未接入 traces pipeline(见 config.yaml 的
-      # exporters 列表),留空即可;要接回去把 exporter 加进列表并 SIGHUP。
+      # 完整 URL（非标准路径）。当前未接入 traces pipeline（见 config.yaml 的
+      # exporters 列表），留空即可；要接回去把 exporter 加进列表并 SIGHUP。
       OTEL_VICTORIA_TRACES_ENDPOINT: ${OTEL_VICTORIA_TRACES_ENDPOINT:-}
+      # ── 日志采集 ──
+      # filelog 拿不到 compose 容器名，环境靠这里灌进 resource 处理器。
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-production}
+      # ── 指标抓取 ──
+      # 走容器网络名而不是公网：Collector 与 app/worker/node-exporter 同机。
+      # worker 必须单独抓（bullmq_jobs_total 只在消费进程累加，见 config.yaml）。
+      LUCENT_API_METRICS_TARGET: ${LUCENT_API_METRICS_TARGET:-app:3000}
+      LUCENT_WORKER_METRICS_TARGET: ${LUCENT_WORKER_METRICS_TARGET:-worker:3001}
+      LUCENT_NODE_EXPORTER_TARGET: ${LUCENT_NODE_EXPORTER_TARGET:-node-exporter:9100}
+      METRICS_USER: ${METRICS_USER:-}
+      METRICS_PASSWORD: ${METRICS_PASSWORD:-}
     volumes:
-      # 配置只读挂载。改完不必重启容器,校验后 SIGHUP 热加载(见 README.md)。
-      - ./monitoring/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+      # 配置逐文件只读挂载到 /etc/otelcol/conf/（不覆盖镜像内自带的 /etc/otelcol）。
+      # 改哪个文件都只需 SIGHUP，不必重建容器。
+      - ./monitoring/otel-collector/config.yaml:/etc/otelcol/conf/config.yaml:ro
+      - ./monitoring/otel-collector/receivers:/etc/otelcol/conf/receivers:ro
+      - ./monitoring/otel-collector/processors.yaml:/etc/otelcol/conf/processors.yaml:ro
+      - ./monitoring/otel-collector/exporters.yaml:/etc/otelcol/conf/exporters.yaml:ro
+      - ./monitoring/otel-collector/extensions.yaml:/etc/otelcol/conf/extensions.yaml:ro
+      # ── 容器日志采集 ──
+      # filelog receiver 读 docker json-file 驱动的落盘文件。
+      # **只读**挂载，collector 不写日志目录只 follow。
+      # ⚠️ 这是本服务唯一的"贴近宿主机"的挂载；容器内仍是只读根文件系统。
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
     ports:
       # ── OTLP 入口:应用推数据用 ──
       # 只绑回环。应用与 Collector 同机,走 127.0.0.1 足够;绑 0.0.0.0 会让整个

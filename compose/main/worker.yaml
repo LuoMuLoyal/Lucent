@@ -35,9 +35,10 @@ services:
       MIGRATE_SKIP: 'true'
       # 探针/指标端口。必须与下面 ports 的宿主侧一致。
       WORKER_PROBE_PORT: '3001'
-      # 与 app 保持一致:两个进程写同一套 VictoriaLogs,日志要能按角色区分靠
-      # 采集侧的 service 标签(见 monitoring/ 的 vmscraper 配置)。
-      VICTORIALOGS_URL: ${VICTORIALOGS_URL:-http://victorialogs:9428/insert/jsonline}
+      # ⚠️ 日志改由 otel-collector 从容器 stdout 采集,与 app 同一套规则:
+      #    这里刻意留空,否则每条日志被投递两次(VictoriaLogs + OpenObserve)。
+      VICTORIALOGS_URL: ''
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-production}
       NACOS_CLIENT_LOGGER_LEVEL: ERROR
     volumes:
       # 独立于 app 的 nacos 卷(见上方约束)。
