@@ -3,6 +3,7 @@ import type { LoggerOptions } from 'pino';
 import type { Options as PinoHttpOptions } from 'pino-http';
 import type { Params } from 'nestjs-pino';
 import { Writable } from 'node:stream';
+import { SEVERITY_NUMBER, SEVERITY_TEXT } from './otel-log-shape.js';
 import { getActiveTraceIds } from './trace-context.utils.js';
 import { VictoriaLogsStream } from './victorialogs-stream.js';
 
@@ -83,34 +84,32 @@ const LEVEL_COLORS: Record<string, string> = {
 };
 
 /**
- * Keys that belong to the log-entry scaffolding rather than to caller metadata,
- * so they must not be dumped into the dev console's `{k=v}` suffix.
- */
-const RESERVED_KEYS = new Set([
-  'level',
-  'message',
-  'timestamp',
-  'context',
-  'trace_id',
-  'span_id',
-]);
-
-/**
- * `<ts> <level> [context] [trace:span] message {meta}`.
+ * `<ts> <severity> [context] [trace:span] body {attributes}`。
  *
- * Errors keep their stack inside `error.stack` (pino's serializer shape), so the
- * console prints it on the following lines rather than as a separate field.
+ * 读的是 OTLP/JSON LogRecord 的字段名（见 `buildPinoOptions`）。
+ * Errors keep their stack inside `attributes.error.stack`, so the console prints
+ * it on the following lines rather than as a separate field.
  */
 export function formatPrettyEntry(entry: Record<string, unknown>): string {
-  const ts = typeof entry['timestamp'] === 'string' ? entry['timestamp'] : '';
-  const level = typeof entry['level'] === 'string' ? entry['level'] : 'info';
-  const context =
-    typeof entry['context'] === 'string' ? entry['context'] : 'App';
-  const message = typeof entry['message'] === 'string' ? entry['message'] : '';
+  const timeUnixNano =
+    typeof entry['timeUnixNano'] === 'string' ? entry['timeUnixNano'] : '';
+  const ts =
+    timeUnixNano === ''
+      ? ''
+      : new Date(Number(BigInt(timeUnixNano) / 1_000_000n)).toISOString();
+  const level =
+    typeof entry['severityText'] === 'string'
+      ? entry['severityText'].toLowerCase()
+      : 'info';
+  const attributes =
+    entry['attributes'] !== null && typeof entry['attributes'] === 'object'
+      ? (entry['attributes'] as Record<string, unknown>)
+      : {};
+  const message = typeof entry['body'] === 'string' ? entry['body'] : '';
   const traceId =
-    typeof entry['trace_id'] === 'string' ? entry['trace_id'] : undefined;
+    typeof entry['traceId'] === 'string' ? entry['traceId'] : undefined;
   const spanId =
-    typeof entry['span_id'] === 'string' ? entry['span_id'] : undefined;
+    typeof entry['spanId'] === 'string' ? entry['spanId'] : undefined;
 
   const tracePart =
     traceId === undefined
@@ -131,12 +130,16 @@ export function formatPrettyEntry(entry: Record<string, unknown>): string {
       : `${C.green}[trace=${tracePart}${spanPart === undefined ? '' : `:${spanPart}`}]${C.reset} `;
   const color = LEVEL_COLORS[level] ?? '';
   const levelTag = `${color}${level.padEnd(5)}${C.reset}`;
-  const meta = formatMeta(entry);
+  const contextTag =
+    typeof attributes['context'] === 'string'
+      ? `${C.gray}[${attributes['context']}]${C.reset} `
+      : '';
+  const meta = formatMeta(attributes);
   const metaTag = meta === undefined ? '' : ` ${C.gray}${meta}${C.reset}`;
 
-  const line = `${C.gray}${ts}${C.reset} ${levelTag} ${C.gray}[${context}]${C.reset} ${traceTag}${message}${metaTag}`;
+  const line = `${C.gray}${ts}${C.reset} ${levelTag} ${contextTag}${traceTag}${message}${metaTag}`;
 
-  const errorStack = readErrorStack(entry['error']);
+  const errorStack = readErrorStack(attributes['error']);
   return errorStack === undefined ? line : `${line}\n${errorStack}`;
 }
 
@@ -146,10 +149,11 @@ function readErrorStack(error: unknown): string | undefined {
   return typeof stack === 'string' ? stack : undefined;
 }
 
-function formatMeta(entry: Record<string, unknown>): string | undefined {
+function formatMeta(attributes: Record<string, unknown>): string | undefined {
   const parts: string[] = [];
-  for (const [key, value] of Object.entries(entry)) {
-    if (RESERVED_KEYS.has(key) || key === 'error') continue;
+  for (const [key, value] of Object.entries(attributes)) {
+    // `context` 与 `error` 已在上面单独渲染，不再重复。
+    if (key === 'context' || key === 'error') continue;
     parts.push(
       typeof value === 'string'
         ? `${key}=${value}`
@@ -224,32 +228,43 @@ export interface LoggerOptionsInput {
 /**
  * Builds the pino options shared by every environment.
  *
- * The field contract is kept identical to the previous implementation so
- * VictoriaLogs queries and dashboards keep working:
- * - `level` is the **string label**, not pino's numeric level;
- * - `message` / `timestamp` / `context` keep their names;
- * - caller metadata lands at the **top level** (`logger.warn({ error }, 'msg')`),
- *   not nested under a `params` object;
- * - `trace_id` / `span_id` are injected while an OTel span is active.
+ * **字段名与 OTLP/JSON 的 LogRecord 对齐**：`body` / `severityText` /
+ * `severityNumber` / `timeUnixNano` / `traceId` / `spanId` / `attributes`。
+ *
+ * 为什么不再用 `message` / `timestamp` / `level` / `trace_id`：采集端要拿到一条
+ * 可用日志，本来得「解 docker 封装 → 解 pino JSON → 猜哪个字段是什么」。那是让
+ * 采集端重新推断应用早就知道的事实。在这里一次写对，采集端只剩解 docker 封装
+ * （那层是 docker 的，应用改不了），字段语义映射一行不需要。
+ *
+ * 持久契约：
+ * - 每条日志是**单行 JSON**，字段名即 OTLP/JSON 的 LogRecord 名；
+ * - 调用方元数据落在 `attributes` 里（`logger.warn({ userId }, 'msg')`）；
+ * - 有活动 span 时带 `traceId` / `spanId`，平台的 trace↔log 联动靠它们。
  */
 export function buildPinoOptions(level: LogLevel): LoggerOptions {
   return {
     level: toPinoLevel(level),
-    // pid/hostname are added by the container platform; the previous output
-    // shape did not carry them and VictoriaLogs already tags them.
-    // `null` (not `undefined`) is pino's documented way to disable `base`.
+    // pid/hostname 由容器平台补，且会占用 attributes 的空间。
+    // `null`（不是 `undefined`）是 pino 关闭 `base` 的官方写法。
     base: null,
-    messageKey: 'message',
-    timestamp: () => `,"timestamp":"${new Date().toISOString()}"`,
+    messageKey: 'body',
+    // 时间戳换成 OTel 的纳秒字段。用字符串避免 JS number 精度不足（纳秒已超 2^53）。
+    timestamp: () =>
+      `,"timeUnixNano":"${(BigInt(Date.now()) * 1_000_000n).toString()}"`,
     formatters: {
-      level: (label: string) => ({ level: label }),
+      // pino 默认把 level 写成数字；这里改成 OTel 的 severityText + severityNumber。
+      level: (label: string) => ({
+        severityText: SEVERITY_TEXT[label] ?? 'INFO',
+        severityNumber: SEVERITY_NUMBER[label] ?? SEVERITY_NUMBER['info'],
+      }),
     },
-    // Injected for every entry; explicitly supplied caller fields still win.
+    // 有活动 span 时补 trace/span id。放在 mixin 而不是 formatter 里：
+    // mixin 每次写日志都重新求值，formatter 只在创建 logger 时跑一次。
     mixin: () => {
       const { traceId, spanId } = getActiveTraceIds();
       const ids: Record<string, string> = {};
-      if (traceId !== undefined) ids['trace_id'] = traceId;
-      if (spanId !== undefined) ids['span_id'] = spanId;
+      if (traceId !== undefined) ids['traceId'] = traceId;
+      if (spanId !== undefined) ids['spanId'] = spanId;
       return ids;
     },
     serializers: {
