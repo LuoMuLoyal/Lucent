@@ -1033,6 +1033,29 @@ VICTORIALOGS_URL
   必须在 `.env` 里覆盖成 `http://<监控机地址>:9428/insert/jsonline`，并在监控机
   安全组放行本机的出口 IP。
   Unset = only Console (stdout) transport is used. See ADR-0016 for the log backend strategy.
+  ⚠️ 改成由 otel-collector 采集日志时必须**同时**清空这一项，否则同一份日志会被
+  投递两次（pino 直推一次 + collector 采集一次）。
+
+### otel-collector 的出口变量（不是 app 的变量）
+
+下面几项由 `compose/main/otel-collector.yaml` 消费，app 进程本身**不读**。它们是
+「后端地址只出现在 Collector 侧」这条规则的落点：换后端改这里，不动上面的
+`OTEL_*`、不重启 app。
+
+- `OTEL_OPENOBSERVE_ENDPOINT` — OpenObserve 的 OTLP 基地址，**必须带 org 段**，
+  形如 `https://<oo-host>/api/<org>`。
+  ⚠️ 结尾**不要**带 `/`：带了就是 404，且只有 collector 的 `failed to send` 日志有痕迹。
+  ⚠️ 也**不要**自己拼 `/v1/traces`：Collector 会拼，重复拼是静默收不到。
+- `OTEL_OPENOBSERVE_AUTH` — OpenObserve 鉴权头，形如 `Basic <base64(email:password)>`。
+  **属于凭据**，只写进服务器上的 `.env`，不提交。
+- `OTEL_OPENOBSERVE_STREAM` — 日志落哪条流。Default: `lucent`。traces / metrics 由
+  OpenObserve 自动建流，只有日志需要显式命名；同 org 下换名字等于换一条流。
+- `OTEL_VICTORIA_TRACES_ENDPOINT` — VictoriaTraces 兼容出口的**完整路径**
+  （非标准，不吃 `/v1/traces` 拼接）。**当前未接线**，留空即可。要接回去需三步：
+  填这里 + 在 `config.yaml` 取消 `otlphttp/victoria_traces` 的注释 + 把它加进
+  `pipelines.traces.exporters`，然后 SIGHUP。
+  ⚠️ 不能只填值而不接线，也不能接线而留空：`otlphttp` exporter 即使不被任何
+  pipeline 引用，只要被加载就会校验端点，空串直接让 collector 起不来。
 - `LUCENT_PUBLIC_HOST` — **不是 app 的变量**，不经过 zod 校验层：它只由
   `compose.monitoring.yaml`（监控机）消费，作为 VictoriaMetrics 抓取目标的
   主机名（`vmscraper.yml` 里经 `%{LUCENT_PUBLIC_HOST}` 展开成
