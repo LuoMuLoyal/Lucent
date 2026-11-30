@@ -14,6 +14,12 @@
  * 采样由 OTel 标准环境变量 `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG`
  * 控制（NodeSDK 未显式传 `sampler` 时调用 `createSamplerFromEnv()`），
  * 用作 Prisma query span 的体积过滤手段。
+ *
+ * 导出前还会经过 `FilteringSpanProcessor`：BullMQ 的轮询/清理 root trace 与
+ * `/metrics`、健康探针抓取一律丢弃。2026-11-30 的链路审计显示，抽样 1000 条
+ * trace 里只有 20 个 HTTP span 且全是抓取器，而 388 个是
+ * `moveStalledJobsToWait`——业务请求的链路被后台噪声彻底淹没。过滤器只作用于
+ * **root** span，真实请求 trace 内部的 span 一条不动。
  */
 
 import { dirname, join } from 'node:path';
@@ -27,6 +33,7 @@ import { NodeSDK } from '@opentelemetry/sdk-node';
 import type { SpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { PrismaInstrumentation } from '@prisma/instrumentation';
+import { FilteringSpanProcessor } from './common/llm/tracing/filtering-span-processor.js';
 import { getEnvFilePaths } from './config/env/env-file-paths.js';
 
 // ESM equivalent of `__dirname` — this module is the first import of
@@ -107,12 +114,14 @@ if (enabled) {
   // Jaeger/VictoriaTraces pipeline. Building the OTLP batch processor here
   // keeps both paths alive regardless of whether Langfuse is enabled.
   const spanProcessors: SpanProcessor[] = [
-    new BatchSpanProcessor(
-      new OTLPTraceExporter({
-        url:
-          process.env['OTEL_EXPORTER_OTLP_ENDPOINT'] ??
-          'http://127.0.0.1:4318/v1/traces',
-      }),
+    new FilteringSpanProcessor(
+      new BatchSpanProcessor(
+        new OTLPTraceExporter({
+          url:
+            process.env['OTEL_EXPORTER_OTLP_ENDPOINT'] ??
+            'http://127.0.0.1:4318/v1/traces',
+        }),
+      ),
     ),
   ];
   if (langfuseEnabled) {
