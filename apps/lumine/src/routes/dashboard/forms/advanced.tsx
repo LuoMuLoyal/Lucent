@@ -1,0 +1,12 @@
+import { createFileRoute } from '@tanstack/react-router';
+import PageContainer from '@/components/layout/page-container';
+import AdvancedFormPatterns from '@/features/forms/components/advanced-form-patterns';
+
+export const Route = createFileRoute('/dashboard/forms/advanced')({
+  head: () => ({ meta: [{ title: 'Dashboard: Advanced Form Patterns' }] }),
+  component: () => (
+    <PageContainer pageDescription='Linked fields, async validation, dynamic rows, nested objects, cross-field validation, and form-level errors.'>
+      <AdvancedFormPatterns />
+    </PageContainer>
+  )
+});
