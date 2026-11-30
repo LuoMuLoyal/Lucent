@@ -28,6 +28,8 @@ minimumReleaseAgeExclude:
   - '@langchain/langgraph-sdk@1.17.0'
   - '@langchain/langgraph@1.7.5'
   - deepagents@1.17.0
+  - fumadocs-core@16.19.8
+  - fumadocs-ui@16.19.8
 overrides:
   stack-trace: 0.0.10
   find-my-way: 9.6.0
