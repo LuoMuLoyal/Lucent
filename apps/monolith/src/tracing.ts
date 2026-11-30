@@ -10,10 +10,20 @@
  * ConfigModule 之前运行，读裸 `process.env`，看不到 zod 默认值）。
  *
  * 启用后 HTTP/DB/Redis/Prisma 请求自动产生 span，经 OTLP HTTP 上报至
- * OTEL_EXPORTER_OTLP_ENDPOINT（默认 http://127.0.0.1:4318/v1/traces）。
+ * OTEL_EXPORTER_OTLP_ENDPOINT。**该地址一律指向本机 OTel Collector**
+ * （`monitoring/otel-collector/`），不再指向任何一个具体后端：后端（OpenObserve /
+ * VictoriaTraces / …）只由 Collector 的 exporter 决定，切换后端不碰应用代码、不重启
+ * 业务进程。这是「单一接缝」的落点 —— 本模块与 `configuration()` 之外的地方都不应
+ * 出现后端主机名。
  * 采样由 OTel 标准环境变量 `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG`
  * 控制（NodeSDK 未显式传 `sampler` 时调用 `createSamplerFromEnv()`），
  * 用作 Prisma query span 的体积过滤手段。
+ *
+ * **资源属性（Semantic Conventions）**：`service.name` / `service.version` /
+ * `deployment.environment.name` 显式写进 resource，而不是靠 SDK 默认值。
+ * 缺 `service.name` 时平台侧会退化成 `unknown_service:node`，服务过滤与归组静默失效；
+ * 缺 `deployment.environment.name` 时 staging 流量混进生产统计。两者都不报错。
+ * 见 `OBSERVABILITY_RESOURCE_ATTRIBUTES`。
  *
  * 导出前还会经过 `FilteringSpanProcessor`：BullMQ 的轮询/清理 root trace 与
  * `/metrics`、健康探针抓取一律丢弃。2026-11-30 的链路审计显示，抽样 1000 条
@@ -34,6 +44,8 @@ import type { SpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { PrismaInstrumentation } from '@prisma/instrumentation';
 import { FilteringSpanProcessor } from './common/llm/tracing/filtering-span-processor.js';
+import { resolveTracesEndpoint } from './config/env/observability.endpoint.js';
+import { collectResourceAttributes } from './config/env/observability.resource.js';
 import { getEnvFilePaths } from './config/env/env-file-paths.js';
 
 // ESM equivalent of `__dirname` — this module is the first import of
@@ -117,9 +129,11 @@ if (enabled) {
     new FilteringSpanProcessor(
       new BatchSpanProcessor(
         new OTLPTraceExporter({
-          url:
-            process.env['OTEL_EXPORTER_OTLP_ENDPOINT'] ??
-            'http://127.0.0.1:4318/v1/traces',
+          // 归一化见 `resolveTracesEndpoint`：基地址自动补 `/v1/traces`，
+          // 已是完整路径（迁移期的 VictoriaTraces）则原样使用。
+          url: resolveTracesEndpoint(
+            process.env['OTEL_EXPORTER_OTLP_ENDPOINT'],
+          ),
         }),
       ),
     ),
@@ -129,7 +143,10 @@ if (enabled) {
   }
 
   const sdk = new NodeSDK({
-    resource: resourceFromAttributes({ 'service.name': 'lucent' }),
+    // 资源属性来自 `collectResourceAttributes`（见该文件：为什么必须显式给
+    // `service.name` 与 `deployment.environment.name`）。不写死字面量——服务名要
+    // 能被 `OTEL_SERVICE_NAME` 覆盖，版本号要是构建期注入的 git SHA。
+    resource: resourceFromAttributes(collectResourceAttributes()),
     // `PrismaInstrumentation` must be registered before the Prisma Client is
     // first instantiated — this module is main.ts's first import, so that
     // holds. Sampler selection stays with the OTel standard env vars
