@@ -201,7 +201,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/legal-documents": {
+    "/api/v1/admin/content/legal": {
         parameters: {
             query?: never;
             header?: never;
@@ -218,7 +218,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/legal-documents/{docType}": {
+    "/api/v1/admin/content/legal/{docType}": {
         parameters: {
             query?: never;
             header?: never;
@@ -908,23 +908,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Readiness probe alias used by existing scripts */
-        get: operations["getHealth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/health/deep": {
         parameters: {
             query?: never;
@@ -1028,7 +1011,24 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/legal-documents": {
+    "/api/v1/layouts/{surface}/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stream the agent continuation for one interaction on a surface */
+        post: operations["runLayoutSurfaceTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/legal": {
         parameters: {
             query?: never;
             header?: never;
@@ -1045,7 +1045,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/legal-documents/{docType}": {
+    "/api/v1/legal/{docType}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1133,6 +1133,40 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medicines/drugs/{drugbankId}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Label-stated adverse reactions for one DrugBank drug */
+        get: operations["listDrugReactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicines/ingredients/{rxnormCui}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Label-stated adverse reactions for one RxNorm ingredient */
+        get: operations["listIngredientReactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medicines/medication-overview": {
         parameters: {
             query?: never;
@@ -1142,6 +1176,23 @@ export type paths = {
         };
         /** Describe the caller's current medication combination */
         get: operations["getMedicationOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicines/reactions/{meddraId}/drugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drugs whose labels state a given MedDRA reaction */
+        get: operations["listReactionDrugs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1406,6 +1457,125 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the latest persisted Today AI analysis */
+        get: operations["read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/analysis/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate authenticated user today AI analysis */
+        post: operations["generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/analysis/generate/async": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue async today AI analysis generation */
+        post: operations["enqueueAnalysisGeneration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/analysis/generate/status/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll async today analysis generation status */
+        get: operations["generateStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/analysis/generate/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stream authenticated user today AI analysis generation */
+        post: operations["generateStream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/analysis/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get cold-start onboarding guide cards */
+        get: operations["getRecommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/analysis/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a bounded Today AI analysis refresh */
+        post: operations["refreshTodayAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/assistant/capabilities": {
         parameters: {
             query?: never;
@@ -1577,44 +1747,24 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/daily-records": {
+    "/api/v1/user/context": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List daily records for a given date */
-        get: operations["listDailyRecords"];
+        /** Get the current user health context aggregate */
+        get: operations["getUserContext"];
         put?: never;
-        /** Create a daily record */
-        post: operations["createDailyRecord"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/daily-records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a daily record by id */
-        get: operations["getDailyRecord"];
-        put?: never;
-        post?: never;
-        /** Soft-delete a daily record */
-        delete: operations["deleteDailyRecord"];
-        options?: never;
-        head?: never;
-        /** Update a daily record */
-        patch: operations["updateDailyRecord"];
-        trace?: never;
-    };
-    "/api/v1/user/daily-records/attachments/images/presign-upload": {
+    "/api/v1/user/context/allergies": {
         parameters: {
             query?: never;
             header?: never;
@@ -1623,15 +1773,15 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Create a signed URL for daily record image upload */
-        post: operations["createImageUpload"];
+        /** Create an allergy record */
+        post: operations["createAllergy"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/daily-records/candidate-records/generate": {
+    "/api/v1/user/context/allergies/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1640,49 +1790,156 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Generate AI candidate daily records from a natural-language note */
-        post: operations["generateCandidates"];
-        delete?: never;
+        post?: never;
+        /** Deactivate an allergy record (soft delete) */
+        delete: operations["deleteAllergy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update an allergy record */
+        patch: operations["updateAllergy"];
         trace?: never;
     };
-    "/api/v1/user/daily-records/summary": {
+    "/api/v1/user/context/conditions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get daily record summary (counts by kind) */
-        get: operations["summary"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Create a condition record */
+        post: operations["createCondition"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/daily-records/symptom-catalog": {
+    "/api/v1/user/context/conditions/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the symptom catalog (codes + labels) */
-        get: operations["getSymptomCatalog"];
+        get?: never;
         put?: never;
         post?: never;
+        /** Resolve a condition record (soft delete) */
+        delete: operations["deleteCondition"];
+        options?: never;
+        head?: never;
+        /** Update a condition record */
+        patch: operations["updateCondition"];
+        trace?: never;
+    };
+    "/api/v1/user/context/current-medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a current medicine record */
+        post: operations["createCurrentMedicine"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/data-export-requests": {
+    "/api/v1/user/context/current-medicines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deactivate a current medicine record (soft delete) */
+        delete: operations["deleteCurrentMedicine"];
+        options?: never;
+        head?: never;
+        /** Update a current medicine record */
+        patch: operations["updateCurrentMedicine"];
+        trace?: never;
+    };
+    "/api/v1/user/context/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update the current user context profile */
+        patch: operations["updateUserContextProfile"];
+        trace?: never;
+    };
+    "/api/v1/user/dose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dose logs for a date */
+        get: operations["listDoseLogs"];
+        put?: never;
+        /** Create a dose log */
+        post: operations["createDoseLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/dose/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft-delete a dose log */
+        delete: operations["deleteDoseLog"];
+        options?: never;
+        head?: never;
+        /** Update a dose log */
+        patch: operations["updateDoseLog"];
+        trace?: never;
+    };
+    "/api/v1/user/dose/mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a dose log idempotently for one reminder slot */
+        post: operations["mark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/export-requests": {
         parameters: {
             query?: never;
             header?: never;
@@ -1699,7 +1956,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/data-export-requests/latest": {
+    "/api/v1/user/export-requests/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -1731,145 +1988,6 @@ export type paths = {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the current user health context aggregate */
-        get: operations["getUserHealthContext"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-context/allergies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create an allergy record */
-        post: operations["createAllergy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-context/allergies/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Deactivate an allergy record (soft delete) */
-        delete: operations["deleteAllergy"];
-        options?: never;
-        head?: never;
-        /** Update an allergy record */
-        patch: operations["updateAllergy"];
-        trace?: never;
-    };
-    "/api/v1/user/health-context/conditions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a condition record */
-        post: operations["createCondition"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-context/conditions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Resolve a condition record (soft delete) */
-        delete: operations["deleteCondition"];
-        options?: never;
-        head?: never;
-        /** Update a condition record */
-        patch: operations["updateCondition"];
-        trace?: never;
-    };
-    "/api/v1/user/health-context/current-medicines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add a current medicine record */
-        post: operations["createCurrentMedicine"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-context/current-medicines/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Deactivate a current medicine record (soft delete) */
-        delete: operations["deleteCurrentMedicine"];
-        options?: never;
-        head?: never;
-        /** Update a current medicine record */
-        patch: operations["updateCurrentMedicine"];
-        trace?: never;
-    };
-    "/api/v1/user/health-context/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update the current user health-context profile */
-        patch: operations["updateUserHealthContextProfile"];
         trace?: never;
     };
     "/api/v1/user/health-events": {
@@ -1958,113 +2076,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/medicine-dose-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List dose logs for a date */
-        get: operations["listDoseLogs"];
-        put?: never;
-        /** Create a dose log */
-        post: operations["createDoseLog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/medicine-dose-logs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Soft-delete a dose log */
-        delete: operations["deleteDoseLog"];
-        options?: never;
-        head?: never;
-        /** Update a dose log */
-        patch: operations["updateDoseLog"];
-        trace?: never;
-    };
-    "/api/v1/user/medicine-dose-logs/mark": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark a dose log idempotently for one reminder slot */
-        post: operations["mark"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/medicine-reminders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List medicine reminder schedules */
-        get: operations["listMedicineReminders"];
-        put?: never;
-        /** Create a medicine reminder schedule */
-        post: operations["createMedicineReminder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/medicine-reminders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Soft-delete a medicine reminder schedule */
-        delete: operations["deleteMedicineReminder"];
-        options?: never;
-        head?: never;
-        /** Update a medicine reminder schedule */
-        patch: operations["updateMedicineReminder"];
-        trace?: never;
-    };
-    "/api/v1/user/medicine-reminders/group": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upsert a whole medicine reminder group */
-        put: operations["upsertGroup"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/notification-preferences": {
+    "/api/v1/user/notification": {
         parameters: {
             query?: never;
             header?: never;
@@ -2186,7 +2198,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/product-events": {
+    "/api/v1/user/product": {
         parameters: {
             query?: never;
             header?: never;
@@ -2206,7 +2218,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/product-events/funnel": {
+    "/api/v1/user/product/funnel": {
         parameters: {
             query?: never;
             header?: never;
@@ -2220,6 +2232,129 @@ export type paths = {
         get: operations["getFunnel"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List daily records for a given date */
+        get: operations["listDailyRecords"];
+        put?: never;
+        /** Create a daily record */
+        post: operations["createDailyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/record/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a daily record by id */
+        get: operations["getDailyRecord"];
+        put?: never;
+        post?: never;
+        /** Soft-delete a daily record */
+        delete: operations["deleteDailyRecord"];
+        options?: never;
+        head?: never;
+        /** Update a daily record */
+        patch: operations["updateDailyRecord"];
+        trace?: never;
+    };
+    "/api/v1/user/record/attachments/images/presign-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a signed URL for daily record image upload */
+        post: operations["createImageUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/record/candidate-records/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate AI candidate daily records from a natural-language note */
+        post: operations["generateCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/record/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get daily record summary (counts by kind) */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/record/symptom-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the symptom catalog (codes + labels) */
+        get: operations["getSymptomCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List medicine reminder schedules */
+        get: operations["listMedicineReminders"];
+        put?: never;
+        /** Create a medicine reminder schedule */
+        post: operations["createMedicineReminder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2271,6 +2406,41 @@ export type paths = {
         put?: never;
         /** Record a local notification delivery receipt (idempotent) */
         post: operations["recordReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/reminder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft-delete a medicine reminder schedule */
+        delete: operations["deleteMedicineReminder"];
+        options?: never;
+        head?: never;
+        /** Update a medicine reminder schedule */
+        patch: operations["updateMedicineReminder"];
+        trace?: never;
+    };
+    "/api/v1/user/reminder/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert a whole medicine reminder group */
+        put: operations["upsertGroup"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2587,126 +2757,7 @@ export type paths = {
         patch: operations["updateSettings"];
         trace?: never;
     };
-    "/api/v1/user/today-analysis": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the latest persisted Today AI analysis */
-        get: operations["read"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today-analysis/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate authenticated user today AI analysis */
-        post: operations["generate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today-analysis/generate/async": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enqueue async today AI analysis generation */
-        post: operations["enqueueAnalysisGeneration"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today-analysis/generate/status/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Poll async today analysis generation status */
-        get: operations["generateStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today-analysis/generate/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stream authenticated user today AI analysis generation */
-        post: operations["generateStream"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today-analysis/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get cold-start onboarding guide cards */
-        get: operations["getRecommendations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today-analysis/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Request a bounded Today AI analysis refresh */
-        post: operations["refreshTodayAnalysis"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/today/suggestions": {
+    "/api/v1/user/suggestion": {
         parameters: {
             query?: never;
             header?: never;
@@ -2723,7 +2774,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/today/suggestions/{id}/explain": {
+    "/api/v1/user/suggestion/{id}/explain": {
         parameters: {
             query?: never;
             header?: never;
@@ -2740,7 +2791,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/today/suggestions/{id}/explain/async": {
+    "/api/v1/user/suggestion/{id}/explain/async": {
         parameters: {
             query?: never;
             header?: never;
@@ -2757,7 +2808,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/today/suggestions/{id}/feedback": {
+    "/api/v1/user/suggestion/{id}/feedback": {
         parameters: {
             query?: never;
             header?: never;
@@ -2774,7 +2825,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/today/suggestions/explain/status/{jobId}": {
+    "/api/v1/user/suggestion/explain/status/{jobId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2791,7 +2842,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/today/suggestions/history": {
+    "/api/v1/user/suggestion/history": {
         parameters: {
             query?: never;
             header?: never;
@@ -2960,7 +3011,7 @@ export type components = {
              */
             generatedAt: string;
             /** @example 4820 */
-            productEventsLast24Hours: number;
+            productEventLogLast24Hours: number;
             users: components["schemas"]["AdminMetricsOverviewUsers"];
         };
         AdminMetricsOverviewUsers: {
@@ -3116,6 +3167,258 @@ export type components = {
             /** @enum {string} */
             status: "active" | "suspended" | "deleted";
         };
+        AnalysisAsyncJobData: {
+            jobId: string;
+        };
+        AnalysisAsyncResultData: {
+            result: {
+                action: string;
+                actionLabel: string;
+                briefingGenerated: boolean;
+                bullets: components["schemas"]["AnalysisAsyncResultDataBullets"][];
+                confidenceNote: string;
+                date: string;
+                generatedAt: string;
+                metrics?: components["schemas"]["AnalysisAsyncResultDataMetrics"][];
+                sourceVersion?: number;
+                summary: string;
+            } | {
+                analysis: components["schemas"]["AnalysisAsyncResultDataAnalysis"];
+                computedAt: string | null;
+                computedVersion: number;
+                retryAfterSeconds: number | null;
+                sourceVersion: number;
+                /** @enum {string} */
+                status: "empty" | "pending" | "ready" | "stale" | "failed";
+            };
+        };
+        AnalysisAsyncResultDataAnalysis: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AnalysisAsyncResultDataAnalysisBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AnalysisAsyncResultDataAnalysisMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        } | null;
+        AnalysisAsyncResultDataAnalysisBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AnalysisAsyncResultDataAnalysisMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AnalysisAsyncResultDataAnalysisMetricsObservedMetric"];
+        };
+        AnalysisAsyncResultDataAnalysisMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AnalysisAsyncResultDataBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AnalysisAsyncResultDataMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AnalysisAsyncResultDataMetricsObservedMetric"];
+        };
+        AnalysisAsyncResultDataMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AnalysisAsyncStatusData: {
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            status: "empty" | "pending" | "ready" | "stale" | "failed";
+        };
+        AnalysisData: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AnalysisDataBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AnalysisDataMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        };
+        AnalysisDataBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AnalysisDataMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AnalysisDataMetricsObservedMetric"];
+        };
+        AnalysisDataMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AnalysisReadData: {
+            analysis: components["schemas"]["AnalysisReadDataAnalysis"];
+            computedAt: string | null;
+            computedVersion: number;
+            retryAfterSeconds: number | null;
+            sourceVersion: number;
+            /** @enum {string} */
+            status: "empty" | "pending" | "ready" | "stale" | "failed";
+        };
+        AnalysisReadDataAnalysis: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AnalysisReadDataAnalysisBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AnalysisReadDataAnalysisMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        } | null;
+        AnalysisReadDataAnalysisBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AnalysisReadDataAnalysisMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AnalysisReadDataAnalysisMetricsObservedMetric"];
+        };
+        AnalysisReadDataAnalysisMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AnalysisReadResponse: {
+            analysis: components["schemas"]["AnalysisReadResponseAnalysis"];
+            computedAt: string | null;
+            computedVersion: number;
+            retryAfterSeconds: number | null;
+            sourceVersion: number;
+            /** @enum {string} */
+            status: "empty" | "pending" | "ready" | "stale" | "failed";
+        };
+        AnalysisReadResponseAnalysis: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AnalysisReadResponseAnalysisBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AnalysisReadResponseAnalysisMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        } | null;
+        AnalysisReadResponseAnalysisBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AnalysisReadResponseAnalysisMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AnalysisReadResponseAnalysisMetricsObservedMetric"];
+        };
+        AnalysisReadResponseAnalysisMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AnalysisRefreshPendingData: {
+            jobId: string;
+            /** @enum {string} */
+            status: "pending";
+        };
+        AnalysisRefreshReadyData: {
+            analysis: components["schemas"]["AnalysisRefreshReadyDataAnalysis"];
+            /** @enum {string} */
+            status: "ready";
+        };
+        AnalysisRefreshReadyDataAnalysis: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AnalysisRefreshReadyDataAnalysisBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AnalysisRefreshReadyDataAnalysisMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        };
+        AnalysisRefreshReadyDataAnalysisBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AnalysisRefreshReadyDataAnalysisMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AnalysisRefreshReadyDataAnalysisMetricsObservedMetric"];
+        };
+        AnalysisRefreshReadyDataAnalysisMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
         AppInfoResponse: {
             downloadUrl: string | null;
             latestVersion: string | null;
@@ -3159,10 +3462,10 @@ export type components = {
         AssistantCapabilitiesResponseAssistantContext: {
             /** @description Whether the assistant may read current medicines and medicine-box data. */
             currentMedicines: boolean;
-            /** @description Whether the assistant may read recent daily records. */
-            dailyRecords: boolean;
             /** @description Whether the assistant may read stored health profile, allergies, and conditions. */
             healthProfile: boolean;
+            /** @description Whether the assistant may read recent daily records. */
+            records: boolean;
             /** @description Whether the assistant may read sleep records and summaries. */
             sleepRecords: boolean;
         };
@@ -3180,7 +3483,7 @@ export type components = {
              * @description Stable tool identifier exposed to the client.
              * @enum {string}
              */
-            name: "get_today_records" | "get_records_by_date" | "get_records_by_range" | "get_today_summary" | "get_report_summary" | "get_today_summaries" | "get_report_summaries" | "get_user_profile" | "get_user_settings" | "get_medicines" | "get_sleep_summary" | "get_meal_digest" | "search_cn_products" | "get_cn_product_detail" | "search_cn_knowledge" | "resolve_drugbank" | "get_drugbank_detail" | "search_drugbank" | "reason_ontology" | "reason_rules" | "create_record_draft" | "update_record_draft" | "delete_record_draft" | "update_settings_draft";
+            name: "get_today_records" | "get_records_by_date" | "get_records_by_range" | "get_today_summary" | "get_report_summary" | "get_today_summaries" | "get_report_summaries" | "get_user_profile" | "get_user_settings" | "get_medicines" | "get_sleep_summary" | "get_meal_digest" | "search_cn_products" | "get_cn_product_detail" | "search_cn_knowledge" | "resolve_drugbank" | "get_drugbank_detail" | "search_drugbank" | "search_adverse_reactions" | "reason_ontology" | "reason_rules" | "create_record_draft" | "update_record_draft" | "delete_record_draft" | "update_settings_draft";
             /** @description Whether the current user settings permit this tool in principle. */
             permittedByUser: boolean;
             /** @description Context sources this tool requires before it may run. Allowed values: health_profile, daily_records, sleep_records, current_medicines. */
@@ -3558,6 +3861,146 @@ export type components = {
              */
             proposalIds: string[];
         };
+        ContextResponse: {
+            allergies: components["schemas"]["ContextResponseAllergies"][];
+            conditions: components["schemas"]["ContextResponseConditions"][];
+            currentMedicines: components["schemas"]["ContextResponseCurrentMedicines"][];
+            profile: components["schemas"]["ContextResponseProfile"];
+            summary: components["schemas"]["ContextResponseSummary"];
+        };
+        ContextResponseAllergies: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Sparse allergy extensions stored in jsonb. */
+            extras: unknown;
+            /** @description Allergy id. */
+            id: string;
+            /** @description Whether the allergy is currently active. */
+            isActive: boolean;
+            /**
+             * @description Allergy kind.
+             * @enum {string}
+             */
+            kind: "drug" | "food" | "environment" | "other";
+            /** @description User-visible allergy label. */
+            label: string;
+            /** @description User note for the allergy. */
+            note: string | null;
+            /** @description Recorded reaction. */
+            reaction: string | null;
+            /** @description When this allergy was recorded. */
+            recordedAt: string | null;
+            /**
+             * @description Severity level.
+             * @enum {string|null}
+             */
+            severity: "mild" | "moderate" | "severe" | "unknown" | null;
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        ContextResponseConditions: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Diagnosis date in YYYY-MM-DD format. */
+            diagnosedAt: string | null;
+            /** @description Sparse condition extensions stored in jsonb. */
+            extras: unknown;
+            /** @description Condition id. */
+            id: string;
+            /** @description Condition label. */
+            label: string;
+            /** @description User note for the condition. */
+            note: string | null;
+            /** @description Resolved date in YYYY-MM-DD format. */
+            resolvedAt: string | null;
+            /**
+             * @description Condition status.
+             * @enum {string}
+             */
+            status: "active" | "resolved" | "suspected";
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        ContextResponseCurrentMedicines: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Display name shown to the user. */
+            displayName: string;
+            /** @description Dose text. */
+            doseText: string | null;
+            /** @description End date in YYYY-MM-DD format. */
+            endedAt: string | null;
+            /** @description Current medicine id. */
+            id: string;
+            /** @description Whether the medicine is currently active. */
+            isCurrent: boolean;
+            /** @description User note for the medicine. */
+            note: string | null;
+            /** @description Administration route. */
+            route: string | null;
+            /**
+             * @description Upstream source used to anchor this medicine.
+             * @enum {string}
+             */
+            source: "drugbank" | "cn" | "manual";
+            /** @description Original source payload stored in jsonb. */
+            sourcePayload: unknown;
+            /** @description Source-specific reference id. */
+            sourceRefId: string | null;
+            /** @description Start date in YYYY-MM-DD format. */
+            startedAt: string | null;
+            /** @description Strength text. */
+            strengthText: string | null;
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        ContextResponseProfile: {
+            /**
+             * @description Self-reported activity level. Absent/null on older payloads and caches.
+             * @enum {string|null}
+             */
+            activityLevel?: "sedentary" | "lightlyActive" | "moderatelyActive" | "veryActive" | "extremelyActive" | null;
+            /** @description Birth date in YYYY-MM-DD format. */
+            birthDate: string | null;
+            /** @description Dietary preferences extracted from extras JSONB. Absent/null on older payloads and caches. */
+            dietaryPreferences?: string[] | null;
+            /** @description Sparse profile extensions stored in jsonb. */
+            extras: unknown;
+            /** @description Height in centimeters. */
+            heightCm: number | null;
+            /** @description Preferred locale. */
+            locale: string | null;
+            /** @description When the onboarding flow was completed. */
+            onboardingCompletedAt: string | null;
+            /**
+             * @description Sex assigned at birth.
+             * @enum {string|null}
+             */
+            sexAtBirth: "female" | "male" | "intersex" | "unknown" | null;
+            /** @description Preferred timezone. */
+            timezone: string | null;
+            /**
+             * @description Preferred unit system.
+             * @enum {string|null}
+             */
+            unitSystem: "metric" | "imperial" | null;
+            /** @description Weight in kilograms. Extracted from extras JSONB. */
+            weightKg: number | null;
+        };
+        ContextResponseSummary: {
+            /** @description Number of active allergy records returned in this payload. */
+            activeAllergyCount: number;
+            /** @description Age derived from birth date. Null when birth date is missing. */
+            age: number | null;
+            /** @description Number of condition records returned in this payload. */
+            conditionCount: number;
+            /** @description Number of current medicine records returned in this payload. */
+            currentMedicineCount: number;
+            /** @description Missing core profile fields that the frontend can use for onboarding nudges. */
+            missingCoreProfileFields: string[];
+            /** @description Whether the onboarding flow has been completed. */
+            onboardingCompleted: boolean;
+        };
         CreateAdminResourceRowRequest: {
             [key: string]: unknown;
         };
@@ -3679,7 +4122,7 @@ export type components = {
              * @example [
              *       {
              *         "kind": "image",
-             *         "objectKey": "daily-records/user_1/2026-06-04/photo.jpg",
+             *         "objectKey": "record/user_1/2026-06-04/photo.jpg",
              *         "contentType": "image/jpeg"
              *       }
              *     ]
@@ -3748,7 +4191,7 @@ export type components = {
         CreateDailyRecordRequestAttachments: {
             /**
              * @description Object storage bucket.
-             * @example lumos-daily-records
+             * @example lumos-record
              */
             bucket?: string | null;
             /**
@@ -3774,7 +4217,7 @@ export type components = {
             kind?: "image";
             /**
              * @description Object storage key, stable across signed URL rotations.
-             * @example daily-records/user_1/2026-06-04/photo.jpg
+             * @example record/user_1/2026-06-04/photo.jpg
              */
             objectKey: string;
             /**
@@ -3784,7 +4227,7 @@ export type components = {
             provider?: string | null;
             /**
              * @description Optional public or already-signed display URL.
-             * @example https://cdn.example.com/daily-records/user_1/2026-06-04/photo.jpg
+             * @example https://cdn.example.com/record/user_1/2026-06-04/photo.jpg
              */
             publicUrl?: string | null;
             /**
@@ -4229,44 +4672,6 @@ export type components = {
             /** @description Image width in pixels. */
             width: number | null;
         };
-        DataExportRequestData: {
-            completedAt: string | null;
-            downloadUrl: string | null;
-            errorMessage: string | null;
-            fileName: string | null;
-            fileSizeBytes: number | null;
-            /** @enum {string} */
-            format: "pdf";
-            /** @description Unique request identifier. */
-            id: string;
-            /** @enum {string} */
-            kind: "hospital" | "monthly" | "print";
-            /** @enum {string} */
-            range: "last_7_days" | "last_30_days";
-            /** @description ISO-8601 timestamp when the request was created. */
-            requestedAt: string;
-            /** @enum {string} */
-            status: "requested" | "processing" | "completed" | "failed" | "unavailable";
-        } | null;
-        DataExportRequestResponse: {
-            completedAt: string | null;
-            downloadUrl: string | null;
-            errorMessage: string | null;
-            fileName: string | null;
-            fileSizeBytes: number | null;
-            /** @enum {string} */
-            format: "pdf";
-            /** @description Unique request identifier. */
-            id: string;
-            /** @enum {string} */
-            kind: "hospital" | "monthly" | "print";
-            /** @enum {string} */
-            range: "last_7_days" | "last_30_days";
-            /** @description ISO-8601 timestamp when the request was created. */
-            requestedAt: string;
-            /** @enum {string} */
-            status: "requested" | "processing" | "completed" | "failed" | "unavailable";
-        };
         DeleteAccountRequest: {
             /** @description 邮箱验证码（OAuth-only 用户使用此方式确认注销） */
             code?: string;
@@ -4439,8 +4844,8 @@ export type components = {
         } | null;
         EventReviewDataCoverage: {
             checkIns: components["schemas"]["EventReviewDataCoverageCheckIns"];
-            dailyRecords: components["schemas"]["EventReviewDataCoverageDailyRecords"];
             doseLogs: components["schemas"]["EventReviewDataCoverageDoseLogs"];
+            records: components["schemas"]["EventReviewDataCoverageRecords"];
         };
         EventReviewDataCoverageCheckIns: {
             /**
@@ -4473,7 +4878,7 @@ export type components = {
             /** @description Last update time in ISO 8601 format. */
             updatedAt: string;
         } | null;
-        EventReviewDataCoverageDailyRecords: {
+        EventReviewDataCoverageDoseLogs: {
             /**
              * @description The skeleton emits 'none' or 'partial'; sufficiency assessment lands with the section services.
              * @enum {string}
@@ -4491,7 +4896,7 @@ export type components = {
             /** @description Event window start in ISO 8601 format. */
             windowStart: string;
         };
-        EventReviewDataCoverageDoseLogs: {
+        EventReviewDataCoverageRecords: {
             /**
              * @description The skeleton emits 'none' or 'partial'; sufficiency assessment lands with the section services.
              * @enum {string}
@@ -4609,10 +5014,10 @@ export type components = {
         EventReviewDataSourceTimestamps: {
             /** @description Last check-in calendar date (YYYY-MM-DD), or null. */
             checkIns: string | null;
-            /** @description Latest daily-record creation time in the event window (ISO 8601), or null. */
-            dailyRecords: string | null;
             /** @description Latest dose-log scheduled time in the event window (ISO 8601), or null. */
             doseLogs: string | null;
+            /** @description Latest daily-record creation time in the event window (ISO 8601), or null. */
+            records: string | null;
         };
         EventReviewListResponse: {
             items: components["schemas"]["EventReviewListResponseItems"][];
@@ -4648,8 +5053,8 @@ export type components = {
         };
         EventReviewResponseCoverage: {
             checkIns: components["schemas"]["EventReviewResponseCoverageCheckIns"];
-            dailyRecords: components["schemas"]["EventReviewResponseCoverageDailyRecords"];
             doseLogs: components["schemas"]["EventReviewResponseCoverageDoseLogs"];
+            records: components["schemas"]["EventReviewResponseCoverageRecords"];
         };
         EventReviewResponseCoverageCheckIns: {
             /**
@@ -4682,7 +5087,7 @@ export type components = {
             /** @description Last update time in ISO 8601 format. */
             updatedAt: string;
         } | null;
-        EventReviewResponseCoverageDailyRecords: {
+        EventReviewResponseCoverageDoseLogs: {
             /**
              * @description The skeleton emits 'none' or 'partial'; sufficiency assessment lands with the section services.
              * @enum {string}
@@ -4700,7 +5105,7 @@ export type components = {
             /** @description Event window start in ISO 8601 format. */
             windowStart: string;
         };
-        EventReviewResponseCoverageDoseLogs: {
+        EventReviewResponseCoverageRecords: {
             /**
              * @description The skeleton emits 'none' or 'partial'; sufficiency assessment lands with the section services.
              * @enum {string}
@@ -4818,10 +5223,48 @@ export type components = {
         EventReviewResponseSourceTimestamps: {
             /** @description Last check-in calendar date (YYYY-MM-DD), or null. */
             checkIns: string | null;
-            /** @description Latest daily-record creation time in the event window (ISO 8601), or null. */
-            dailyRecords: string | null;
             /** @description Latest dose-log scheduled time in the event window (ISO 8601), or null. */
             doseLogs: string | null;
+            /** @description Latest daily-record creation time in the event window (ISO 8601), or null. */
+            records: string | null;
+        };
+        ExportRequestData: {
+            completedAt: string | null;
+            downloadUrl: string | null;
+            errorMessage: string | null;
+            fileName: string | null;
+            fileSizeBytes: number | null;
+            /** @enum {string} */
+            format: "pdf";
+            /** @description Unique request identifier. */
+            id: string;
+            /** @enum {string} */
+            kind: "hospital" | "monthly" | "print";
+            /** @enum {string} */
+            range: "last_7_days" | "last_30_days";
+            /** @description ISO-8601 timestamp when the request was created. */
+            requestedAt: string;
+            /** @enum {string} */
+            status: "requested" | "processing" | "completed" | "failed" | "unavailable";
+        } | null;
+        ExportRequestResponse: {
+            completedAt: string | null;
+            downloadUrl: string | null;
+            errorMessage: string | null;
+            fileName: string | null;
+            fileSizeBytes: number | null;
+            /** @enum {string} */
+            format: "pdf";
+            /** @description Unique request identifier. */
+            id: string;
+            /** @enum {string} */
+            kind: "hospital" | "monthly" | "print";
+            /** @enum {string} */
+            range: "last_7_days" | "last_30_days";
+            /** @description ISO-8601 timestamp when the request was created. */
+            requestedAt: string;
+            /** @enum {string} */
+            status: "requested" | "processing" | "completed" | "failed" | "unavailable";
         };
         ForgotPasswordRequest: {
             /** @description 邮箱地址 */
@@ -4958,6 +5401,10 @@ export type components = {
         };
         /** @description Instruction for one generative surface. */
         GenerateLayoutSurfaceRequest: {
+            /** @description The renderer capabilities document the client advertised (A2UI v1.0). Its inline catalogs define the component vocabulary the model may use. */
+            capabilities?: {
+                [key: string]: unknown;
+            };
             /**
              * @description Natural-language instruction describing what to show, in the user's own words.
              * @example 把每日饮水做成三张并排的小卡，再配一句这周的整体情况
@@ -5001,146 +5448,6 @@ export type components = {
             range?: "last_7_days" | "last_30_days" | "custom";
             /** @description Required when range is "custom". ISO 8601 date string (YYYY-MM-DD). */
             startDate?: string;
-        };
-        HealthContextResponse: {
-            allergies: components["schemas"]["HealthContextResponseAllergies"][];
-            conditions: components["schemas"]["HealthContextResponseConditions"][];
-            currentMedicines: components["schemas"]["HealthContextResponseCurrentMedicines"][];
-            profile: components["schemas"]["HealthContextResponseProfile"];
-            summary: components["schemas"]["HealthContextResponseSummary"];
-        };
-        HealthContextResponseAllergies: {
-            /** @description Created time in ISO 8601 format. */
-            createdAt: string;
-            /** @description Sparse allergy extensions stored in jsonb. */
-            extras: unknown;
-            /** @description Allergy id. */
-            id: string;
-            /** @description Whether the allergy is currently active. */
-            isActive: boolean;
-            /**
-             * @description Allergy kind.
-             * @enum {string}
-             */
-            kind: "drug" | "food" | "environment" | "other";
-            /** @description User-visible allergy label. */
-            label: string;
-            /** @description User note for the allergy. */
-            note: string | null;
-            /** @description Recorded reaction. */
-            reaction: string | null;
-            /** @description When this allergy was recorded. */
-            recordedAt: string | null;
-            /**
-             * @description Severity level.
-             * @enum {string|null}
-             */
-            severity: "mild" | "moderate" | "severe" | "unknown" | null;
-            /** @description Updated time in ISO 8601 format. */
-            updatedAt: string;
-        };
-        HealthContextResponseConditions: {
-            /** @description Created time in ISO 8601 format. */
-            createdAt: string;
-            /** @description Diagnosis date in YYYY-MM-DD format. */
-            diagnosedAt: string | null;
-            /** @description Sparse condition extensions stored in jsonb. */
-            extras: unknown;
-            /** @description Condition id. */
-            id: string;
-            /** @description Condition label. */
-            label: string;
-            /** @description User note for the condition. */
-            note: string | null;
-            /** @description Resolved date in YYYY-MM-DD format. */
-            resolvedAt: string | null;
-            /**
-             * @description Condition status.
-             * @enum {string}
-             */
-            status: "active" | "resolved" | "suspected";
-            /** @description Updated time in ISO 8601 format. */
-            updatedAt: string;
-        };
-        HealthContextResponseCurrentMedicines: {
-            /** @description Created time in ISO 8601 format. */
-            createdAt: string;
-            /** @description Display name shown to the user. */
-            displayName: string;
-            /** @description Dose text. */
-            doseText: string | null;
-            /** @description End date in YYYY-MM-DD format. */
-            endedAt: string | null;
-            /** @description Current medicine id. */
-            id: string;
-            /** @description Whether the medicine is currently active. */
-            isCurrent: boolean;
-            /** @description User note for the medicine. */
-            note: string | null;
-            /** @description Administration route. */
-            route: string | null;
-            /**
-             * @description Upstream source used to anchor this medicine.
-             * @enum {string}
-             */
-            source: "drugbank" | "cn" | "manual";
-            /** @description Original source payload stored in jsonb. */
-            sourcePayload: unknown;
-            /** @description Source-specific reference id. */
-            sourceRefId: string | null;
-            /** @description Start date in YYYY-MM-DD format. */
-            startedAt: string | null;
-            /** @description Strength text. */
-            strengthText: string | null;
-            /** @description Updated time in ISO 8601 format. */
-            updatedAt: string;
-        };
-        HealthContextResponseProfile: {
-            /**
-             * @description Self-reported activity level. Absent/null on older payloads and caches.
-             * @enum {string|null}
-             */
-            activityLevel?: "sedentary" | "lightlyActive" | "moderatelyActive" | "veryActive" | "extremelyActive" | null;
-            /** @description Birth date in YYYY-MM-DD format. */
-            birthDate: string | null;
-            /** @description Dietary preferences extracted from extras JSONB. Absent/null on older payloads and caches. */
-            dietaryPreferences?: string[] | null;
-            /** @description Sparse profile extensions stored in jsonb. */
-            extras: unknown;
-            /** @description Height in centimeters. */
-            heightCm: number | null;
-            /** @description Preferred locale. */
-            locale: string | null;
-            /** @description When the onboarding flow was completed. */
-            onboardingCompletedAt: string | null;
-            /**
-             * @description Sex assigned at birth.
-             * @enum {string|null}
-             */
-            sexAtBirth: "female" | "male" | "intersex" | "unknown" | null;
-            /** @description Preferred timezone. */
-            timezone: string | null;
-            /**
-             * @description Preferred unit system.
-             * @enum {string|null}
-             */
-            unitSystem: "metric" | "imperial" | null;
-            /** @description Weight in kilograms. Extracted from extras JSONB. */
-            weightKg: number | null;
-        };
-        HealthContextResponseSummary: {
-            /** @description Number of active allergy records returned in this payload. */
-            activeAllergyCount: number;
-            /** @description Age derived from birth date. Null when birth date is missing. */
-            age: number | null;
-            /** @description Number of condition records returned in this payload. */
-            conditionCount: number;
-            /** @description Number of current medicine records returned in this payload. */
-            currentMedicineCount: number;
-            /** @description Missing core profile fields that the frontend can use for onboarding nudges. */
-            missingCoreProfileFields: string[];
-            /** @description Whether the onboarding flow has been completed. */
-            onboardingCompleted: boolean;
         };
         HealthEventListResponse: {
             items: components["schemas"]["HealthEventListResponseItems"][];
@@ -5352,6 +5659,35 @@ export type components = {
             /** @enum {string} */
             status: "ok" | "error" | "degraded" | "shutting_down";
         };
+        IngredientReactionsResponse: {
+            /** @description Label-stated adverse reactions for this ingredient, strongest evidence first. Empty when the ingredient exists but has no statements. */
+            reactions: components["schemas"]["IngredientReactionsResponseReactions"][];
+            /** @description RxNorm ingredient CUI the rows are keyed by. */
+            rxnormCui: string;
+            /**
+             * @description Knowledge source discriminator.
+             * @enum {string}
+             */
+            source: "onsides";
+            /** @description Upstream OnSIDES version the rows were imported from. */
+            sourceVersion: string;
+        };
+        IngredientReactionsResponseReactions: {
+            /** @description Highest extraction confidence across the statements. Null means unscored (the source omits a score), not a low score. Clients decide the threshold; the backend never filters. */
+            confidenceMax: number | null;
+            /** @description Number of distinct product labels that stated this reaction for the ingredient. A count of label statements, not an incidence. */
+            labelCount: number;
+            /** @description Label sections the statement came from (AR / WP / NA / BW), AR first. */
+            labelSections: string[];
+            /** @description MedDRA term id. */
+            meddraId: string;
+            /** @description MedDRA term name. */
+            name: string;
+            /** @description Regulatory sources of those labels (US / JP / UK / EU). */
+            sources: string[];
+            /** @description MedDRA term type (LLT today). */
+            termType: string;
+        };
         /** @description All stored layouts of the authenticated user. */
         LayoutListResponse: {
             /**
@@ -5453,7 +5789,7 @@ export type components = {
              */
             version: number;
         };
-        LegalDocumentDetailResponse: {
+        LegalDocDetailResponse: {
             /** @description Markdown content of the document. */
             content: string;
             /**
@@ -5465,15 +5801,15 @@ export type components = {
             /** @description ISO-8601 timestamp of last update. */
             updatedAt: string;
         };
-        LegalDocumentListResponse: {
-            items: components["schemas"]["LegalDocumentListResponseItems"][];
+        LegalDocListResponse: {
+            items: components["schemas"]["LegalDocListResponseItems"][];
             /**
              * @description ISO-8601 timestamp of the most recent document update.
              * @example 2026-06-01T09:00:00.000Z
              */
             updatedAt: string;
         };
-        LegalDocumentListResponseItems: {
+        LegalDocListResponseItems: {
             /** @description Document type identifier used in URL paths. */
             docType: string;
             title: string;
@@ -6030,62 +6366,6 @@ export type components = {
             name: string | null;
             /** @description Package specification. */
             specification: string | null;
-        };
-        MedicineReminderListResponse: {
-            /** @description Medicine reminders. */
-            items: components["schemas"]["MedicineReminderListResponseItems"][];
-        };
-        MedicineReminderListResponseItems: {
-            /** @description Created at (ISO 8601). */
-            createdAt: string;
-            /** @description Linked current medicine id. */
-            currentMedicineId: string | null;
-            /** @description Weekday numbers 0-6. Null means every day. */
-            daysOfWeek: number[] | null;
-            /** @description Date in YYYY-MM-DD format when the reminder ends. */
-            endDate: string | null;
-            /** @description Reminder id. */
-            id: string;
-            /** @description Whether this reminder is active. */
-            isActive: boolean;
-            /** @description Reminder label. */
-            label: string | null;
-            /** @description User note. */
-            note: string | null;
-            /** @description Scheduled local hour, 0-23. */
-            scheduledHour: number;
-            /** @description Scheduled local minute, 0-59. */
-            scheduledMinute: number;
-            /** @description Date in YYYY-MM-DD format when the reminder starts. */
-            startDate: string | null;
-            /** @description Updated at (ISO 8601). */
-            updatedAt: string;
-        };
-        MedicineReminderResponse: {
-            /** @description Created at (ISO 8601). */
-            createdAt: string;
-            /** @description Linked current medicine id. */
-            currentMedicineId: string | null;
-            /** @description Weekday numbers 0-6. Null means every day. */
-            daysOfWeek: number[] | null;
-            /** @description Date in YYYY-MM-DD format when the reminder ends. */
-            endDate: string | null;
-            /** @description Reminder id. */
-            id: string;
-            /** @description Whether this reminder is active. */
-            isActive: boolean;
-            /** @description Reminder label. */
-            label: string | null;
-            /** @description User note. */
-            note: string | null;
-            /** @description Scheduled local hour, 0-23. */
-            scheduledHour: number;
-            /** @description Scheduled local minute, 0-59. */
-            scheduledMinute: number;
-            /** @description Date in YYYY-MM-DD format when the reminder starts. */
-            startDate: string | null;
-            /** @description Updated at (ISO 8601). */
-            updatedAt: string;
         };
         MedicineRiskCheckRecordResponse: {
             /**
@@ -6680,7 +6960,7 @@ export type components = {
             /** @enum {string} */
             type: "ai_today_summary" | "ai_weekly_insight" | "ai_proactive_suggestion" | "medicine_missed_dose" | "password_changed" | "report_generated" | "medicine_reminder" | "system_announcement" | "oauth_login" | "identity_linked";
         };
-        NotificationPreferencesResponse: {
+        NotificationSettingsResponse: {
             /** @description Whether the user has a persisted preference row. */
             configured: boolean;
             isHealthAlertsEnabled: boolean;
@@ -6775,6 +7055,29 @@ export type components = {
              * @example https://api.lumos.example/problems/resource-not-found
              */
             type: string;
+        };
+        ReactionDrugsResponse: {
+            /** @description Drugs whose labels state this reaction, most-labelled first. Sorted by label count, not by importance. */
+            drugs: components["schemas"]["ReactionDrugsResponseDrugs"][];
+            /** @description MedDRA term id the rows are keyed by. */
+            meddraId: string;
+            /** @description MedDRA term name. */
+            meddraName: string | null;
+            /**
+             * @description Knowledge source discriminator.
+             * @enum {string}
+             */
+            source: "onsides";
+        };
+        ReactionDrugsResponseDrugs: {
+            /** @description Highest extraction confidence among those links; null = unscored. */
+            confidenceMax: number | null;
+            /** @description DrugBank drug id that could cause the reaction. */
+            drugbankId: string;
+            /** @description Number of distinct labels linking this drug to the reaction. */
+            labelCount: number;
+            /** @description Drug display name. */
+            name: string;
         };
         RecognizeRequest: {
             /**
@@ -6963,6 +7266,62 @@ export type components = {
             /** @description Delivery status. */
             status: string;
         };
+        ReminderEntryListResponse: {
+            /** @description Medicine reminders. */
+            items: components["schemas"]["ReminderEntryListResponseItems"][];
+        };
+        ReminderEntryListResponseItems: {
+            /** @description Created at (ISO 8601). */
+            createdAt: string;
+            /** @description Linked current medicine id. */
+            currentMedicineId: string | null;
+            /** @description Weekday numbers 0-6. Null means every day. */
+            daysOfWeek: number[] | null;
+            /** @description Date in YYYY-MM-DD format when the reminder ends. */
+            endDate: string | null;
+            /** @description Reminder id. */
+            id: string;
+            /** @description Whether this reminder is active. */
+            isActive: boolean;
+            /** @description Reminder label. */
+            label: string | null;
+            /** @description User note. */
+            note: string | null;
+            /** @description Scheduled local hour, 0-23. */
+            scheduledHour: number;
+            /** @description Scheduled local minute, 0-59. */
+            scheduledMinute: number;
+            /** @description Date in YYYY-MM-DD format when the reminder starts. */
+            startDate: string | null;
+            /** @description Updated at (ISO 8601). */
+            updatedAt: string;
+        };
+        ReminderEntryResponse: {
+            /** @description Created at (ISO 8601). */
+            createdAt: string;
+            /** @description Linked current medicine id. */
+            currentMedicineId: string | null;
+            /** @description Weekday numbers 0-6. Null means every day. */
+            daysOfWeek: number[] | null;
+            /** @description Date in YYYY-MM-DD format when the reminder ends. */
+            endDate: string | null;
+            /** @description Reminder id. */
+            id: string;
+            /** @description Whether this reminder is active. */
+            isActive: boolean;
+            /** @description Reminder label. */
+            label: string | null;
+            /** @description User note. */
+            note: string | null;
+            /** @description Scheduled local hour, 0-23. */
+            scheduledHour: number;
+            /** @description Scheduled local minute, 0-59. */
+            scheduledMinute: number;
+            /** @description Date in YYYY-MM-DD format when the reminder starts. */
+            startDate: string | null;
+            /** @description Updated at (ISO 8601). */
+            updatedAt: string;
+        };
         RenameConversationRequest: {
             /**
              * @description New conversation title (1-48 chars). Empty or whitespace-only titles are rejected; clients keep empty names local-only.
@@ -6971,7 +7330,7 @@ export type components = {
             title: string;
         };
         ReportDashboardResponse: {
-            aiSummaryEnabled: boolean;
+            digestEnabled: boolean;
             endDate: string;
             findings: components["schemas"]["ReportDashboardResponseFindings"][];
             generatedAt: string;
@@ -7210,6 +7569,43 @@ export type components = {
              */
             message: string;
         };
+        /** @description One interaction round for a generated surface. */
+        RunLayoutSurfaceTurnRequest: {
+            /** @description The renderer capabilities document the client advertised (A2UI v1.0). Its inline catalogs define the component vocabulary the model may use. */
+            capabilities?: {
+                [key: string]: unknown;
+            };
+            document: components["schemas"]["RunLayoutSurfaceTurnRequestDocument"];
+            /**
+             * @description Renderer-to-agent messages (action / callAgentFunction / rendererFunctionResponse / error) that the user interaction produced.
+             * @example [
+             *       {
+             *         "version": "1.0",
+             *         "action": {
+             *           "name": "confirm_dose",
+             *           "surfaceId": "generative.medicine",
+             *           "context": {
+             *             "dose": 2
+             *           }
+             *         }
+             *       }
+             *     ]
+             */
+            messages: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** @description The A2UI document the interaction happened on. */
+        RunLayoutSurfaceTurnRequestDocument: {
+            /** @description Data model snapshot, present when a surface was created with sendDataModel. */
+            dataModel?: {
+                [key: string]: unknown;
+            };
+            /** @description Agent-to-renderer messages, in arrival order. */
+            messages: {
+                [key: string]: unknown;
+            }[];
+        };
         RunRiskCheckRequest: {
             /**
              * @example {
@@ -7426,10 +7822,10 @@ export type components = {
         };
         /** @description Inline explanation resource when queue processing is unavailable. */
         SuggestionExplanationJobResponseResult: {
-            /** @description Whether the AI model was used to generate the explanation */
-            aiGenerated: boolean;
             /** @description AI-enhanced or original boundary / disclaimer text */
             boundary: string;
+            /** @description Whether the AI model was used to generate the explanation */
+            briefingGenerated: boolean;
             /** @description Locale used for the explanation (e.g. "zh-CN", "en") */
             locale?: string;
             /** @description AI-enhanced or original reason text */
@@ -7441,10 +7837,10 @@ export type components = {
             suggestionId: string;
         };
         SuggestionExplanationResponse: {
-            /** @description Whether the AI model was used to generate the explanation */
-            aiGenerated: boolean;
             /** @description AI-enhanced or original boundary / disclaimer text */
             boundary: string;
+            /** @description Whether the AI model was used to generate the explanation */
+            briefingGenerated: boolean;
             /** @description Locale used for the explanation (e.g. "zh-CN", "en") */
             locale?: string;
             /** @description AI-enhanced or original reason text */
@@ -7536,258 +7932,6 @@ export type components = {
             code: string;
             /** @description Localized display label. */
             label: string;
-        };
-        TodayAnalysisAsyncJobData: {
-            jobId: string;
-        };
-        TodayAnalysisAsyncResultData: {
-            result: {
-                action: string;
-                actionLabel: string;
-                aiGenerated: boolean;
-                bullets: components["schemas"]["TodayAnalysisAsyncResultDataBullets"][];
-                confidenceNote: string;
-                date: string;
-                generatedAt: string;
-                metrics?: components["schemas"]["TodayAnalysisAsyncResultDataMetrics"][];
-                sourceVersion?: number;
-                summary: string;
-            } | {
-                analysis: components["schemas"]["TodayAnalysisAsyncResultDataAnalysis"];
-                computedAt: string | null;
-                computedVersion: number;
-                retryAfterSeconds: number | null;
-                sourceVersion: number;
-                /** @enum {string} */
-                status: "empty" | "pending" | "ready" | "stale" | "failed";
-            };
-        };
-        TodayAnalysisAsyncResultDataAnalysis: {
-            action: string;
-            actionLabel: string;
-            aiGenerated: boolean;
-            bullets: components["schemas"]["TodayAnalysisAsyncResultDataAnalysisBullets"][];
-            confidenceNote: string;
-            date: string;
-            generatedAt: string;
-            metrics?: components["schemas"]["TodayAnalysisAsyncResultDataAnalysisMetrics"][];
-            sourceVersion?: number;
-            summary: string;
-        } | null;
-        TodayAnalysisAsyncResultDataAnalysisBullets: {
-            /** @enum {string} */
-            kind: "medication" | "hydration" | "sleep" | "general";
-            text: string;
-        };
-        TodayAnalysisAsyncResultDataAnalysisMetrics: {
-            /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
-            observedMetric: components["schemas"]["TodayAnalysisAsyncResultDataAnalysisMetricsObservedMetric"];
-        };
-        TodayAnalysisAsyncResultDataAnalysisMetricsObservedMetric: {
-            /** @enum {string} */
-            coverage: "sufficient" | "partial" | "none";
-            expectedCount: number | null;
-            observedCount: number;
-            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
-            /** @enum {string} */
-            state: "observed" | "unknown";
-            value: number | null;
-            windowEnd: string;
-            windowStart: string;
-        };
-        TodayAnalysisAsyncResultDataBullets: {
-            /** @enum {string} */
-            kind: "medication" | "hydration" | "sleep" | "general";
-            text: string;
-        };
-        TodayAnalysisAsyncResultDataMetrics: {
-            /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
-            observedMetric: components["schemas"]["TodayAnalysisAsyncResultDataMetricsObservedMetric"];
-        };
-        TodayAnalysisAsyncResultDataMetricsObservedMetric: {
-            /** @enum {string} */
-            coverage: "sufficient" | "partial" | "none";
-            expectedCount: number | null;
-            observedCount: number;
-            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
-            /** @enum {string} */
-            state: "observed" | "unknown";
-            value: number | null;
-            windowEnd: string;
-            windowStart: string;
-        };
-        TodayAnalysisAsyncStatusData: {
-            /**
-             * @example pending
-             * @enum {string}
-             */
-            status: "empty" | "pending" | "ready" | "stale" | "failed";
-        };
-        TodayAnalysisData: {
-            action: string;
-            actionLabel: string;
-            aiGenerated: boolean;
-            bullets: components["schemas"]["TodayAnalysisDataBullets"][];
-            confidenceNote: string;
-            date: string;
-            generatedAt: string;
-            metrics?: components["schemas"]["TodayAnalysisDataMetrics"][];
-            sourceVersion?: number;
-            summary: string;
-        };
-        TodayAnalysisDataBullets: {
-            /** @enum {string} */
-            kind: "medication" | "hydration" | "sleep" | "general";
-            text: string;
-        };
-        TodayAnalysisDataMetrics: {
-            /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
-            observedMetric: components["schemas"]["TodayAnalysisDataMetricsObservedMetric"];
-        };
-        TodayAnalysisDataMetricsObservedMetric: {
-            /** @enum {string} */
-            coverage: "sufficient" | "partial" | "none";
-            expectedCount: number | null;
-            observedCount: number;
-            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
-            /** @enum {string} */
-            state: "observed" | "unknown";
-            value: number | null;
-            windowEnd: string;
-            windowStart: string;
-        };
-        TodayAnalysisReadData: {
-            analysis: components["schemas"]["TodayAnalysisReadDataAnalysis"];
-            computedAt: string | null;
-            computedVersion: number;
-            retryAfterSeconds: number | null;
-            sourceVersion: number;
-            /** @enum {string} */
-            status: "empty" | "pending" | "ready" | "stale" | "failed";
-        };
-        TodayAnalysisReadDataAnalysis: {
-            action: string;
-            actionLabel: string;
-            aiGenerated: boolean;
-            bullets: components["schemas"]["TodayAnalysisReadDataAnalysisBullets"][];
-            confidenceNote: string;
-            date: string;
-            generatedAt: string;
-            metrics?: components["schemas"]["TodayAnalysisReadDataAnalysisMetrics"][];
-            sourceVersion?: number;
-            summary: string;
-        } | null;
-        TodayAnalysisReadDataAnalysisBullets: {
-            /** @enum {string} */
-            kind: "medication" | "hydration" | "sleep" | "general";
-            text: string;
-        };
-        TodayAnalysisReadDataAnalysisMetrics: {
-            /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
-            observedMetric: components["schemas"]["TodayAnalysisReadDataAnalysisMetricsObservedMetric"];
-        };
-        TodayAnalysisReadDataAnalysisMetricsObservedMetric: {
-            /** @enum {string} */
-            coverage: "sufficient" | "partial" | "none";
-            expectedCount: number | null;
-            observedCount: number;
-            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
-            /** @enum {string} */
-            state: "observed" | "unknown";
-            value: number | null;
-            windowEnd: string;
-            windowStart: string;
-        };
-        TodayAnalysisReadResponse: {
-            analysis: components["schemas"]["TodayAnalysisReadResponseAnalysis"];
-            computedAt: string | null;
-            computedVersion: number;
-            retryAfterSeconds: number | null;
-            sourceVersion: number;
-            /** @enum {string} */
-            status: "empty" | "pending" | "ready" | "stale" | "failed";
-        };
-        TodayAnalysisReadResponseAnalysis: {
-            action: string;
-            actionLabel: string;
-            aiGenerated: boolean;
-            bullets: components["schemas"]["TodayAnalysisReadResponseAnalysisBullets"][];
-            confidenceNote: string;
-            date: string;
-            generatedAt: string;
-            metrics?: components["schemas"]["TodayAnalysisReadResponseAnalysisMetrics"][];
-            sourceVersion?: number;
-            summary: string;
-        } | null;
-        TodayAnalysisReadResponseAnalysisBullets: {
-            /** @enum {string} */
-            kind: "medication" | "hydration" | "sleep" | "general";
-            text: string;
-        };
-        TodayAnalysisReadResponseAnalysisMetrics: {
-            /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
-            observedMetric: components["schemas"]["TodayAnalysisReadResponseAnalysisMetricsObservedMetric"];
-        };
-        TodayAnalysisReadResponseAnalysisMetricsObservedMetric: {
-            /** @enum {string} */
-            coverage: "sufficient" | "partial" | "none";
-            expectedCount: number | null;
-            observedCount: number;
-            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
-            /** @enum {string} */
-            state: "observed" | "unknown";
-            value: number | null;
-            windowEnd: string;
-            windowStart: string;
-        };
-        TodayAnalysisRefreshPendingData: {
-            jobId: string;
-            /** @enum {string} */
-            status: "pending";
-        };
-        TodayAnalysisRefreshReadyData: {
-            analysis: components["schemas"]["TodayAnalysisRefreshReadyDataAnalysis"];
-            /** @enum {string} */
-            status: "ready";
-        };
-        TodayAnalysisRefreshReadyDataAnalysis: {
-            action: string;
-            actionLabel: string;
-            aiGenerated: boolean;
-            bullets: components["schemas"]["TodayAnalysisRefreshReadyDataAnalysisBullets"][];
-            confidenceNote: string;
-            date: string;
-            generatedAt: string;
-            metrics?: components["schemas"]["TodayAnalysisRefreshReadyDataAnalysisMetrics"][];
-            sourceVersion?: number;
-            summary: string;
-        };
-        TodayAnalysisRefreshReadyDataAnalysisBullets: {
-            /** @enum {string} */
-            kind: "medication" | "hydration" | "sleep" | "general";
-            text: string;
-        };
-        TodayAnalysisRefreshReadyDataAnalysisMetrics: {
-            /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
-            observedMetric: components["schemas"]["TodayAnalysisRefreshReadyDataAnalysisMetricsObservedMetric"];
-        };
-        TodayAnalysisRefreshReadyDataAnalysisMetricsObservedMetric: {
-            /** @enum {string} */
-            coverage: "sufficient" | "partial" | "none";
-            expectedCount: number | null;
-            observedCount: number;
-            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
-            /** @enum {string} */
-            state: "observed" | "unknown";
-            value: number | null;
-            windowEnd: string;
-            windowStart: string;
         };
         TodayRecommendationItem: {
             /** @description Recommendation category */
@@ -8290,7 +8434,7 @@ export type components = {
              * @example [
              *       {
              *         "kind": "image",
-             *         "objectKey": "daily-records/user_1/2026-06-04/photo.jpg",
+             *         "objectKey": "record/user_1/2026-06-04/photo.jpg",
              *         "contentType": "image/jpeg"
              *       }
              *     ]
@@ -8353,7 +8497,7 @@ export type components = {
         UpdateDailyRecordRequestAttachments: {
             /**
              * @description Object storage bucket.
-             * @example lumos-daily-records
+             * @example lumos-record
              */
             bucket?: string | null;
             /**
@@ -8379,7 +8523,7 @@ export type components = {
             kind?: "image";
             /**
              * @description Object storage key, stable across signed URL rotations.
-             * @example daily-records/user_1/2026-06-04/photo.jpg
+             * @example record/user_1/2026-06-04/photo.jpg
              */
             objectKey: string;
             /**
@@ -8389,7 +8533,7 @@ export type components = {
             provider?: string | null;
             /**
              * @description Optional public or already-signed display URL.
-             * @example https://cdn.example.com/daily-records/user_1/2026-06-04/photo.jpg
+             * @example https://cdn.example.com/record/user_1/2026-06-04/photo.jpg
              */
             publicUrl?: string | null;
             /**
@@ -8430,8 +8574,11 @@ export type components = {
             startDate?: string | null;
         };
         UpdateSettingsRequest: {
-            /** @description Allow AI-generated summaries and advice. */
-            aiSummariesEnabled?: boolean;
+            /**
+             * @description Agent backend preference: "default" follows the server operator setting; "graph" and "deepagents" override it for this user.
+             * @enum {string}
+             */
+            assistantAgentMode?: "default" | "graph" | "deepagents";
             assistantContext?: components["schemas"]["UpdateSettingsRequestAssistantContext"];
             /** @description Allow the authenticated user to use the assistant feature. */
             assistantEnabled?: boolean;
@@ -8439,6 +8586,8 @@ export type components = {
             assistantMemoryEnabled?: boolean;
             /** @description Consent to share anonymized data for research. */
             dataSharingConsent?: boolean;
+            /** @description Allow AI-generated summaries and advice. */
+            digestEnabled?: boolean;
             /** @description Daily water intake target (number of glasses). */
             waterTargetCount?: number;
         };
@@ -8446,14 +8595,14 @@ export type components = {
         UpdateSettingsRequestAssistantContext: {
             /** @description Allow the assistant to read current medicines and medicine-box data. */
             currentMedicines?: boolean;
-            /** @description Allow the assistant to read recent daily records. */
-            dailyRecords?: boolean;
             /** @description Allow the assistant to read stored health profile, allergies, and conditions. */
             healthProfile?: boolean;
+            /** @description Allow the assistant to read recent daily records. */
+            records?: boolean;
             /** @description Allow the assistant to read sleep records and summaries. */
             sleepRecords?: boolean;
         };
-        UpdateUserHealthContextProfileRequest: {
+        UpdateUserContextProfileRequest: {
             /**
              * @description Self-reported activity level. Use null to clear.
              * @example moderatelyActive
@@ -8546,8 +8695,11 @@ export type components = {
         };
         /** @description Authenticated user settings. */
         UserSettingsResponse: {
-            /** @description Allow AI-generated summaries and advice. */
-            aiSummariesEnabled: boolean;
+            /**
+             * @description Agent backend in effect for this user: "default" follows the server operator setting.
+             * @enum {string}
+             */
+            assistantAgentMode: "default" | "graph" | "deepagents";
             assistantContext: components["schemas"]["UserSettingsResponseAssistantContext"];
             /** @description Allow the authenticated user to use the assistant feature. */
             assistantEnabled: boolean;
@@ -8555,6 +8707,8 @@ export type components = {
             assistantMemoryEnabled: boolean;
             /** @description Consent to share anonymized data for research. */
             dataSharingConsent: boolean;
+            /** @description Allow AI-generated summaries and advice. */
+            digestEnabled: boolean;
             /** @description Whether sensitive operations require password re-authentication. */
             passwordReauthenticationRequired: boolean;
             /** @description ISO-8601 timestamp of last update. */
@@ -8566,10 +8720,10 @@ export type components = {
         UserSettingsResponseAssistantContext: {
             /** @description Whether the assistant may read current medicines and medicine-box data. */
             currentMedicines: boolean;
-            /** @description Whether the assistant may read recent daily records. */
-            dailyRecords: boolean;
             /** @description Whether the assistant may read stored health profile, allergies, and conditions. */
             healthProfile: boolean;
+            /** @description Whether the assistant may read recent daily records. */
+            records: boolean;
             /** @description Whether the assistant may read sleep records and summaries. */
             sleepRecords: boolean;
         };
@@ -11133,35 +11287,6 @@ export interface operations {
             };
         };
     };
-    getHealth: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Service is ready; all critical dependencies are up. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthResponse"];
-                };
-            };
-            /** @description At least one critical dependency is unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthResponse"];
-                };
-            };
-        };
-    };
     getDeepHealth: {
         parameters: {
             query?: never;
@@ -11380,7 +11505,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description Prompt exceeds the length bound (GENERATIVE_PROMPT_TOO_LONG) */
+            /** @description Prompt exceeds the length bound, or the capabilities document is too large (GENERATIVE_PROMPT_TOO_LONG / GENERATIVE_CAPABILITIES_TOO_LARGE) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -11389,7 +11514,70 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description Model output rejected by the catalog (GENERATIVE_OUTPUT_REJECTED) */
+            /** @description Model output was not a well-formed v1.0 surface (GENERATIVE_OUTPUT_REJECTED) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description No model configured (LLM_NOT_CONFIGURED) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    runLayoutSurfaceTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Surface the interaction happened on. */
+                surface: "today" | "record" | "medicine" | "review" | "mine";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunLayoutSurfaceTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events stream, same four frames as /generate (chunk | result | error | done). `result` carries the complete sequence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Surface cannot be composed (GENERATIVE_SURFACE_UNSUPPORTED / LAYOUT_SURFACE_UNKNOWN) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Empty turn, too many messages, or an empty document (GENERATIVE_TURN_EMPTY / GENERATIVE_TURN_TOO_LARGE / GENERATIVE_DOCUMENT_EMPTY) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Model output was not a well-formed v1.0 surface (GENERATIVE_OUTPUT_REJECTED) */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -11427,7 +11615,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LegalDocumentListResponse"];
+                    "application/json": components["schemas"]["LegalDocListResponse"];
                 };
             };
         };
@@ -11452,7 +11640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LegalDocumentDetailResponse"];
+                    "application/json": components["schemas"]["LegalDocDetailResponse"];
                 };
             };
             /** @description Document type not found or inactive. */
@@ -11593,6 +11781,66 @@ export interface operations {
             };
         };
     };
+    listDrugReactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description DrugBank drug id (e.g. DB01050) */
+                drugbankId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Adverse reactions resolved through the drug's RxCUI cross-reference. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientReactionsResponse"];
+                };
+            };
+            /** @description The drug has no RxCUI cross-reference to bridge through, or the ingredient has no statements. The bridge covers 8.2% of DrugBank rows at drug level (92.62% of OnSIDES pairs), so this is a normal outcome, not an error condition to retry. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listIngredientReactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description RxNorm ingredient CUI (e.g. 5640 for ibuprofen) */
+                rxnormCui: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Adverse reactions stated by product labels for the ingredient, strongest evidence first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientReactionsResponse"];
+                };
+            };
+            /** @description No OnSIDES rows for this ingredient CUI. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMedicationOverview: {
         parameters: {
             query?: never;
@@ -11613,6 +11861,39 @@ export interface operations {
             };
             /** @description Access token invalid or expired */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listReactionDrugs: {
+        parameters: {
+            query?: {
+                /** @description Maximum drugs to return (1-200, default 50). */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description MedDRA term id (e.g. 10037844) */
+                meddraId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drugs whose labels state the reaction, most-labelled first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionDrugsResponse"];
+                };
+            };
+            /** @description Unknown MedDRA term id. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11986,6 +12267,167 @@ export interface operations {
             };
         };
     };
+    read: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest persisted analysis with its read state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisReadResponse"];
+                };
+            };
+        };
+    };
+    generate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description The freshly generated analysis, or the current read state when a generation is already in flight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisData"] | components["schemas"]["AnalysisReadData"];
+                };
+            };
+        };
+    };
+    enqueueAnalysisGeneration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnqueueAnalysisGenerationRequest"];
+            };
+        };
+        responses: {
+            /** @description Job enqueued. Returns jobId, or the synchronous result/status when the queue is unavailable. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisAsyncStatusData"];
+                };
+            };
+        };
+    };
+    generateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Job status (pending, completed, or failed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    generateStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateStreamRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events stream without the API envelope. Each event has an "event" field (summary | result | error | done) and a JSON "data" field. Parsed event data follows AnalysisStreamResultDto. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+        };
+    };
+    getRecommendations: {
+        parameters: {
+            query?: {
+                /** @description Guide IDs from the last response, used for deduplication */
+                exclude?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cold-start onboarding guide cards. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayRecommendationResponse"];
+                };
+            };
+        };
+    };
+    refreshTodayAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshTodayAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Fresh analysis, current read state, or the queued/synchronous refresh outcome. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisRefreshReadyData"];
+                };
+            };
+        };
+    };
     getCapabilities: {
         parameters: {
             query?: never;
@@ -12227,15 +12669,430 @@ export interface operations {
             };
         };
     };
-    listDailyRecords: {
+    getUserContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    createAllergy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAllergyRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteAllergy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Allergy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description Allergy is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Allergy not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateAllergy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Allergy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAllergyRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description Allergy is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Allergy not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    createCondition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConditionRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteCondition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Condition id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description Condition is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Condition not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateCondition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Condition id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConditionRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description Condition is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Condition not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    createCurrentMedicine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCurrentMedicineRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteCurrentMedicine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Current medicine id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description Current medicine is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Current medicine not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateCurrentMedicine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Current medicine id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCurrentMedicineRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description Current medicine is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Current medicine not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateUserContextProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserContextProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user context aggregate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResponse"];
+                };
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    listDoseLogs: {
         parameters: {
             query: {
-                /** @description Date in YYYY-MM-DD format. */
                 date: string;
-                kind?: "water" | "meal" | "vital" | "mood" | "symptom" | "activity" | "note" | "sleep";
-                /** @description Page number (1-based). */
                 page?: number;
-                /** @description Page size (1-100). */
                 pageSize?: number;
             };
             header?: never;
@@ -12244,18 +13101,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Daily records for the date. */
+            /** @description Dose logs for the requested date. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyRecordListResponse"];
+                    "application/json": components["schemas"]["DoseLogListResponse"];
                 };
             };
         };
     };
-    createDailyRecord: {
+    createDoseLog: {
         parameters: {
             query?: never;
             header?: never;
@@ -12264,20 +13121,20 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateDailyRecordRequest"];
+                "application/json": components["schemas"]["CreateDoseLogRequest"];
             };
         };
         responses: {
-            /** @description The created daily record. */
+            /** @description The created dose log. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyRecordResponse"];
+                    "application/json": components["schemas"]["DoseLogResponse"];
                 };
             };
-            /** @description Invalid record payload, or linked health event is not active */
+            /** @description Invalid slot identity (VALIDATION_FAILED) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12286,8 +13143,8 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description Linked health event is owned by another user */
-            403: {
+            /** @description Reminder or current medicine not found (RESOURCE_NOT_FOUND) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12295,8 +13152,8 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description Linked health event not found */
-            404: {
+            /** @description Duplicate dose log for the same slot (RESOURCE_CONFLICT): another live row already occupies the slot the request targets. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12306,7 +13163,7 @@ export interface operations {
             };
         };
     };
-    getDailyRecord: {
+    deleteDoseLog: {
         parameters: {
             query?: never;
             header?: never;
@@ -12317,63 +13174,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The daily record. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DailyRecordResponse"];
-                };
-            };
-            /** @description Daily record is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Daily record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    deleteDailyRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Daily record deleted. */
+            /** @description Dose log deleted. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Daily record is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Daily record not found */
+            /** @description Dose log not found (RESOURCE_NOT_FOUND) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -12384,7 +13192,7 @@ export interface operations {
             };
         };
     };
-    updateDailyRecord: {
+    updateDoseLog: {
         parameters: {
             query?: never;
             header?: never;
@@ -12395,38 +13203,20 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateDailyRecordRequest"];
+                "application/json": components["schemas"]["UpdateDoseLogRequest"];
             };
         };
         responses: {
-            /** @description The updated daily record. */
+            /** @description The updated dose log. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyRecordResponse"];
+                    "application/json": components["schemas"]["DoseLogResponse"];
                 };
             };
-            /** @description Invalid record payload, or linked health event is not active */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Daily record or linked health event is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Daily record or linked health event not found */
+            /** @description Dose log not found (RESOURCE_NOT_FOUND) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -12437,7 +13227,7 @@ export interface operations {
             };
         };
     };
-    createImageUpload: {
+    mark: {
         parameters: {
             query?: never;
             header?: never;
@@ -12446,83 +13236,35 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateImageUploadRequest"];
+                "application/json": components["schemas"]["MarkRequest"];
             };
         };
         responses: {
-            /** @description Presigned upload metadata for direct object storage upload. */
+            /** @description The created or updated dose log for the slot. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyRecordImageUploadResponse"];
+                    "application/json": components["schemas"]["DoseLogResponse"];
                 };
             };
-        };
-    };
-    generateCandidates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateCandidatesRequest"];
-            };
-        };
-        responses: {
-            /** @description Generated candidate daily records (not saved yet). */
-            200: {
+            /** @description Missing slot identifier or invalid slot identity (VALIDATION_FAILED) */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyRecordCandidateResponse"];
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-        };
-    };
-    summary: {
-        parameters: {
-            query: {
-                date: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Daily record counts grouped by kind for the date. */
-            200: {
+            /** @description Reminder or current medicine not found (RESOURCE_NOT_FOUND) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyRecordSummaryResponse"];
-                };
-            };
-        };
-    };
-    getSymptomCatalog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Static symptom catalog: stable codes in display order, labels localized via Accept-Language. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SymptomCatalogResponse"];
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };
@@ -12546,7 +13288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DataExportRequestResponse"];
+                    "application/json": components["schemas"]["ExportRequestResponse"];
                 };
             };
             /** @description Wrong password (AUTH_WRONG_PASSWORD) or no password set (AUTH_PASSWORD_NOT_SET) */
@@ -12602,7 +13344,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DataExportRequestData"];
+                    "application/json": components["schemas"]["ExportRequestData"];
                 };
             };
             /** @description Object storage backend is not reachable. */
@@ -12658,425 +13400,6 @@ export interface operations {
             };
             /** @description Object storage backend timed out. */
             504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    getUserHealthContext: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The current user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    createAllergy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateAllergyRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    deleteAllergy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Allergy id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description Allergy is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Allergy not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    updateAllergy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Allergy id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAllergyRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description Allergy is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Allergy not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    createCondition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateConditionRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    deleteCondition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Condition id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description Condition is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Condition not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    updateCondition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Condition id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateConditionRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description Condition is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Condition not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    createCurrentMedicine: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCurrentMedicineRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    deleteCurrentMedicine: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Current medicine id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description Current medicine is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Current medicine not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    updateCurrentMedicine: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Current medicine id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateCurrentMedicineRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description Current medicine is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Current medicine not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    updateUserHealthContextProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateUserHealthContextProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated user health-context aggregate. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthContextResponse"];
-                };
-            };
-            /** @description User not found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13337,394 +13660,6 @@ export interface operations {
             };
         };
     };
-    listDoseLogs: {
-        parameters: {
-            query: {
-                date: string;
-                page?: number;
-                pageSize?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Dose logs for the requested date. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DoseLogListResponse"];
-                };
-            };
-        };
-    };
-    createDoseLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateDoseLogRequest"];
-            };
-        };
-        responses: {
-            /** @description The created dose log. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DoseLogResponse"];
-                };
-            };
-            /** @description Invalid slot identity (VALIDATION_FAILED) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Reminder or current medicine not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Duplicate dose log for the same slot (RESOURCE_CONFLICT, race) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    deleteDoseLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Dose log deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Dose log not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    updateDoseLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateDoseLogRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated dose log. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DoseLogResponse"];
-                };
-            };
-            /** @description Dose log not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    mark: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MarkRequest"];
-            };
-        };
-        responses: {
-            /** @description The created or updated dose log for the slot. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DoseLogResponse"];
-                };
-            };
-            /** @description Missing slot identifier or invalid slot identity (VALIDATION_FAILED) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Reminder or current medicine not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Duplicate dose log for the same slot (RESOURCE_CONFLICT, race) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    listMedicineReminders: {
-        parameters: {
-            query?: {
-                /** @description Set to true to return active reminders only. */
-                activeOnly?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Medicine reminder schedules. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicineReminderListResponse"];
-                };
-            };
-        };
-    };
-    createMedicineReminder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateMedicineReminderRequest"];
-            };
-        };
-        responses: {
-            /** @description The created medicine reminder. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicineReminderResponse"];
-                };
-            };
-            /** @description Invalid reminder payload (VALIDATION_FAILED) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Current medicine not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    deleteMedicineReminder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Medicine reminder deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Reminder belongs to another user (FORBIDDEN) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Reminder not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    updateMedicineReminder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMedicineReminderRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated medicine reminder. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicineReminderResponse"];
-                };
-            };
-            /** @description Invalid reminder payload (VALIDATION_FAILED) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Reminder belongs to another user (FORBIDDEN) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Reminder or current medicine not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    upsertGroup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertGroupRequest"];
-            };
-        };
-        responses: {
-            /** @description The upserted reminder group. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicineReminderListResponse"];
-                };
-            };
-            /** @description Empty group, duplicate slot ids or invalid payload (VALIDATION_FAILED) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Current medicine or a slot not found (RESOURCE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
     getNotificationPreferences: {
         parameters: {
             query?: never;
@@ -13740,7 +13675,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                    "application/json": components["schemas"]["NotificationSettingsResponse"];
                 };
             };
         };
@@ -13764,7 +13699,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                    "application/json": components["schemas"]["NotificationSettingsResponse"];
                 };
             };
             /** @description Sleep time minutes out of range 0-1439 (VALIDATION_FAILED) */
@@ -14073,6 +14008,371 @@ export interface operations {
             };
         };
     };
+    listDailyRecords: {
+        parameters: {
+            query: {
+                /** @description Date in YYYY-MM-DD format. */
+                date: string;
+                kind?: "water" | "meal" | "vital" | "mood" | "symptom" | "activity" | "note" | "sleep";
+                /** @description Page number (1-based). */
+                page?: number;
+                /** @description Page size (1-100). */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daily records for the date. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordListResponse"];
+                };
+            };
+        };
+    };
+    createDailyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDailyRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description The created daily record. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordResponse"];
+                };
+            };
+            /** @description Invalid record payload, or linked health event is not active */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Linked health event is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Linked health event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    getDailyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The daily record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordResponse"];
+                };
+            };
+            /** @description Daily record is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Daily record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteDailyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daily record deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Daily record is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Daily record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateDailyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDailyRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated daily record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordResponse"];
+                };
+            };
+            /** @description Invalid record payload, or linked health event is not active */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Daily record or linked health event is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Daily record or linked health event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    createImageUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateImageUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Presigned upload metadata for direct object storage upload. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordImageUploadResponse"];
+                };
+            };
+        };
+    };
+    generateCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateCandidatesRequest"];
+            };
+        };
+        responses: {
+            /** @description Generated candidate daily records (not saved yet). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordCandidateResponse"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daily record counts grouped by kind for the date. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordSummaryResponse"];
+                };
+            };
+        };
+    };
+    getSymptomCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Static symptom catalog: stable codes in display order, labels localized via Accept-Language. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymptomCatalogResponse"];
+                };
+            };
+        };
+    };
+    listMedicineReminders: {
+        parameters: {
+            query?: {
+                /** @description Set to true to return active reminders only. */
+                activeOnly?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Medicine reminder schedules. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderEntryListResponse"];
+                };
+            };
+        };
+    };
+    createMedicineReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMedicineReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description The created medicine reminder. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderEntryResponse"];
+                };
+            };
+            /** @description Invalid reminder payload (VALIDATION_FAILED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Current medicine not found (RESOURCE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     listReminderDeliveries: {
         parameters: {
             query?: {
@@ -14163,6 +14463,139 @@ export interface operations {
                 };
             };
             /** @description Reminder not found (RESOURCE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteMedicineReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Medicine reminder deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reminder belongs to another user (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Reminder not found (RESOURCE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateMedicineReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMedicineReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated medicine reminder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderEntryResponse"];
+                };
+            };
+            /** @description Invalid reminder payload (VALIDATION_FAILED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Reminder belongs to another user (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Reminder or current medicine not found (RESOURCE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    upsertGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertGroupRequest"];
+            };
+        };
+        responses: {
+            /** @description The upserted reminder group. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderEntryListResponse"];
+                };
+            };
+            /** @description Empty group, duplicate slot ids or invalid payload (VALIDATION_FAILED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Current medicine or a slot not found (RESOURCE_NOT_FOUND) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -14615,167 +15048,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    read: {
-        parameters: {
-            query?: {
-                date?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The latest persisted analysis with its read state. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TodayAnalysisReadResponse"];
-                };
-            };
-        };
-    };
-    generate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateRequest"];
-            };
-        };
-        responses: {
-            /** @description The freshly generated analysis, or the current read state when a generation is already in flight. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TodayAnalysisData"] | components["schemas"]["TodayAnalysisReadData"];
-                };
-            };
-        };
-    };
-    enqueueAnalysisGeneration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnqueueAnalysisGenerationRequest"];
-            };
-        };
-        responses: {
-            /** @description Job enqueued. Returns jobId, or the synchronous result/status when the queue is unavailable. */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TodayAnalysisAsyncStatusData"];
-                };
-            };
-        };
-    };
-    generateStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Job status (pending, completed, or failed) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    generateStream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateStreamRequest"];
-            };
-        };
-        responses: {
-            /** @description Server-Sent Events stream without the API envelope. Each event has an "event" field (summary | result | error | done) and a JSON "data" field. Parsed event data follows TodayAnalysisStreamResultDto. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": string;
-                };
-            };
-        };
-    };
-    getRecommendations: {
-        parameters: {
-            query?: {
-                /** @description Guide IDs from the last response, used for deduplication */
-                exclude?: string[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cold-start onboarding guide cards. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TodayRecommendationResponse"];
-                };
-            };
-        };
-    };
-    refreshTodayAnalysis: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefreshTodayAnalysisRequest"];
-            };
-        };
-        responses: {
-            /** @description Fresh analysis, current read state, or the queued/synchronous refresh outcome. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TodayAnalysisRefreshReadyData"];
                 };
             };
         };
