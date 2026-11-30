@@ -119,4 +119,93 @@ describe('VictoriaLogsStream', () => {
     expect(entry!['_msg']).toBe('not json at all');
     expect(typeof entry!['_time']).toBe('string');
   });
+
+  // ── Bounded retry and drop accounting (D7) ──────────────────────────────
+  //
+  // 2026-11-28: 151 "VictoriaLogs ingest timed out" warnings, each one a batch
+  // silently discarded — and they clustered in the outage window, i.e. the
+  // logs that vanished were the ones describing the outage.
+  describe('failure handling', () => {
+    it('counts lines as dropped only after the retry budget is exhausted', async () => {
+      const warnings: string[] = [];
+      // Port 9 (discard) is reliably closed on 127.0.0.1 in CI.
+      const stream = new VictoriaLogsStream({
+        url: 'http://127.0.0.1:9/insert/jsonline',
+        batchCount: 1,
+        timeoutMs: 50,
+        onWarn: (message) => warnings.push(message),
+      });
+
+      stream.write(`${JSON.stringify({ message: 'lost' })}\n`);
+      // Let the retry chain (250ms + 1000ms backoff) run to completion.
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+
+      expect(stream.droppedLineCount).toBe(1);
+      expect(stream.failedFlushCount).toBe(1);
+      expect(warnings.some((w) => w.includes('retrying'))).toBe(true);
+      expect(warnings.some((w) => w.includes('dropped 1 log lines'))).toBe(
+        true,
+      );
+    });
+
+    it('still delivers when the first attempt fails but a retry succeeds', async () => {
+      let attempts = 0;
+      let bodies = 0;
+      const server: Server = createServer((req, res) => {
+        attempts += 1;
+        req.resume();
+        req.on('end', () => {
+          if (attempts === 1) {
+            // First attempt fails, forcing the retry path.
+            res.writeHead(503);
+            res.end();
+            return;
+          }
+          bodies += 1;
+          res.writeHead(204);
+          res.end();
+        });
+      });
+      await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      const { port } = server.address() as AddressInfo;
+
+      const stream = new VictoriaLogsStream({
+        url: `http://127.0.0.1:${port}/insert/jsonline`,
+        batchCount: 1,
+        timeoutMs: 500,
+      });
+      stream.write(`${JSON.stringify({ message: 'retried' })}\n`);
+
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      server.close();
+
+      expect(attempts).toBeGreaterThanOrEqual(2);
+      expect(bodies).toBe(1);
+      expect(stream.droppedLineCount).toBe(0);
+    });
+
+    it('caps the buffer and counts overflow instead of growing without bound', () => {
+      const warnings: string[] = [];
+      const stream = new VictoriaLogsStream({
+        // Unroutable so nothing drains the buffer.
+        url: 'http://127.0.0.1:9/insert/jsonline',
+        // Large batch so writes do not trigger a flush.
+        batchCount: 100_000,
+        batchIntervalMs: 60_000,
+        timeoutMs: 20,
+        maxBufferedLines: 5,
+        onWarn: (message) => warnings.push(message),
+      });
+
+      for (let i = 0; i < 12; i += 1) {
+        stream.write(`${JSON.stringify({ message: `line-${String(i)}` })}\n`);
+      }
+
+      // 12 written, 5 retained → 7 overflowed.
+      expect(stream.droppedLineCount).toBe(7);
+      expect(warnings.some((w) => w.includes('exceeded 5 lines'))).toBe(true);
+    });
+  });
 });
