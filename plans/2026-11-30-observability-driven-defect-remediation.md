@@ -48,7 +48,11 @@
 
 **已被证伪、不必修的**（避免误导后续排查）：
 
-- 400 的 SQL 注入尝试（`aspirin'`、`SLEEP(3)`）均在 zod 层 400 —— 与 REPORT §E3 一致，**不是**校验缺口。
+- 400 的 SQL 注入尝试（`aspirin'`、`SLEEP(3)`）均在 zod 层 400 —— **不是**校验缺口。
+  但要注意：这个 400 也意味着 **REPORT §E3 的"不可注入"结论并不成立**——sqlmap 与手工探针
+  当时打的都是 `?query=…&limit=…`，被 `.strict()` 在进业务层之前挡下，从未触达搜索 SQL。
+  本轮把探针参数改为契约的 `q` / `pageSize` 后复测：payload 全部 **200**（不再 400），
+  `SLEEP(3)` 耗时 0.13 s 未执行、`DROP TABLE` 无效果——**这次才是真实的"不可注入"证据**。
 - `CacheHealthIndicator` 已有 1.5 s 硬超时（`PROBE_TIMEOUT_MS`），REPORT §F5 的"health 12 s 超时"在当前代码上**已不是**该指标的行为。
 - 内存无泄漏：45 h 运行 RSS 418 MB，与压测基线 ~500 MB 同量级。
 
@@ -368,6 +372,18 @@ LIMIT $4 OFFSET $5
 3. 评估是否为 `query` / `limit` 加**弃用别名**（读起来更自然，且与 OpenAPI 里其它端点的 `limit` 命名一致——`/medicines/{id}/network`、`/admin/*`、`/suggestion/history` 都用 `limit`）。若加，需 `pnpm export:openapi` 并同步下游。
 
 **验收**：`probe-targets.sh` 返回 200；`sum(http_requests_total{route="/api/v1/medicines",status="400"})` 归零。
+
+> **实施记录（2026-11-30）**：第 1 条已落地，`probe-targets.sh` 与 **`attack/e3-sqli.sh`** 都改为
+> `q` / `pageSize`，并给 probe 加了"非 200 即非零退出"的断言。对生产实测对照：
+> 旧参数 `?query=aspirin&limit=5` → **400**；新参数 `?q=aspirin&pageSize=5` → **200**。
+>
+> **顺带发现一个更严重的连锁问题**：`e3-sqli.sh` 用的也是错误参数，所以 2026-11-28 那轮
+> SQL 注入测试实际打的是一个恒 400 的 URL——sqlmap 报"not injectable"，
+> 但那只证明"未知参数被拒"，**从未触达搜索逻辑**。REPORT §E3 的结论因此无效。
+> 参数改正后复测：`aspirin'`、`1;DROP TABLE users--`、`aspirin' AND SLEEP(3)--` 全部
+> 返回 **200**（终于进了 handler），`SLEEP(3)` 耗时 0.13 s 未执行、DROP 无副作用——
+> **弃用别名与 `allowedKeys`（第 2、3 条）不在本轮做**：现在参数名已与契约一致，
+> 400 的来源消失；透出 `allowedKeys` 属错误契约改动，需单独走 ADR-0012 的评审。
 
 ---
 
