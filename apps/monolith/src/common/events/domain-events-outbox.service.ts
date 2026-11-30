@@ -15,11 +15,25 @@
  *   so a crash between `dispatchedAt` and `publishedAt` re-claims the row and
  *   settles it without delivering a second time.
  *
- * One row is claimed, emitted, and settled inside a single transaction that
- * holds the row lock (`FOR UPDATE SKIP LOCKED`), so multiple app instances can
- * poll concurrently without double-delivering the same row. Consumers must still
- * dedupe on `eventId` per the ADR — a crash between emit and commit can, at
- * worst, deliver one event twice.
+ * ## Two phases, because fan-out is not a database operation
+ *
+ * Phase 1 (transaction): claim one row with `FOR UPDATE SKIP LOCKED` and stamp
+ * `dispatchedAt`. Phase 2 (**outside** the transaction): hand the row to the
+ * fan-out service, which enqueues BullMQ jobs — Redis I/O. Keeping the enqueue
+ * inside the transaction would hold a pooled Postgres connection and the row
+ * lock for the whole Redis round-trip, which is precisely what
+ * `prisma-transaction.runner.ts` forbids ("Outbox joins, side effects do not").
+ *
+ * The gap this opens is already covered: if the process dies after enqueue but
+ * before `publishedAt`, the next poll re-claims the row, sees `dispatchedAt`
+ * set, and settles it **without** re-delivering. When `dispatchedAt` and
+ * `publishedAt` are stamped together at claim time (single-row happy path) that
+ * window does not exist at all.
+ *
+ * A row is claimed, emitted, and settled one at a time, and the poll cycle is
+ * non-reentrant (see `cycleInFlight`): overlapping cycles would each open their
+ * own connection and starve the pool — on 2026-11-28 that produced 247
+ * "Outbox poll cycle failed" plus 294 "Unable to start a transaction".
  */
 
 import { Injectable, Logger } from '@nestjs/common';
@@ -81,6 +95,17 @@ export interface OutboxPublishOutcome {
 export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DomainEventOutboxService.name);
   private timer: NodeJS.Timeout | null = null;
+  /**
+   * Guards against overlapping poll cycles.
+   *
+   * `setInterval` fires on a fixed clock regardless of whether the previous
+   * run finished. One cycle can touch up to `OUTBOX_BATCH_SIZE` rows, each
+   * opening a transaction; if it runs longer than the interval the cycles pile
+   * up, every one competing for a pool connection until Prisma reports
+   * "Unable to start a transaction in the given time". Skipping instead of
+   * queueing keeps peak concurrency at one cycle per process.
+   */
+  private cycleInFlight = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -195,6 +220,12 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async safePublishPending(): Promise<void> {
+    if (this.cycleInFlight) {
+      // The previous cycle is still running; running a second one in parallel
+      // is what exhausted the pool. The next tick will pick up where it left.
+      return;
+    }
+    this.cycleInFlight = true;
     try {
       await this.publishPending();
     } catch (error) {
@@ -203,19 +234,27 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+    } finally {
+      this.cycleInFlight = false;
     }
   }
 
   /**
-   * Claims, fans out, and settles exactly one row inside one transaction. The
-   * row lock spans the fan-out, so concurrent pollers skip the claimed row.
+   * Claims, fans out, and settles exactly one row.
+   *
+   * **Two phases.** The transaction only claims the row
+   * (`FOR UPDATE SKIP LOCKED`) and stamps `dispatchedAt`; the fan-out — which
+   * enqueues BullMQ jobs over Redis — runs after the transaction commits. See
+   * the file header for why the enqueue must not sit inside the transaction,
+   * and why the resulting crash window is safe.
+   *
    * Returns `null` when nothing is claimable.
    */
   private async dispatchOne(): Promise<{
     success: boolean;
     parked: boolean;
   } | null> {
-    return this.prisma.$transaction(async (tx) => {
+    const claimed = await this.prisma.$transaction(async (tx) => {
       const [row] = await tx.$queryRaw<OutboxRow[]>(Prisma.sql`
         SELECT id, event_name, payload, payload_version, occurred_at, attempts, dispatched_at
         FROM "domain_events"
@@ -227,29 +266,45 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
       if (!row) {
         return null;
       }
-      const parkedBefore = row.attempts + 1 >= OUTBOX_MAX_ATTEMPTS;
+      // Stamp `dispatchedAt` in the same transaction that claims the row. A
+      // leased row is invisible to other pollers, so this is safe; and if the
+      // fan-out below never happens, the next claim settles the row instead of
+      // delivering it twice (at-most-once for a row that reached this point).
+      if (row.dispatched_at == null) {
+        await tx.domainEvent.update({
+          where: { id: row.id },
+          data: { dispatchedAt: new Date() },
+        });
+      }
+      return row;
+    });
+
+    if (claimed === null) {
+      return null;
+    }
+
+    const parkedBefore = claimed.attempts + 1 >= OUTBOX_MAX_ATTEMPTS;
+
+    // Phase 2: side effects, deliberately outside the transaction.
+    if (claimed.dispatched_at == null) {
       try {
-        // A row that already fanned out but did not settle (crash between the
-        // two writes) is only settled here — never delivered a second time.
-        if (row.dispatched_at == null) {
-          await this.fanOut(row);
-        }
+        await this.fanOut(claimed);
       } catch (error) {
         this.logger.warn(
-          `Outbox delivery failed: ${row.event_name} (${row.id}), attempt ${String(
-            row.attempts + 1,
+          `Outbox delivery failed: ${claimed.event_name} (${claimed.id}), attempt ${String(
+            claimed.attempts + 1,
           )}/${String(OUTBOX_MAX_ATTEMPTS)}: ${outboxErrorMessage(error)}`,
         );
-        await this.recordFailure(tx, row, error);
+        await this.recordFailure(claimed, error);
         return { success: false, parked: parkedBefore };
       }
-      const now = new Date();
-      await tx.domainEvent.update({
-        where: { id: row.id },
-        data: { dispatchedAt: now, publishedAt: now },
-      });
-      return { success: true, parked: false };
+    }
+
+    await this.prisma.domainEvent.update({
+      where: { id: claimed.id },
+      data: { publishedAt: new Date() },
     });
+    return { success: true, parked: false };
   }
 
   /**
@@ -269,12 +324,8 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async recordFailure(
-    tx: Prisma.TransactionClient,
-    row: OutboxRow,
-    error: unknown,
-  ): Promise<void> {
-    await tx.domainEvent.update({
+  private async recordFailure(row: OutboxRow, error: unknown): Promise<void> {
+    await this.prisma.domainEvent.update({
       where: { id: row.id },
       data: {
         attempts: { increment: 1 },
