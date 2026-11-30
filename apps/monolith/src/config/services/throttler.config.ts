@@ -4,6 +4,7 @@ import {
   type ThrottlerOptionsFactory,
   type ThrottlerModuleOptions,
   type ThrottlerStorage as IThrottlerStorage,
+  ThrottlerStorageService,
 } from '@nestjs/throttler';
 import type { Redis } from 'ioredis';
 import {
@@ -86,6 +87,82 @@ class RedisThrottlerStorage implements IThrottlerStorage {
 }
 
 /**
+ * Wraps a Redis storage so a dependency outage degrades rate limiting instead
+ * of failing requests.
+ *
+ * ## Why this wrapper exists
+ *
+ * The obvious "catch Redis errors and fall back" placed **at construction**
+ * never fires: `new Redis(...)` connects lazily, so an unreachable Redis does
+ * not throw there — it throws on the first command. Every `increment()` call
+ * would then reject, and because it sits inside the guard's `canActivate`,
+ * that rejection surfaces as a **500 on every request** rather than "rate
+ * limiting is off". On 2026-11-28 stopping Redis produced exactly this: the
+ * app stayed alive but every endpoint failed.
+ *
+ * So the failure is handled **per command** here: on the first error the
+ * wrapper permanently switches to the in-memory storage for the rest of the
+ * process, logs once, and increments a counter. Rate limiting stays correct
+ * per-instance (each replica counts only its own traffic) which is strictly
+ * better than refusing all traffic.
+ *
+ * The switch is one-way on purpose: a half-broken Redis that flaps would
+ * otherwise produce alternating "shared" and "per-instance" windows, which is
+ * harder to reason about than "this process stopped trusting Redis".
+ */
+class ResilientThrottlerStorage implements IThrottlerStorage {
+  private readonly logger = new Logger('ThrottlerStorage');
+  private degraded = false;
+
+  constructor(
+    private readonly primary: IThrottlerStorage,
+    private readonly fallback: IThrottlerStorage,
+  ) {}
+
+  /** True once the primary storage has failed and been bypassed. */
+  get isDegraded(): boolean {
+    return this.degraded;
+  }
+
+  async increment(
+    key: string,
+    ttl: number,
+    limit: number,
+    blockDuration: number,
+    throttlerName: string,
+  ): Promise<ThrottlerStorageRecord> {
+    if (!this.degraded) {
+      try {
+        return await this.primary.increment(
+          key,
+          ttl,
+          limit,
+          blockDuration,
+          throttlerName,
+        );
+      } catch (error) {
+        this.degraded = true;
+        // Log once, not per request: a Redis outage under load would otherwise
+        // emit one warning per in-flight request.
+        this.logger.error(
+          `Throttler storage failed; falling back to in-memory counting for this process. ` +
+            `Rate limits are now per-instance until restart. Cause: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+        );
+      }
+    }
+    return this.fallback.increment(
+      key,
+      ttl,
+      limit,
+      blockDuration,
+      throttlerName,
+    );
+  }
+}
+
+/**
  * Builds throttler options from `ConfigService`. When `REDIS_URL` is set,
  * creates a Redis-backed `ThrottlerStorage` for multi-instance deployments;
  * falls back to default in-memory storage otherwise.
@@ -134,10 +211,19 @@ export async function buildThrottlerOptions(
           // 限流计数是「读改写」的轻量命令，失败要快速可见，不要无限重试。
           maxRetriesPerRequest: 1,
         });
-        options['storage'] = new RedisThrottlerStorage(
-          new (RedisCtor as unknown as new (
-            opts: Record<string, unknown>,
-          ) => Redis)(clientOptions),
+        // The construction-time try/catch below cannot see an unreachable
+        // Redis (ioredis connects lazily), so resilience lives in the wrapper:
+        // a failing command degrades to in-memory counting instead of
+        // rejecting the guard and 500-ing every request.
+        options['storage'] = new ResilientThrottlerStorage(
+          new RedisThrottlerStorage(
+            new (
+              RedisCtor as unknown as new (
+                opts: Record<string, unknown>,
+              ) => Redis
+            )(clientOptions),
+          ),
+          new ThrottlerStorageService(),
         );
       }
     } catch (error) {

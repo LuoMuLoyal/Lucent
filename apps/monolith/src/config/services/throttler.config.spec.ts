@@ -255,4 +255,89 @@ describe('ThrottlerConfigService', () => {
       expect(result.timeToExpire).toBe(30_000);
     });
   });
+
+  // ── Runtime degradation (D2) ────────────────────────────────────────────
+  //
+  // 2026-11-28: stopping Redis made the app return an error for *every*
+  // request, because `increment()` rejected inside `canActivate`. The wrapper
+  // must swallow that first failure and keep rate limiting working (per
+  // instance) instead of failing the request.
+  describe('runtime degradation when Redis commands fail', () => {
+    it('degrades to in-memory counting instead of rejecting', async () => {
+      mockRedisInstance.pttl.mockRejectedValue(
+        new Error('connect ECONNREFUSED 127.0.0.1:6379'),
+      );
+
+      const service = createConfigService('redis://127.0.0.1:6379');
+      const options =
+        (await service.createThrottlerOptions()) as ObjectThrottlerOptions;
+      const storage = options.storage!;
+
+      const result = await storage.increment(
+        'degraded-key',
+        60_000,
+        100,
+        10_000,
+        'default',
+      );
+
+      // The request must not fail; counting continues in memory.
+      expect(result.isBlocked).toBe(false);
+      expect(result.totalHits).toBe(1);
+    });
+
+    it('stays degraded and keeps counting up on the fallback', async () => {
+      mockRedisInstance.pttl.mockRejectedValue(new Error('ECONNREFUSED'));
+
+      const service = createConfigService('redis://127.0.0.1:6379');
+      const options =
+        (await service.createThrottlerOptions()) as ObjectThrottlerOptions;
+      const storage = options.storage!;
+
+      const first = await storage.increment(
+        'degraded-same-key',
+        60_000,
+        2,
+        10_000,
+        'default',
+      );
+      const second = await storage.increment(
+        'degraded-same-key',
+        60_000,
+        2,
+        10_000,
+        'default',
+      );
+      // limit is 2 → the third hit in the same window must block, proving the
+      // fallback is a real counter and not a "never block" stub.
+      const third = await storage.increment(
+        'degraded-same-key',
+        60_000,
+        2,
+        10_000,
+        'default',
+      );
+
+      expect(first.isBlocked).toBe(false);
+      expect(second.isBlocked).toBe(false);
+      expect(third.isBlocked).toBe(true);
+    });
+
+    it('does not retry Redis once degraded', async () => {
+      mockRedisInstance.pttl.mockRejectedValue(new Error('ECONNREFUSED'));
+
+      const service = createConfigService('redis://127.0.0.1:6379');
+      const options =
+        (await service.createThrottlerOptions()) as ObjectThrottlerOptions;
+      const storage = options.storage!;
+
+      await storage.increment('k1', 60_000, 100, 10_000, 'default');
+      const callsAfterFirst = mockRedisInstance.pttl.mock.calls.length;
+      await storage.increment('k2', 60_000, 100, 10_000, 'default');
+
+      // A flapping Redis must not ping-pong between shared and per-instance
+      // windows: the switch is one-way for the process lifetime.
+      expect(mockRedisInstance.pttl.mock.calls.length).toBe(callsAfterFirst);
+    });
+  });
 });
