@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: howto
-updated: 2026-10-16
+updated: 2026-12-01
 ---
 
 # How-To: 部署 Lucent
@@ -346,7 +346,44 @@ curl -fsS -X POST -u "admin:$PW" -H 'Content-Type: application/json' \
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USER` / `MAIL_PASS` / `MAIL_FROM` | 发信账号,映射成 `GF_SMTP_*`;须与主站侧一致      |
 | `GF_SMTP_ENABLED`                                                   | `true`;设为 `false` 会**静默丢弃**邮件通知      |
 
-## 五、安全组
+## 五、磁盘写满后的恢复
+
+盘写满时 PostgreSQL 会 `PANIC` 并退出，Redis 可能写坏 AOF 尾部，两者都**不会自愈**：
+容器被 `restart: on-failure:5` 停在 `Exited`，重启也不可能成功，必须人工腾空间。
+
+```bash
+cd /opt/lucent
+df -h /                       # 确认确实是满盘
+docker compose ps             # PostgreSQL / Redis 应为 Exited (1)
+
+# 1) 先腾空间：容器日志 → 悬空镜像 → 旧备份/导出
+docker system df
+docker compose logs --tail 1 | head          # 日志本身可能就是元凶
+docker system prune -af --volumes            # ⚠️ --volumes 会删数据卷，先确认已备份
+find /var/lib/docker/containers -name '*-json.log' -size +100M -exec truncate -s 0 {} +
+
+# 2) 腾出空间后先起数据层，再起应用
+docker compose up -d postgres redis
+docker compose ps                            # 等到 healthy
+
+# 3) 只有 Redis 报 AOF 损坏时才需要修文件
+docker compose logs redis --tail 50 | grep -i 'Bad file format'
+# 出现 "Bad file format ... use redis-check-aof --fix" 时：
+docker compose stop redis
+docker run --rm -v lucent_redis-data:/data redis:8-alpine \
+  redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest
+docker compose up -d redis
+```
+
+> `redis-check-aof --fix` 会截掉尾部未完整落盘的命令——这些命令本来就没有生效，
+> 丢弃等价于回到最后一次完整写入。修复前先 `cp -a` 整个 `/data` 目录留证。
+
+> **预防已在编排里固定**：`aof-load-truncated` 与 `aof-load-corrupt-tail-max-size`
+> 让常见的尾部损坏可以直接装载，`stop-writes-on-bgsave-error no` 让满盘时缓存
+> 继续可写（否则 12 个队列同时停摆），`max_wal_size` 让检查点提前摊开而不是攒满
+> 再 PANIC。这几项都不能回退成默认值。
+
+## 六、安全组
 
 **端口发布到 `0.0.0.0` 不等于对全网开放**——云安全组按来源 IP 白名单收口,限定到指定 IP 后
 可达性等同于「只有该 IP 能连」。按**流量方向**决定往哪边开:
@@ -368,7 +405,7 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
     -L 3001:127.0.0.1:3001 root@<监控IP>
 ```
 
-## 六、注意
+## 七、注意
 
 - **无 TLS**:入口是 HTTP 明文,`METRICS_*` 与 sidecar bearer token 跨云明文过线。
 - **备份未启用**:当前无自动备份,勿在未验证恢复路径的情况下做破坏性操作。
