@@ -25,6 +25,7 @@ import { join, relative } from 'node:path'
 
 import { createContext, moduleDir } from './context.ts'
 import type { SyncContext } from './context.ts'
+import { isPublished, toSitePath } from './paths.ts'
 import { buildSources, discover } from './sources.ts'
 import { walk } from './walk.ts'
 
@@ -51,7 +52,11 @@ async function expectedPages(source: { name: string; root: string; readmeDirs: s
     for (const file of await walk(job.from, true)) {
       if (!file.endsWith('.md')) continue
       const rel = relative(job.from, file).split('\\').join('/')
-      expected.push(`${job.to}/${rel}`)
+      // Same two rules the sync applies, imported rather than restated: a gate
+      // with its own copy of the mapping can pass while the sync writes
+      // something else.
+      if (!isPublished(rel)) continue
+      expected.push(`${job.to}/${toSitePath(rel)}`)
     }
   }
 
@@ -92,13 +97,9 @@ for (const source of sources) {
     continue
   }
 
-  // A README at the root of `docs/` is republished as `index.md`; both names
-  // are legitimate on the site, so either satisfies the expectation.
   let missing = 0
   for (const rel of expected) {
-    const direct = join(ctx.contentDir, rel)
-    const asIndex = join(ctx.contentDir, rel.replace(/README\.md$/, 'index.md'))
-    if (!existsSync(direct) && !existsSync(asIndex)) missing++
+    if (!existsSync(join(ctx.contentDir, rel))) missing++
   }
 
   const present = await countDocs(join(ctx.contentDir, source.name))

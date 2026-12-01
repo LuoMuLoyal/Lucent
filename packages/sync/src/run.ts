@@ -6,13 +6,14 @@
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { dirname, join, posix, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 
 import { copyCompodoc } from './compodoc.ts'
 import type { SyncContext } from './context.ts'
 import { escapeMdx } from './escape.ts'
 import { assertCopiesIgnored, copyNav } from './nav.ts'
 import { buildPage } from './page.ts'
+import { isPublished, toSitePath } from './paths.ts'
 import { createReport, type Report } from './report.ts'
 import { buildSources, discover } from './sources.ts'
 import { walk } from './walk.ts'
@@ -70,18 +71,14 @@ export async function sync(ctx: SyncContext): Promise<Report> {
         }
 
         const rel = relative(job.from, file).split('\\').join('/')
-        // A section's own `README.md` is an index for a directory the site
-        // already gives a landing page; skip it so the two cannot collide.
-        const dir = posix.dirname(rel)
-        const base = posix.basename(rel)
-        const destRel =
-          base === 'README.md'
-            ? dir === '.'
-              ? `${job.to}/index.md`
-              : `${job.to}/${dir}/index.md`
-            : `${job.to}/${rel}`
 
-        await writePage(await readFile(file, 'utf8'), destRel, job.label)
+        // Directory indexes are not pages here; see `isPublished`.
+        if (!isPublished(rel)) {
+          report.skipped++
+          continue
+        }
+
+        await writePage(await readFile(file, 'utf8'), `${job.to}/${toSitePath(rel)}`, job.label)
       }
     }
 
