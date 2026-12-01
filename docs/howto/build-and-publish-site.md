@@ -71,6 +71,20 @@ pnpm --filter @lucent/site preview    # 起本地静态服务看产物
 
 `crawlLinks` 保持关闭：开着会连 `public/compodoc/` 下几百个静态 HTML 一起爬。
 
+## compodoc
+
+compodoc 由 `pnpm docs:compodoc` 生成，输出目录是 `apps/site/public/compodoc`
+（配置在 `apps/monolith/compodoc.json` 的 `output`）。
+
+**直接生成到站点，不再复制一遍。** 早先的形态是生成到
+`apps/monolith/docs/reference/generated/compodoc` 再由 `packages/sync` 整体拷贝到
+`apps/site/public/compodoc`——同一份 120 MB 的产物在磁盘上存在两次，且每次同步都要
+重建。现在只有一个落点。
+
+它是 Vite 的静态根目录，产物原样复制进 `dist/client/compodoc/`，不经过路由预渲染。
+`apps/site/public/compodoc/` 已在 `.gitignore` 中忽略；构建前需至少生成一次，否则
+站点里没有这份资源。
+
 ## 搜索
 
 索引由 `apps/site/scripts/build-search-index.ts` 在构建后导出到

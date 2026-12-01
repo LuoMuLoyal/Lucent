@@ -4,13 +4,11 @@ export interface Report {
   /** Pages written, by rule label. */
   bySection: Map<string, number>
   written: number
-  /** Files seen but excluded by a rule filter or a missing README. */
+  /** Files seen but excluded because they are not published pages. */
   skipped: number
   warnings: string[]
   /** Files copied from `content/nav/` over the synced tree. */
   navCopied: number
-  /** compodoc files copied into `public/`. */
-  compodocCopied: number
 }
 
 export function createReport(): Report {
@@ -20,7 +18,6 @@ export function createReport(): Report {
     skipped: 0,
     warnings: [],
     navCopied: 0,
-    compodocCopied: 0,
   }
 }
 
@@ -34,9 +31,6 @@ export function printReport(report: Report): void {
   }
 
   console.log(`\n  written ${report.written} · skipped ${report.skipped} · nav ${report.navCopied}`)
-  if (report.compodocCopied > 0) {
-    console.log(`  compodoc ${report.compodocCopied} files`)
-  }
 
   if (report.warnings.length > 0) {
     console.log(`\nWarnings (${report.warnings.length}):`)

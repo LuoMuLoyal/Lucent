@@ -8,7 +8,6 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 
-import { copyCompodoc } from './compodoc.ts'
 import type { SyncContext } from './context.ts'
 import { escapeMdx } from './escape.ts'
 import { assertCopiesIgnored, copyNav } from './nav.ts'
@@ -100,7 +99,9 @@ export async function sync(ctx: SyncContext): Promise<Report> {
   // Navigation goes last: the loops above cleared the destination.
   report.navCopied = await copyNav(ctx)
   await assertCopiesIgnored(ctx)
-  report.compodocCopied = await copyCompodoc(ctx)
+
+  // compodoc is not copied: `pnpm docs:compodoc` writes straight into
+  // `apps/site/public/compodoc`, so there is nothing to move here.
 
   return report
 }
