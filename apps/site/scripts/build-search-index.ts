@@ -9,8 +9,12 @@
  *
  * This script imports the content source through Vite's SSR module runner, so
  * it sees the same compiled MDX the app sees, and asks fumadocs to serialize
- * the whole index to `dist/client/api/search.json`. The client downloads that
- * file once and searches it locally (`src/components/search.tsx`).
+ * the index to `dist/client/api/search.json`. The client downloads that file
+ * once and searches it locally (`src/components/search.tsx`).
+ *
+ * The record shape comes from `src/lib/search-index.ts`, the same module the
+ * prerendered route uses — a second copy here would let the shipped index
+ * differ from the one the app expects.
  *
  * Run it after `vite build`, because the output directory must already exist.
  */
@@ -25,29 +29,41 @@ const appRoot = join(here, '..')
 const outFile = join(appRoot, 'dist', 'client', 'api', 'search.json')
 
 /**
- * The subset of `fumadocs-core`'s `LoaderOutput` this script touches.
+ * The slice of each module this script touches.
  *
- * Modules come back untyped from `ssrLoadModule`, so the shape is declared
- * here rather than inferred from the app's own types.
+ * `ssrLoadModule` returns `any`, so these declarations are what keeps the call
+ * sites checked. They mirror `src/lib/search-index.ts` without importing it:
+ * the real module is loaded through Vite, not through Node's resolver.
  */
-interface SiteSource {
-  getPages: () => {
-    url: string
-    // Optional because the page-data union includes shapes where `title` may be
-    // absent; the index fills in the URL as a fallback.
-    data: { title?: string; description?: string; structuredData: unknown }
-  }[]
+interface IndexablePage {
+  url: string
+  data: {
+    title?: string
+    description?: string
+    structuredData?: unknown
+  }
 }
 
-interface SearchApi {
-  staticGET: () => Promise<Response>
+interface SimpleSearchRecord {
+  title: string
+  description?: string
+  url: string
+  content: string
 }
 
-interface SearchServerModule {
+interface SourceModule {
+  source: { getPages: () => IndexablePage[] }
+}
+
+interface IndexModule {
+  toSearchIndex: (pages: IndexablePage[]) => Promise<SimpleSearchRecord[]>
+}
+
+interface SearchModule {
   createSearchAPI: (
-    type: 'advanced',
-    options: { indexes: { title: string; description?: string; url: string; id: string; structuredData: unknown }[] },
-  ) => SearchApi
+    type: 'simple',
+    options: { indexes: SimpleSearchRecord[] },
+  ) => { staticGET: () => Promise<Response> }
 }
 
 const server = await createServer({
@@ -59,23 +75,14 @@ const server = await createServer({
 })
 
 try {
-  const [sourceModule, searchModule] = await Promise.all([
-    server.ssrLoadModule('/src/lib/source.ts') as Promise<{ source: SiteSource }>,
-    server.ssrLoadModule('fumadocs-core/search/server') as Promise<SearchServerModule>,
-  ])
+  const [sourceModule, searchModule, indexModule] = (await Promise.all([
+    server.ssrLoadModule('/src/lib/source.ts'),
+    server.ssrLoadModule('fumadocs-core/search/server'),
+    server.ssrLoadModule('/src/lib/search-index.ts'),
+  ])) as [SourceModule, SearchModule, IndexModule]
 
-  const { source } = sourceModule
-  const { createSearchAPI } = searchModule
-
-  const search = createSearchAPI('advanced', {
-    indexes: source.getPages().map((page) => ({
-      title: page.data.title ?? page.url,
-      description: page.data.description,
-      url: page.url,
-      id: page.url,
-      structuredData: page.data.structuredData,
-    })),
-  })
+  const records = await indexModule.toSearchIndex(sourceModule.source.getPages())
+  const search = searchModule.createSearchAPI('simple', { indexes: records })
 
   const response = await search.staticGET()
   const body = await response.text()
@@ -83,7 +90,13 @@ try {
   await mkdir(dirname(outFile), { recursive: true })
   await writeFile(outFile, body, 'utf8')
 
-  console.log(`[search-index] wrote ${outFile} (${body.length} bytes)`)
+  // Byte length, not `body.length`: the corpus is largely Chinese, so the
+  // character count understates the download by roughly 3x and the number
+  // would not match what the browser actually transfers.
+  const bytes = Buffer.byteLength(body, 'utf8')
+  console.log(
+    `[search-index] ${records.length} records -> ${outFile} (${(bytes / 1048576).toFixed(1)} MB)`,
+  )
 } finally {
   await server.close()
 }
