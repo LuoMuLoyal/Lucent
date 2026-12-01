@@ -33,7 +33,9 @@ const outFile = join(appRoot, 'dist', 'client', 'api', 'search.json')
 interface SiteSource {
   getPages: () => {
     url: string
-    data: { title: string; description?: string; structuredData: unknown }
+    // Optional because the page-data union includes shapes where `title` may be
+    // absent; the index fills in the URL as a fallback.
+    data: { title?: string; description?: string; structuredData: unknown }
   }[]
 }
 
@@ -67,7 +69,7 @@ try {
 
   const search = createSearchAPI('advanced', {
     indexes: source.getPages().map((page) => ({
-      title: page.data.title,
+      title: page.data.title ?? page.url,
       description: page.data.description,
       url: page.url,
       id: page.url,

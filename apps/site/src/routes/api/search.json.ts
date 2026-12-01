@@ -19,7 +19,9 @@ import { source } from '@/lib/source'
  */
 const search = createSearchAPI('advanced', {
   indexes: source.getPages().map((page) => ({
-    title: page.data.title,
+    // Generated API pages carry every field the prose pages do, but the union
+    // widens `title` to optional; the search index requires a string.
+    title: page.data.title ?? page.url,
     description: page.data.description,
     url: page.url,
     id: page.url,

@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+/* API reference styling: the OpenAPI renderer ships its own tokens (method
+   badges, schema tables, request/response blocks). Without this the pages
+   render but every generated element falls back to unstyled defaults. */
+@import "fumadocs-openapi/css/preset.css";
 
 * {
   box-sizing: border-box;

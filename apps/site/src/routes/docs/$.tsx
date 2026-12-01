@@ -4,8 +4,9 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page'
 
 import { useMDXComponents } from '@/components/mdx'
+import { OpenAPIPage } from '@/components/openapi-page'
 import { baseOptions } from '@/lib/layout.shared'
-import { docs, source } from '@/lib/source'
+import { source } from '@/lib/source'
 
 /**
  * Documentation page route.
@@ -18,6 +19,13 @@ import { docs, source } from '@/lib/source'
  * and by the Tauri shell), so there is no server to call. The `loader` reads
  * `source` directly: during prerender it runs in the build process and emits
  * static HTML; on client-side navigation it runs in the browser.
+ *
+ * ## Two kinds of page
+ *
+ * Prose pages come from MDX and render through `DocsBody`. API reference pages
+ * are virtual — generated from the OpenAPI spec at build time — and render
+ * through `OpenAPIPage`. They are distinguished by the `_openapi` marker that
+ * the generator attaches to its page data.
  */
 export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
@@ -26,7 +34,7 @@ export const Route = createFileRoute('/docs/$')({
     if (!page) throw notFound()
 
     return {
-      path: page.path,
+      slugs,
       pageTree: await source.serializePageTree(source.getPageTree()),
     }
   },
@@ -38,25 +46,36 @@ function Page() {
 
   return (
     <DocsLayout tree={data.pageTree} {...baseOptions()}>
-      <Content path={data.path} />
+      <Content slugs={data.slugs} />
     </DocsLayout>
   )
 }
 
-function Content({ path }: { path: string }) {
-  // `defineDocs` builds an eager collection by default: the compiled MDX sits
-  // on `body` and the table of contents on `toc`, with no async `load()` step.
-  // Passing `async: true` to `defineDocs` would switch to lazy entries that
-  // expose `load()` instead — do not mix the two shapes.
-  const page = docs.getPage(path)
+function Content({ slugs }: { slugs: string[] }) {
+  const page = source.getPage(slugs)
   if (!page) throw notFound()
 
-  const MDX = page.body
+  // `type` is the discriminant the loader sets on generated pages; checking it
+  // narrows the page data union so the OpenAPI-only fields are in scope.
+  if (page.type === 'openapi') {
+    const props = page.data.getOpenAPIPageProps()
+    return (
+      <DocsPage toc={page.data.toc} full={page.data.full}>
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
+        <DocsBody>
+          <OpenAPIPage {...props} />
+        </DocsBody>
+      </DocsPage>
+    )
+  }
+
+  const MDX = page.data.body
 
   return (
-    <DocsPage toc={page.toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+    <DocsPage toc={page.data.toc}>
+      <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
         <MDX components={useMDXComponents()} />
       </DocsBody>

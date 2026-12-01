@@ -1,11 +1,13 @@
 {
-  "title": "Getting started",
+  "title": "Documentation",
   "pages": [
     "index",
     "getting-started",
     "---lucent---",
     "lucent",
     "---luminous---",
-    "luminous"
+    "luminous",
+    "---api---",
+    "api"
   ]
 }
