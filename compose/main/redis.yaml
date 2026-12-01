@@ -1,20 +1,32 @@
 services:
   redis:
     image: redis:8-alpine
-    restart: unless-stopped
+    # 重启上限：盘满导致 AOF 尾部损坏时 Redis 加载失败退出，重启永远不可能成功。
+    # 停在 Exited 让「需要人工 redis-check-aof --fix」这件事可见。
+    restart: on-failure:5
     # REDIS_PASSWORD 必须同时进容器环境:healthcheck 的 redis-cli 靠它认证
     # (只写在 command 的 --requirepass 里,容器内环境变量为空 → 健康检查永远失败,
     #  而 app 的 depends_on: service_healthy 会因此永远等不到 redis 就绪)。
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
-    # 防脑裂的两项只能写在 master 侧：被网络隔离的旧主若还连着 replica，
-    # 就拒绝写入，把「双主期间数据分叉」的窗口压到秒级。
+    # `min-replicas-to-write` 默认必须是 0。设成 1 时 master 若无副本，
+    # 每个写命令都返回 `NOREPLICAS`，缓存/队列/限流全废，而 PING 仍是 PONG，
+    # 故障完全静默。只有 `--profile sentinel` 真的有 replica 时才在 .env 里设 1。
+    #
+    # `aof-load-truncated` 与 `aof-load-corrupt-tail-max-size` 决定尾部坏掉的 AOF
+    # 能否装载：默认只容忍「截断」，被判为「格式错误」时拒绝启动。盘满写坏的
+    # 恰恰是后者，所以必须容忍一个非零尾部。
     command: >-
       redis-server
       --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       --appendonly yes
-      --min-replicas-to-write 1
-      --min-replicas-max-lag 10
+      --appendfsync ${REDIS_APPENDFSYNC:-everysec}
+      --aof-load-truncated yes
+      --aof-load-corrupt-tail-max-size ${REDIS_AOF_CORRUPT_TAIL_MAX_SIZE:-64mb}
+      --aof-use-rdb-preamble yes
+      --stop-writes-on-bgsave-error ${REDIS_STOP_WRITES_ON_BGSAVE_ERROR:-no}
+      --min-replicas-to-write ${REDIS_MIN_REPLICAS_TO_WRITE:-0}
+      --min-replicas-max-lag ${REDIS_MIN_REPLICAS_MAX_LAG:-10}
     volumes:
       - redis-data:/data
     ports:
