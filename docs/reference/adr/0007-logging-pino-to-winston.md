@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0007: Logging Framework — Pino (via `nestjs-pino`)
 
 - **Status**: accepted
@@ -112,8 +119,8 @@ Lucent 自项目初期使用 `nestjs-pino`。当时迁往 Winston 的五条理�
 
 - `typecheck`、`lint:check`、`prettier`、`build` 通过；单元 **397 files / 4456 tests** 全绿。
 - e2e 全量通过（含 `core/app-boot` 这条整应用装配守卫）。
-- **VictoriaLogs 入库实测**（本地 `victoriametrics/victoria-logs:v1.51.1`，脚本
-  `scripts/verify-victorialogs-ingest.mjs`）：`_msg` / `_time` 映射、`level` 字符串标签、
+- **VictoriaLogs 入库实测**（本地 `victoriametrics/victoria-logs` 容器，一次性校验脚本，
+  未入库）：`_msg` / `_time` 映射、`level` 字符串标签、
   顶层元数据、`error.message` / `error.stack` / `error.type` 均按契约落地。
 
 ## 修订记录

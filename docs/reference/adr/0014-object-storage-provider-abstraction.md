@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0014: Object Storage Provider Abstraction
 
 - **Status**: accepted

@@ -1,0 +1,33 @@
+# External + internal link checking.
+#
+# Report-only first: link rot on external hosts is not caused by this repo, and
+# making it blocking on day one would turn flaky third-party hosts into red CI.
+# `--offline` in the local script keeps the fast path local; CI checks externals.
+#
+# Based on the docs-gitlab-com configuration shape (accept 200/403/429,
+# exclude hosts that block automated clients).
+
+accept = ["200", "403", "429"]
+max_concurrency = 16
+timeout = 20
+retry_wait_time = 2
+max_retries = 2
+
+exclude_path = [
+  "docs/archive",
+  "docs/logs",
+  "apps/site/content/docs",
+  "node_modules",
+  "dist",
+  ".vale",
+]
+
+# Hosts that answer automated clients with 403/999 or require a session.
+exclude = [
+  "^https?://(www\\.)?linkedin\\.com",
+  "^https?://(www\\.)?medium\\.com",
+  "^https?://twitter\\.com",
+  "^https?://x\\.com",
+  "^https?://packages\\.debian\\.org",
+  "^https?://pub\\.dev/documentation",
+]

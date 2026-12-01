@@ -5,12 +5,20 @@
 Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独的 NestJS 应用。
 所有命令在**仓库根**执行；不要 `cd` 进 app 目录再跑，根脚本会经 `--filter` 转给成员。
 
-| 成员（turbo 名）    | 路径                    | 语言 | 说明                                 |
-| ------------------- | ----------------------- | ---- | ------------------------------------ |
-| `monolith`          | `apps/monolith`         | TS   | NestJS 后端（未拆走的单体）          |
-| `semantica-service` | `apps/ontology`         | Py   | OAG 推理 sidecar（uv，FastAPI）      |
-| `shadcn-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目） |
-| `contracts`         | `packages/contracts/go` | Go   | 从 `openapi.json` 生成的 Go 绑定     |
+| 成员（turbo 名）    | 路径                    | 语言 | 说明                                       |
+| ------------------- | ----------------------- | ---- | ------------------------------------------ |
+| `monolith`          | `apps/monolith`         | TS   | NestJS 后端（未拆走的单体）                |
+| `semantica-service` | `apps/ontology`         | Py   | OAG 推理 sidecar（uv，FastAPI）            |
+| `shadcn-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目）       |
+| `contracts`         | `packages/contracts/go` | Go   | 从 `openapi.json` 生成的 Go 绑定           |
+| `@lucent/site`      | `apps/site`             | TS   | 官网 + 文档站（TanStack Start 静态 SPA）   |
+| `@lucent/lumine`    | `apps/lumine`           | TS   | 药品知识工作台（Tauri 2 + TanStack Start） |
+| `@lucent/sync`      | `packages/sync`         | TS   | 文档同步与站点门禁（库，无构建步骤）       |
+
+`apps/site` 与 `apps/lumine` 各自有 README 说明约束，**不要套用 `apps/monolith` 的
+`src/` 约定**（NestJS 模块结构、DDD 分层、barrel 规则都不适用）。
+`apps/site` 的文档站内容由 `packages/sync` 从本仓 `docs/`、`plans/`、模块 README 与
+同级 `Luminous` 检出生成，源目录结构即映射，**没有手写映射表**。
 
 `go.work` 与根 `pyproject.toml`/`uv.lock` 是跨语言编排入口；`infra/` 放基础设施
 （`ci/` 门禁脚本、`lightrag/` 与 `semantica/` sidecar 部署），文档与计划在**仓库根**的
@@ -33,7 +41,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 ⑥ **降级快照**：低频稳定叙事进 `docs/explanation/`（只减不增）。
 
 布局（详见 `docs/README.md`，唯一索引，位于仓库根）：`docs/explanation/`（为什么）、
-`docs/reference/`（是什么，含 `adr/` 只增不改、`generated/` 生成物）、`docs/howto/`（怎么做）、
+`docs/reference/`（是什么，含可改写的 `adr/`、只读的 `generated/`）、`docs/howto/`（怎么做）、
 `docs/logs/migration-log/`（按日追加账本）、`docs/archive/`（归档只进不出）。
 
 ### Standing rules
@@ -46,9 +54,12 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   - 归档：`git mv` 到 `docs/archive/<YYYY-MM>/`（当月一个文件夹，文件名不变）。
 - **生成物**：`docs/reference/generated/openapi.json` 与 `docs/reference/generated/compodoc/`
   由 `pnpm export:openapi` / `pnpm docs:compodoc` 产出，**禁止手改**。
-- **ADR**（`docs/reference/adr/NNNN-title.md`）只增不改：**新决策**→新文件。
-  例外：**措辞更正**（示例写错、与实作不一致、拼写/路径漂移）允许就地改，但必须在
-  同一条决策下注明「YYYY-MM-DD 修订：改了什么、为什么」，历史决策内容不得改写。
+- **ADR**（`docs/reference/adr/NNNN-title.md`）是**可改写的文档**，不是追加账本：
+  - 决策仍然成立但表述与代码不符 → **就地改正**，并把 front-matter 的 `updated` 推到当天；
+  - 决策被后来的 ADR 取代 → 正文顶部标 `Status: superseded by NNNN`，front-matter 置
+    `status: frozen`（冻结 = 历史结论，不再参与新鲜度检查），由新 ADR 承载现行决策；
+  - 新增决策 → 新文件，编号递增。
+  - 不保留"原文按只增不改保留"这类措辞：过时的结论要么改对，要么标冻结，不留旁注。
 - **硬生命周期**：`docs/TODO.md` 是唯一 TODO 台账——延后项带上下文追加，完成即删行；
   计划执行完毕整体删除 `plans/*.md`；完成项一律直接删除，不留任何标记。
 - **Front-matter**：`docs/reference/*.md` 与 `docs/howto/*.md` 必须带
@@ -58,11 +69,27 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   `status: frozen` 豁免新鲜度检查。归档 = `git mv` 到 `docs/archive/` + `status: archived`。
 - **工具**：`pnpm docs:verify`（结构与新鲜度门禁 + append-only 守卫）、
   `pnpm docs:links`（链接完整性 + 路径存在性：docs 面、模块 README、plans/README 与根入口文档中
-  的 `docs|src|plans|scripts|test|prisma|monitoring|infra|.github/**` 路径记号必须真实存在）。
-  两者经 `--filter monolith` 转给 `apps/monolith/scripts/docs/`。
+  的 `docs|src|plans|scripts|test|prisma|monitoring|infra|.github/**` 路径记号必须真实存在）、
+  `pnpm docs:required`（改了行为必须同时动文档）、`pnpm docs:dupes`（跨篇重复散文报告）。
+  前两者经 `--filter monolith` 转给 `apps/monolith/scripts/docs/`。
   旧 `docs:check` 覆盖映射已于 2026-09-15 观察期满整体退役；
   推送前 `pre-push` 仅汇总 `lint:check + docs:verify + docs:links`
-  （build、test:ci 有意下沉到 CI；`arch:check` 不在推送路径上，见下节）。
+  （`docs:required`、`docs:dupes` 与散文 lint 在 CI 的 `docs-governance.yml` 里跑；
+  build、test:ci 有意下沉到 CI；`arch:check` 不在推送路径上，见下节）。
+- **`docs:verify` 顺带守四件容易静默失效的事**：
+  1. **CODEOWNERS 路径**：规则指向不存在的路径时 GitHub 静默退回默认 owner——仓库搬进
+     monorepo 后这是最常见的死规则。`docs/` 必须有归属规则。
+  2. **ADR 索引双向一致**：`adr/*.md` 与 `adr/README.md` 的 Index 必须一一对应（新增漏登记、
+     删文件留条目都报）。
+  3. **`depends-on` 过期提示**：文档可在 front-matter 写
+     `depends-on: <上游文档路径>, <再一个>`；上游文档的 `updated` 晚于本文时，`docs:verify` 打印
+     「re-read」清单（**只提示不阻断**——上游改了不必然让下游文字失效）。
+  4. **变更-文档联动**：`docs:required` 检查受管代码前缀（`apps/monolith/src/`、`apps/site/src/`、
+     `apps/lumine/src/`、`admin/src/`）改动是否伴随 `docs/**` 或模块 README 改动。跳过方式只有
+     两种，且都要写清楚：diff 里出现 `docs-exempt: <原因>`，或 `DOCS_EXEMPT=1` 运行。
+- **散文与结构 lint 一律先 report-only**（`.vale.ini` / `.markdownlint-cli2.jsonc` / `.lychee.toml`，
+  由 `docs-governance.yml` 的 lint 作业跑，二进制与 style 包按版本钉死）。升级为阻断的前提是
+  已经跑过一轮、知道基线条数；「报了几百条所以关掉」不是理由。
 - **`docs:links` 接受 `src/...` 与 `apps/*/src/...` 两种写法**（`resolveWithAppPrefixes`），
   这是为了让文档读起来像散文而不是构建输出。代价是**路径漂移不会报错**：正文声称的路径
   可能已经搬到别处而检查仍是绿的。改目录结构时必须手动核对正文，不能只看门禁。
@@ -131,6 +158,8 @@ pnpm db:migrate:all                                      # dev + test 两个库
 pnpm export:openapi                                      # 契约源变化后必跑
 pnpm contract:go                                         # 重新生成 Go 绑定
 pnpm docs:verify / docs:links / docs:compodoc
+pnpm docs:required / docs:dupes                         # 变更-文档联动 / 重复散文报告
+pnpm docs:env / docs:indexes / docs:tables              # 生成环境变量表 / 索引 / 常量表
 pnpm --filter monolith arch:check                        # 不在 pre-push 路径上
 pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 tsconfig
 ```

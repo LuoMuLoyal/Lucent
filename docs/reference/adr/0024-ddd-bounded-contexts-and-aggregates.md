@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0024: 采用标准 DDD 的限界上下文与聚合边界
 
 - **Status**: accepted
@@ -50,7 +57,7 @@ infrastructure/  Prisma、Redis、LLM、检索、OAuth、通知等实现
 | Medicine Catalog  | `medicines`（目录/导入/安全贴士） | core       | `Medicine`、`ImportBatch`、`SafetyTip`                    |
 | Medication Safety | `medicines`（风险检查）           | supporting | `RiskAssessment`                                          |
 | AI Assistant      | `assistant`                       | core       | `Conversation`、`Memory`、`Proposal`、`Summary`           |
-| Daily Guidance    | `suggestion`                | core       | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
+| Daily Guidance    | `suggestion`                      | core       | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
 
 `medicines` 模块当前同时承载 Medicine Catalog 与 Medication Safety。重构时先在模块内
 按上下文分包，等事件与发布语言稳定后再评估拆服务；不在本 ADR 中拆进程。
@@ -60,17 +67,7 @@ Notifications、Content/Ontology）不在首批，但它们的发布语言与事
 
 ### 3. 上下文映射
 
-```text
-Identity & Access ──UserId / AccountStatus──▶ 所有上下文
-Medicine Catalog ──MedicineFact / IngredientId──▶ Medication Safety
-Medicine Catalog ──MedicineFact──▶ Medication Tracking / Daily Guidance / AI Assistant
-Health Log ──DailyRecordFact / MealFact──▶ Daily Guidance / AI Assistant
-Medication Tracking ──DoseFact / ReminderFact──▶ Daily Guidance / AI Assistant
-User Profile ──ProfileFact / Locale / Timezone / Unit──▶ Daily Guidance / AI Assistant
-AI Assistant ──ProposedAction──▶ Health Log / User Settings（仅经用户确认）
-Daily Guidance ──SuggestionEscalated──▶ Notifications
-Content/Ontology ──ACL──▶ AI Assistant
-```
+映射图与发布语言以 [context-map.md](../context-map.md) 为唯一归宿，本文不复述。
 
 规则：
 
@@ -107,10 +104,10 @@ Content/Ontology ──ACL──▶ AI Assistant
   dependency-cruiser 增加 domain/application/adapters/infrastructure 与跨上下文约束。
 - **文件名分隔符统一 kebab-case（`-`），四层内不例外**。原先把 DDD 层的示例写成
   snake*case（`account_registered.ts`、`on*<event>.ts`），实作时跟着写成了
-`risk_scoring.ts`/`cookie_policy.ts`这类；而仓库其余 359 个多词文件全部是 kebab。
-结果是「分隔符取决于你在哪个目录」——一条没有任何工具强制的约定分裂成两套。
-分隔符是**文件级**的统一规则（见`AGENTS.md` File Naming Rules 第 10 条），
-与分层无关；目录名不在其内（`use_cases/`、`read_models/` 保持不变）。
+  `risk_scoring.ts`/`cookie_policy.ts`这类；而仓库其余 359 个多词文件全部是 kebab。
+  结果是「分隔符取决于你在哪个目录」——一条没有任何工具强制的约定分裂成两套。
+  分隔符是**文件级**的统一规则（见`AGENTS.md` File Naming Rules 第 10 条），
+  与分层无关；目录名不在其内（`use_cases/`、`read_models/` 保持不变）。
   _2026-10-24 修订：本条为对初版措辞的更正，其余决策不变。_
 - 不引入 event sourcing、独立事件存储或完整 CQRS 平台；读模型只做查询侧投影。
 

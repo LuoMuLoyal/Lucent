@@ -34,6 +34,12 @@ import {
   withoutFrozenDocs,
 } from './coverage.ts';
 import { collectRuntimeConfigExampleProblems } from './runtime-config-example.ts';
+import {
+  findAdrIndexProblems,
+  findCodeOwnersProblems,
+  findStaleDependents,
+  readIfExists,
+} from './governance.ts';
 
 function run(cmd: string, cwd?: string): string {
   return execSync(cmd, {
@@ -222,6 +228,29 @@ async function runVerify(repoRoot: string): Promise<void> {
     );
   }
 
+  // Ownership routing: a CODEOWNERS rule pointing at a moved path is silently
+  // dead, so the file is verified like any other claim in the docs surface.
+  const codeOwners = readIfExists(resolve(repoRoot, '.github', 'CODEOWNERS'));
+  if (codeOwners !== undefined) {
+    problems.push(
+      ...findCodeOwnersProblems(repoRoot, codeOwners, {
+        requireDocsOwnership: true,
+      }),
+    );
+  }
+
+  // The ADR index is the only place a new ADR can go missing.
+  const adrDir = resolve(repoRoot, 'docs', 'reference', 'adr');
+  if (existsSync(adrDir)) {
+    const adrFiles = readdirSync(adrDir).map((f) => `docs/reference/adr/${f}`);
+    problems.push(
+      ...findAdrIndexProblems(
+        adrFiles,
+        readIfExists(resolve(adrDir, 'README.md')),
+      ),
+    );
+  }
+
   problems.push(...collectLogOverwriteProblems(repoRoot));
   // The runtime-config template is the operator-facing whitelist; keep its key
   // set and parseability in lockstep with the schema.
@@ -232,6 +261,14 @@ async function runVerify(repoRoot: string): Promise<void> {
       'Doc verification failed:\n' + problems.map((p) => `- ${p}`).join('\n'),
     );
     process.exit(1);
+  }
+  // Advisory only: an upstream edit does not always invalidate downstream prose.
+  const advisories = findStaleDependents(contentByPath);
+  if (advisories.length > 0) {
+    console.log(
+      'Docs to re-read (depends-on):\n' +
+        advisories.map((a) => `- ${a}`).join('\n'),
+    );
   }
   console.log(
     'Doc verification passed (H1 structure, front-matter, freshness, module README coverage, runtime-config template).',

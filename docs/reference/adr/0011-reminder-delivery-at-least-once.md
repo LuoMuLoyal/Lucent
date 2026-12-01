@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0011: Reminder 投递去重的至少一次语义
 
 - **Status**: accepted

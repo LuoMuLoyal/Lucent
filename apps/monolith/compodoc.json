@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/compodoc/compodoc/develop/src/config/config.schema.json",
   "tsconfig": "tsconfig.json",
-  "output": "docs/reference/generated/compodoc",
+  "output": "../../apps/site/public/compodoc",
   "name": "Lucent Architecture",
   "theme": "stripe",
   "disableCoverage": true,

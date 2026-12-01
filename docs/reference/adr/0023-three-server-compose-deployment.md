@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0023: 三机 Compose 部署模型(跨云公网 + 安全组收口)
 
 - **Status**: accepted (supersedes 0017;决定 1/2 于 2026-10-12 修订为一机一文件)
@@ -157,8 +164,8 @@ Service + Coolify 自带 Traefik 接管域名与 TLS」的模型,并在其 2026-
 ## Consequences
 
 - **文档必须重写**:`docs/reference/deployment.md` 与 `docs/howto/deploy.md` 原以
-  Coolify 面板与 PM2 为主,现按三机分述。ADR-0017 按只增不改保留原文,
-  仅在其 Status 行标注被本 ADR 取代。
+  Coolify 面板与 PM2 为主,现按三机分述。ADR-0017 已由本 ADR 取代并冻结
+  (`status: frozen`),不再随代码维护。
 - **staging 资产退役**:staging 专用 compose、`.github/workflows/` 下的 staging workflow、
   `deploy/` 下的 PM2 进程配置与 Traefik 模板、以及对应的计划文件全部删除
   —— 它们描述的环境已不存在,留着只会让下一次「照文档操作」踩空。
@@ -187,4 +194,4 @@ ADR-0017 的**编排事实源留在仓库**这一核心主张被完整继承(决
 「CI 构建推送镜像、服务器拉取」的镜像链路也保留(决定 7)。被取代的是:
 执行平台(Coolify → 各机 `docker compose`)、反向代理与 TLS(自带 Traefik →
 无)、发布动词(面板 Pull & Restart → 命令行 `up -d`)、以及 staging 的独立模型
-(宿主 PM2 + 自建 Traefik → 不再存在)。ADR-0017 按只增不改的约定保留原文。
+(宿主 PM2 + 自建 Traefik → 不再存在)。ADR-0017 已由本 ADR 取代并冻结(`status: frozen`)。

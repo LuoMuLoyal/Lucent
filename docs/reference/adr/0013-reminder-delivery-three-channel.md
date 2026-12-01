@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0013: 提醒投递记录三通道落库（in_app / local / push）
 
 - **Status**: accepted

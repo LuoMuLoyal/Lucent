@@ -1,25 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/index.js';
 import { now } from '../../../common/index.js';
+import {
+  DATA_RETENTION_CRON,
+  FIXED_RETENTION_DAYS,
+} from '../retention-policy.js';
 
-/** Cron expression for daily cleanup — 3:00 AM UTC. */
-export const DATA_RETENTION_CRON = '0 3 * * *';
-
-/** Retention period for read notifications (30 days). */
-const READ_NOTIFICATION_RETENTION_DAYS = 30;
-
-/** Retention period before soft-deleted accounts are permanently deleted (30 days). */
-const SOFT_DELETED_ACCOUNT_RETENTION_DAYS = 30;
-
-/**
- * Retention period for raw product events (90 days). Measured from
- * `occurredAt` (the client-reported event time), not `createdAt` (server
- * receipt time): an offline client buffer could otherwise push receipt far
- * later than the event itself, extending raw retention past the contract.
- * Account hard-delete removes a user's raw events immediately via the FK
- * cascade on `UserProductEventLog.userId`.
- */
-const RAW_PRODUCT_EVENT_RETENTION_DAYS = 90;
+export { DATA_RETENTION_CRON };
 
 /**
  * Periodically cleans up expired and stale data to prevent database bloat.
@@ -73,7 +60,7 @@ export class RetentionService {
     try {
       const threshold = new Date(currentTime);
       threshold.setUTCDate(
-        threshold.getUTCDate() - READ_NOTIFICATION_RETENTION_DAYS,
+        threshold.getUTCDate() - FIXED_RETENTION_DAYS.readNotification,
       );
 
       const result = await this.prisma.userNotification.deleteMany({
@@ -85,7 +72,7 @@ export class RetentionService {
 
       if (result.count > 0) {
         this.logger.log(
-          `Deleted ${String(result.count)} read notification(s) older than ${String(READ_NOTIFICATION_RETENTION_DAYS)} days`,
+          `Deleted ${String(result.count)} read notification(s) older than ${String(FIXED_RETENTION_DAYS.readNotification)} days`,
         );
       }
     } catch (error) {
@@ -119,11 +106,13 @@ export class RetentionService {
   }
 
   /** Deletes raw product events older than the 90-day retention window. */
-  private async cleanupExpiredProductEventLog(currentTime: Date): Promise<void> {
+  private async cleanupExpiredProductEventLog(
+    currentTime: Date,
+  ): Promise<void> {
     try {
       const threshold = new Date(currentTime);
       threshold.setUTCDate(
-        threshold.getUTCDate() - RAW_PRODUCT_EVENT_RETENTION_DAYS,
+        threshold.getUTCDate() - FIXED_RETENTION_DAYS.rawProductEvent,
       );
 
       const result = await this.prisma.userProductEventLog.deleteMany({
@@ -132,7 +121,7 @@ export class RetentionService {
 
       if (result.count > 0) {
         this.logger.log(
-          `Deleted ${String(result.count)} raw product event(s) older than ${String(RAW_PRODUCT_EVENT_RETENTION_DAYS)} days`,
+          `Deleted ${String(result.count)} raw product event(s) older than ${String(FIXED_RETENTION_DAYS.rawProductEvent)} days`,
         );
       }
     } catch (error) {
@@ -148,7 +137,7 @@ export class RetentionService {
     try {
       const threshold = new Date(currentTime);
       threshold.setUTCDate(
-        threshold.getUTCDate() - SOFT_DELETED_ACCOUNT_RETENTION_DAYS,
+        threshold.getUTCDate() - FIXED_RETENTION_DAYS.softDeletedAccount,
       );
 
       // Delete directly with the same WHERE clause to avoid loading all
@@ -163,7 +152,7 @@ export class RetentionService {
 
       if (result.count > 0) {
         this.logger.log(
-          `Permanently deleted ${String(result.count)} soft-deleted account(s) past ${String(SOFT_DELETED_ACCOUNT_RETENTION_DAYS)}-day retention`,
+          `Permanently deleted ${String(result.count)} soft-deleted account(s) past ${String(FIXED_RETENTION_DAYS.softDeletedAccount)}-day retention`,
         );
       }
     } catch (error) {

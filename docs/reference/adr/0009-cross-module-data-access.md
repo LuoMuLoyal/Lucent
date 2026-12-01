@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0009: 跨模块数据访问治理
 
 - **Status**: accepted（「读模型 / 纯 CRUD 模块可跳过 port」豁免由 ADR-0024 取代；其余规则仍有效）
@@ -24,18 +31,18 @@
 
 ### 表归属（owning module）
 
-| 表                                                                   | 归属模块            |
-| -------------------------------------------------------------------- | ------------------- |
-| `User`、`UserIdentity`、`UserSession`                                | user / auth 域      |
-| `UserProfile`、`UserAllergy`、`UserCondition`、`UserCurrentMedicine` | context |
-| `UserDailyRecord`（+Attachment）                                     | record       |
-| `UserMedicineDoseLog`                                                | dose  |
-| `UserMedicineReminder`、`UserReminderDelivery`                       | reminder  |
+| 表                                                                   | 归属模块       |
+| -------------------------------------------------------------------- | -------------- |
+| `User`、`UserIdentity`、`UserSession`                                | user / auth 域 |
+| `UserProfile`、`UserAllergy`、`UserCondition`、`UserCurrentMedicine` | context        |
+| `UserDailyRecord`（+Attachment）                                     | record         |
+| `UserMedicineDoseLog`                                                | dose           |
+| `UserMedicineReminder`、`UserReminderDelivery`                       | reminder       |
 | `UserSetting`                                                        | settings       |
-| `UserSuggestion*`                                                    | suggestion    |
-| `Assistant*`                                                         | assistant           |
-| `UserNotification`                                                   | notifications       |
-| 药品知识库表（`CnMedicine*`、`Drugbank*`、`MedicineSafetyTip`）      | medicines           |
+| `UserSuggestion*`                                                    | suggestion     |
+| `Assistant*`                                                         | assistant      |
+| `UserNotification`                                                   | notifications  |
+| 药品知识库表（`CnMedicine*`、`Drugbank*`、`MedicineSafetyTip`）      | medicines      |
 
 **User 表字段分组归属**：核心身份字段（email、nickname、avatar、status
 等）归 user 模块。`securityPinEnabled` / `securityPinHash` / `securityPinChangedAt` /
@@ -109,7 +116,7 @@ dose 之间存在 `forwardRef` 双向模块引用——反向边来自这两个�
 
 | Option                                      | Pros                                               | Cons                                                                  |
 | ------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
-| 提供方 reader port（本 ADR）                | 一份契约一份实现，多消费方复用；表语义变更只改一处 | owning module 需新增 exports；suggestion 引入临时 forwardRef    |
+| 提供方 reader port（本 ADR）                | 一份契约一份实现，多消费方复用；表语义变更只改一处 | owning module 需新增 exports；suggestion 引入临时 forwardRef          |
 | 消费方 port（assistant 模式推广）           | 契约贴合各消费方需求（ISP）                        | 同一张表 3 个消费方 = 3 份接口定义，查询实现仍重复在提供方 service 里 |
 | 全部收编到 owning service（禁一切直查）     | 边界最严                                           | 读模型模块（today-\*/reports）大量聚合查询被迫走窄接口，过度设计      |
 | Prisma client extension 全局强制 nonDeleted | 从机制上消灭漏写                                   | 改变全局查询默认行为，影响面大；留作计划 #3 单独评估                  |

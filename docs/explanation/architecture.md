@@ -2,13 +2,20 @@
 status: active
 owner: backend
 quadrant: explanation
-updated: 2026-10-21
+depends-on: docs/explanation/contract-generation-and-errors.md, docs/explanation/dual-graph-retrieval.md, docs/reference/context-map.md
+updated: 2026-12-01
 ---
 
 # Lucent Architecture
 
 跨模块心智模型。端点、队列、事件、表结构等会漂移的事实以代码、`openapi.json` 与 compodoc
 为准;设计依据见各节所链 ADR。
+
+本文只给**跨模块**的心智模型;三件有独立机制的事各有专文:
+
+- 合同如何由代码生成、错误码与回落语义 → [contract-generation-and-errors.md](contract-generation-and-errors.md)
+- 双图谱、检索编排、确定性入图与命题级溯源 → [dual-graph-retrieval.md](dual-graph-retrieval.md)
+- 运行时配置的加载、校验、快照与回退 → [runtime-config-lifecycle.md](runtime-config-lifecycle.md)
 
 ## HTTP 边界与错误契约
 
@@ -17,7 +24,8 @@ Problem Details(`application/problem+json`),`type`/`code` 是稳定线上标识,
 经请求语言解析自 i18n 目录。可恢复业务失败用 `ResultAsync<T, DomainFailure>`(自
 `src/common/result/index.ts`)建模,controller 的 `unwrapResult` 是唯一 HTTP 折叠边界
 (SSE 对应 `SseProblemDetailsMapper` 写 `event: error`);全局 `ApiExceptionFilter` 负责最终
-Problem Details 形状与 trace 关联。
+Problem Details 形状与 trace 关联。生成链、补登记机制、错误码注册表与回落表见
+[contract-generation-and-errors.md](contract-generation-and-errors.md)。
 
 相关 ADR:[ADR-0003](../reference/adr/0003-api-envelope-contract.md)、
 [ADR-0012](../reference/adr/0012-error-contract-and-result-boundary.md)
@@ -60,7 +68,8 @@ bounded linear 管道分层固定:Context(数据收集)→ Copy(本地化提示�
 locale-aware copy service 产出,禁止在生成/策略/服务代码硬编码任何语言字符串;策略拒绝或
 模型失败时回退 `copyService.buildFallback()` 的本地化文案,不返回空响应也不抛错。流式输出
 的每个中间块同样要过安全策略;Assistant 检索保持三源分离(中文说明书/DrugBank/医学 QA),
-QA 语料仅限 Assistant 对话使用。
+QA 语料仅限 Assistant 对话使用。为什么是两张图而不是一张、检索在运行时如何编排、确定性入图
+与命题级溯源如何落地,见 [dual-graph-retrieval.md](dual-graph-retrieval.md)。
 
 相关 ADR:[ADR-0002](../reference/adr/0002-ai-pipeline-architecture.md)、
 [ADR-0005](../reference/adr/0005-meal-analysis-write-time-pipeline.md)、

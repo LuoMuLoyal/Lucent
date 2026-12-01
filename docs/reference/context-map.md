@@ -2,7 +2,8 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-10-21
+depends-on: docs/reference/adr/0024-ddd-bounded-contexts-and-aggregates.md
+updated: 2026-12-01
 ---
 
 # 限界上下文与上下文映射
@@ -14,19 +15,19 @@ updated: 2026-10-21
 
 ## 上下文清单
 
-| 限界上下文          | 类型       | 现有模块                                   | 聚合根                                                    |
-| ------------------- | ---------- | ------------------------------------------ | --------------------------------------------------------- |
-| Identity & Access   | supporting | `auth`                                     | `Account`、`Session`、`VerificationChallenge`             |
-| Medicine Catalog    | core       | `medicines`（目录/导入/安全贴士）          | `Medicine`、`ImportBatch`、`SafetyTip`                    |
-| Medication Safety   | supporting | `medicines`（风险检查）                    | `RiskAssessment`                                          |
-| AI Assistant        | core       | `assistant`                                | `Conversation`、`Memory`、`Proposal`、`Summary`           |
-| Daily Guidance      | core       | `suggestion`                         | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
-| Health Log          | core       | `record`                            | `DailyRecord`                                             |
-| Medication Tracking | core       | `dose`、`reminder` | `DoseLog`、`Reminder`                                     |
-| User Profile        | supporting | `context`、`settings`     | `HealthProfile`、`UserSettings`                           |
-| Notifications       | supporting | `notifications`                            | `Notification`（投递记录）                                |
-| Content/Ontology    | supporting | 检索语料、`deploy/semantica`               | `KnowledgeDocument`、`OntologyAssertion`                  |
-| Admin BFF           | generic    | `admin`                                    | 无（命令/查询编排）                                       |
+| 限界上下文          | 类型       | 现有模块                          | 聚合根                                                    |
+| ------------------- | ---------- | --------------------------------- | --------------------------------------------------------- |
+| Identity & Access   | supporting | `auth`                            | `Account`、`Session`、`VerificationChallenge`             |
+| Medicine Catalog    | core       | `medicines`（目录/导入/安全贴士） | `Medicine`、`ImportBatch`、`SafetyTip`                    |
+| Medication Safety   | supporting | `medicines`（风险检查）           | `RiskAssessment`                                          |
+| AI Assistant        | core       | `assistant`                       | `Conversation`、`Memory`、`Proposal`、`Summary`           |
+| Daily Guidance      | core       | `suggestion`                      | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
+| Health Log          | core       | `record`                          | `DailyRecord`                                             |
+| Medication Tracking | core       | `dose`、`reminder`                | `DoseLog`、`Reminder`                                     |
+| User Profile        | supporting | `context`、`settings`             | `HealthProfile`、`UserSettings`                           |
+| Notifications       | supporting | `notifications`                   | `Notification`（投递记录）                                |
+| Content/Ontology    | supporting | 检索语料、`deploy/semantica`      | `KnowledgeDocument`、`OntologyAssertion`                  |
+| Admin BFF           | generic    | `admin`                           | 无（命令/查询编排）                                       |
 
 `medicines` 模块当前承载两个上下文：Medicine Catalog 与 Medication Safety。它们在模块内
 分包，不共享聚合；拆分服务时按上下文边界走。

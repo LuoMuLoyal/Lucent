@@ -81,6 +81,200 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 - 非 development 目标的 Prisma 命令须显式指定 NODE_ENV,例如
   `NODE_ENV=test pnpm exec prisma migrate deploy`
 
+## 完整变量表（生成）
+
+本表由 `apps/monolith/scripts/docs/env-reference.ts` 从 zod schema 的 `.describe()` 生成，
+覆盖全部键的**必填、默认值与说明**。为什么这些键存在、按哪个家族生效，见下文的散文小节。
+
+不要在表内手改：改 schema 或 `.describe()`，然后 `pnpm docs:env`。
+
+<!-- gen:env-reference:start -->
+
+| 变量                                   | 必填 | 默认值                      | 说明                                                                        |
+| -------------------------------------- | ---- | --------------------------- | --------------------------------------------------------------------------- |
+| `A2UI_CATALOG_ID`                      | 否   | —                           | 生成式界面词汇表的目录标识，客户端按它取受限词汇表                          |
+| `ADMIN_CONSOLE_DIR`                    | 否   | —                           | 控制台构建产物目录；指向仓库外构建时使用                                    |
+| `ADMIN_CONSOLE_ENABLED`                | 否   | `true`                      | 是否由本进程托管 /admin 静态产物                                            |
+| `AI_ANALYSIS_API_KEY`                  | 否   | —                           | 分析角色的 API key                                                          |
+| `AI_ANALYSIS_BASE_URL`                 | 否   | —                           | 分析角色的接入地址；留空则不启用该角色                                      |
+| `AI_ANALYSIS_MODEL`                    | 否   | —                           | 分析角色的模型名；缺失时今日分析与报告摘要退回确定性文案                    |
+| `AI_ANALYSIS_THINKING`                 | 是   | —                           | 分析角色是否启用思考模式                                                    |
+| `AI_CHAT_API_KEY`                      | 否   | —                           | 对话角色的 API key（助手与图查询生成）                                      |
+| `AI_CHAT_BASE_URL`                     | 否   | —                           | 对话角色的接入地址                                                          |
+| `AI_CHAT_COMPRESSION_API_KEY`          | 否   | —                           | 会话压缩角色的 API key                                                      |
+| `AI_CHAT_COMPRESSION_BASE_URL`         | 否   | —                           | 会话压缩角色的接入地址                                                      |
+| `AI_CHAT_COMPRESSION_MODEL`            | 否   | —                           | 会话压缩角色的模型名                                                        |
+| `AI_CHAT_COMPRESSION_THINKING`         | 是   | —                           | 会话压缩角色是否启用思考模式                                                |
+| `AI_CHAT_MODEL`                        | 否   | —                           | 对话角色的模型名                                                            |
+| `AI_CHAT_THINKING`                     | 是   | —                           | 对话角色是否启用思考模式                                                    |
+| `AI_EMBEDDING_API_KEY`                 | 否   | —                           | 嵌入角色的 API key                                                          |
+| `AI_EMBEDDING_BASE_URL`                | 否   | —                           | 嵌入角色的接入地址                                                          |
+| `AI_EMBEDDING_DIMENSION`               | 否   | `1536`                      | 嵌入向量维度；必须与已建索引的维度一致，改维度需重建索引                    |
+| `AI_EMBEDDING_MODEL`                   | 否   | —                           | 嵌入角色的模型名                                                            |
+| `AI_LANGUAGE_API_KEY`                  | 否   | —                           | 语言角色的 API key（自然语言转结构化记录）                                  |
+| `AI_LANGUAGE_BASE_URL`                 | 否   | —                           | 语言角色的接入地址                                                          |
+| `AI_LANGUAGE_MODEL`                    | 否   | —                           | 语言角色的模型名                                                            |
+| `AI_LANGUAGE_THINKING`                 | 是   | —                           | 语言角色是否启用思考模式                                                    |
+| `AI_PROVIDER`                          | 否   | —                           | 模型接入协议；当前只支持 OpenAI 兼容接口                                    |
+| `AI_SAFETY_FORBIDDEN_PATTERNS`         | 否   | —                           | 内容安全策略的额外禁用词表，逗号分隔                                        |
+| `AI_THINKING`                          | 否   | `auto`                      | 是否允许模型启用思考模式的总开关；流式工具调用链路会自动关闭                |
+| `AI_VISION_API_KEY`                    | 否   | —                           | 视觉角色的 API key（餐食与药盒识别）                                        |
+| `AI_VISION_BASE_URL`                   | 否   | —                           | 视觉角色的接入地址                                                          |
+| `AI_VISION_MODEL`                      | 否   | —                           | 视觉角色的模型名                                                            |
+| `AI_VISION_THINKING`                   | 是   | —                           | 视觉角色是否启用思考模式                                                    |
+| `ALIYUN_OSS_ACCESS_KEY_ID`             | 否   | —                           | 阿里云 OSS AccessKeyId                                                      |
+| `ALIYUN_OSS_ACCESS_KEY_SECRET`         | 否   | —                           | 阿里云 OSS AccessKeySecret；只从环境注入                                    |
+| `ALIYUN_OSS_BUCKET`                    | 否   | 空串                        | 阿里云 OSS 存储桶名                                                         |
+| `ALIYUN_OSS_DOWNLOAD_EXPIRES_SECONDS`  | 否   | `600`                       | OSS 下载签名有效期（秒）                                                    |
+| `ALIYUN_OSS_ENDPOINT`                  | 否   | 空串                        | 阿里云 OSS 服务端点                                                         |
+| `ALIYUN_OSS_MAX_UPLOAD_BYTES`          | 否   | `10485760`                  | OSS 单次上传体积上限（字节）                                                |
+| `ALIYUN_OSS_PUBLIC_BASE_URL`           | 否   | —                           | OSS 对外访问的基础地址                                                      |
+| `ALIYUN_OSS_REGION`                    | 否   | `oss-cn-hangzhou`           | 阿里云 OSS 地域                                                             |
+| `ALIYUN_OSS_UPLOAD_EXPIRES_SECONDS`    | 否   | `600`                       | OSS 上传签名有效期（秒）                                                    |
+| `APPLE_APP_ID`                         | 否   | —                           | Sign in with Apple 的 Service ID                                            |
+| `APPLE_CLIENT_SECRET`                  | 否   | —                           | Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）                     |
+| `CORS_ORIGIN`                          | 否   | 空串                        | 允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外                          |
+| `DATABASE_URL`                         | 否   | —                           | PostgreSQL 连接串，必须带 schema 参数                                       |
+| `DOWNLOAD_URL`                         | 否   | —                           | 客户端下载地址，供关于页展示                                                |
+| `GOOGLE_CLIENT_ID`                     | 否   | —                           | Google OAuth 客户端 ID                                                      |
+| `GOOGLE_CLIENT_SECRET`                 | 否   | —                           | Google OAuth 客户端密钥                                                     |
+| `GOOGLE_REDIRECT_URI`                  | 否   | —                           | Google 登录回调地址                                                         |
+| `HOST`                                 | 否   | `0.0.0.0`                   | 应用监听地址；容器内默认 0.0.0.0                                            |
+| `JPUSH_API_BASE_URL`                   | 否   | `https://api.jpush.cn`      | 极光推送 API 地址；自建或代理时覆盖                                         |
+| `JPUSH_APNS_PRODUCTION`                | 否   | `false`                     | 推送是否走 APNs 生产环境                                                    |
+| `JPUSH_APP_KEY`                        | 否   | —                           | 极光推送 AppKey；留空则远程推送静默关闭                                     |
+| `JPUSH_MASTER_SECRET`                  | 否   | —                           | 极光推送 MasterSecret；只从环境注入                                         |
+| `JWT_ACCESS_SECRET`                    | 是   | —                           | 访问令牌签名密钥，至少 32 字符                                              |
+| `JWT_ACCESS_TTL`                       | 否   | `7200`                      | 访问令牌有效期（秒）                                                        |
+| `JWT_AUDIENCE`                         | 否   | `luminous-app`              | 令牌受众标识                                                                |
+| `JWT_ISSUER`                           | 否   | `lucent-api`                | 令牌签发方标识                                                              |
+| `JWT_REFRESH_SECRET`                   | 是   | —                           | 刷新令牌签名密钥，至少 32 字符；必须与访问令牌不同                          |
+| `JWT_REFRESH_TTL`                      | 否   | `2592000`                   | 刷新令牌有效期（秒）；轮换后旧令牌立即作废                                  |
+| `LANGFUSE_BASE_URL`                    | 否   | —                           | Langfuse 服务地址；留空使用官方默认                                         |
+| `LANGFUSE_ENABLED`                     | 否   | `false`                     | 是否把 LLM 调用上报到 Langfuse                                              |
+| `LANGFUSE_PUBLIC_KEY`                  | 否   | —                           | Langfuse 公钥；启用时必须成对提供                                           |
+| `LANGFUSE_SECRET_KEY`                  | 否   | —                           | Langfuse 私钥；只从环境注入，不入库                                         |
+| `LANGGRAPH_CHECKPOINTER_SCHEMA`        | 否   | `langgraph`                 | LangGraph 检查点表所在 schema；独立于 public，避免绕过 Prisma 迁移          |
+| `LATEST_VERSION`                       | 否   | —                           | 客户端最新版本号，供关于页与升级提示使用                                    |
+| `LIGHTRAG_API_KEY`                     | 否   | —                           | LightRAG 接入令牌                                                           |
+| `LIGHTRAG_BASE_URL`                    | 否   | `http://lightrag:9621`      | LightRAG 服务地址                                                           |
+| `LIGHTRAG_ENABLED`                     | 否   | `false`                     | 是否启用中文说明书语义检索旁路                                              |
+| `LIGHTRAG_GRAPH_SOURCES`               | 否   | `leaflet`                   | 图模式允许的来源清单，逗号分隔                                              |
+| `LIGHTRAG_GRAPH_TIMEOUT_MS`            | 否   | `60000`                     | LightRAG 图模式检索超时（毫秒）                                             |
+| `LIGHTRAG_TIMEOUT_MS`                  | 否   | `8000`                      | LightRAG 普通检索超时（毫秒）                                               |
+| `LIGHTRAG_WORKSPACE_LEAFLET`           | 否   | `leaflet`                   | 说明书语料所在 workspace 名                                                 |
+| `LIGHTRAG_WORKSPACE_QA`                | 否   | `qa`                        | 医学问答语料所在 workspace 名；仅助手对话可用                               |
+| `LOG_FORMAT`                           | 否   | —                           | 日志输出格式：pretty 彩色（开发）或 json 单行（生产/测试）                  |
+| `LOG_LEVEL`                            | 否   | —                           | 日志级别：error / warn / info / debug / verbose                             |
+| `MAIL_DRIVER`                          | 否   | `log`                       | 邮件发送通道：smtp 或 log（只打日志不真发）                                 |
+| `MAIL_FROM`                            | 否   | `noreply@example.com`       | 发件人地址                                                                  |
+| `MAIL_HOST`                            | 否   | `smtp.example.com`          | SMTP 主机                                                                   |
+| `MAIL_PASS`                            | 否   | —                           | SMTP 口令；只从环境注入                                                     |
+| `MAIL_PORT`                            | 否   | `587`                       | SMTP 端口                                                                   |
+| `MAIL_QUEUE_BACKOFF_DELAY_MS`          | 否   | `5000`                      | 邮件重试的退避基准间隔（毫秒）                                              |
+| `MAIL_QUEUE_COMPLETE_AGE_SECONDS`      | 否   | `86400`                     | 已完成任务在队列里的保留时长（秒）                                          |
+| `MAIL_QUEUE_COMPLETE_MAX_COUNT`        | 否   | `1000`                      | 已完成任务的保留条数上限                                                    |
+| `MAIL_QUEUE_FAIL_AGE_SECONDS`          | 否   | `604800`                    | 失败任务在队列里的保留时长（秒）                                            |
+| `MAIL_QUEUE_FAIL_MAX_COUNT`            | 否   | `5000`                      | 失败任务的保留条数上限                                                      |
+| `MAIL_QUEUE_MAX_ATTEMPTS`              | 否   | `3`                         | 邮件队列任务的最大重试次数                                                  |
+| `MAIL_QUEUE_WORKER_CONCURRENCY`        | 否   | `3`                         | 邮件队列 worker 并发数                                                      |
+| `MAIL_USER`                            | 否   | —                           | SMTP 用户名                                                                 |
+| `MEM0_API_KEY`                         | 否   | —                           | mem0 接入令牌                                                               |
+| `MEM0_BASE_URL`                        | 否   | `http://mem0:8000`          | mem0 服务地址                                                               |
+| `MEM0_ENABLED`                         | 否   | `false`                     | 是否启用 mem0 记忆侧车                                                      |
+| `MEM0_TIMEOUT_MS`                      | 否   | `5000`                      | mem0 调用超时（毫秒）                                                       |
+| `METRICS_ENABLED`                      | 否   | `true`                      | 是否暴露 Prometheus 指标端点                                                |
+| `METRICS_PASSWORD`                     | 否   | —                           | 指标端点的 Basic Auth 口令                                                  |
+| `METRICS_USER`                         | 否   | —                           | 指标端点的 Basic Auth 用户名；留空则不启用鉴权                              |
+| `MIN_CLIENT_VERSION`                   | 否   | —                           | 允许访问的最低客户端版本；低于此版本由客户端提示升级                        |
+| `NEO4J_DATABASE`                       | 否   | —                           | Neo4j 数据库名                                                              |
+| `NEO4J_PASSWORD`                       | 否   | —                           | Neo4j 口令；只从环境注入                                                    |
+| `NEO4J_TX_TIMEOUT_MS`                  | 否   | —                           | 图查询事务级超时（毫秒）；驱动层超时不被服务端执行，必须设在事务层          |
+| `NEO4J_URI`                            | 否   | —                           | Neo4j Bolt 地址；业务只读图查询直连此处                                     |
+| `NEO4J_USER`                           | 否   | —                           | Neo4j 用户名                                                                |
+| `NODE_ENV`                             | 否   | `development`               | 运行环境：development / test / production，影响配置校验强度与日志格式默认值 |
+| `OAUTH_STATE_TTL_MS`                   | 否   | `600000`                    | OAuth state 参数有效期（毫秒）；超时即拒绝回调                              |
+| `OPENAPI_EXPORT_SKIP_DB_CONNECT`       | 否   | —                           | 导出 OpenAPI 时跳过真实数据库连接，仅内省不连库                             |
+| `OPENAPI_EXPORT_SKIP_REDIS`            | 否   | —                           | 导出 OpenAPI 时跳过 Redis 连接，避免离线环境卡住导出                        |
+| `OTEL_ENABLED`                         | 否   | `true`                      | 是否启用 OpenTelemetry 指标与链路；关闭后仍保留日志                         |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`          | 否   | —                           | OTLP 导出端点；留空表示只采集不导出                                         |
+| `OTEL_RESOURCE_ATTRIBUTES`             | 否   | —                           | OTLP 资源属性，逗号分隔的 key=value                                         |
+| `OTEL_SERVICE_NAME`                    | 否   | `lucent-monolith`           | OTLP 资源里上报的服务名                                                     |
+| `OTEL_TRACES_SAMPLER`                  | 否   | —                           | 链路采样器：always_on / always_off / traceidratio / parentbased 系列        |
+| `OTEL_TRACES_SAMPLER_ARG`              | 否   | —                           | 采样器的参数（traceidratio 时为 0–1 之间的比例）                            |
+| `PORT`                                 | 否   | `3000`                      | 应用监听端口                                                                |
+| `PUBLIC_BASE_URL`                      | 否   | `http://localhost:3000`     | 对外可达的基础地址，用于生成回调、分享与下载链接                            |
+| `QQ_APP_ID`                            | 否   | —                           | QQ 互联 AppID                                                               |
+| `QQ_APP_SECRET`                        | 否   | —                           | QQ 互联 AppKey                                                              |
+| `QQ_REDIRECT_URI`                      | 否   | —                           | QQ 登录回调地址                                                             |
+| `RABBITMQ_CONFIRM_TIMEOUT_SECONDS`     | 否   | `10`                        | 发布确认超时（秒）；超时即视为投递失败                                      |
+| `RABBITMQ_EXCHANGE`                    | 否   | `lucent.events`             | RabbitMQ 交换机名                                                           |
+| `RABBITMQ_URL`                         | 否   | —                           | RabbitMQ 连接串；未配置时跨服务投递退回进程内事件                           |
+| `REDIS_MASTER_NAME`                    | 否   | —                           | Sentinel 监控的 master 名                                                   |
+| `REDIS_PASSWORD`                       | 否   | —                           | Redis 口令；Sentinel 模式下通常留空并入下面的数据节点口令                   |
+| `REDIS_SENTINEL_PASSWORD`              | 否   | —                           | Sentinel 节点口令                                                           |
+| `REDIS_SENTINELS`                      | 否   | —                           | Sentinel 地址表，逗号分隔的 host:port；非空即启用 Sentinel 模式             |
+| `REDIS_URL`                            | 否   | —                           | Redis 连接串；启用 Sentinel 时可留空                                        |
+| `RNACOS_DATA_ID`                       | 否   | `lucent-runtime-tuning.txt` | 配置文档标识                                                                |
+| `RNACOS_ENABLED`                       | 否   | `false`                     | 是否启用 rnacos 运行时配置中心                                              |
+| `RNACOS_GROUP`                         | 否   | `LUCENT_RUNTIME`            | 配置分组名                                                                  |
+| `RNACOS_NAMESPACE`                     | 否   | —                           | 配置所在命名空间                                                            |
+| `RNACOS_PASSWORD`                      | 否   | —                           | rnacos 口令                                                                 |
+| `RNACOS_REQUEST_TIMEOUT_MS`            | 否   | `5000`                      | 配置中心请求超时（毫秒）；超时只影响本次能否改配置，不影响服务运行          |
+| `RNACOS_SERVER_ADDR`                   | 否   | —                           | rnacos 服务地址                                                             |
+| `RNACOS_USERNAME`                      | 否   | —                           | rnacos 用户名                                                               |
+| `SEMANTICA_API_KEY`                    | 否   | —                           | 本体推理接入令牌                                                            |
+| `SEMANTICA_BASE_URL`                   | 否   | `http://semantica:8099`     | semantica-service 地址                                                      |
+| `SEMANTICA_ENABLED`                    | 否   | `false`                     | 是否启用英文本体推理侧车                                                    |
+| `SEMANTICA_TIMEOUT_MS`                 | 否   | `20000`                     | 本体推理超时（毫秒）                                                        |
+| `SLOW_QUERY_THRESHOLD_MS`              | 否   | `500`                       | 慢查询告警阈值（毫秒）                                                      |
+| `SLOW_REQUEST_THRESHOLD_MS`            | 否   | `2000`                      | 慢请求告警阈值（毫秒）                                                      |
+| `SSE_MAX_CONNECTIONS`                  | 否   | `500`                       | SSE 并发连接总数上限                                                        |
+| `SSE_MAX_CONNECTIONS_PER_USER`         | 否   | `3`                         | 单个用户的 SSE 并发连接上限                                                 |
+| `STORAGE_PROVIDER`                     | 否   | `s3`                        | 对象存储实现：cos / oss / s3 / local；决定启用哪一组 STORAGE_* 密钥         |
+| `STORAGE_S3_ACCESS_KEY`                | 否   | —                           | S3 Access Key                                                               |
+| `STORAGE_S3_BUCKET`                    | 否   | 空串                        | S3 存储桶名                                                                 |
+| `STORAGE_S3_CLIENT_ENDPOINT`           | 否   | 空串                        | S3 客户端端点，用于生成浏览器可用的签名地址                                 |
+| `STORAGE_S3_DOWNLOAD_EXPIRES_SECONDS`  | 否   | `600`                       | S3 下载签名有效期（秒）                                                     |
+| `STORAGE_S3_ENDPOINT`                  | 否   | 空串                        | S3 兼容存储的服务端端点（容器内部访问）                                     |
+| `STORAGE_S3_EXTERNAL_ENDPOINT`         | 否   | 空串                        | S3 外部端点，跨网络访问时使用                                               |
+| `STORAGE_S3_MAX_UPLOAD_BYTES`          | 否   | `10485760`                  | S3 单次上传体积上限（字节）                                                 |
+| `STORAGE_S3_PUBLIC_BASE_URL`           | 否   | 空串                        | S3 对外访问的基础地址                                                       |
+| `STORAGE_S3_REGION`                    | 否   | `us-east-1`                 | S3 地域，签名计算需要                                                       |
+| `STORAGE_S3_SECRET_KEY`                | 否   | —                           | S3 Secret Key；只从环境注入                                                 |
+| `STORAGE_S3_UPLOAD_EXPIRES_SECONDS`    | 否   | `600`                       | S3 上传签名有效期（秒）                                                     |
+| `SUPPORT_EMAIL`                        | 否   | —                           | 应用内展示的支持邮箱                                                        |
+| `TENCENT_COS_BUCKET`                   | 否   | —                           | 腾讯云 COS 存储桶名                                                         |
+| `TENCENT_COS_DOWNLOAD_EXPIRES_SECONDS` | 否   | `600`                       | COS 下载签名有效期（秒）                                                    |
+| `TENCENT_COS_MAX_UPLOAD_BYTES`         | 否   | `10485760`                  | COS 单次上传体积上限（字节）                                                |
+| `TENCENT_COS_PUBLIC_BASE_URL`          | 否   | —                           | COS 对外访问的基础地址，用于拼接下载链接                                    |
+| `TENCENT_COS_REGION`                   | 否   | `ap-guangzhou`              | 腾讯云 COS 地域                                                             |
+| `TENCENT_COS_SECRET_ID`                | 否   | —                           | 腾讯云 COS SecretId（图片直传签名）                                         |
+| `TENCENT_COS_SECRET_KEY`               | 否   | —                           | 腾讯云 COS SecretKey；只从环境注入                                          |
+| `TENCENT_COS_UPLOAD_EXPIRES_SECONDS`   | 否   | `600`                       | COS 上传签名有效期（秒）                                                    |
+| `TESTING_SHARED_SECRET`                | 否   | —                           | 测试支撑端点的共享密钥；仅测试运行时设置，生产必须留空                      |
+| `THROTTLE_DISABLED`                    | 否   | `false`                     | 是否整体关闭限流；仅供压测与本地排障使用                                    |
+| `THROTTLE_LIMIT`                       | 否   | `100`                       | 全局限流窗口内允许的请求数                                                  |
+| `THROTTLE_TTL_MS`                      | 否   | `60000`                     | 全局限流窗口长度（毫秒）                                                    |
+| `TRUST_PROXY`                          | 否   | —                           | 是否信任反向代理传来的 X-Forwarded-* 头；只有确实位于可信代理之后才可开启   |
+| `TURNSTILE_SECRET_KEY`                 | 否   | —                           | Cloudflare Turnstile 服务端校验密钥；留空则不启用                           |
+| `TURNSTILE_SITE_KEY`                   | 否   | —                           | Turnstile 站点公钥，由 GET /auth/captcha 下发给客户端                       |
+| `VERIFICATION_CODE_LENGTH`             | 否   | `6`                         | 验证码位数                                                                  |
+| `VERIFICATION_CODE_TTL_MS`             | 否   | `300000`                    | 邮箱验证码有效期（毫秒）                                                    |
+| `VERIFICATION_COOLDOWN_MS`             | 否   | `60000`                     | 同一邮箱再次发送验证码的冷却时间（毫秒）                                    |
+| `VERIFICATION_RATE_LIMIT_MAX`          | 否   | `20`                        | 验证码发送限流窗口内的最大次数                                              |
+| `VERIFICATION_RATE_LIMIT_WINDOW_MS`    | 否   | `600000`                    | 验证码发送限流的窗口长度（毫秒）                                            |
+| `VICTORIALOGS_URL`                     | 否   | —                           | VictoriaLogs 摄取地址；配置后日志除进程内输出外再发一份                     |
+| `WECHAT_MOBILE_APP_ID`                 | 否   | —                           | 微信移动端登录的 AppID                                                      |
+| `WECHAT_MOBILE_APP_SECRET`             | 否   | —                           | 微信移动端登录的 AppSecret                                                  |
+| `WECHAT_WEB_APP_ID`                    | 否   | —                           | 微信网页登录的 AppID                                                        |
+| `WECHAT_WEB_APP_SECRET`                | 否   | —                           | 微信网页登录的 AppSecret；只从环境注入                                      |
+| `WECHAT_WEB_REDIRECT_URI`              | 否   | —                           | 微信网页登录回调地址，必须与控制台配置一致                                  |
+| `WORKER_MODE`                          | 是   | —                           | 本进程角色：full 同进程、api 只入队不消费、worker 只消费不监听业务 HTTP     |
+| `WORKER_PROBE_PORT`                    | 否   | `3001`                      | worker 模式下的内部探针与指标端口，仅容器网络可达                           |
+
+<!-- gen:env-reference:end -->
+
 ## Required Production Variables
 
 Lucent app runtime in production requires:

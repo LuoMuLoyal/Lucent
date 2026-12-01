@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0025: 领域事件与任务投递的分界
 
 - **Status**: accepted
@@ -63,13 +70,13 @@ BullMQ 队列（独立重试、独立并发、BullMQ 面板可见积压）
 
 ### 3. 队列归属：队列跟着消费者走
 
-| 队列                        | 归属                 | 变化                                     |
-| --------------------------- | -------------------- | ---------------------------------------- |
-| `lucent-event-fanout`       | `common`             | 新：outbox 轮询与扇出                    |
-| `report-cache-invalidation` | `reports`            | 新：替代 `@OnEvent`                      |
-| `medicine-risk-refresh`     | `medicines`          | 新：替代 health-context/reminder 监听    |
-| `suggestion-recompute`      | `suggestion`   | 保持队列，消费方改为 `event-trigger` job |
-| `lucent-reminder-dispatch`  | `reminder` | 搬：从 `common/queue` 移入模块           |
+| 队列                        | 归属         | 变化                                     |
+| --------------------------- | ------------ | ---------------------------------------- |
+| `lucent-event-fanout`       | `common`     | 新：outbox 轮询与扇出                    |
+| `report-cache-invalidation` | `reports`    | 新：替代 `@OnEvent`                      |
+| `medicine-risk-refresh`     | `medicines`  | 新：替代 health-context/reminder 监听    |
+| `suggestion-recompute`      | `suggestion` | 保持队列，消费方改为 `event-trigger` job |
+| `lucent-reminder-dispatch`  | `reminder`   | 搬：从 `common/queue` 移入模块           |
 
 **一个队列可以承载多种 payload 形状，但必须按 `job.name` 分派。** `suggestion-recompute`
 的处理器原本是 `processor: (job) => worker.process(job.data)`——完全不看 `job.name`。

@@ -108,13 +108,16 @@ describe('hasMultipleH1', () => {
 });
 
 describe('isFrontMatterRequired', () => {
-  it('new layout: reference/howto required, explanation/ADR exempt', () => {
+  it('new layout: reference/howto/ADR required, explanation exempt', () => {
     expect(isFrontMatterRequired('docs/reference/glossary.md')).toBe(true);
     expect(isFrontMatterRequired('docs/howto/deploy.md')).toBe(true);
     expect(isFrontMatterRequired('docs/explanation/architecture.md')).toBe(
       false,
     );
-    expect(isFrontMatterRequired('docs/reference/adr/0001-x.md')).toBe(false);
+    // ADRs are edited documents, not an append-only ledger.
+    expect(isFrontMatterRequired('docs/reference/adr/0001-x.md')).toBe(true);
+    // The ADR index page carries no dated content of its own.
+    expect(isFrontMatterRequired('docs/reference/adr/README.md')).toBe(false);
     expect(isFrontMatterRequired('docs/reference/generated/x.md')).toBe(false);
     expect(isFrontMatterRequired('docs/README.md')).toBe(false);
   });
@@ -167,6 +170,14 @@ status: active
 
 # C`,
       'docs/reference/adr/0001-x.md': '# ADR',
+      'docs/reference/adr/0002-y.md': `---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-08-02
+---
+
+# ADR-0002`,
     };
     expect(
       findDocsMissingFrontMatter(
@@ -175,10 +186,15 @@ status: active
           'docs/reference/b.md',
           'docs/reference/c.md',
           'docs/reference/adr/0001-x.md',
+          'docs/reference/adr/0002-y.md',
         ],
         contents,
       ),
-    ).toEqual(['docs/reference/a.md', 'docs/reference/c.md']);
+    ).toEqual([
+      'docs/reference/a.md',
+      'docs/reference/c.md',
+      'docs/reference/adr/0001-x.md',
+    ]);
   });
 });
 
@@ -252,11 +268,10 @@ describe('findUncoveredModuleDirs', () => {
   });
   it('respects explicit exemptions', () => {
     expect(
-      findUncoveredModuleDirs(
-        ['auth', 'audit-log', 'product'],
-        () => false,
-        ['product', 'brand-new-module'],
-      ),
+      findUncoveredModuleDirs(['auth', 'audit-log', 'product'], () => false, [
+        'product',
+        'brand-new-module',
+      ]),
     ).toEqual(['auth', 'audit-log']);
   });
 });

@@ -73,6 +73,11 @@
     "docs:compodoc": "compodoc -c compodoc.json",
     "docs:verify": "node scripts/docs/verify.ts --verify",
     "docs:links": "node scripts/docs/links.ts",
+    "docs:required": "node scripts/docs/docs-required.ts",
+    "docs:dupes": "node scripts/docs/docs-dupes.ts",
+    "docs:env": "node scripts/docs/env-reference.ts",
+    "docs:indexes": "node scripts/docs/indexes.ts",
+    "docs:tables": "node scripts/docs/code-tables.ts",
     "font:build": "node ../../tools/fonts/fetch-pdf-font.mjs"
   },
   "dependencies": {

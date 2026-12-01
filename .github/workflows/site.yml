@@ -1,0 +1,137 @@
+name: Site
+
+# Builds the documentation site and publishes it to GitHub Pages.
+#
+# The site is one deployment assembled from two repositories: Lucent's own
+# documentation and Luminous's. Lucent pushes drive everything — the Luminous
+# checkout is a build input, not a separate trigger, so there is no cross-repo
+# dispatch and no second source of truth about what is published.
+#
+# The Luminous checkout is required rather than optional: `packages/sync`
+# refuses to run without the sibling checkout instead of producing a half-empty
+# sync, which would publish a site missing every client page and still go green.
+#
+# The install covers the whole workspace because pnpm resolves it that way, and
+# `apps/monolith` runs a postinstall that generates a Prisma client. That step
+# needs DATABASE_URL to pass config validation but never connects, so a
+# placeholder is enough — the same arrangement ci.yml uses.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'apps/site/**'
+      - 'packages/sync/**'
+      - 'docs/**'
+      - 'plans/**'
+      - 'apps/monolith/src/modules/*/README.md'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/site.yml'
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # prisma.config.ts refuses to load without this; nothing connects.
+      DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder?schema=public
+    steps:
+      - name: Checkout Lucent
+        uses: actions/checkout@v7
+        with:
+          path: Lucent
+
+      - name: Checkout Luminous
+        uses: actions/checkout@v7
+        with:
+          repository: LuoMuLoyal/Luminous
+          path: Luminous
+          # Only the parts the sync reads. The Flutter tree is not needed to
+          # copy Markdown out of docs/, plans/ and lib/features/.
+          sparse-checkout: |
+            docs
+            plans
+            lib/features
+            pubspec.yaml
+          sparse-checkout-cone-mode: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: Lucent/.node-version
+
+      - name: Install dependencies
+        working-directory: Lucent
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync documentation
+        working-directory: Lucent
+        run: pnpm --filter @lucent/site sync:docs
+
+      - name: Verify documentation
+        working-directory: Lucent
+        run: pnpm --filter @lucent/site verify:docs
+
+      - name: Build site
+        working-directory: Lucent
+        run: pnpm --filter @lucent/site build
+
+      - name: Check output shape
+        working-directory: Lucent
+        run: |
+          set -eu
+          out=apps/site/dist/client
+
+          # Each check names something the deployment depends on. Without them
+          # Pages publishes a directory that looks fine and renders nothing.
+          test -f "$out/index.html"      || { echo "missing landing page"; exit 1; }
+          test -d "$out/assets"          || { echo "missing assets/"; exit 1; }
+          test -f "$out/.nojekyll"       || { echo "missing .nojekyll"; exit 1; }
+          test -f "$out/404.html"        || { echo "missing 404.html"; exit 1; }
+          test -f "$out/api/search.json" || { echo "missing search index"; exit 1; }
+
+          # A zero here means the prerender list came out empty, which would
+          # publish an empty documentation section with a green build.
+          pages=$(find "$out/docs" -name index.html | wc -l)
+          test "$pages" -gt 100          || { echo "only $pages documentation pages"; exit 1; }
+
+          echo "output ok: $pages documentation pages"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: Lucent/apps/site/dist/client
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

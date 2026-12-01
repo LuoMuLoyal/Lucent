@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-08-31
+updated: 2026-12-01
 ---
 
 # Data Retention — 数据保留与账户删除语义
@@ -12,20 +12,27 @@ updated: 2026-08-31
 
 ## 每日清理管道（03:00 UTC）
 
-`DATA_RETENTION_CRON = '0 3 * * *'`（BullMQ 定时任务，队列 `lucent-cron`），
-`cleanupExpiredData()` 顺序执行五类清理；单类失败只记日志、不阻断后续类别：
+`cleanupExpiredData()` 按下面的策略顺序执行；单类失败只记日志、不阻断后续类别。策略常量在
+`src/modules/retention/retention-policy.ts`，本表由 `apps/monolith/scripts/docs/code-tables.ts`
+生成，不要在表内手改。
 
-| 数据                              | 保留期   | 判定依据                                | 执行                    |
-| --------------------------------- | -------- | --------------------------------------- | ----------------------- |
-| 用户会话 `UserSession`            | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
-| 已读通知 `UserNotification`       | 30 天    | `isRead && readAt < now-30d`            | `deleteMany`            |
-| 反馈抑制 `UserSuggestionFeedback` | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
-| 原始产品事件 `UserProductEvent`   | 90 天    | `occurredAt < now-90d`                  | `deleteMany`            |
-| 软删除账户 `User`                 | 30 天    | `deletedAt < now-30d && status=deleted` | `deleteMany`（FK 级联） |
+<!-- gen:retention-table:start -->
+
+清理调度：`DATA_RETENTION_CRON = '0 3 * * *'`（UTC）。
+
+| 数据                   | 保留期   | 判定依据                                | 执行                    |
+| ---------------------- | -------- | --------------------------------------- | ----------------------- |
+| UserSession            | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
+| UserNotification       | 30 天    | `isRead && readAt < now-30d`            | `deleteMany`            |
+| UserSuggestionFeedback | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
+| UserProductEventLog    | 90 天    | `occurredAt < now-90d`                  | `deleteMany`            |
+| User                   | 30 天    | `deletedAt < now-30d && status=deleted` | `deleteMany`（FK 级联） |
+
+<!-- gen:retention-table:end -->
 
 ## 产品事件保留（90 天，按 occurredAt）
 
-- 原始事件 `UserProductEvent` 保留 **90 天**，按 `occurredAt`（事件发生时间，客户端上报时间）判定，
+- 原始事件 `UserProductEventLog` 保留 **90 天**，按 `occurredAt`（事件发生时间，客户端上报时间）判定，
   不是服务端接收时间——离线缓冲上报不延长保留期。
 - `occurredAt` 未来偏移上限 24h（`MAX_PRODUCT_EVENT_FUTURE_SKEW_MS`）：无限未来的时间戳永远不会命中清理，
   该上限保护隐私硬保证。
@@ -39,7 +46,7 @@ updated: 2026-08-31
 - 账户删除为「软删除（`status=deleted` + `deletedAt`）→ 30 天后 cron 硬删除」两段式。
 - 硬删除走 `prisma.user.deleteMany`，以下表以 FK `onDelete: Cascade` 即时级联清除，
   **不等待各自保留期**：
-  - `UserProductEvent.userId` — 该用户全部原始事件
+  - `UserProductEventLog.userId` — 该用户全部原始事件
   - `UserClinicSummaryShare.userId` — 该用户全部分享记录（含已撤销/已过期记录）
 - 级联只影响原始事件与分享记录；漏斗没有持久化聚合，无 userId 维度残留。
 
