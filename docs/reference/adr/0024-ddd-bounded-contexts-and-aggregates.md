@@ -67,17 +67,7 @@ Notifications、Content/Ontology）不在首批，但它们的发布语言与事
 
 ### 3. 上下文映射
 
-```text
-Identity & Access ──UserId / AccountStatus──▶ 所有上下文
-Medicine Catalog ──MedicineFact / IngredientId──▶ Medication Safety
-Medicine Catalog ──MedicineFact──▶ Medication Tracking / Daily Guidance / AI Assistant
-Health Log ──DailyRecordFact / MealFact──▶ Daily Guidance / AI Assistant
-Medication Tracking ──DoseFact / ReminderFact──▶ Daily Guidance / AI Assistant
-User Profile ──ProfileFact / Locale / Timezone / Unit──▶ Daily Guidance / AI Assistant
-AI Assistant ──ProposedAction──▶ Health Log / User Settings（仅经用户确认）
-Daily Guidance ──SuggestionEscalated──▶ Notifications
-Content/Ontology ──ACL──▶ AI Assistant
-```
+映射图与发布语言以 [context-map.md](../context-map.md) 为唯一归宿，本文不复述。
 
 规则：
 

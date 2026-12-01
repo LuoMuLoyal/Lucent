@@ -73,6 +73,8 @@
     "docs:compodoc": "compodoc -c compodoc.json",
     "docs:verify": "node scripts/docs/verify.ts --verify",
     "docs:links": "node scripts/docs/links.ts",
+    "docs:required": "node scripts/docs/docs-required.ts",
+    "docs:dupes": "node scripts/docs/docs-dupes.ts",
     "font:build": "node ../../tools/fonts/fetch-pdf-font.mjs"
   },
   "dependencies": {

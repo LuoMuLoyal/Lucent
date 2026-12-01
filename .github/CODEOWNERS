@@ -1,20 +1,42 @@
 # Default owner — all paths not explicitly listed below
 * @LuoMuLoyal
 
-# Auth and security-sensitive areas
-/src/modules/auth/          @LuoMuLoyal
-/src/modules/security-pin/  @LuoMuLoyal
-/src/modules/account/       @LuoMuLoyal
-/deploy/                    @LuoMuLoyal
-SECURITY.md                 @LuoMuLoyal
+# Documentation surface: prose and the generated site share one owner so a
+# docs-only change still gets a review routed to it.
+/docs/                                  @LuoMuLoyal
+/docs/reference/adr/                    @LuoMuLoyal
+/apps/site/content/nav/                 @LuoMuLoyal
+/apps/site/src/                         @LuoMuLoyal
+/packages/sync/                         @LuoMuLoyal
 
-# AI pipeline and assistant
-/src/modules/assistant/     @LuoMuLoyal
-/src/modules/llm-runtime/   @LuoMuLoyal
-/src/common/ai/             @LuoMuLoyal
+# Backend application (the monorepo prefix is part of the path — these were
+# `/src/...` before the move and silently matched nothing after it).
+/apps/monolith/src/modules/auth/        @LuoMuLoyal
+/apps/monolith/src/modules/account/     @LuoMuLoyal
+/apps/monolith/src/modules/admin/       @LuoMuLoyal
+/apps/monolith/src/modules/assistant/   @LuoMuLoyal
+/apps/monolith/src/llm-runtime/         @LuoMuLoyal
+/apps/monolith/src/common/api/          @LuoMuLoyal
+/apps/monolith/prisma/                  @LuoMuLoyal
 
-# Database schema
-/prisma/                    @LuoMuLoyal
+# Reasoning sidecar and its data boundary
+/apps/ontology/                         @LuoMuLoyal
+
+# Medicine knowledge workbench
+/apps/lumine/src/                       @LuoMuLoyal
+
+# Deployment and operations
+/infra/                                 @LuoMuLoyal
+/compose.yaml                           @LuoMuLoyal
+/compose.dev.yaml                       @LuoMuLoyal
+/compose.graph.yaml                     @LuoMuLoyal
+/compose.monitoring.yaml                @LuoMuLoyal
+/monitoring/                            @LuoMuLoyal
+/docker/                                @LuoMuLoyal
+/Dockerfile                             @LuoMuLoyal
+/entrypoint.sh                          @LuoMuLoyal
+
+SECURITY.md                             @LuoMuLoyal
 
 # CI/CD
-/.github/workflows/         @LuoMuLoyal
+/.github/workflows/                     @LuoMuLoyal

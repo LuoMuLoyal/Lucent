@@ -69,11 +69,27 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   `status: frozen` 豁免新鲜度检查。归档 = `git mv` 到 `docs/archive/` + `status: archived`。
 - **工具**：`pnpm docs:verify`（结构与新鲜度门禁 + append-only 守卫）、
   `pnpm docs:links`（链接完整性 + 路径存在性：docs 面、模块 README、plans/README 与根入口文档中
-  的 `docs|src|plans|scripts|test|prisma|monitoring|infra|.github/**` 路径记号必须真实存在）。
-  两者经 `--filter monolith` 转给 `apps/monolith/scripts/docs/`。
+  的 `docs|src|plans|scripts|test|prisma|monitoring|infra|.github/**` 路径记号必须真实存在）、
+  `pnpm docs:required`（改了行为必须同时动文档）、`pnpm docs:dupes`（跨篇重复散文报告）。
+  前两者经 `--filter monolith` 转给 `apps/monolith/scripts/docs/`。
   旧 `docs:check` 覆盖映射已于 2026-09-15 观察期满整体退役；
   推送前 `pre-push` 仅汇总 `lint:check + docs:verify + docs:links`
-  （build、test:ci 有意下沉到 CI；`arch:check` 不在推送路径上，见下节）。
+  （`docs:required`、`docs:dupes` 与散文 lint 在 CI 的 `docs-governance.yml` 里跑；
+  build、test:ci 有意下沉到 CI；`arch:check` 不在推送路径上，见下节）。
+- **`docs:verify` 顺带守四件容易静默失效的事**：
+  1. **CODEOWNERS 路径**：规则指向不存在的路径时 GitHub 静默退回默认 owner——仓库搬进
+     monorepo 后这是最常见的死规则。`docs/` 必须有归属规则。
+  2. **ADR 索引双向一致**：`adr/*.md` 与 `adr/README.md` 的 Index 必须一一对应（新增漏登记、
+     删文件留条目都报）。
+  3. **`depends-on` 过期提示**：文档可在 front-matter 写
+     `depends-on: <上游文档路径>, <再一个>`；上游文档的 `updated` 晚于本文时，`docs:verify` 打印
+     「re-read」清单（**只提示不阻断**——上游改了不必然让下游文字失效）。
+  4. **变更-文档联动**：`docs:required` 检查受管代码前缀（`apps/monolith/src/`、`apps/site/src/`、
+     `apps/lumine/src/`、`admin/src/`）改动是否伴随 `docs/**` 或模块 README 改动。跳过方式只有
+     两种，且都要写清楚：diff 里出现 `docs-exempt: <原因>`，或 `DOCS_EXEMPT=1` 运行。
+- **散文与结构 lint 一律先 report-only**（`.vale.ini` / `.markdownlint-cli2.jsonc` / `.lychee.toml`，
+  由 `docs-governance.yml` 的 lint 作业跑，二进制与 style 包按版本钉死）。升级为阻断的前提是
+  已经跑过一轮、知道基线条数；「报了几百条所以关掉」不是理由。
 - **`docs:links` 接受 `src/...` 与 `apps/*/src/...` 两种写法**（`resolveWithAppPrefixes`），
   这是为了让文档读起来像散文而不是构建输出。代价是**路径漂移不会报错**：正文声称的路径
   可能已经搬到别处而检查仍是绿的。改目录结构时必须手动核对正文，不能只看门禁。
@@ -142,6 +158,7 @@ pnpm db:migrate:all                                      # dev + test 两个库
 pnpm export:openapi                                      # 契约源变化后必跑
 pnpm contract:go                                         # 重新生成 Go 绑定
 pnpm docs:verify / docs:links / docs:compodoc
+pnpm docs:required / docs:dupes                         # 变更-文档联动 / 重复散文报告
 pnpm --filter monolith arch:check                        # 不在 pre-push 路径上
 pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 tsconfig
 ```

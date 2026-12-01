@@ -2,6 +2,7 @@
 status: active
 owner: backend
 quadrant: explanation
+depends-on: docs/explanation/contract-generation-and-errors.md, docs/explanation/dual-graph-retrieval.md, docs/reference/context-map.md
 updated: 2026-12-01
 ---
 
