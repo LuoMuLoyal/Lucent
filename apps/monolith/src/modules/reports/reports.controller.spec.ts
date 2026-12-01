@@ -63,6 +63,7 @@ describe('ReportsController', () => {
     isConfigured: boolean;
     enqueue: vi.Mock;
     getStatus: vi.Mock;
+    renderAndWait: vi.Mock;
   };
   let cacheManager: { get: vi.Mock; set: vi.Mock };
   let eventReviewService: vi.Mocked<EventReviewService>;
@@ -141,6 +142,9 @@ describe('ReportsController', () => {
             isConfigured: false,
             enqueue: vi.fn(),
             getStatus: vi.fn(),
+            // Queue not configured here, so the controller renders in-process:
+            // `renderAndWait` returning null is what makes that fallback reachable.
+            renderAndWait: vi.fn().mockResolvedValue(null),
           },
         },
         {

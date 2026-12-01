@@ -384,15 +384,22 @@ export class ClinicSummaryController {
       dto.dateTo != null ||
       dto.selectedFields != null;
     if (hasCustomScope) {
-      return {
-        pdfBase64: (
-          await this.clinicSummaryPdfService.exportPdf(
-            user.sub,
-            language,
-            options,
-          )
-        ).toString('base64'),
-      };
+      // Carries the requested scope, which the polling path's job payload does
+      // not; still rendered by the worker so this process never blocks on
+      // pdf-lib.
+      const rendered = await this.clinicSummaryPdfQueueService.renderAndWait({
+        userId: user.sub,
+        locale: language,
+        scope: options,
+      });
+      const pdf =
+        rendered ??
+        (await this.clinicSummaryPdfService.exportPdf(
+          user.sub,
+          language,
+          options,
+        ));
+      return { pdfBase64: pdf.toString('base64') };
     }
     return await enqueueOrFallback(
       this.clinicSummaryPdfQueueService.isConfigured,
@@ -454,11 +461,19 @@ export class ClinicSummaryController {
     @I18nLang() language: string,
     @Res({ passthrough: false }) reply: FastifyReply,
   ): Promise<void> {
-    const pdf = await this.clinicSummaryPdfService.exportPdf(
-      user.sub,
-      language,
-      this.toSummaryOptions(dto),
-    );
+    const scope = this.toSummaryOptions(dto);
+    // Render in the worker, not here: `pdf-lib` is synchronous CPU work, so a
+    // few concurrent downloads would occupy this process's event loop and
+    // delay every other request (probes included). `null` means no queue is
+    // configured (local dev / single container) — only then render in-process.
+    const rendered = await this.clinicSummaryPdfQueueService.renderAndWait({
+      userId: user.sub,
+      locale: language,
+      scope,
+    });
+    const pdf =
+      rendered ??
+      (await this.clinicSummaryPdfService.exportPdf(user.sub, language, scope));
     reply.send(pdf);
   }
 
@@ -481,10 +496,16 @@ export class ClinicSummaryController {
     @I18nLang() language: string,
     @Res({ passthrough: false }) reply: FastifyReply,
   ): Promise<void> {
-    const pdf = await this.clinicSummaryPdfService.exportSharedPdf(
-      token,
-      language,
-    );
+    // Same reason as the owner download above: the render belongs to the
+    // worker. A revoked/expired token surfaces from the job as
+    // `REPORT_SHARE_NOT_FOUND`, which the caller maps to the share 404 below.
+    const rendered = await this.clinicSummaryPdfQueueService.renderAndWait({
+      locale: language,
+      shareToken: token,
+    });
+    const pdf =
+      rendered ??
+      (await this.clinicSummaryPdfService.exportSharedPdf(token, language));
     if (!pdf) {
       throw new HttpException(
         {
