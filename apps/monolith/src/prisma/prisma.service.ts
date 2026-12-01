@@ -9,6 +9,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '#generated/prisma/client.js';
+import {
+  DEFAULT_DATABASE_CONNECT_TIMEOUT_MS,
+  DEFAULT_DATABASE_POOL_IDLE_TIMEOUT_MS,
+  DEFAULT_DATABASE_POOL_MAX,
+  DEFAULT_DATABASE_STATEMENT_TIMEOUT_MS,
+} from '../config/app-defaults.constants.js';
 import { EnvKey } from '../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../config/runtime/runtime-config.types.js';
@@ -66,7 +72,42 @@ export class PrismaService
         `Missing required environment variable: ${EnvKey.DATABASE_URL}`,
       );
     }
-    const adapter = new PrismaPg({ connectionString });
+    // ── Connection budget ───────────────────────────────────────────────
+    // A bare `connectionString` leaves the pool unbounded and every wait
+    // infinite: when PostgreSQL stops answering, each queued request takes a
+    // slot and never gives it back, so the failure spreads from the database
+    // to every endpoint. These bounds turn that into a fast
+    // `DEPENDENCY_UNAVAILABLE` instead of a 90-second hang.
+    //
+    // `statement_timeout` is enforced by PostgreSQL, not by the client: the
+    // client's own duration is wall clock from send to receive, which cannot
+    // tell a slow query from one queued behind a blocked event loop.
+    const statementTimeoutMs = readPositiveInt(
+      configService,
+      EnvKey.DATABASE_STATEMENT_TIMEOUT_MS,
+      DEFAULT_DATABASE_STATEMENT_TIMEOUT_MS,
+    );
+    const adapter = new PrismaPg({
+      connectionString,
+      max: readPositiveInt(
+        configService,
+        EnvKey.DATABASE_POOL_MAX,
+        DEFAULT_DATABASE_POOL_MAX,
+      ),
+      idleTimeoutMillis: readPositiveInt(
+        configService,
+        EnvKey.DATABASE_POOL_IDLE_TIMEOUT_MS,
+        DEFAULT_DATABASE_POOL_IDLE_TIMEOUT_MS,
+      ),
+      connectionTimeoutMillis: readPositiveInt(
+        configService,
+        EnvKey.DATABASE_CONNECT_TIMEOUT_MS,
+        DEFAULT_DATABASE_CONNECT_TIMEOUT_MS,
+      ),
+      // Applies to every statement on the connection, including the ones
+      // Prisma issues implicitly during transactions.
+      options: `-c statement_timeout=${String(statementTimeoutMs)}`,
+    });
     super({
       adapter,
       log: [
@@ -132,7 +173,7 @@ export class PrismaService
     this._extended = applySoftDeleteExtension(this);
   }
 
-  /**
+  /**  /**
    * Slow-query threshold: the snapshot value when published, otherwise the
    * environment baseline. Read per query event, so a publish applies to the
    * next query without restarting the pool.
@@ -178,4 +219,21 @@ export class PrismaService
   async onModuleDestroy() {
     await this.$disconnect();
   }
+}
+
+/**
+ * Reads a positive integer from the environment, falling back when absent.
+ *
+ * A missing or malformed value here means the client was built outside the
+ * validated config path (tests, scripts). The fallback matters: leaving the
+ * pool unbounded is the one outcome that must never happen, and `undefined`
+ * passed to `PrismaPg` silently means "no limit".
+ */
+function readPositiveInt(
+  configService: ConfigService,
+  key: EnvKey,
+  fallback: number,
+): number {
+  const raw = Number(configService.get<string>(key));
+  return Number.isFinite(raw) && raw > 0 ? raw : fallback;
 }

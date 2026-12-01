@@ -134,6 +134,11 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `APPLE_APP_ID`                         | 否   | —                           | Sign in with Apple 的 Service ID                                            |
 | `APPLE_CLIENT_SECRET`                  | 否   | —                           | Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）                     |
 | `CORS_ORIGIN`                          | 否   | 空串                        | 允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外                          |
+| `DATABASE_CONNECT_TIMEOUT_MS`          | 否   | `5000`                      | 新建 PostgreSQL 连接的 TCP 超时（毫秒）                                     |
+| `DATABASE_POOL_ACQUIRE_TIMEOUT_MS`     | 否   | `5000`                      | 等待空闲连接的时限（毫秒），超时返回依赖不可用而不是挂住请求                |
+| `DATABASE_POOL_IDLE_TIMEOUT_MS`        | 否   | `30000`                     | Prisma 连接池空闲连接回收阈值（毫秒）                                       |
+| `DATABASE_POOL_MAX`                    | 否   | `10`                        | Prisma 连接池最大连接数（每进程）                                           |
+| `DATABASE_STATEMENT_TIMEOUT_MS`        | 否   | `15000`                     | PostgreSQL 侧语句超时（毫秒），由服务端中断真正慢的查询                     |
 | `DATABASE_URL`                         | 否   | —                           | PostgreSQL 连接串，必须带 schema 参数                                       |
 | `DOWNLOAD_URL`                         | 否   | —                           | 客户端下载地址，供关于页展示                                                |
 | `GOOGLE_CLIENT_ID`                     | 否   | —                           | Google OAuth 客户端 ID                                                      |

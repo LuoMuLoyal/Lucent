@@ -272,6 +272,40 @@ const envSchema = z.object({
     .min(10)
     .default(500)
     .describe('慢查询告警阈值（毫秒）'),
+  // Database connection budget. An unbounded pool turns one slow dependency into
+  // an exhaustion cascade: every queued request holds a slot and nothing releases
+  // it while PostgreSQL is unreachable. These values bound that blast radius.
+  [EnvKey.DATABASE_POOL_MAX]: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(10)
+    .describe('Prisma 连接池最大连接数（每进程）'),
+  [EnvKey.DATABASE_POOL_IDLE_TIMEOUT_MS]: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .default(30_000)
+    .describe('Prisma 连接池空闲连接回收阈值（毫秒）'),
+  [EnvKey.DATABASE_POOL_ACQUIRE_TIMEOUT_MS]: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .default(5_000)
+    .describe('等待空闲连接的时限（毫秒），超时返回依赖不可用而不是挂住请求'),
+  [EnvKey.DATABASE_CONNECT_TIMEOUT_MS]: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .default(5_000)
+    .describe('新建 PostgreSQL 连接的 TCP 超时（毫秒）'),
+  [EnvKey.DATABASE_STATEMENT_TIMEOUT_MS]: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .default(15_000)
+    .describe('PostgreSQL 侧语句超时（毫秒），由服务端中断真正慢的查询'),
   [EnvKey.METRICS_ENABLED]: z
     .enum(['true', 'false'])
     .default('true')

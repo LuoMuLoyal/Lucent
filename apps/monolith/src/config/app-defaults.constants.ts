@@ -100,3 +100,39 @@ export const DEFAULT_SLOW_REQUEST_THRESHOLD_MS = 2_000;
 
 /** Default threshold (ms) above which a Prisma query is logged as slow. */
 export const DEFAULT_SLOW_QUERY_THRESHOLD_MS = 500;
+
+// ── Database connection budget ────────────────────────────────────────────────
+
+/**
+ * Max connections in the Prisma pool, per process.
+ *
+ * Bounded because an unbounded pool turns a slow dependency into an
+ * exhaustion cascade: every queued request takes a slot, and once PostgreSQL
+ * stops answering nothing releases them. `api` and `worker` are separate
+ * processes, so each gets its own pool; the sum must stay under the server's
+ * `max_connections`.
+ */
+export const DEFAULT_DATABASE_POOL_MAX = 10;
+
+/** Idle connections above this are closed instead of being kept warm. */
+export const DEFAULT_DATABASE_POOL_IDLE_TIMEOUT_MS = 30_000;
+
+/**
+ * Max time (ms) to wait for a free pool slot before failing the query.
+ *
+ * This is the deadline that converts "requests hang for 90 s" into a fast,
+ * honest `DEPENDENCY_UNAVAILABLE`. It must stay below the health-probe timeout
+ * so a readiness check can report the outage before the caller gives up.
+ */
+export const DEFAULT_DATABASE_POOL_ACQUIRE_TIMEOUT_MS = 5_000;
+
+/** TCP connect timeout (ms) for a new PostgreSQL connection. */
+export const DEFAULT_DATABASE_CONNECT_TIMEOUT_MS = 5_000;
+
+/**
+ * Default statement timeout (ms) enforced by PostgreSQL itself.
+ *
+ * Prisma's own query timer measures wall clock from send to receive, so it
+ * cannot distinguish a slow query from a queued one; only the server can.
+ */
+export const DEFAULT_DATABASE_STATEMENT_TIMEOUT_MS = 15_000;
