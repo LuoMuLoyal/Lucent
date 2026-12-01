@@ -210,7 +210,7 @@ pre-push     → lint:check + docs:verify + docs:links（重活 build/test 下�
   `docs/howto/`），Luminary 版随仓库删除。
 - 为本决策写 **ADR**：`docs/reference/adr/0026-luminary-absorption-and-pages-hosting.md`
   （为什么合并、为什么不保留三仓、Pages 取代七牛的理由、命名空间与 hook 口径）。
-- 迁移当日向 `docs/logs/migration-log/2026-11-27.md` 追加条目（append-only，不覆写）。
+- 迁移当日向 `docs/archive/2026-11/2026-11-27.md` 追加条目（append-only，不覆写）。
 - Luminary 的 `plans/*.md` 中，已执行完毕的（如 drug-analysis）随仓库删除；未竟事项若仍要跟踪，
   迁入 `Lucent/docs/TODO.md`（唯一 TODO 台账）。
 
