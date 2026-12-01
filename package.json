@@ -39,6 +39,7 @@
     "docs:dupes": "pnpm --filter monolith docs:dupes",
     "docs:env": "pnpm --filter monolith docs:env",
     "docs:indexes": "pnpm --filter monolith docs:indexes",
+    "docs:tables": "pnpm --filter monolith docs:tables",
     "docs:compodoc": "pnpm --filter monolith docs:compodoc",
     "dev:stack": "pnpm --filter monolith dev:stack",
     "dev:stack:up": "pnpm --filter monolith dev:stack:up",

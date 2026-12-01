@@ -1,6 +1,10 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { ProblemCatalog, type ProblemCode } from '../problem-catalog.js';
 import type { SseErrorStatus, SseProblemDetails } from '../problem-details.js';
+import {
+  PROBLEM_CODE_UNMAPPED,
+  problemCodeForStatus,
+} from '../status-fallback.js';
 import { DomainFailureException } from '../../result/domain-failure.exception.js';
 import {
   isDomainFailure,
@@ -108,16 +112,11 @@ export class SseProblemDetailsMapper {
       if (explicitCode && this.catalog.isKnown(candidate)) return candidate;
       if (this.catalog.matchesStatus(candidate, statusCode)) return candidate;
     }
-    if (statusCode === 401) return 'AUTH_REQUIRED';
-    if (statusCode === 403) return 'FORBIDDEN';
-    if (statusCode === 404) return 'RESOURCE_NOT_FOUND';
-    if (statusCode === 409) return 'RESOURCE_CONFLICT';
-    if (statusCode === 429) return 'RATE_LIMITED';
-    if (statusCode === 502) return 'DEPENDENCY_BAD_GATEWAY';
-    if (statusCode === 503) return 'DEPENDENCY_UNAVAILABLE';
-    if (statusCode === 504) return 'DEPENDENCY_TIMEOUT';
-    if (statusCode >= 500) return 'INTERNAL_ERROR';
-    return 'VALIDATION_FAILED';
+    const mapped = problemCodeForStatus(statusCode);
+    if (mapped) return mapped;
+    return statusCode >= 500
+      ? PROBLEM_CODE_UNMAPPED.sseServerError
+      : PROBLEM_CODE_UNMAPPED.sseClientError;
   }
 
   private resolveStatus(error: unknown): SseErrorStatus {

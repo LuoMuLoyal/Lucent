@@ -97,18 +97,24 @@ OpenAPI 文档生成器**不内省序列化声明**，这是导出链上唯一�
 
 显式携带的业务码只在**已登记且与状态匹配**时才被采纳，否则按 HTTP 状态回落到标准码：
 
-| HTTP 状态          | 回落业务码               |
-| ------------------ | ------------------------ |
-| 400                | `VALIDATION_FAILED`      |
-| 401                | `AUTH_REQUIRED`          |
-| 403                | `FORBIDDEN`              |
-| 404                | `RESOURCE_NOT_FOUND`     |
-| 409                | `RESOURCE_CONFLICT`      |
-| 429                | `RATE_LIMITED`           |
-| 502                | `DEPENDENCY_BAD_GATEWAY` |
-| 503                | `DEPENDENCY_UNAVAILABLE` |
-| 504                | `DEPENDENCY_TIMEOUT`     |
-| 其余（含未知异常） | `INTERNAL_ERROR`         |
+<!-- gen:status-fallback-table:start -->
+
+| HTTP 状态            | 回落业务码               |
+| -------------------- | ------------------------ |
+| 400                  | `VALIDATION_FAILED`      |
+| 401                  | `AUTH_REQUIRED`          |
+| 403                  | `FORBIDDEN`              |
+| 404                  | `RESOURCE_NOT_FOUND`     |
+| 409                  | `RESOURCE_CONFLICT`      |
+| 429                  | `RATE_LIMITED`           |
+| 502                  | `DEPENDENCY_BAD_GATEWAY` |
+| 503                  | `DEPENDENCY_UNAVAILABLE` |
+| 504                  | `DEPENDENCY_TIMEOUT`     |
+| 其余（HTTP 路径）    | `INTERNAL_ERROR`         |
+| 其余 5xx（SSE 事件） | `INTERNAL_ERROR`         |
+| 其余 4xx（SSE 事件） | `VALIDATION_FAILED`      |
+
+<!-- gen:status-fallback-table:end -->
 
 ## 结果类型与异常
 

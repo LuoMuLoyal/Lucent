@@ -12,16 +12,23 @@ updated: 2026-12-01
 
 ## 每日清理管道（03:00 UTC）
 
-`DATA_RETENTION_CRON = '0 3 * * *'`（BullMQ 定时任务，队列 `lucent-cron`），
-`cleanupExpiredData()` 顺序执行五类清理；单类失败只记日志、不阻断后续类别：
+`cleanupExpiredData()` 按下面的策略顺序执行；单类失败只记日志、不阻断后续类别。策略常量在
+`src/modules/retention/retention-policy.ts`，本表由 `apps/monolith/scripts/docs/code-tables.ts`
+生成，不要在表内手改。
 
-| 数据                               | 保留期   | 判定依据                                | 执行                    |
-| ---------------------------------- | -------- | --------------------------------------- | ----------------------- |
-| 用户会话 `UserSession`             | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
-| 已读通知 `UserNotification`        | 30 天    | `isRead && readAt < now-30d`            | `deleteMany`            |
-| 反馈抑制 `UserSuggestionFeedback`  | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
-| 原始产品事件 `UserProductEventLog` | 90 天    | `occurredAt < now-90d`                  | `deleteMany`            |
-| 软删除账户 `User`                  | 30 天    | `deletedAt < now-30d && status=deleted` | `deleteMany`（FK 级联） |
+<!-- gen:retention-table:start -->
+
+清理调度：`DATA_RETENTION_CRON = '0 3 * * *'`（UTC）。
+
+| 数据                   | 保留期   | 判定依据                                | 执行                    |
+| ---------------------- | -------- | --------------------------------------- | ----------------------- |
+| UserSession            | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
+| UserNotification       | 30 天    | `isRead && readAt < now-30d`            | `deleteMany`            |
+| UserSuggestionFeedback | 过期即删 | `expiresAt < now`                       | `deleteMany`            |
+| UserProductEventLog    | 90 天    | `occurredAt < now-90d`                  | `deleteMany`            |
+| User                   | 30 天    | `deletedAt < now-30d && status=deleted` | `deleteMany`（FK 级联） |
+
+<!-- gen:retention-table:end -->
 
 ## 产品事件保留（90 天，按 occurredAt）
 

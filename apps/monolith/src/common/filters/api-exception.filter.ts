@@ -10,6 +10,10 @@ import {
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import { ProblemCatalog, type ProblemCode } from '../api/problem-catalog.js';
+import {
+  PROBLEM_CODE_UNMAPPED,
+  problemCodeForStatus,
+} from '../api/status-fallback.js';
 import type { ProblemDetails } from '../api/problem-details.js';
 import { getActiveTraceIds } from '../logger/trace-context.utils.js';
 import { toProblemDetails } from '../result/index.js';
@@ -123,28 +127,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
   }
 
   private defaultCode(status: number): ProblemCode {
-    switch (status) {
-      case 400:
-        return 'VALIDATION_FAILED';
-      case 401:
-        return 'AUTH_REQUIRED';
-      case 403:
-        return 'FORBIDDEN';
-      case 404:
-        return 'RESOURCE_NOT_FOUND';
-      case 409:
-        return 'RESOURCE_CONFLICT';
-      case 429:
-        return 'RATE_LIMITED';
-      case 502:
-        return 'DEPENDENCY_BAD_GATEWAY';
-      case 503:
-        return 'DEPENDENCY_UNAVAILABLE';
-      case 504:
-        return 'DEPENDENCY_TIMEOUT';
-      default:
-        return 'INTERNAL_ERROR';
-    }
+    return problemCodeForStatus(status) ?? PROBLEM_CODE_UNMAPPED.http;
   }
 
   private resolveDetail(raw: HttpErrorResponse): string | undefined {
