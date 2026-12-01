@@ -61,6 +61,8 @@ jobs:
         run: pnpm docs:verify
       - name: Link and path integrity
         run: pnpm docs:links
+      - name: Generated reference tables are current
+        run: pnpm docs:env --check
       - name: Changed code carries a docs change
         run: pnpm docs:required -- --base=origin/${{ github.base_ref || github.ref_name }}
       - name: Repeated prose report
