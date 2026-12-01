@@ -76,6 +76,7 @@
     "docs:required": "node scripts/docs/docs-required.ts",
     "docs:dupes": "node scripts/docs/docs-dupes.ts",
     "docs:env": "node scripts/docs/env-reference.ts",
+    "docs:indexes": "node scripts/docs/indexes.ts",
     "font:build": "node ../../tools/fonts/fetch-pdf-font.mjs"
   },
   "dependencies": {

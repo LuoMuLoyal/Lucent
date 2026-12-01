@@ -46,36 +46,14 @@ updated: 2026-12-01
 
 ## 模块 README
 
-模块意图、边界与陷阱以各模块 README 为准(与代码同址):
+模块意图、边界与陷阱以各模块 README 为准（与代码同址）。下表由 `apps/monolith/scripts/docs/indexes.ts`
+从 `src/modules/*/README.md` 生成，新增模块后跑 `pnpm docs:indexes`。
 
-[auth](../apps/monolith/src/modules/auth/README.md) ·
-[account](../apps/monolith/src/modules/account/README.md) ·
-[user](../apps/monolith/src/modules/user/README.md) ·
-[settings](../apps/monolith/src/modules/settings/README.md) ·
-[context](../apps/monolith/src/modules/context/README.md) ·
-[audit-log](../apps/monolith/src/modules/audit-log/README.md) ·
-[record](../apps/monolith/src/modules/record/README.md) ·
-[assistant](../apps/monolith/src/modules/assistant/README.md) ·
-[suggestion](../apps/monolith/src/modules/suggestion/README.md) ·
-[analysis](../apps/monolith/src/modules/analysis/README.md) ·
-[reports](../apps/monolith/src/modules/reports/README.md) ·
-[health-events](../apps/monolith/src/modules/health-events/README.md) ·
-[export](../apps/monolith/src/modules/export/README.md) ·
-[medicines](../apps/monolith/src/modules/medicines/README.md) ·
-[dose](../apps/monolith/src/modules/dose/README.md) ·
-[reminder](../apps/monolith/src/modules/reminder/README.md) ·
-[notifications](../apps/monolith/src/modules/notifications/README.md) ·
-[notification](../apps/monolith/src/modules/notification/README.md) ·
-[layouts](../apps/monolith/src/modules/layouts/README.md) ·
-[admin](../apps/monolith/src/modules/admin/README.md) ·
-[app-info](../apps/monolith/src/modules/app-info/README.md) ·
-[environment](../apps/monolith/src/modules/environment/README.md) ·
-[files](../apps/monolith/src/modules/files/README.md) ·
-[legal](../apps/monolith/src/modules/legal/README.md) ·
-[product](../apps/monolith/src/modules/product/README.md) ·
-[testing](../apps/monolith/src/modules/testing/README.md) ·
-[retention](../apps/monolith/src/modules/retention/README.md) ·
-[src/common](../apps/monolith/src/common/README.md)
+<!-- gen:module-index:start -->
+
+[account](../apps/monolith/src/modules/account/README.md) · [admin](../apps/monolith/src/modules/admin/README.md) · [analysis](../apps/monolith/src/modules/analysis/README.md) · [app-info](../apps/monolith/src/modules/app-info/README.md) · [assistant](../apps/monolith/src/modules/assistant/README.md) · [audit-log](../apps/monolith/src/modules/audit-log/README.md) · [auth](../apps/monolith/src/modules/auth/README.md) · [context](../apps/monolith/src/modules/context/README.md) · [dose](../apps/monolith/src/modules/dose/README.md) · [environment](../apps/monolith/src/modules/environment/README.md) · [export](../apps/monolith/src/modules/export/README.md) · [files](../apps/monolith/src/modules/files/README.md) · [health-events](../apps/monolith/src/modules/health-events/README.md) · [layouts](../apps/monolith/src/modules/layouts/README.md) · [legal](../apps/monolith/src/modules/legal/README.md) · [medicines](../apps/monolith/src/modules/medicines/README.md) · [notification](../apps/monolith/src/modules/notification/README.md) · [notifications](../apps/monolith/src/modules/notifications/README.md) · [product](../apps/monolith/src/modules/product/README.md) · [record](../apps/monolith/src/modules/record/README.md) · [reminder](../apps/monolith/src/modules/reminder/README.md) · [reports](../apps/monolith/src/modules/reports/README.md) · [retention](../apps/monolith/src/modules/retention/README.md) · [settings](../apps/monolith/src/modules/settings/README.md) · [suggestion](../apps/monolith/src/modules/suggestion/README.md) · [testing](../apps/monolith/src/modules/testing/README.md) · [user](../apps/monolith/src/modules/user/README.md)
+
+<!-- gen:module-index:end -->
 
 ## 生成物与归档
 

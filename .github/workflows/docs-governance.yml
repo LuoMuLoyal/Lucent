@@ -63,6 +63,8 @@ jobs:
         run: pnpm docs:links
       - name: Generated reference tables are current
         run: pnpm docs:env --check
+      - name: Generated indexes are current
+        run: pnpm docs:indexes --check
       - name: Changed code carries a docs change
         run: pnpm docs:required -- --base=origin/${{ github.base_ref || github.ref_name }}
       - name: Repeated prose report
