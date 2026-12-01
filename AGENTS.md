@@ -159,6 +159,7 @@ pnpm export:openapi                                      # 契约源变化后必
 pnpm contract:go                                         # 重新生成 Go 绑定
 pnpm docs:verify / docs:links / docs:compodoc
 pnpm docs:required / docs:dupes                         # 变更-文档联动 / 重复散文报告
+pnpm docs:env / docs:indexes                            # 生成环境变量表 / ADR 与模块索引
 pnpm --filter monolith arch:check                        # 不在 pre-push 路径上
 pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 tsconfig
 ```
