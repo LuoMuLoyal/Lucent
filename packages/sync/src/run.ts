@@ -9,6 +9,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 
 import type { SyncContext } from './context.ts'
+import { generateErrorCodes } from './error-codes.ts'
 import { escapeMdx } from './escape.ts'
 import { assertCopiesIgnored, copyNav } from './nav.ts'
 import { buildPage } from './page.ts'
@@ -99,6 +100,10 @@ export async function sync(ctx: SyncContext): Promise<Report> {
   // Navigation goes last: the loops above cleared the destination.
   report.navCopied = await copyNav(ctx)
   await assertCopiesIgnored(ctx)
+
+  // Generated pages, written after the navigation overlay so a re-run replaces
+  // them rather than appending to what the copy left behind.
+  report.errorCodes = await generateErrorCodes(ctx)
 
   // compodoc is not copied: `pnpm docs:compodoc` writes straight into
   // `apps/site/public/compodoc`, so there is nothing to move here.

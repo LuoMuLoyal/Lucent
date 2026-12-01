@@ -9,6 +9,8 @@ export interface Report {
   warnings: string[]
   /** Files copied from `content/nav/` over the synced tree. */
   navCopied: number
+  /** Error code pages generated from the problem catalog, index excluded. */
+  errorCodes: number
 }
 
 export function createReport(): Report {
@@ -18,6 +20,7 @@ export function createReport(): Report {
     skipped: 0,
     warnings: [],
     navCopied: 0,
+    errorCodes: 0,
   }
 }
 
@@ -31,6 +34,9 @@ export function printReport(report: Report): void {
   }
 
   console.log(`\n  written ${report.written} · skipped ${report.skipped} · nav ${report.navCopied}`)
+  if (report.errorCodes > 0) {
+    console.log(`  error codes ${report.errorCodes} pages + index`)
+  }
 
   if (report.warnings.length > 0) {
     console.log(`\nWarnings (${report.warnings.length}):`)
