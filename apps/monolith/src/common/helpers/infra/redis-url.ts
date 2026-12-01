@@ -26,6 +26,23 @@
 /** Default Redis port used when the URL does not specify one. */
 const REDIS_DEFAULT_PORT = 6379;
 
+/**
+ * ioredis 建连超时（毫秒）。
+ *
+ * 不设时，一次不可达的 Redis 会让命令等到 socket 层放弃（可达数十秒），
+ * 依赖它的请求与健康检查一起挂住。2 秒覆盖正常内网往返，同时让失败快速可见。
+ */
+export const REDIS_CONNECT_TIMEOUT_MS = 2_000;
+
+/**
+ * ioredis 单条命令超时（毫秒）。
+ *
+ * `connectTimeout` 只管「建连」，管不住「连上了但不响应」——后者在 Redis
+ * 被阻塞（如满盘时的 RDB 写入）时才是真正的形态。没有这一项，
+ * 已建立的连接可以无限等待。
+ */
+export const REDIS_COMMAND_TIMEOUT_MS = 3_000;
+
 /** ioredis 形状的连接选项（单实例）。 */
 export interface RedisConnectionOptions {
   host: string;
@@ -152,7 +169,9 @@ export function resolveRedisConnection(env: {
 }): RedisConnection | null {
   const sentinels = parseSentinelAddresses(env.REDIS_SENTINELS);
   if (sentinels.length > 0) {
-    const url = env.REDIS_URL?.trim() ? parseRedisUrl(env.REDIS_URL) : undefined;
+    const url = env.REDIS_URL?.trim()
+      ? parseRedisUrl(env.REDIS_URL)
+      : undefined;
     return {
       mode: 'sentinel',
       options: {
@@ -185,11 +204,22 @@ export function resolveRedisConnection(env: {
  *
  * Sentinel 与单实例的区别只在字段形状：ioredis 用 `sentinels` + `name`，
  * 单实例用 `host` + `port`。
+ *
+ * 超时默认值在这里统一注入，调用方的 `overrides` 可以覆盖。放在公共解析层
+ * 而不是每个消费方各写一遍：漏掉一处就等于留下一条无上限的等待路径，
+ * 而「哪个消费方忘了配」在故障前完全看不出来。
+ *
+ * 例外是 BullMQ 的 **worker** 连接：它需要 `maxRetriesPerRequest: null`
+ * 以在 Sentinel 切换期间持续重连，因此由调用方显式覆盖。
  */
 export function toIoredisOptions(
   connection: RedisConnection,
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
+  const timeouts = {
+    connectTimeout: REDIS_CONNECT_TIMEOUT_MS,
+    commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
+  };
   if (connection.mode === 'sentinel') {
     return {
       sentinels: connection.options.sentinels,
@@ -204,11 +234,14 @@ export function toIoredisOptions(
       ...(connection.options.sentinelPassword != null
         ? { sentinelPassword: connection.options.sentinelPassword }
         : {}),
-      ...(connection.options.tls != null ? { tls: connection.options.tls } : {}),
+      ...(connection.options.tls != null
+        ? { tls: connection.options.tls }
+        : {}),
+      ...timeouts,
       ...overrides,
     };
   }
-  return { ...connection.options, ...overrides };
+  return { ...connection.options, ...timeouts, ...overrides };
 }
 
 /**
@@ -235,7 +268,9 @@ export function toNodeRedisOptions(
       ...(connection.options.sentinelPassword != null
         ? { sentinelPassword: connection.options.sentinelPassword }
         : {}),
-      ...(connection.options.tls != null ? { tls: connection.options.tls } : {}),
+      ...(connection.options.tls != null
+        ? { tls: connection.options.tls }
+        : {}),
       ...overrides,
     };
   }
