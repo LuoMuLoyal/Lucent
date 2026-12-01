@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0018: 配置文件回退纯环境变量(YAML 层退役)
 
 - **Status**: accepted

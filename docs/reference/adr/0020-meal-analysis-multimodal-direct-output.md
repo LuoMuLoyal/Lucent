@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0020: 餐食分析改为一次多模态直出（区间 + 排序结论 + facets）
 
 - **Status**: accepted
@@ -85,4 +92,4 @@ headline(≤18 字，列表条目那一行), detail(一句话，详情/助手用
 ADR-0005 的**写时异步管道形态保留**（图片写入触发、结果落库、下游共读同一份 server-owned 结果、
 作业按 `recordId:sourceRevision` 键控以防陈旧写回）。被本 ADR 取代的是它的具体链路与读侧约定：成分表导入与接地、
 `mealInput` 客户端自由 payload、`confirmed`/`unconfirmed` 与 `coverage` 状态、以及基于它们的共享读规则矩阵。
-ADR-0005 按只增不改的约定保留原文，历史上限以其落笔时的设计为准。
+ADR-0005 已由本文取代，其正文为冻结的历史结论（`status: frozen`）。

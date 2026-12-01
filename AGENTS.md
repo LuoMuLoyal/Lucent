@@ -41,7 +41,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 ⑥ **降级快照**：低频稳定叙事进 `docs/explanation/`（只减不增）。
 
 布局（详见 `docs/README.md`，唯一索引，位于仓库根）：`docs/explanation/`（为什么）、
-`docs/reference/`（是什么，含 `adr/` 只增不改、`generated/` 生成物）、`docs/howto/`（怎么做）、
+`docs/reference/`（是什么，含可改写的 `adr/`、只读的 `generated/`）、`docs/howto/`（怎么做）、
 `docs/logs/migration-log/`（按日追加账本）、`docs/archive/`（归档只进不出）。
 
 ### Standing rules
@@ -54,9 +54,12 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   - 归档：`git mv` 到 `docs/archive/<YYYY-MM>/`（当月一个文件夹，文件名不变）。
 - **生成物**：`docs/reference/generated/openapi.json` 与 `docs/reference/generated/compodoc/`
   由 `pnpm export:openapi` / `pnpm docs:compodoc` 产出，**禁止手改**。
-- **ADR**（`docs/reference/adr/NNNN-title.md`）只增不改：**新决策**→新文件。
-  例外：**措辞更正**（示例写错、与实作不一致、拼写/路径漂移）允许就地改，但必须在
-  同一条决策下注明「YYYY-MM-DD 修订：改了什么、为什么」，历史决策内容不得改写。
+- **ADR**（`docs/reference/adr/NNNN-title.md`）是**可改写的文档**，不是追加账本：
+  - 决策仍然成立但表述与代码不符 → **就地改正**，并把 front-matter 的 `updated` 推到当天；
+  - 决策被后来的 ADR 取代 → 正文顶部标 `Status: superseded by NNNN`，front-matter 置
+    `status: frozen`（冻结 = 历史结论，不再参与新鲜度检查），由新 ADR 承载现行决策；
+  - 新增决策 → 新文件，编号递增。
+  - 不保留"原文按只增不改保留"这类措辞：过时的结论要么改对，要么标冻结，不留旁注。
 - **硬生命周期**：`docs/TODO.md` 是唯一 TODO 台账——延后项带上下文追加，完成即删行；
   计划执行完毕整体删除 `plans/*.md`；完成项一律直接删除，不留任何标记。
 - **Front-matter**：`docs/reference/*.md` 与 `docs/howto/*.md` 必须带

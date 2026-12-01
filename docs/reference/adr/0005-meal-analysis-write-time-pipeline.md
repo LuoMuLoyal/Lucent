@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0005: Write-Time Meal Analysis With Imported Food Composition Data
 
 - **Status**: accepted

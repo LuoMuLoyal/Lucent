@@ -51,8 +51,8 @@ Four points carry most of the value:
 
 A cross-repo contract change (renamed backend route or field) must state the client
 regeneration steps and ship in the same release window: `contract/bootstrap.dart` on the
-Luminous side (see API Contract Changes below) and `pnpm contract` in
-`Luminary/apps/lumine`.
+Luminous side (see API Contract Changes below) and `pnpm --filter @luminary/lumine contract`
+in this repository.
 
 ## Before Creating a PR
 
@@ -83,8 +83,11 @@ see [docs/reference/deployment.md](docs/reference/deployment.md) for the model a
 ## Code Style
 
 - Follow the module subdirectory whitelist defined in `AGENTS.md`.
-- All `.service.ts` files belong in `services/`, never in the module root.
-- DTO files must include an `index.ts` barrel export.
+- Modules migrated to the DDD four layers ([ADR-0024](docs/reference/adr/0024-ddd-bounded-contexts-and-aggregates.md))
+  use `domain/` `application/` `adapters/` `infrastructure/`; legacy `services/` /
+  `repositories/` keep `.service.ts` / `.repository.ts` until migrated. Do not create both.
+- One barrel per module, at the module root. **No sub-directory barrels** — not for `dto/`, not for
+  `services/`. Cross-module imports go through the module root barrel.
 - Use `pnpm lint:check` to verify before committing.
 
 ## API Contract Changes
@@ -98,9 +101,9 @@ When controller or DTO code changes:
    dart run scripts/contract/bootstrap.dart
    dart run scripts/contract/verify_openapi.dart
    ```
-3. In `../Luminary/apps/lumine`, regenerate the TypeScript client:
+3. In this repo, regenerate the Lumine client:
    ```bash
-   pnpm contract
+   pnpm --filter @luminary/lumine contract
    ```
 4. Append a dated entry to `docs/logs/migration-log/YYYY-MM-DD.md`.
 

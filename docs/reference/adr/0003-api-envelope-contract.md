@@ -1,3 +1,10 @@
+---
+status: frozen
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0003: API Envelope Contract
 
 - **Status**: superseded by ADR-0012

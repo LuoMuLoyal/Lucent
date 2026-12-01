@@ -35,14 +35,27 @@ export function isActiveDoc(path: string): boolean {
 /**
  * Content docs that MUST carry front-matter (status / owner / quadrant /
  * updated). `reference/` and `howto/` require it; `explanation/` is gate-free
- * (freshness still applies via git last-modified) and ADRs are append-only.
+ * (freshness still applies via git last-modified).
+ *
+ * ADRs are ordinary edited documents: a decision that no longer matches the
+ * code is corrected in place, and one that a later ADR replaces is marked
+ * `status: frozen` so the freshness check leaves it alone. Neither is exempt
+ * from carrying front-matter.
  */
 export const FRONT_MATTER_REQUIRED_PATTERNS: string[] = [
   'docs/reference/*.md',
+  'docs/reference/adr/*.md',
   'docs/howto/*.md',
 ];
 
+/** Index pages that carry no dated content of their own. */
+export const FRONT_MATTER_EXEMPT_PATHS: string[] = [
+  'docs/reference/adr/README.md',
+];
+
 export function isFrontMatterRequired(path: string): boolean {
+  const normalized = path.replace(/\\/g, '/');
+  if (FRONT_MATTER_EXEMPT_PATHS.includes(normalized)) return false;
   return FRONT_MATTER_REQUIRED_PATTERNS.some((p) => matchesPattern(path, p));
 }
 

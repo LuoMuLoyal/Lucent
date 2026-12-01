@@ -1,3 +1,10 @@
+---
+status: frozen
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0017: Coolify 部署模型(仓库 compose + Docker Hub 镜像)
 
 - **Status**: superseded by [0023](0023-three-server-compose-deployment.md)(2026-10-02:
@@ -77,8 +84,8 @@ Traefik 四层耦合,只为跑一个单实例 staging;staging 既不需要镜像
 
 staging 改为「宿主原生进程 + 自管容器基础设施」,production 保持本文前述 Coolify 模型:
 
-1. **应用原生运行**:Node 24 + PM2(`deploy/ecosystem.config.cjs`,`root` 用户,
-   代码目录 `/opt/lucent`),不再为 staging 构建镜像。
+1. **应用原生运行**:Node + PM2(PM2 进程配置随 staging 退役一并删除,
+   `root` 用户,代码目录 `/opt/lucent`),不再为 staging 构建镜像。
 2. **基础设施自管**:根 `compose.staging.yaml` 只跑 postgres / redis / victoriametrics /
    victorialogs / traefik,端口全部绑 `127.0.0.1`,公网只经 Traefik(80/443)进出。
 3. **反代 / TLS 自管**:Traefik 容器 + file provider,配置在 `deploy/traefik/`

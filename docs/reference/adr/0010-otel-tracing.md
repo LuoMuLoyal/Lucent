@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0010: Full-Stack Tracing — OpenTelemetry + Jaeger, Retire requestId
 
 - **Status**: accepted

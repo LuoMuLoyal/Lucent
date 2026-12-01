@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0016: Observability Stack Migration — VictoriaMetrics + VictoriaLogs + Grafana 保留 + 生产 Trace 后端可选
 
 - **Status**: accepted

@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0021: Semantica 只承接英文侧 OAG（图查询 / 本体治理 / 确定性推理 / PROV-O 溯源）
 
 - **Status**: accepted（决定 4「图后端」已被 [ADR-0022](0022-graph-backend-neo4j.md) 取代，其余仍有效）

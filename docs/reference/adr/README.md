@@ -8,6 +8,20 @@ An ADR captures a significant architectural decision, the context that led to it
 considered, and the consequences. ADRs provide historical traceability for why the system is built
 the way it is.
 
+## ADRs are edited, not archived
+
+An ADR is a **living document about a decision**, not an append-only ledger. The rules:
+
+- **The decision still holds but the text no longer matches the code** → correct it in place and
+  move the front-matter `updated` to the current date. A stale explanation is a bug.
+- **A later ADR replaces this decision** → add `Status: superseded by NNNN` at the top and set the
+  front-matter to `status: frozen`. A frozen ADR is a historical conclusion and is exempt from the
+  freshness check; the new ADR carries the current decision.
+- **A new decision** → new file, next number.
+
+Do not write "kept verbatim under the append-only rule" style notes: a decision is either corrected
+or frozen.
+
 ## Naming
 
 ```

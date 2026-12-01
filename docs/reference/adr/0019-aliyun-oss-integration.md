@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0019: 集成阿里云 OSS 专用 SDK(ali-oss provider)
 
 - **Status**: accepted
