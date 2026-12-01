@@ -8,9 +8,20 @@ import { RuntimeConfigService } from '../../config/runtime/runtime-config.servic
 import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
 import type { QueueName } from './queue-names.js';
 import { BullmqQueueFactory } from './queue.factory.js';
+import { createDomainFailure } from '../result/domain-failure.js';
+import { DomainFailureException } from '../result/domain-failure.exception.js';
+import { now } from '../helpers/format/date-time.utils.js';
 
 /** Default TTL for cached job results (30 minutes). */
 export const DEFAULT_RESULT_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * How often `enqueueAndWait` re-checks the cached result.
+ *
+ * 100 ms keeps the added latency invisible next to a render that takes
+ * seconds, while staying far below the cost of a Redis round-trip per request.
+ */
+const DEFAULT_WAIT_POLL_INTERVAL_MS = 100;
 
 /**
  * Shared interface for async job results stored in cache.
@@ -202,6 +213,90 @@ export abstract class BaseAsyncQueueService<TData, TResult> {
     }
 
     return { status: 'pending' };
+  }
+
+  /**
+   * Enqueue a job and wait for its result instead of polling.
+   *
+   * This exists for endpoints that must return the artefact in the HTTP
+   * response (a PDF download, not a job id) but must not *produce* it: the
+   * rendering is CPU-bound and synchronous, so doing it in the `api` process
+   * blocks the event loop for every other request — health probes included.
+   *
+   * The wait is bounded. A timeout is a caller-visible dependency failure, not
+   * a hang: the job keeps running in the worker and its result stays cached,
+   * so a retry can still hit the cache.
+   *
+   * @param enqueue  Adds the job and returns its id (`null` when the client
+   *                 declined it). Kept as a callback so each subclass keeps its
+   *                 own typed job payload instead of widening it here.
+   * @param timeoutMs How long to wait for the worker result.
+   * @returns The job result, or `null` when no queue is configured.
+   * @throws DomainFailureException(`DEPENDENCY_TIMEOUT`) when the wait exceeds
+   *         `timeoutMs`, or `DEPENDENCY_UNAVAILABLE` when the job failed.
+   */
+  protected async enqueueAndWait(
+    enqueue: () => Promise<string | null>,
+    timeoutMs: number,
+  ): Promise<TResult | null> {
+    if (!this.queue) {
+      return null;
+    }
+
+    const jobId = await enqueue();
+    if (jobId == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'dependency',
+          code: 'DEPENDENCY_UNAVAILABLE',
+          cause: 'queue_enqueue_returned_no_job_id',
+        }),
+      );
+    }
+
+    const deadline = now().getTime() + timeoutMs;
+    // Poll the cache rather than `job.waitUntilFinished()`: the worker writes
+    // the result before the job settles, and the cached value is also what a
+    // retry would read, so both paths agree.
+    for (;;) {
+      const cached = await this.cache.get<AsyncJobResult<TResult>>(
+        this.resultKey(jobId),
+      );
+      if (cached != null) {
+        if (cached.status === 'failed') {
+          throw new DomainFailureException(
+            createDomainFailure({
+              kind: 'dependency',
+              code: 'DEPENDENCY_UNAVAILABLE',
+              cause: 'queue_job_failed',
+              ...(cached.error != null ? { detail: cached.error } : {}),
+            }),
+          );
+        }
+        // A completed job always stores a result for this base class; the
+        // `{status:'completed'}` shape without one only comes from
+        // `pollStatus`'s BullMQ fallback.
+        if (cached.result != null) {
+          return cached.result;
+        }
+      }
+
+      if (now().getTime() >= deadline) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'dependency',
+            code: 'DEPENDENCY_TIMEOUT',
+            retryable: true,
+            cause: 'queue_wait_timeout',
+            detail: `job ${jobId} did not finish within ${String(timeoutMs)}ms`,
+          }),
+        );
+      }
+
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, DEFAULT_WAIT_POLL_INTERVAL_MS);
+      });
+    }
   }
 
   /**
