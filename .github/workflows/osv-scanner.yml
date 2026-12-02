@@ -46,7 +46,7 @@ jobs:
   scan-full:
     name: Scan full dependency tree
     if: github.event_name != 'pull_request'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
     with:
       # 递归扫描所有子目录，抓 pnpm workspace 之外的锁文件（如脚本目录）。
       scan-args: |-
