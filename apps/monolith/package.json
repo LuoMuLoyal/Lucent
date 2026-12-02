@@ -81,7 +81,7 @@
     "font:build": "node ../../tools/fonts/fetch-pdf-font.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.765.0",
+    "@aws-sdk/client-s3": "^3.1179.0",
     "@aws-sdk/s3-request-presigner": "^3.765.0",
     "@bull-board/api": "^9.10.4",
     "@bull-board/fastify": "^9.10.4",
