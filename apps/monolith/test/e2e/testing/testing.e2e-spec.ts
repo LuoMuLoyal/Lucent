@@ -124,15 +124,15 @@ describe('Testing Support API (e2e)', () => {
     const disableAiRes = await request(app.getHttpServer())
       .patch(USER_SETTINGS_PATH)
       .set(AUTHORIZATION_HEADER, bearer(accessToken))
-      .send({ aiSummariesEnabled: false })
+      .send({ digestEnabled: false })
       .expect(200);
 
     const disableAiBody = disableAiRes.body as {
-      aiSummariesEnabled: boolean;
+      digestEnabled: boolean;
       dataSharingConsent: boolean;
       updatedAt: string | null;
     };
-    expect(expectData(disableAiBody).aiSummariesEnabled).toBe(false);
+    expect(expectData(disableAiBody).digestEnabled).toBe(false);
 
     const createdListRes = await request(app.getHttpServer())
       .get(`${DAILY_RECORDS_PATH}?date=${TEST_DATE}`)
@@ -191,11 +191,11 @@ describe('Testing Support API (e2e)', () => {
       .expect(200);
 
     const resetSettingsBody = resetSettingsRes.body as {
-      aiSummariesEnabled: boolean;
+      digestEnabled: boolean;
       dataSharingConsent: boolean;
       updatedAt: string | null;
     };
-    expect(expectData(resetSettingsBody).aiSummariesEnabled).toBe(true);
+    expect(expectData(resetSettingsBody).digestEnabled).toBe(true);
   });
 
   it('should reject a malformed date with VALIDATION_FAILED', async () => {

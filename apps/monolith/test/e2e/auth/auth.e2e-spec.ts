@@ -401,13 +401,14 @@ describe('Auth API (e2e)', () => {
       expect(registeredBody['title']).toBe(unknownBody['title']);
     });
 
-    it('should count a wrong login code against the login rate limit', async () => {
+    it('should count a wrong login code against the login backoff', async () => {
       // The code path used to return before recordLoginFailure, so this
-      // counter never moved and the oracle was unthrottled. Drive the same
-      // email past LOGIN_RATE_LIMIT_MAX (10) and require the lockout.
+      // counter never moved. Four misses stay under the delay threshold;
+      // the fifth must wait the first backoff step and still be a credential
+      // failure, not a lockout.
       const { email } = await registerUser();
 
-      for (let attempt = 0; attempt < 10; attempt += 1) {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
         const res = await request(app.getHttpServer())
           .post(AUTH_PATH.login)
           .send({ email, code: INVALID_VERIFICATION_CODE })
@@ -416,13 +417,15 @@ describe('Auth API (e2e)', () => {
         expect(body['code']).toBe('AUTH_WRONG_PASSWORD');
       }
 
-      const locked = await request(app.getHttpServer())
+      const started = Date.now();
+      const delayed = await request(app.getHttpServer())
         .post(AUTH_PATH.login)
         .send({ email, code: INVALID_VERIFICATION_CODE })
-        .expect(429);
+        .expect(401);
 
-      const lockedBody = locked.body as Record<string, unknown>;
-      expect(lockedBody['code']).toBe('AUTH_LOGIN_RATE_LIMITED');
+      expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
+      const delayedBody = delayed.body as Record<string, unknown>;
+      expect(delayedBody['code']).toBe('AUTH_WRONG_PASSWORD');
     });
   });
 

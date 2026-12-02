@@ -90,7 +90,7 @@ describe('Domain events outbox (e2e)', () => {
       await request(app.getHttpServer())
         .patch(USER_SETTINGS_PATH)
         .set('Authorization', bearer(token))
-        .send({ aiSummariesEnabled: false })
+        .send({ digestEnabled: false })
         .expect(200);
 
       // The write path is time-boxed; the append happens inline in

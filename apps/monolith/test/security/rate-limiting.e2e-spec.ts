@@ -11,7 +11,7 @@ import type { E2eTestContext, E2eApp } from '../helpers/e2e-helpers.js';
  * Security tests: rate limiting integration.
  *
  * Tests both the global Throttler guard (100 req / 60s per IP) and the
- * login-specific rate limiter (10 failures → 1h lockout).
+ * login failure bucket (progressive backoff, no account lockout).
  *
  * NOTE: These tests are designed to be minimally invasive — they trigger
  * rate limits on throwaway endpoints or with isolated email addresses
@@ -38,7 +38,9 @@ describe('Security: Rate Limiting (e2e)', () => {
     it('should allow requests under the limit', async () => {
       // Send 5 rapid requests — should all succeed
       for (let i = 0; i < 5; i++) {
-        await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+        await request(app.getHttpServer())
+          .get('/api/v1/health/live')
+          .expect(200);
       }
     });
 
@@ -50,7 +52,7 @@ describe('Security: Rate Limiting (e2e)', () => {
     //
     // Instead, we verify the throttler is configured and active:
     it('should include rate limit headers in response', async () => {
-      const res = await request(app.getHttpServer()).get('/api/v1/health');
+      const res = await request(app.getHttpServer()).get('/api/v1/health/live');
 
       // Throttler headers may or may not be present depending on configuration
       // Just verify the request succeeds
@@ -60,7 +62,7 @@ describe('Security: Rate Limiting (e2e)', () => {
 
   // ── Login Rate Limiting ─────────────────────────────────────
 
-  describe('Login rate limiting (10 failures → 1h lockout)', () => {
+  describe('Login failure backoff (no hard lockout)', () => {
     const testEmail = uniqueEmail('lockout');
 
     it('should allow login attempts below the threshold', async () => {
@@ -85,67 +87,38 @@ describe('Security: Rate Limiting (e2e)', () => {
         .expect(401);
     });
 
-    it('should lock account after 10 failed attempts', async () => {
-      // This test uses a fresh email to avoid interference
-      const lockEmail = uniqueEmail('lockout10');
+    it('should slow the next attempt instead of locking the account', async () => {
+      const email = uniqueEmail('backoff');
 
-      // Using a fresh email, we need 10 failures
-      for (let i = 0; i < 10; i++) {
-        await request(app.getHttpServer())
+      // Counts 0–3 impose no delay. The fifth attempt sees count 4 and
+      // waits the first backoff step (1s) while still returning the
+      // uniform credential failure — there is no lockout code.
+      for (let i = 0; i < 4; i++) {
+        const res = await request(app.getHttpServer())
           .post('/api/v1/auth/login')
           .send({
-            email: lockEmail,
+            email,
             password: 'WrongPassword123!',
           })
           .expect(401);
+        expect((res.body as { code?: string }).code).toBe(
+          'AUTH_WRONG_PASSWORD',
+        );
       }
 
-      // 11th attempt should be rate limited — either by the business-level
-      // login limiter (401 + AUTH_LOGIN_RATE_LIMITED) or by the global
-      // throttler (429) if the IP-wide budget was exhausted by the full
-      // E2E suite running in parallel.
-      const res = await request(app.getHttpServer())
+      const started = Date.now();
+      const delayed = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .send({
-          email: lockEmail,
+          email,
           password: 'WrongPassword123!',
-        });
+        })
+        .expect(401);
 
-      expect([401, 429]).toContain(res.statusCode);
-      if (res.statusCode === 401) {
-        expect(res.body['code']).toBe('AUTH_LOGIN_RATE_LIMITED');
-      }
-    });
-
-    it('should reject login for already-locked account', async () => {
-      const lockedEmail = uniqueEmail('locked');
-
-      // Trigger lockout
-      for (let i = 0; i < 10; i++) {
-        await request(app.getHttpServer())
-          .post('/api/v1/auth/login')
-          .send({
-            email: lockedEmail,
-            password: 'WrongPassword123!',
-          })
-          .expect(401);
-      }
-
-      // Subsequent attempt with even the "correct" password should fail
-      // (account is locked, not just rate limited). When the global
-      // throttler budget is exhausted by the full E2E suite, this may
-      // also surface as 429.
-      const res = await request(app.getHttpServer())
-        .post('/api/v1/auth/login')
-        .send({
-          email: lockedEmail,
-          password: 'LucentE2e!2345',
-        });
-
-      expect([401, 429]).toContain(res.statusCode);
-      if (res.statusCode === 401) {
-        expect(res.body['code']).toBe('AUTH_LOGIN_RATE_LIMITED');
-      }
+      expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
+      expect((delayed.body as { code?: string }).code).toBe(
+        'AUTH_WRONG_PASSWORD',
+      );
     });
   });
 
