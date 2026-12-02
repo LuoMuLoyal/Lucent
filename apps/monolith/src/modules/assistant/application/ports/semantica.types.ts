@@ -92,8 +92,7 @@ export type SemanticaReasonErrorKind =
  * 共享的形状，而"这个 kind 属于哪个端点"由产生它的那次调用决定，不由类型决定。
  */
 export type SemanticaErrorKind =
-  | SemanticaQueryErrorKind
-  | SemanticaReasonErrorKind;
+  SemanticaQueryErrorKind | SemanticaReasonErrorKind;
 
 /**
  * 该失败是否**由调用方可以改正的输入问题**引起。

@@ -96,9 +96,7 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
               ...args,
               where: withNonDeletedFilter(args?.where),
             }),
-          findFirstOrThrow: (
-            args?: Prisma.UserRecordFindFirstOrThrowArgs,
-          ) =>
+          findFirstOrThrow: (args?: Prisma.UserRecordFindFirstOrThrowArgs) =>
             client.userRecord.findFirstOrThrow({
               ...args,
               where: withNonDeletedFilter(args?.where),
@@ -111,9 +109,7 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
                 deletedAt: null,
               },
             }),
-          findUniqueOrThrow: (
-            args: Prisma.UserRecordFindUniqueOrThrowArgs,
-          ) =>
+          findUniqueOrThrow: (args: Prisma.UserRecordFindUniqueOrThrowArgs) =>
             client.userRecord.findUniqueOrThrow({
               ...args,
               where: {
@@ -140,9 +136,7 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
               ...args,
               where: withNonDeletedFilter(args?.where),
             }),
-          findFirstOrThrow: (
-            args?: Prisma.UserReminderFindFirstOrThrowArgs,
-          ) =>
+          findFirstOrThrow: (args?: Prisma.UserReminderFindFirstOrThrowArgs) =>
             client.userReminder.findFirstOrThrow({
               ...args,
               where: withNonDeletedFilter(args?.where),
@@ -155,9 +149,7 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
                 deletedAt: null,
               },
             }),
-          findUniqueOrThrow: (
-            args: Prisma.UserReminderFindUniqueOrThrowArgs,
-          ) =>
+          findUniqueOrThrow: (args: Prisma.UserReminderFindUniqueOrThrowArgs) =>
             client.userReminder.findUniqueOrThrow({
               ...args,
               where: {
@@ -184,9 +176,7 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
               ...args,
               where: withNonDeletedFilter(args?.where),
             }),
-          findFirstOrThrow: (
-            args?: Prisma.UserDoseLogFindFirstOrThrowArgs,
-          ) =>
+          findFirstOrThrow: (args?: Prisma.UserDoseLogFindFirstOrThrowArgs) =>
             client.userDoseLog.findFirstOrThrow({
               ...args,
               where: withNonDeletedFilter(args?.where),
@@ -199,9 +189,7 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
                 deletedAt: null,
               },
             }),
-          findUniqueOrThrow: (
-            args: Prisma.UserDoseLogFindUniqueOrThrowArgs,
-          ) =>
+          findUniqueOrThrow: (args: Prisma.UserDoseLogFindUniqueOrThrowArgs) =>
             client.userDoseLog.findUniqueOrThrow({
               ...args,
               where: {

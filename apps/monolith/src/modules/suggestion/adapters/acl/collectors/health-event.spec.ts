@@ -1,8 +1,5 @@
 import type { DeepMocked } from '../../../../../common/types/deep-mocked.js';
-import {
-  RecordKind,
-  HealthEventOutcome,
-} from '#generated/prisma/client.js';
+import { RecordKind, HealthEventOutcome } from '#generated/prisma/client.js';
 import type { DailyRecordReaderPort } from '../../../../record/index.js';
 import type {
   HealthEventsOwnershipService,

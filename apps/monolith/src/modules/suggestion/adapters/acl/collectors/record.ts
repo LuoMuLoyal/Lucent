@@ -7,10 +7,7 @@ import {
   toObservedWaterMetric,
   WATER_TARGET_ML_PER_COUNT,
 } from '../../../../../common/index.js';
-import {
-  RecordKind,
-  MealAnalysisStatus,
-} from '#generated/prisma/client.js';
+import { RecordKind, MealAnalysisStatus } from '#generated/prisma/client.js';
 import {
   DailyRecordReaderPort,
   parseMealRecordPayload,

@@ -35,35 +35,30 @@ export interface OAuthConfig {
   google: OAuthProviderConfig;
 }
 
-export const oauthConfig = registerAs(
-  ConfigKey.OAuth,
-  (): OAuthConfig => ({
-    wechatWeb: {
-      appId: resolveCredential(process.env[EnvKey.WECHAT_WEB_APP_ID]),
-      appSecret: resolveCredential(process.env[EnvKey.WECHAT_WEB_APP_SECRET]),
-      redirectUri: process.env[EnvKey.WECHAT_WEB_REDIRECT_URI] ?? '',
-    },
-    wechatMobile: {
-      appId: resolveCredential(process.env[EnvKey.WECHAT_MOBILE_APP_ID]),
-      appSecret: resolveCredential(
-        process.env[EnvKey.WECHAT_MOBILE_APP_SECRET],
-      ),
-    },
-    apple: {
-      appId: resolveCredential(process.env[EnvKey.APPLE_APP_ID]),
-      clientSecret: resolveCredential(process.env[EnvKey.APPLE_CLIENT_SECRET]),
-      jwksUrl: 'https://appleid.apple.com/auth/keys',
-      issuer: 'https://appleid.apple.com',
-    },
-    qq: {
-      appId: resolveCredential(process.env[EnvKey.QQ_APP_ID]),
-      appSecret: resolveCredential(process.env[EnvKey.QQ_APP_SECRET]),
-      redirectUri: process.env[EnvKey.QQ_REDIRECT_URI] ?? '',
-    },
-    google: {
-      appId: resolveCredential(process.env[EnvKey.GOOGLE_CLIENT_ID]),
-      appSecret: resolveCredential(process.env[EnvKey.GOOGLE_CLIENT_SECRET]),
-      redirectUri: process.env[EnvKey.GOOGLE_REDIRECT_URI] ?? '',
-    },
-  }),
-);
+export const oauthConfig = registerAs(ConfigKey.OAuth, (): OAuthConfig => ({
+  wechatWeb: {
+    appId: resolveCredential(process.env[EnvKey.WECHAT_WEB_APP_ID]),
+    appSecret: resolveCredential(process.env[EnvKey.WECHAT_WEB_APP_SECRET]),
+    redirectUri: process.env[EnvKey.WECHAT_WEB_REDIRECT_URI] ?? '',
+  },
+  wechatMobile: {
+    appId: resolveCredential(process.env[EnvKey.WECHAT_MOBILE_APP_ID]),
+    appSecret: resolveCredential(process.env[EnvKey.WECHAT_MOBILE_APP_SECRET]),
+  },
+  apple: {
+    appId: resolveCredential(process.env[EnvKey.APPLE_APP_ID]),
+    clientSecret: resolveCredential(process.env[EnvKey.APPLE_CLIENT_SECRET]),
+    jwksUrl: 'https://appleid.apple.com/auth/keys',
+    issuer: 'https://appleid.apple.com',
+  },
+  qq: {
+    appId: resolveCredential(process.env[EnvKey.QQ_APP_ID]),
+    appSecret: resolveCredential(process.env[EnvKey.QQ_APP_SECRET]),
+    redirectUri: process.env[EnvKey.QQ_REDIRECT_URI] ?? '',
+  },
+  google: {
+    appId: resolveCredential(process.env[EnvKey.GOOGLE_CLIENT_ID]),
+    appSecret: resolveCredential(process.env[EnvKey.GOOGLE_CLIENT_SECRET]),
+    redirectUri: process.env[EnvKey.GOOGLE_REDIRECT_URI] ?? '',
+  },
+}));

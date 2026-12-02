@@ -14,9 +14,7 @@ export const legalDocumentListItemSchema = z.object({
 });
 
 /** Strongly typed metadata item for the legal document list endpoint. */
-export type LegalDocListItemDto = z.infer<
-  typeof legalDocumentListItemSchema
->;
+export type LegalDocListItemDto = z.infer<typeof legalDocumentListItemSchema>;
 
 /**
  * Standard Schema (zod 4) for the `GET /legal/:docType` response.

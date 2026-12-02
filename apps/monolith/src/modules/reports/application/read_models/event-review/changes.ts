@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  RecordKind,
-  HealthEventOutcome,
-} from '#generated/prisma/client.js';
+import { RecordKind, HealthEventOutcome } from '#generated/prisma/client.js';
 import {
   formatDateOnly,
   summarizeWaterMetrics,

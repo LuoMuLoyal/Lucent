@@ -28,10 +28,7 @@ import type { FeedbackPort } from '../ports/feedback.js';
 
 /** Effect label returned to the client after recording feedback. */
 export type FeedbackEffect =
-  | 'boosted_type'
-  | 'delayed_until'
-  | 'suppressed_type'
-  | 'noted';
+  'boosted_type' | 'delayed_until' | 'suppressed_type' | 'noted';
 
 /** Result of recording a feedback. */
 export interface RecordFeedbackResult {

@@ -55,13 +55,12 @@ export class MedicationCollectorService {
     const weekday = day.getUTCDay();
     const currentTime = now();
 
-    const [reminders, doseLogs, currentMedicines, context] =
-      await Promise.all([
-        this.reminders.listActiveFacts(userId),
-        this.doseLogReader.listFactsInRange(userId, day, day),
-        this.reminders.listCurrentMedicines(userId),
-        this.context.getForUser(userId),
-      ]);
+    const [reminders, doseLogs, currentMedicines, context] = await Promise.all([
+      this.reminders.listActiveFacts(userId),
+      this.doseLogReader.listFactsInRange(userId, day, day),
+      this.reminders.listCurrentMedicines(userId),
+      this.context.getForUser(userId),
+    ]);
 
     const timezone = this.timeResolver.normalizeTimezone(
       context.isOk() ? context.value.profile.timezone : null,

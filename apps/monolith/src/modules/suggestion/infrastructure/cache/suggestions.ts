@@ -94,8 +94,7 @@ export class SuggestionCacheService implements SuggestionCachePort {
     userId: string,
   ): Promise<Map<BaselineDimension, boolean> | undefined> {
     const cached = (await this.cacheGet(this.baselineKey(userId))) as
-      | Record<string, boolean>
-      | undefined;
+      Record<string, boolean> | undefined;
     if (cached == null) return undefined;
     return new Map(
       Object.entries(cached) as Array<[BaselineDimension, boolean]>,

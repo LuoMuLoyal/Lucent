@@ -379,9 +379,7 @@ describe('ClinicSummaryService', () => {
       }),
     };
     dailyRecordReader = {
-      listFactsInRange: vi.fn(
-        async () => await prisma.userRecord.findMany(),
-      ),
+      listFactsInRange: vi.fn(async () => await prisma.userRecord.findMany()),
     };
     const adapted = adaptUserRows(prisma);
     service = new ClinicSummaryService(

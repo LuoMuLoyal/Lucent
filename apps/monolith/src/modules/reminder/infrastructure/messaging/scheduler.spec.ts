@@ -278,14 +278,13 @@ describe('ReminderSchedulerService', () => {
 
     await service.dispatchDueReminders();
 
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_fallback_label',
-      { lang: 'en' },
-    );
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_due_content',
-      { lang: 'en', args: { label: 'Morning dose' } },
-    );
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_fallback_label', {
+      lang: 'en',
+    });
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_due_content', {
+      lang: 'en',
+      args: { label: 'Morning dose' },
+    });
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledWith(
       'user-1',
       expect.objectContaining({
@@ -308,14 +307,13 @@ describe('ReminderSchedulerService', () => {
 
     // 未设语言时兑 en（共享 resolveLocale）;此前这里单独兜 zh-CN,使「默认语言」
     // 在仓库里有两个方向相反的兑底。
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_fallback_label',
-      { lang: 'en' },
-    );
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_due_content',
-      { lang: 'en', args: { label: 'Medication reminder' } },
-    );
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_fallback_label', {
+      lang: 'en',
+    });
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_due_content', {
+      lang: 'en',
+      args: { label: 'Medication reminder' },
+    });
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledWith(
       'user-1',
       expect.objectContaining({
@@ -337,14 +335,13 @@ describe('ReminderSchedulerService', () => {
     await service.dispatchDueReminders();
 
     // 空串与 null 同义(客户端「跟随系统」上传空串),走同一个兑底。
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_fallback_label',
-      { lang: 'en' },
-    );
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_due_content',
-      { lang: 'en', args: { label: 'Medication reminder' } },
-    );
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_fallback_label', {
+      lang: 'en',
+    });
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_due_content', {
+      lang: 'en',
+      args: { label: 'Medication reminder' },
+    });
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledWith(
       'user-1',
       expect.objectContaining({
@@ -362,18 +359,16 @@ describe('ReminderSchedulerService', () => {
 
     await service.dispatchDueReminders();
 
-    expect(i18n.t).toHaveBeenCalledWith(
-      'reminder.reminder_due_content',
-      { lang: 'en', args: { label: 'Breakfast dose' } },
-    );
+    expect(i18n.t).toHaveBeenCalledWith('reminder.reminder_due_content', {
+      lang: 'en',
+      args: { label: 'Breakfast dose' },
+    });
   });
 
   // ── Deduplication ───────────────────────────────────────────────
 
   it('skips dispatch when an in_app delivery record already exists', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     prisma.userReminderDelivery.findFirst.mockResolvedValue({
       id: 'existing-delivery',
     });
@@ -530,9 +525,7 @@ describe('ReminderSchedulerService', () => {
 
   it('skips push entirely when local capability is active', async () => {
     cache.store.set('reminder:local-capability:user-1', 'active');
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
@@ -543,9 +536,7 @@ describe('ReminderSchedulerService', () => {
 
   it('skips push entirely when local capability is disabled', async () => {
     cache.store.set('reminder:local-capability:user-1', 'disabled');
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
@@ -554,9 +545,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('sends push when local capability is unconfirmed (cache miss)', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
     await service.dispatchDueReminders();
@@ -573,9 +562,7 @@ describe('ReminderSchedulerService', () => {
 
   it('sends push when local capability is unavailable', async () => {
     cache.store.set('reminder:local-capability:user-1', 'unavailable');
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
     await service.dispatchDueReminders();
@@ -584,9 +571,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('continues with push when the capability cache read fails', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     cache.get.mockRejectedValue(new Error('redis down'));
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
@@ -608,9 +593,7 @@ describe('ReminderSchedulerService', () => {
   // ── Local delivery row skips push ────────────────────────────────
 
   it('skips push when a local delivery row already exists', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     // 第一次 findFirst（in_app 去重）→ null；第二次（local 行）→ 已存在
     prisma.userReminderDelivery.findFirst
       .mockResolvedValueOnce(null)
@@ -623,9 +606,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('checks the local delivery row with a channel filter', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
@@ -652,9 +633,7 @@ describe('ReminderSchedulerService', () => {
   // ── Push result rows ─────────────────────────────────────────────
 
   it('writes a delivered push row when push succeeds', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
     await service.dispatchDueReminders();
@@ -674,9 +653,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('writes a failed push row with error message when push fails', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({
       sent: false,
       errorMessage: 'JPush unavailable',
@@ -699,9 +676,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('writes a failed push row with push_not_configured when push is not configured', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow(),
-    ]);
+    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
     // 默认 mock 返回未配置语义 { sent: false, errorMessage: 'push_not_configured' }
 
     await service.dispatchDueReminders();

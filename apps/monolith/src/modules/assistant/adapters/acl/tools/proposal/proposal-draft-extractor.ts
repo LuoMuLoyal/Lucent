@@ -81,12 +81,7 @@ export function extractSettingsDraft(
     'healthProfile',
     /健康档案|profile/,
   );
-  applyContextToggle(
-    contextDraft,
-    lowered,
-    'records',
-    /记录|daily record/,
-  );
+  applyContextToggle(contextDraft, lowered, 'records', /记录|daily record/);
   applyContextToggle(contextDraft, lowered, 'sleepRecords', /睡眠|sleep/);
   applyContextToggle(
     contextDraft,

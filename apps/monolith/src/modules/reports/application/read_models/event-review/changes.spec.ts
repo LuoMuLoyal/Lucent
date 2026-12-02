@@ -1,7 +1,4 @@
-import {
-  RecordKind,
-  HealthEventOutcome,
-} from '#generated/prisma/client.js';
+import { RecordKind, HealthEventOutcome } from '#generated/prisma/client.js';
 import {
   EventReviewChangesService,
   type ReviewChangeCheckIn,

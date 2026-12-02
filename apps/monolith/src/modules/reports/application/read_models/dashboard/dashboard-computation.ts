@@ -261,9 +261,7 @@ export class ReportsComputationService {
     currentValue: string,
     scalarSeries: number[],
     observedSeries:
-      | ObservedMetric<number>[]
-      | ObservedMedicationMetric[]
-      | undefined,
+      ObservedMetric<number>[] | ObservedMedicationMetric[] | undefined,
     windowStart: Date,
     windowEnd: Date,
   ): ReportTrendDto {

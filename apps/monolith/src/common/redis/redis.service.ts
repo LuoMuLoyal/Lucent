@@ -81,9 +81,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       const mod = await import('ioredis');
       const RedisCtor = mod.default;
-      this.client = new (RedisCtor as unknown as new (
-        opts: Record<string, unknown>,
-      ) => Redis)(toIoredisOptions(this.connection));
+      this.client = new (
+        RedisCtor as unknown as new (opts: Record<string, unknown>) => Redis
+      )(toIoredisOptions(this.connection));
       this.logger.log('RedisService connected');
     } catch (error) {
       this.logger.error(

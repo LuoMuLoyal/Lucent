@@ -80,9 +80,7 @@ describe('AnalysisCopyService', () => {
       'en:analysis.fallback.summary_medication_and_hydration',
     );
     expect(fallback.bullets).toHaveLength(3);
-    expect(fallback.actionLabel).toContain(
-      'en:analysis.fallback.action_label',
-    );
+    expect(fallback.actionLabel).toContain('en:analysis.fallback.action_label');
   });
 
   it('builds medication-only and hydration-only summary variants', () => {
@@ -209,9 +207,7 @@ describe('AnalysisCopyService', () => {
       'en',
     );
 
-    expect(fallback.summary).toContain(
-      'en:analysis.fallback.summary_default',
-    );
+    expect(fallback.summary).toContain('en:analysis.fallback.summary_default');
     expect(fallback.bullets[0]?.text).toContain(
       'en:analysis.fallback.bullet_medication_done',
     );

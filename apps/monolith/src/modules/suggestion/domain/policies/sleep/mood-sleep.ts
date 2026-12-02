@@ -85,8 +85,7 @@ export class MoodSleepRuleService implements SuggestionRule {
     }
 
     const dailyDurations = sleepTrendSignal.payload['dailyDurations'] as
-      | DailyDuration[]
-      | null;
+      DailyDuration[] | null;
     if (dailyDurations == null || dailyDurations.length < 2) {
       return null;
     }

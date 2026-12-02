@@ -129,9 +129,9 @@ export class PrismaReminders
     where: Prisma.UserReminderWhereInput,
     orderBy?: Prisma.UserReminderOrderByWithRelationInput[],
   ) {
-    const args: Parameters<
-      PrismaService['userReminder']['findMany']
-    >[0] = { where };
+    const args: Parameters<PrismaService['userReminder']['findMany']>[0] = {
+      where,
+    };
     if (orderBy !== undefined) args.orderBy = orderBy;
     return this.prisma.userReminder.findMany(args);
   }
@@ -145,12 +145,9 @@ export class PrismaReminders
   override updateReminder(
     where: Prisma.UserReminderWhereUniqueInput,
     data:
-      | Prisma.UserReminderUpdateInput
-      | Prisma.UserReminderUncheckedUpdateInput,
+      Prisma.UserReminderUpdateInput | Prisma.UserReminderUncheckedUpdateInput,
   ): ResultAsync<Prisma.UserReminderGetPayload<object>, DomainFailure> {
-    return fromPrismaResult(
-      this.prisma.userReminder.update({ where, data }),
-    );
+    return fromPrismaResult(this.prisma.userReminder.update({ where, data }));
   }
 
   override findManyDeliveries(
@@ -166,10 +163,7 @@ export class PrismaReminders
     return this.prisma.userReminderDelivery.findMany(args);
   }
 
-  override findReminderById(
-    id: string,
-    select: Prisma.UserReminderSelect,
-  ) {
+  override findReminderById(id: string, select: Prisma.UserReminderSelect) {
     return this.prisma.nonDeleted.userReminder.findFirst({
       where: { id },
       select,

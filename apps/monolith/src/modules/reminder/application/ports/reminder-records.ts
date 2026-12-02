@@ -41,7 +41,6 @@ const _ownedReminderSelect = {
   endDate: true,
 } satisfies Prisma.UserReminderSelect;
 
-export type OwnedMedicineReminderRecord =
-  Prisma.UserReminderGetPayload<{
-    select: typeof _ownedReminderSelect;
-  }>;
+export type OwnedMedicineReminderRecord = Prisma.UserReminderGetPayload<{
+  select: typeof _ownedReminderSelect;
+}>;

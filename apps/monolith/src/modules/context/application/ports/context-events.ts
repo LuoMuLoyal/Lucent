@@ -12,7 +12,5 @@ import type {
 } from '../../../../common/result/index.js';
 
 export abstract class ContextEvents {
-  abstract contextChanged(
-    userId: string,
-  ): ResultAsync<void, DomainFailure>;
+  abstract contextChanged(userId: string): ResultAsync<void, DomainFailure>;
 }

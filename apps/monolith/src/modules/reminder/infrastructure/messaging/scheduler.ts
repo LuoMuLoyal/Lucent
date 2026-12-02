@@ -260,10 +260,9 @@ export class ReminderSchedulerService extends ReminderDispatcher {
       // 建议卡等路径一致。此前这里单独兜 zh-CN,使「默认语言」在仓库里有两个
       // 方向相反的兑底,同一个用户可能收到中文提醒 + 英文邮件。
       const lang = resolveLocale(reminder.locale ?? undefined);
-      const fallbackLabel = this.i18n.t(
-        'reminder.reminder_fallback_label',
-        { lang },
-      );
+      const fallbackLabel = this.i18n.t('reminder.reminder_fallback_label', {
+        lang,
+      });
       const label = reminder.label ?? fallbackLabel;
       const content = this.i18n.t('reminder.reminder_due_content', {
         lang,

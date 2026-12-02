@@ -6,10 +6,7 @@ export type ObservedMetricCoverage = 'sufficient' | 'partial' | 'none';
 
 /** Stable provenance categories exposed by metric consumers. */
 export type ObservedMetricSource =
-  | 'manual'
-  | 'health_platform'
-  | 'reminder_plan'
-  | 'derived';
+  'manual' | 'health_platform' | 'reminder_plan' | 'derived';
 
 /**
  * Shared value contract for sparse health observations.

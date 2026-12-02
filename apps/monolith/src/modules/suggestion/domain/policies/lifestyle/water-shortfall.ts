@@ -55,8 +55,7 @@ export class WaterShortfallRuleService implements SuggestionRule {
     }
 
     const observedMetric = waterCountSignal.payload['observedMetric'] as
-      | SignalObservedMetric<number>
-      | undefined;
+      SignalObservedMetric<number> | undefined;
     const observedValue = observedMetric?.value;
     if (
       observedMetric == null ||

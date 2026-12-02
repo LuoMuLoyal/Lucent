@@ -38,8 +38,7 @@ export interface MedicineSafetyTipAdminInput {
 
 export type MedicineSafetyTipAdminPatch = {
   [Key in keyof MedicineSafetyTipAdminInput]?:
-    | MedicineSafetyTipAdminInput[Key]
-    | undefined;
+    MedicineSafetyTipAdminInput[Key] | undefined;
 };
 
 /** Row shape returned by the admin repository — `updatedAt` is ISO serialised here. */

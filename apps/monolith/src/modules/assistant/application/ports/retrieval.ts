@@ -62,8 +62,7 @@ export type LightragQueryOutcome =
   | { ok: false; failure: LightragCallFailure };
 
 export type SemanticaResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; failure: SemanticaCallFailure };
+  { ok: true; value: T } | { ok: false; failure: SemanticaCallFailure };
 
 export interface LightragAvailability {
   isEnabled(): boolean;

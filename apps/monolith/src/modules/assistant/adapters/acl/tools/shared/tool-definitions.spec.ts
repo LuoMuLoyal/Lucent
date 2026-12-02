@@ -87,10 +87,7 @@ describe('buildToolDefinitions', () => {
   });
 
   it('keeps argument-driven and no-argument tools in one definition list', () => {
-    const defs = buildToolDefinitions([
-      'get_meal_digest',
-      'get_today_records',
-    ]);
+    const defs = buildToolDefinitions(['get_meal_digest', 'get_today_records']);
 
     expect(defs[0]!.function.parameters).not.toEqual({
       type: 'object',
@@ -111,11 +108,7 @@ describe('buildToolDefinitions', () => {
     };
 
     const [knowledge, ontology, rules] = buildToolDefinitions(
-      [
-        'search_cn_knowledge',
-        'reason_ontology',
-        'reason_rules',
-      ],
+      ['search_cn_knowledge', 'reason_ontology', 'reason_rules'],
       budgets,
     );
 

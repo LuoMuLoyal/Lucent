@@ -85,10 +85,7 @@ export interface MedicineRiskRecordsPort {
    * related-record count per list (allergies, conditions, medicines) so
    * extreme data volumes cannot blow up query latency.
    */
-  loadContext(
-    userId: string,
-    limit: number,
-  ): Promise<UserContext | null>;
+  loadContext(userId: string, limit: number): Promise<UserContext | null>;
 
   /** Active medicine reminders ordered by scheduled time. */
   listReminders(userId: string): Promise<ReminderEntryRow[]>;

@@ -50,8 +50,4 @@ export enum SuggestionConfidence {
 
 /** Visual tone hint for the frontend. */
 export type SuggestionCardTone =
-  | 'urgent'
-  | 'warning'
-  | 'emphasis'
-  | 'soft'
-  | 'neutral';
+  'urgent' | 'warning' | 'emphasis' | 'soft' | 'neutral';

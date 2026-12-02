@@ -1,7 +1,4 @@
-import {
-  analysisSchema,
-  TODAY_ANALYSIS_BULLET_KINDS,
-} from './analysis.js';
+import { analysisSchema, TODAY_ANALYSIS_BULLET_KINDS } from './analysis.js';
 
 describe('analysisSchema', () => {
   function buildValid(overrides: Record<string, unknown> = {}) {

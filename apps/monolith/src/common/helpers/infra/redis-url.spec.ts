@@ -129,9 +129,7 @@ describe('resolveRedisConnection', () => {
   });
 
   it('returns standalone for a plain URL', () => {
-    expect(
-      resolveRedisConnection({ REDIS_URL: 'redis://h:6380/2' }),
-    ).toEqual({
+    expect(resolveRedisConnection({ REDIS_URL: 'redis://h:6380/2' })).toEqual({
       mode: 'standalone',
       options: { host: 'h', port: 6380, db: 2 },
     });

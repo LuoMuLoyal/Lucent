@@ -33,15 +33,10 @@ export type EventReviewSectionState = 'available' | 'unknown';
  * this union with `insufficient_coverage` without changing the DTO shape.
  */
 export type EventReviewSectionReasonCode =
-  | 'no_observations'
-  | 'no_completed_actions'
-  | 'insufficient_coverage';
+  'no_observations' | 'no_completed_actions' | 'insufficient_coverage';
 
 export type EventReviewAction =
-  | 'check_in'
-  | 'end_event'
-  | 'clinic_summary'
-  | 'export';
+  'check_in' | 'end_event' | 'clinic_summary' | 'export';
 
 /** Replaces `EventReviewSectionFactsDto`. */
 export const eventReviewSectionFactsSchema = z.object({

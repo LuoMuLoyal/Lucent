@@ -11,10 +11,7 @@ const BASE_INPUT = {
   locale: 'zh-CN' as const,
   // The candidate set is the whole bound set now — there is no router to narrow
   // it, so the model's tool calls are what decide the turn's shape.
-  allowedTools: [
-    'get_today_records' as const,
-    'create_record_draft' as const,
-  ],
+  allowedTools: ['get_today_records' as const, 'create_record_draft' as const],
   enabledContextSources: ['health_profile' as const],
 };
 
@@ -38,9 +35,7 @@ function buildGraph() {
     .mockResolvedValueOnce(
       new AIMessage({
         content: '',
-        tool_calls: [
-          { name: 'create_record_draft', id: 'call_0', args: {} },
-        ],
+        tool_calls: [{ name: 'create_record_draft', id: 'call_0', args: {} }],
       }),
     )
     .mockResolvedValue(

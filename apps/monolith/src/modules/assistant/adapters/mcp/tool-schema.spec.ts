@@ -48,7 +48,9 @@ describe('buildMcpToolDescriptors', () => {
     // here has at least one sibling it can be confused with, so each description
     // names the one to reach for instead.
     for (const descriptor of descriptors) {
-      const siblings = MCP_TOOL_NAMES.filter((name) => name !== descriptor.name);
+      const siblings = MCP_TOOL_NAMES.filter(
+        (name) => name !== descriptor.name,
+      );
       const named = siblings.some((sibling) =>
         descriptor.description.includes(sibling),
       );
@@ -111,7 +113,8 @@ describe('buildMcpToolDescriptors', () => {
     const schema = search?.inputSchema as z.ZodObject<z.ZodRawShape>;
 
     expect(
-      schema.safeParse({ query: 'ibuprofen', source: 'invented-source' }).success,
+      schema.safeParse({ query: 'ibuprofen', source: 'invented-source' })
+        .success,
     ).toBe(false);
   });
 

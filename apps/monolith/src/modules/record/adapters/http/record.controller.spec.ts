@@ -276,10 +276,7 @@ describe('RecordController', () => {
         controller.delete(mockUser, 'rec-1'),
       ).resolves.toBeUndefined();
 
-      expect(recordsService.delete).toHaveBeenCalledWith(
-        'user-1',
-        'rec-1',
-      );
+      expect(recordsService.delete).toHaveBeenCalledWith('user-1', 'rec-1');
     });
 
     it('folds a foreign record into DomainFailureException with FORBIDDEN', async () => {

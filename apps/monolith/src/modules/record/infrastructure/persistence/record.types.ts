@@ -17,10 +17,9 @@ const _dailyRecordAttachmentSelect = {
   createdAt: true,
 } satisfies Prisma.UserRecordAttachmentSelect;
 
-export type DailyRecordAttachmentShape =
-  Prisma.UserRecordAttachmentGetPayload<{
-    select: typeof _dailyRecordAttachmentSelect;
-  }>;
+export type DailyRecordAttachmentShape = Prisma.UserRecordAttachmentGetPayload<{
+  select: typeof _dailyRecordAttachmentSelect;
+}>;
 
 export type DailyRecordDbClient = Pick<
   PrismaService,

@@ -53,8 +53,7 @@ export class SleepShortfallRuleService implements SuggestionRule {
     }
 
     const durationMinutes = sleepSignal.payload['durationMinutes'] as
-      | number
-      | null;
+      number | null;
     if (durationMinutes == null || durationMinutes <= 0) {
       return null;
     }

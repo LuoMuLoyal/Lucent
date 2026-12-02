@@ -24,10 +24,7 @@ import type {
 
 /** Source kinds an observation can come from. */
 export type EventReviewObservedSourceKind =
-  | 'manual'
-  | 'health_platform'
-  | 'reminder_plan'
-  | 'derived';
+  'manual' | 'health_platform' | 'reminder_plan' | 'derived';
 
 /** Whether a section could be computed from the available data. */
 export type EventReviewSectionState = 'available' | 'unknown';
@@ -38,16 +35,11 @@ export type EventReviewSectionState = 'available' | 'unknown';
  * observations at all".
  */
 export type EventReviewSectionReasonCode =
-  | 'no_observations'
-  | 'no_completed_actions'
-  | 'insufficient_coverage';
+  'no_observations' | 'no_completed_actions' | 'insufficient_coverage';
 
 /** Suggested next action for the user after this review. */
 export type EventReviewAction =
-  | 'check_in'
-  | 'end_event'
-  | 'clinic_summary'
-  | 'export';
+  'check_in' | 'end_event' | 'clinic_summary' | 'export';
 
 /** One structured fact: a stable code plus localizable arguments. */
 export interface EventReviewSectionFacts {

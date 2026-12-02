@@ -80,10 +80,7 @@ describe('LegalService', () => {
   }
 
   beforeEach(() => {
-    service = new LegalService(
-      createMockPrisma(),
-      createMockCache() as never,
-    );
+    service = new LegalService(createMockPrisma(), createMockCache() as never);
   });
 
   describe('findAll', () => {
