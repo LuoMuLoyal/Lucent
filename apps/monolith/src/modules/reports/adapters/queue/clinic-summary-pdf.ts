@@ -111,7 +111,7 @@ export class ClinicSummaryPdfQueueService extends BaseAsyncQueueService<
       if (pdf == null) {
         throw new DomainFailureException(
           createDomainFailure({
-            kind: 'validation',
+            kind: 'not_found',
             code: 'REPORT_SHARE_NOT_FOUND',
             retryable: false,
           }),

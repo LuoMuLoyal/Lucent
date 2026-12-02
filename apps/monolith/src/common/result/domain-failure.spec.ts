@@ -1,4 +1,8 @@
-import { createDomainFailure, isDomainFailure } from './domain-failure.js';
+import {
+  businessFailureFromRecordedMessage,
+  createDomainFailure,
+  isDomainFailure,
+} from './domain-failure.js';
 
 describe('DomainFailure', () => {
   it('creates a typed recoverable failure without HTTP fields', () => {
@@ -128,5 +132,27 @@ describe('DomainFailure', () => {
         args: { x: null },
       }),
     ).toBe(false);
+  });
+});
+
+describe('businessFailureFromRecordedMessage', () => {
+  it('restores a business code recorded by a queue worker', () => {
+    expect(
+      businessFailureFromRecordedMessage(
+        'Domain failure: REPORT_SHARE_NOT_FOUND',
+      ),
+    ).toMatchObject({
+      kind: 'not_found',
+      code: 'REPORT_SHARE_NOT_FOUND',
+    });
+  });
+
+  it('leaves dependency and unknown messages for the outage mapping', () => {
+    expect(
+      businessFailureFromRecordedMessage(
+        'Domain failure: DEPENDENCY_UNAVAILABLE',
+      ),
+    ).toBeNull();
+    expect(businessFailureFromRecordedMessage('kaboom')).toBeNull();
   });
 });
