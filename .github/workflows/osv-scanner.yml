@@ -40,7 +40,7 @@ jobs:
   scan-pr:
     name: Scan PR (new vulnerabilities)
     if: github.event_name == 'pull_request'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.7.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.7.1
 
   # 全量扫描：push 到主分支或定时
   scan-full:
