@@ -1,0 +1,48 @@
+services:
+  # ── VictoriaMetrics(单机时序库,供 Grafana 查询) ──────────────
+  # 抓取鲲鹏的 app /metrics 与 node-exporter;Basic Auth 凭据经环境变量
+  # %{METRICS_USER}/%{METRICS_PASSWORD} 占位符注入(无需渲染脚本)。
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.151.0
+    restart: unless-stopped
+    ports:
+      # VMUI / 查询接口,公网访问由云安全组收口
+      - '8428:8428'
+    volumes:
+      - ./monitoring/victoriametrics/vmscraper.yml:/etc/vmscraper.yml:ro
+      - victoriametrics-data:/storage
+    environment:
+      METRICS_USER: ${METRICS_USER}
+      METRICS_PASSWORD: ${METRICS_PASSWORD}
+      # 抓取目标所在机器(鲲鹏)的公网地址,由 vmscraper.yml 经 %{...} 展开。
+      LUCENT_PUBLIC_HOST: ${LUCENT_PUBLIC_HOST:?LUCENT_PUBLIC_HOST is required — 鲲鹏的公网 IP 或域名(不带协议/端口)}
+    command:
+      - '-storageDataPath=/storage'
+      - '-retentionPeriod=30d'
+      - '-httpListenAddr=0.0.0.0:8428'
+      # 抓取配置:不传这个参数时 VictoriaMetrics 不会加载 /etc/vmscraper.yml
+      # (卷挂了文件也没用),app 与 node-exporter 的指标会一直是空的。
+      - '-promscrape.config=/etc/vmscraper.yml'
+    deploy:
+      resources:
+        limits:
+          # 1c2g 上必须封顶:没有限制时容器可吃满 2 GB,触发 OOM killer
+          # 随机杀进程(通常是 Grafana 或 VM 自己)。
+          memory: 512M
+    healthcheck:
+      # VM 的 /health 不需要凭据(-http.pathPrefix 未改动时即本路径)。
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8428/health || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+  # ── Grafana(查询 VM,走容器网络) ───────────────────────────────
+
+volumes:
+  victoriametrics-data:

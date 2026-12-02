@@ -1,0 +1,15 @@
+---
+title: Getting started
+description: How the site is built and where content comes from.
+---
+
+## Build pipeline
+
+1. `pnpm sync:docs` copies Markdown from the source repositories into `content/docs/`.
+2. `vite build` compiles the MDX, prerenders every route and writes `dist/client/`.
+3. The output is published to GitHub Pages under `/Lucent/`.
+
+## Prerendering
+
+Every documentation route is emitted as `<route>/index.html`, so search engines see
+rendered HTML instead of an empty application shell.

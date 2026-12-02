@@ -1,0 +1,55 @@
+# processors：限流、批处理、采样、字段改写
+processors:
+  # 内存逼近上限时先拒收并计数，而不是被 OOM 杀掉。每条 pipeline 的首位。
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+
+  # OTLP 逐条请求吞吐很差，下游按批写入压缩率也更高。
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+  # 尾部采样：SDK 侧头部采样 0.1 一视同仁，200 次失败只留 20 条且散在不同 trace
+  # 上，看不出完整调用栈。尾部采样能看到完整 trace 再决定，失败与慢请求全留。
+  #
+  # ⚠️ decision_wait 内所有 span 留在内存，单服务量级下 10s 可忽略。
+  # ⚠️ 扩成多实例时必须同时用 loadbalancing exporter，否则同一 trace 的 span
+  #    落到不同实例、谁都拼不完整（表现为"偶尔缺 span"而非报错）。
+  # ⚠️ 头部已丢的 90% 补不回来；放开头部采样是后续优化。
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100000
+    expected_new_traces_per_sec: 100
+    policies:
+      - name: errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: slow
+        type: latency
+        latency: { threshold_ms: 5000 }
+      - name: baseline
+        type: probabilistic
+        probabilistic: { sampling_percentage: 50 }
+
+  # 应用现在直接输出 LogRecord 字段名，所以这里**不需要**再搬 trace_id。
+  # 但保留这个处理器做**兜底**：非 pino 来源（第三方 SDK、旧版本镜像回滚）
+  # 仍可能按 snake_case 写 trace_id。
+  #
+  # ⚠️ OTTL 的 Log context 里路径不带 `log.` 前缀：写 log.trace_id 会启动期报错。
+  transform/logs_trace_context:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(trace_id, attributes["trace_id"]) where attributes["trace_id"] != nil
+          - set(span_id, attributes["span_id"]) where attributes["span_id"] != nil
+
+  # filelog 拿不到 compose 容器名，环境只能由 compose 注入后在这里打上。
+  resource/environment:
+    attributes:
+      - key: deployment.environment.name
+        value: ${env:DEPLOYMENT_ENVIRONMENT}
+        action: upsert

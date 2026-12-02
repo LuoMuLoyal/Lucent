@@ -14,8 +14,9 @@
 #
 #  语义（三条，必须记住）：
 #    1. 空值（`KEY=`）与「不写这个键」等价：沿用环境变量 / 代码基线，
-#       不会被置成 0 或空串。下面的活行都写成各键的代码默认值，
-#       于是照抄发布不会改变任何行为。
+#       不会被置成 0 或空串。下面的活行基本写成各键的代码默认值；少数
+#       **与环境强相关**的项（如 `STORAGE_S3_REGION`）故意留空，避免照抄时
+#       覆盖 `.env` 里按真实服务商设的值。除这些已标注的项外，照抄不会改变行为。
 #    2. 未知键、重复键、越界值、版本不符 → **整份拒绝**。进程继续用上一版
 #       快照，日志里给拒绝原因（只含键名，不含值）。改错一个键 = 整份不生效。
 #    3. **删除配置不是回退手段**：删除后该 dataId 不再推送。回退一律是
@@ -285,9 +286,62 @@ ASSISTANT_RETRIEVAL_TOOL_TIMEOUT_MS=65000
 # 调大工具超时时要同步调大本键（默认 = 模型超时 + 最大工具预算 + 5 秒）。
 ASSISTANT_NODE_TIMEOUT_MS=80000
 
+# 一轮对话内 agent↔tools 循环的轮数上限（min 1 / max 32）。
+# 路由层删除后这是本轮唯一的成本边界：模型可以连续调工具直到自己停下。
+# 触顶不静默截断——stopReason 为 tool_cap_reached，回复会说明工具轮次已用尽。
+ASSISTANT_MAX_TOOL_LOOPS=8
+
 # 对话记忆抽取（把本轮对话里的长期事实写进记忆）的超时。
 # 默认比普通模型调用多 1 秒。
 ASSISTANT_MEMORY_EXTRACTION_TIMEOUT_MS=11000
+
+# assistant 一轮对话由哪个运行时驱动：graph（手写 ReAct 循环，默认）或
+# deepagents（createDeepAgent 装配：write_todos / 文件系统 / task 子智能体）。
+# 按轮热切换。未知值一律当 graph。候选集含 *_draft 工具的轮次无条件走 graph
+# （deepagents 路径无 interrupt，提案无法挂起等 confirm）；deepagents 运行
+# 失败时该轮自动回落 graph。
+ASSISTANT_AGENT_RUNTIME=graph
+
+# MCP 端点（/api/v1/mcp）。把知识检索组暴露为 MCP server，给外部 MCP client 用。
+# 关闭时整个路由不注册——是「不存在」，不是「存在但返回 404」。
+# ⚠️ 开关在 onModuleInit 读取，发布 false 只阻止新会话，已注册的路由要到重启才消失
+#    （中途关路由会掐断在途的 SSE 流）。操作顺序：置 false → 排空 → 重启。
+MCP_ENABLED=false
+
+# bearer token。留空 = 端点无鉴权（启动会 warn）。
+# 生成：openssl rand -base64 32
+MCP_API_KEY=
+
+# 允许调用的 Origin，逗号分隔，用于防 DNS rebinding。
+# 留空 = 不允许任何浏览器调用；不带 Origin 的非浏览器客户端仍然放行。
+MCP_ALLOWED_ORIGINS=
+
+# 高德地图 MCP —— Lucent 作为 **client** 接高德官方 server（Streamable HTTP）。
+# 地图/天气工具在远端，不读任何用户数据，所以不进 TOOL_REQUIRED_SOURCES
+# （那张表的语义是「读哪些用户数据源」，塞进去会让语义漂移）。
+# 模型侧工具名是 amap__<remoteName>，由服务器名纯函数生成。
+#
+# AMAP_MCP_KEY 是密钥，**不进快照**，只从环境变量读取（与 MCP_API_KEY 同一处置）。
+# 关闭 / 无 key / server 不可达时：不绑定任何外部工具，对话不受影响。
+AMAP_MCP_ENABLED=false
+
+# 高德官方 MCP endpoint。key 作为 URL 查询参数在调用时拼接，不落快照。
+AMAP_MCP_URL=https://mcp.amap.com/mcp
+
+# 单次远端调用超时（毫秒，1000-60000）。
+AMAP_MCP_TIMEOUT_MS=10000
+
+# Mem0 sidecar —— 跨会话长期记忆（抽取 / 召回 / 隐私擦除）。
+# 关闭时记忆块为空、抽取是 no-op，对话不受影响；这是默认值。
+# MEM0_API_KEY 是与 sidecar 的 ADMIN_API_KEY 对齐的密钥，**不进快照**，
+# 只从环境变量读取（与 LIGHTRAG_API_KEY 同一处置）。
+MEM0_ENABLED=false
+
+# sidecar 地址。dev 走宿主映射 http://127.0.0.1:8888；生产走 compose 服务名。
+MEM0_BASE_URL=http://mem0:8000
+
+# 单次记忆读写的超时（毫秒，1000-60000）。读写都在请求路径上。
+MEM0_TIMEOUT_MS=5000
 
 
 ################################################################################
@@ -324,13 +378,13 @@ QUEUE_REMINDER_DISPATCH_CONCURRENCY=1
 # lucent-meal-analysis（餐食图片识别队列）的并发。
 QUEUE_MEAL_ANALYSIS_CONCURRENCY=1
 
-# data-export（用户数据导出队列）的并发。导出在内存里打包，不宜开高。
+# export（用户数据导出队列）的并发。导出在内存里打包，不宜开高。
 QUEUE_DATA_EXPORT_CONCURRENCY=1
 
 # medicine-recognition（药品识别队列）的并发。
 QUEUE_MEDICINE_RECOGNITION_CONCURRENCY=1
 
-# today-analysis（今日分析生成队列）的并发。
+# analysis（今日分析生成队列）的并发。
 QUEUE_TODAY_ANALYSIS_CONCURRENCY=1
 
 # clinic-summary-pdf（就诊摘要 PDF 渲染队列）的并发。
@@ -493,7 +547,7 @@ ALIYUN_OSS_REGION=oss-cn-hangzhou
 
 
 ################################################################################
-#  存储 · S3 兼容（开发环境：SeaweedFS）
+#  存储 · S3 兼容（自建 RustFS，dev 与生产同形）
 ################################################################################
 
 # 上传签名 URL 的有效期（秒，60-3600）。
@@ -511,8 +565,10 @@ STORAGE_S3_PUBLIC_BASE_URL=
 # 桶名（bucket）。
 STORAGE_S3_BUCKET=
 
-# 桶所在地域，例如 us-east-1。
-STORAGE_S3_REGION=us-east-1
+# 桶所在地域。**默认留空**：地域必须与 RustFS 容器的 `RUSTFS_REGION` 逐字一致，
+# 文档里的值会覆盖 `.env` 基线 —— 照抄示例值会让签名地域与真实服务不符
+# （上传/下载静默失败，而不是报配置错误）。只有确实要全局切到另一个地域时才填。
+STORAGE_S3_REGION=
 
 
 ################################################################################

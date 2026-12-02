@@ -1,8 +1,16 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0020: 餐食分析改为一次多模态直出（区间 + 排序结论 + facets）
 
 - **Status**: accepted
 - **Date**: 2026-09-15
 - **Deciders**: LuoMuLoyal
+- **2026-11-18 修订**：Decision 段第 8 项提到的工具名与实作对齐——`get_meal_analysis_digest`→`get_meal_digest`；决策本体不变。
 
 ## Context
 
@@ -43,7 +51,7 @@ headline(≤18 字，列表条目那一行), detail(一句话，详情/助手用
 7. **删除对照成分表那条链**：`meal-dish/decomposition`、`meal-ingredient/grounding`、
    `meal-analysis/matcher`、`template-learning` 与食物成分表在餐食链路上的使用一并去掉
    （重复餐食的成本由「每餐一次多模态调用」本身承担）。产品未上线：不做数据迁移、不留兼容读取。
-8. **助手不重复识图**：`get_meal_analysis_digest` 返回已算好的 `{date, title, calorieRange, items, dishes}`
+8. **助手不重复识图**：`get_meal_digest` 返回已算好的 `{date, title, calorieRange, items, dishes}`
    窗口读，`days`/`limit` 由模型通过工具参数给出，服务端封顶最近 15 天、最多 20 餐。
 
 ### 读侧约定 v2（Today / Report / Assistant / 建议规则）
@@ -72,8 +80,8 @@ headline(≤18 字，列表条目那一行), detail(一句话，详情/助手用
 - **模型漂移被限制在文案层**：`kind`/`polarity` 非法回落、`rank` 重排、区间纠正、`facets` 过滤未知键；
   结构化字段稳定，文案可再渲染。
 - **文案语言**：按分析当时语言生成并存 `locale`，切语言不回溯重生成，也不提供重生成入口。
-- **下游口径统一**：today-suggestion 的饮食信号改读 `facets`（`diet_facets` → `diet_imbalance` 规则），
-  reports 用 `analyzedDays | analyzingDays | failedDays`，today-analysis 用「菜名 + 区间 + 前两条结论」。
+- **下游口径统一**：suggestion 的饮食信号改读 `facets`（`diet_facets` → `diet_imbalance` 规则），
+  reports 用 `analyzedDays | analyzingDays | failedDays`，analysis 用「菜名 + 区间 + 前两条结论」。
 - **遗留**：`food_composition_items` / `meal_dish_templates` / `meal_dish_template_ingredients` 三张表
   及其导入脚本在删除链路后已无消费方，删表与否单独立项（见 `docs/TODO.md`）。
 - **回溯成本**：若将来需要成分级明细（宏量营养素克数），应按「模型直出 + 明确标注为估算」重做，
@@ -84,4 +92,4 @@ headline(≤18 字，列表条目那一行), detail(一句话，详情/助手用
 ADR-0005 的**写时异步管道形态保留**（图片写入触发、结果落库、下游共读同一份 server-owned 结果、
 作业按 `recordId:sourceRevision` 键控以防陈旧写回）。被本 ADR 取代的是它的具体链路与读侧约定：成分表导入与接地、
 `mealInput` 客户端自由 payload、`confirmed`/`unconfirmed` 与 `coverage` 状态、以及基于它们的共享读规则矩阵。
-ADR-0005 按只增不改的约定保留原文，历史上限以其落笔时的设计为准。
+ADR-0005 已由本文取代，其正文为冻结的历史结论（`status: frozen`）。

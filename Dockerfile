@@ -20,11 +20,29 @@ FROM node:26.13-alpine AS builder
 RUN npm install --global pnpm@12.0.0
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+# The app is a workspace member, so the builder needs the workspace manifest
+# alongside the app's own files: pnpm resolves `monolith`'s dependencies through
+# the root lockfile and node_modules layout.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY prisma ./prisma
-COPY prisma.config.ts ./prisma.config.ts
-COPY tsconfig.json tsconfig.build.json .swcrc nest-cli.json ./
-COPY src ./src
+COPY apps/monolith/package.json ./apps/monolith/package.json
+COPY apps/monolith/prisma ./apps/monolith/prisma
+COPY apps/monolith/prisma.config.ts ./apps/monolith/prisma.config.ts
+COPY apps/monolith/tsconfig.json apps/monolith/tsconfig.build.json apps/monolith/.swcrc apps/monolith/nest-cli.json ./apps/monolith/
+COPY apps/monolith/src ./apps/monolith/src
+# PDF 用的 CJK 静态字体（`nest build` 的 assets 配置会把它复制进 dist/fonts/）。
+# 它是本仓库的构建产物而非 node_modules 资产，必须显式带进来，否则运行时会
+# 回退到可变字体、每份 PDF 多背 ~24 MB。
+#
+# ⚠️ 字体文件被 gitignore（22 MB 二进制不入库），**构建上下文里没有**，直接
+# `COPY apps/monolith/assets` 会因源路径不存在而失败（实测 CI：
+# `failed to calculate checksum of ref ...: "/apps/monolith/assets": not found`）。
+# 两处配套：
+#   1. `assets/fonts/.gitkeep` 让目录始终存在于上下文（空目录也能 COPY）；
+#   2. 这里先跑取字体脚本，只依赖 Node 内置（fetch + fs）。脚本自带降级语义
+#      ——拉不到就 warn 并回退可变字体，不会让镜像构建失败。
+COPY tools/fonts ./tools/fonts
+RUN node tools/fonts/fetch-pdf-font.mjs
+COPY apps/monolith/assets ./apps/monolith/assets
 # 生成 Prisma Client（输出到 generated/prisma，由 schema.prisma output 字段决定）
 # 使用 pnpm prisma:generate 而非直接 prisma generate：prisma 7 的 prisma-client
 # provider 只生成 .ts 文件，prisma:generate 脚本会额外运行
@@ -33,11 +51,13 @@ COPY src ./src
 # prisma.config.ts requires DATABASE_URL to load; the build stage doesn't
 # connect to a database, but prisma generate needs it for config validation.
 ENV DATABASE_URL=postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder?schema=public
-RUN pnpm prisma:generate
+RUN pnpm --filter monolith prisma:generate
 # 编译 TypeScript（nest build 会根据 assets 配置复制 i18n JSON 到 dist/）
 RUN --mount=type=cache,id=swc,target=/root/.swc \
-    pnpm run build
-# 剪出生产依赖
+    pnpm --filter monolith build
+# 剪出生产依赖。`pnpm prune` is workspace-level and takes no `--filter`: it prunes
+# the root node_modules against the workspace manifests, which is the tree the
+# production stage copies.
 RUN pnpm prune --prod --ignore-scripts
 # ── 运行时瘦身 ─────────────────────────────────────────────────
 # 只删除运行时不会读取的文件与包；每一项都在容器内用真实请求验证过
@@ -46,7 +66,7 @@ RUN pnpm prune --prod --ignore-scripts
 # /scalar/standalone.js，二者已随 Scalar 退役移除）。
 RUN set -eux; \
     # 1) source map：仅调试器 / --enable-source-maps 会读，生产运行不加载
-    find node_modules dist -name '*.map' -type f -delete; \
+    find node_modules apps/monolith/dist -name '*.map' -type f -delete; \
     # 2) 包内文档：保留 LICENSE/NOTICE/COPYING 以合规
     find node_modules -name '*.md' -type f \
       ! -iname 'LICENSE*' ! -iname 'NOTICE*' ! -iname 'COPYING*' -delete; \
@@ -93,26 +113,38 @@ RUN addgroup -S lucent && adduser -S lucent -G lucent
 # 只改这一个目录的属主（元数据层，几十字节），
 # 不做 `chown -R`——那会把整份 node_modules 复制成一个新层。
 RUN chown lucent:lucent /app
+# rnacos 客户端 SDK 会写 ~/nacos（配置缓存）与 ~/logs/nacos（SDK 日志），
+# compose 把两个命名卷挂在这两个路径上。命名卷**首次创建时**会从镜像目录复制内容
+# 并继承属主，因此这里必须先建好目录并归 lucent；否则卷以 root 初始化，非 root 的
+# SDK 写日志会 panic（2026-11-03 生产实测：容器崩溃循环 21 次）。
+# 存量机器上的旧卷不会因此自动修复，需一次性 chown（见 docs/howto/deploy.md）。
+RUN mkdir -p /home/lucent/logs/nacos /home/lucent/nacos \
+    && chown -R lucent:lucent /home/lucent
 # 生产依赖（已 prune + 瘦身）
 # 全部用 COPY --chown 落地：此前在末尾 `RUN chown -R /app` 会把整份 /app
 # （含 1.4 GB node_modules）复制成一个新层，未压缩镜像因此翻倍。
 COPY --chown=lucent:lucent --from=builder /app/node_modules ./node_modules
-# 编译产物（含 dist/i18n/ 翻译文件）
-COPY --chown=lucent:lucent --from=builder /app/dist ./dist
+# 编译产物（含 dist/i18n/ 翻译文件）。生成物落在 workspace 成员目录下。
+COPY --chown=lucent:lucent --from=builder /app/apps/monolith/dist ./apps/monolith/dist
 # 管理控制台 SPA（后端在 /admin 同源挂载;默认目录即 /app/admin/dist）
 COPY --chown=lucent:lucent --from=admin-console /app/admin/dist ./admin/dist
-# Prisma 生成的客户端（schema.prisma output = ../generated/prisma，即仓库根 generated/）
+# Prisma 生成的客户端（schema.prisma output = ../generated/prisma，即 apps/monolith/generated/）
 # package.json imports 字段 "#generated/*": "./generated/*" 依赖此路径
-COPY --chown=lucent:lucent --from=builder /app/generated/prisma ./generated/prisma
+COPY --chown=lucent:lucent --from=builder /app/apps/monolith/generated/prisma ./apps/monolith/generated/prisma
 # Prisma schema + config（migrate 独立步骤用，见 Phase 3）
-COPY --chown=lucent:lucent prisma ./prisma
-COPY --chown=lucent:lucent prisma.config.ts ./prisma.config.ts
+COPY --chown=lucent:lucent apps/monolith/prisma ./apps/monolith/prisma
+COPY --chown=lucent:lucent apps/monolith/prisma.config.ts ./apps/monolith/prisma.config.ts
 # src/config/env/env-file-paths.ts — prisma.config.ts 的导入依赖
-COPY --chown=lucent:lucent --from=builder /app/src/config/env/env-file-paths.ts ./src/config/env/env-file-paths.ts
-# package.json（Winston 等需要读取 version）
-COPY --chown=lucent:lucent package.json ./
+COPY --chown=lucent:lucent --from=builder /app/apps/monolith/src/config/env/env-file-paths.ts ./apps/monolith/src/config/env/env-file-paths.ts
+# 工作区清单与成员清单（启动时 `node apps/monolith/dist/main` 依赖 workspace 结构）
+COPY --chown=lucent:lucent package.json pnpm-workspace.yaml ./
+COPY --chown=lucent:lucent apps/monolith/package.json ./apps/monolith/package.json
 # 启动入口:先 prisma migrate deploy 再启动应用(见脚本头注释)
 COPY --chown=lucent:lucent --chmod=755 entrypoint.sh ./entrypoint.sh
+# Mem0 sidecar 的 database + pgvector 引导（entrypoint 在 MEM0_ENABLED=true 时调用）。
+# 以 `.ts` 交付：Node 26 原生剥离类型，仓库也禁止 `.js`（pre-commit 的 check-no-js
+# 会拦）。它 import 的 `pg` 由上面 COPY 的 node_modules 提供。
+COPY --chown=lucent:lucent apps/monolith/scripts/db ./apps/monolith/scripts/db
 # 运行时只写 stdout(容器收集)+ VictoriaLogs(见 compose.yaml),
 # 不再需要容器内日志目录。
 USER lucent

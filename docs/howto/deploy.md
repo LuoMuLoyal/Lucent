@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: howto
-updated: 2026-10-16
+updated: 2026-12-02
 ---
 
 # How-To: 部署 Lucent
@@ -11,18 +11,17 @@ updated: 2026-10-16
 
 三台机器各跑一份仓库内 compose,各读各的 `.env`:
 
-| 机器                  | 角色                 | 工作目录                 | compose                   | 服务                                                        |
-| --------------------- | -------------------- | ------------------------ | ------------------------- | ----------------------------------------------------------- |
-| 主站(华为云, aarch64) | Lucent + 数据 + 检索 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `lightrag` `node-exporter`         |
-| 图库机(腾讯云, amd64) | 英文侧 OAG           | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                         |
-| 监控机(阿里云, amd64) | 指标/日志/追踪       | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces` |
+| 机器   | 角色                 | 工作目录                 | compose                   | 服务                                                        |
+| ------ | -------------------- | ------------------------ | ------------------------- | ----------------------------------------------------------- |
+| 主站   | Lucent + 数据 + 检索 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `lightrag` `node-exporter`         |
+| 图库机 | 英文侧 OAG           | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                         |
+| 监控机 | 指标/日志/追踪       | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces` |
 
 > 🔒 **本文用占位符,不写真实地址。** `<主站IP>` / `<图库IP>` / `<监控IP>` 与各端口
 > 的安全组规则属运维信息,在服务器侧 `.env` 与私有运维笔记中维护(仓库可能公开)。
 >
-> ⚠️ **跨云地址一律填对方公网 IP。** 三家云之间无 VPC 对等,填内网地址的失败形态是
-> **超时**(不是连接拒绝),表现为相应能力静默降级。安全组按对方**公网出口 IP** 白名单
-> (三家均 1:1 NAT,出口 IP == 公网 IP)。
+> ⚠️ **跨机地址填对方可达地址。** 三台之间不假定内网互通,填了不可达地址的失败形态是
+> **超时**(不是连接拒绝),表现为相应能力静默降级。按对方来源做白名单。
 >
 > ⚠️ **compose 文件与 `.env` 模板都要按机器选,不要混用。** 主站用
 > `compose.yaml` + `.env.production.example`,图库机用 `compose.graph.yaml` +
@@ -30,7 +29,7 @@ updated: 2026-10-16
 > `.env.monitoring.example`。给图库机拷主站的 compose/env 会在插值阶段就报错
 > (缺 `LUCENT_IMAGE` 等),详见 ADR-0023 的 2026-10-12 修订。
 
-## 一、主站(华为云 鲲鹏)
+## 一、主站
 
 ### 首次接入
 
@@ -44,11 +43,16 @@ updated: 2026-10-16
 
    ```bash
    mkdir -p /opt/lucent && cd /opt/lucent
-   cp /path/to/compose.yaml .
+   cp -r /path/to/compose.yaml /path/to/compose .
    cp .env.production.example .env && vim .env      # 填值,清单见 §四
-   mkdir -p deploy/lightrag
-   cp deploy/lightrag/.env.example deploy/lightrag/.env && vim deploy/lightrag/.env
+   mkdir -p infra/lightrag
+   cp infra/lightrag/.env.example infra/lightrag/.env && vim infra/lightrag/.env
    ```
+
+   > ⚠️ **`compose/` 目录必须一起拷。** `compose.yaml` 只是一份 `include:` 清单,
+   > 服务定义在同目录的 `compose/main/` 下;只拷 `compose.yaml` 会让
+   > `docker compose up -d` 在加载阶段就失败(找不到被包含的文件),服务一个都起不来。
+   > 一次性拷贝用 `cp -r`,后续增量用 `rsync -a compose.yaml compose/ /opt/lucent/`。
 
 3. **拉镜像**(tag 是 multi-arch,Docker 自动选本机架构那一层):
 
@@ -64,7 +68,7 @@ updated: 2026-10-16
    docker compose exec postgres psql -U lucent -d lightrag -c 'CREATE EXTENSION IF NOT EXISTS vector;'
    ```
 
-   > 漏掉 `lucent` 库这一步的后果:向量表建不出来,英文侧 `search_drugbank_passages`
+   > 漏掉 `lucent` 库这一步的后果:向量表建不出来,英文侧 `search_drugbank`
    > 静默返回空。`lightrag` 库通常由 LightRAG 自己建,但显式建一次无害。
 
 5. **起全部服务**:
@@ -121,7 +125,7 @@ for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/v1/health/ready && 
 
 ### 改 sidecar 配置
 
-`deploy/lightrag/.env` 改动后**必须重建容器**:
+`infra/lightrag/.env` 改动后**必须重建容器**:
 
 ```bash
 cd /opt/lucent
@@ -136,18 +140,49 @@ docker logs lucent-lightrag-1 --tail 50 | grep -i 'dimension\|model'   # 确认�
 
 ```bash
 cd /opt/lucent
-# 更新 compose.yaml 后
+# 更新编排后（compose.yaml 是 include 清单，服务定义在 compose/main/ 下，
+# 改的通常是后者；两类文件都要同步，漏拷 compose/ 会在加载阶段直接失败）
+rsync -a compose.yaml compose/ /opt/lucent/
 docker compose up -d
 docker compose ps
 ```
 
-## 二、图库机(腾讯云 Neo4j + semantica)
+### 启用 rnacos 前的卷属主修复（存量机器）
+
+app 以非 root 的 `lucent`(uid 100)运行,rnacos 的 Rust SDK 会往 `~/nacos` 与
+`~/logs/nacos` 写缓存和日志。镜像已预建这两个目录并归 `lucent`,**新建的命名卷**会
+继承该属主;**已经在旧镜像上创建过的卷是 root 属主**,直接启用 `RNACOS_ENABLED=true`
+会让 SDK 启动即 panic:
+
+```text
+initializing rolling file appender failed: ... Permission denied
+fatal runtime error: failed to initiate panic, ... aborting
+```
+
+此时 app 会崩溃循环(迁移已跑完、服务起不来)。一次性修复:
+
+```bash
+cd /opt/lucent
+for v in lucent_nacos-client-logs lucent_nacos-client-cache; do
+  docker run --rm --user root \
+    -v "$v":/target \
+    --entrypoint sh "$(docker inspect lucent-app-1 --format '{{.Config.Image}}')" \
+    -c 'chown -R "$(id -u lucent):$(id -g lucent)" /target && chmod -R u+rwX /target'
+done
+docker compose up -d --force-recreate app
+docker logs lucent-app-1 --tail 20      # 期望不再出现 panic
+```
+
+> 卷名带 compose 项目前缀(本部署为 `lucent_`),用 `docker volume ls` 确认。
+> 迁移后再启用 rnacos 的机器同样适用。
+
+## 二、图库机(Neo4j + semantica)
 
 工作目录 `/opt/lucent-neo4j`,用 **`compose.graph.yaml`** 起两个服务。
 
 ```bash
 cd /opt/lucent-neo4j
-cp /path/to/compose.graph.yaml .
+cp -r /path/to/compose.graph.yaml /path/to/compose .
 cp .env.graph.example .env && vim .env        # NEO4J_PASSWORD / SEMANTICA_IMAGE
 docker compose up -d neo4j          # 先起图库
 docker compose ps                   # 等 neo4j healthy
@@ -158,10 +193,10 @@ docker compose up -d semantica      # 再起 sidecar
 > `docker compose up -d` 看不到它,不存在"误起"的可能。
 > 该服务原先的 profile 门控是共用一份 compose 时的产物,已随拆分删除。
 >
-> ⚠️ `API_TOKEN`(sidecar 侧的鉴权令牌,模板在 `deploy/semantica/` 目录下)
+> ⚠️ `API_TOKEN`(sidecar 侧的鉴权令牌,模板在 `infra/semantica/` 目录下)
 > 必须与主站 app 的 `SEMANTICA_API_KEY` **一致**,否则 401。
 
-验证(**从主站侧**验证跨云可达才有意义):
+验证(**从主站侧**验证跨机可达才有意义):
 
 ```bash
 # 主站上执行
@@ -178,12 +213,13 @@ docker compose pull semantica
 docker compose up -d --force-recreate semantica
 ```
 
-## 三、监控机(阿里云)
+## 三、监控机
 
 工作目录 `/opt/lucent-monitoring`。
 
 ```bash
 cd /opt/lucent-monitoring
+cp -r /path/to/compose.monitoring.yaml /path/to/compose .
 vim .env                     # LUCENT_PUBLIC_HOST=<主站IP> / METRICS_* / GRAFANA_ADMIN_PASSWORD
                              # + 告警那组: ALERT_EMAIL_TO / MAIL_* / GF_SMTP_ENABLED
 docker compose up -d
@@ -260,22 +296,23 @@ curl -fsS -X POST -u "admin:$PW" -H 'Content-Type: application/json' \
 
 ### 主站 `/opt/lucent/.env`(模板 `.env.production.example`)
 
-| 键                                     | 值 / 说明                                                                                                      |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `LUCENT_IMAGE`                         | `<registry>/lucent:sha-<短sha>`                                                                                |
-| `LUCENT_DB_IMAGE`                      | `<registry>/lucent-db:pg18-<日期>-<sha8>`;由独立 `release-db.yml` 发布,**不跟 app 发布走**                     |
-| `POSTGRES_PASSWORD` / `REDIS_PASSWORD` | compose 插值用;**必须与 `DATABASE_URL`/`REDIS_URL` 内嵌口令一致**                                              |
-| `PUBLIC_BASE_URL`                      | `http://<主站IP>:3000`                                                                                         |
-| `CORS_ORIGIN`                          | 当前 `*`;收紧时改成客户端来源                                                                                  |
-| `TRUST_PROXY`                          | `false`(当前无反代;接入反代后改 `true`)                                                                        |
-| `SEMANTICA_BASE_URL`                   | `http://<图库IP>:8099`(公网)                                                                                   |
-| `VICTORIALOGS_URL`                     | `http://<监控IP>:9428/insert/jsonline`(公网)                                                                   |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`          | `http://<监控IP>:10428/insert/opentelemetry/v1/traces`                                                         |
-| `OTEL_ENABLED`                         | 默认开启,留空即上报;**仅填 `false` 才关闭**;路径必须写全(见上一行,非标准 `/v1/traces`)                         |
-| `METRICS_USER` / `METRICS_PASSWORD`    | app `/metrics` 的 Basic Auth + VM 抓取凭据;**与监控机一致**                                                    |
-| 其余密钥                               | JWT / ADMIN / 邮件 / AI / 对象存储 / 推送,见 [environment-variables.md](../reference/environment-variables.md) |
+| 键                                            | 值 / 说明                                                                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LUCENT_IMAGE`                                | `<registry>/lucent:sha-<短sha>`                                                                                                             |
+| `LUCENT_DB_IMAGE`                             | `<registry>/lucent-db:pg18-<日期>-<sha8>`;由独立 `release-db.yml` 发布,**不跟 app 发布走**                                                  |
+| `POSTGRES_PASSWORD` / `REDIS_PASSWORD`        | compose 插值用;**必须与 `DATABASE_URL`/`REDIS_URL` 内嵌口令一致**                                                                           |
+| `PUBLIC_BASE_URL`                             | `http://<主站IP>:3000`                                                                                                                      |
+| `CORS_ORIGIN`                                 | 当前 `*`;收紧时改成客户端来源                                                                                                               |
+| `TRUST_PROXY`                                 | `false`(当前无反代;接入反代后改 `true`)                                                                                                     |
+| `SEMANTICA_BASE_URL`                          | `http://<图库IP>:8099`(公网)                                                                                                                |
+| `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` | 可选;**启用 `/medicines/relations/*` 的 9 个业务图查询时必填**,填图库机 bolt 地址(来源白名单放行 `7687`);任一为空则端点返回 `notConfigured` |
+| `VICTORIALOGS_URL`                            | `http://<监控IP>:9428/insert/jsonline`(公网)                                                                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`                 | `http://<监控IP>:10428/insert/opentelemetry/v1/traces`                                                                                      |
+| `OTEL_ENABLED`                                | 默认开启,留空即上报;**仅填 `false` 才关闭**;路径必须写全(见上一行,非标准 `/v1/traces`)                                                      |
+| `METRICS_USER` / `METRICS_PASSWORD`           | app `/metrics` 的 Basic Auth + VM 抓取凭据;**与监控机一致**                                                                                 |
+| 其余密钥                                      | JWT / ADMIN / 邮件 / AI / 对象存储 / 推送,见 [environment-variables.md](../reference/environment-variables.md)                              |
 
-### 主站 `/opt/lucent/deploy/lightrag/.env`
+### 主站 `/opt/lucent/infra/lightrag/.env`
 
 | 键                                                            | 值 / 说明                                                                                                                 |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -294,7 +331,7 @@ curl -fsS -X POST -u "admin:$PW" -H 'Content-Type: application/json' \
 | `SEMANTICA_IMAGE` | `<registry>/lucent-semantica:latest-amd64`  |
 | `NEO4J_IMAGE`     | `neo4j:5.26.31-community`                   |
 
-> `API_TOKEN` 写在 sidecar 自己的 env_file(模板在 `deploy/semantica/` 目录下),
+> `API_TOKEN` 写在 sidecar 自己的 env_file(模板在 `infra/semantica/` 目录下),
 > 不在本文件;本文件只有 compose 插值要用的那几项。
 
 ### 监控机 `/opt/lucent-monitoring/.env`(模板 `.env.monitoring.example`)
@@ -308,7 +345,44 @@ curl -fsS -X POST -u "admin:$PW" -H 'Content-Type: application/json' \
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USER` / `MAIL_PASS` / `MAIL_FROM` | 发信账号,映射成 `GF_SMTP_*`;须与主站侧一致      |
 | `GF_SMTP_ENABLED`                                                   | `true`;设为 `false` 会**静默丢弃**邮件通知      |
 
-## 五、安全组
+## 五、磁盘写满后的恢复
+
+盘写满时 PostgreSQL 会 `PANIC` 并退出，Redis 可能写坏 AOF 尾部，两者都**不会自愈**：
+容器被 `restart: on-failure:5` 停在 `Exited`，重启也不可能成功，必须人工腾空间。
+
+```bash
+cd /opt/lucent
+df -h /                       # 确认确实是满盘
+docker compose ps             # PostgreSQL / Redis 应为 Exited (1)
+
+# 1) 先腾空间：容器日志 → 悬空镜像 → 旧备份/导出
+docker system df
+docker compose logs --tail 1 | head          # 日志本身可能就是元凶
+docker system prune -af --volumes            # ⚠️ --volumes 会删数据卷，先确认已备份
+find /var/lib/docker/containers -name '*-json.log' -size +100M -exec truncate -s 0 {} +
+
+# 2) 腾出空间后先起数据层，再起应用
+docker compose up -d postgres redis
+docker compose ps                            # 等到 healthy
+
+# 3) 只有 Redis 报 AOF 损坏时才需要修文件
+docker compose logs redis --tail 50 | grep -i 'Bad file format'
+# 出现 "Bad file format ... use redis-check-aof --fix" 时：
+docker compose stop redis
+docker run --rm -v lucent_redis-data:/data redis:8-alpine \
+  redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest
+docker compose up -d redis
+```
+
+> `redis-check-aof --fix` 会截掉尾部未完整落盘的命令——这些命令本来就没有生效，
+> 丢弃等价于回到最后一次完整写入。修复前先 `cp -a` 整个 `/data` 目录留证。
+
+> **预防已在编排里固定**：`aof-load-truncated` 与 `aof-load-corrupt-tail-max-size`
+> 让常见的尾部损坏可以直接装载，`stop-writes-on-bgsave-error no` 让满盘时缓存
+> 继续可写（否则 12 个队列同时停摆），`max_wal_size` 让检查点提前摊开而不是攒满
+> 再 PANIC。这几项都不能回退成默认值。
+
+## 六、安全组
 
 **端口发布到 `0.0.0.0` 不等于对全网开放**——云安全组按来源 IP 白名单收口,限定到指定 IP 后
 可达性等同于「只有该 IP 能连」。按**流量方向**决定往哪边开:
@@ -330,12 +404,12 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
     -L 3001:127.0.0.1:3001 root@<监控IP>
 ```
 
-## 六、注意
+## 七、注意
 
-- **无 TLS**:入口是 HTTP 明文,`METRICS_*` 与 sidecar bearer token 跨云明文过线。
+- **无 TLS**:入口是 HTTP 明文,`METRICS_*` 与 sidecar bearer token 跨机明文过线。
 - **备份未启用**:当前无自动备份,勿在未验证恢复路径的情况下做破坏性操作。
 - **告警未配置**。
 - **多机 `.env` 是漂移源**:新增变量要逐台补,没有集中式配置源。
-- **跨云是硬依赖**:图库机或监控机不可达时英文侧 OAG / 日志 / 追踪相应降级,
+- **跨机是硬依赖**:图库机或监控机不可达时英文侧 OAG / 日志 / 追踪相应降级,
   LightRAG 与主流程不受影响。
 - **数据库迁移随容器启动执行**(`entrypoint.sh`),失败则容器不启动;schema 不回退。

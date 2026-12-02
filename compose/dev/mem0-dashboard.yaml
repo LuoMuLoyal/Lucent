@@ -1,0 +1,15 @@
+services:
+  mem0-dashboard:
+    image: ${MEM0_DASHBOARD_IMAGE:-mem0/mem0-dashboard:latest}
+    container_name: lucent-mem0-dashboard
+    profiles: ['mem0']
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8888
+      API_INTERNAL_URL: http://mem0:8000
+      NEXT_PUBLIC_INSTANCE_NAME: Mem0
+    ports:
+      - '127.0.0.1:3080:3000'
+    depends_on:
+      mem0:
+        condition: service_started

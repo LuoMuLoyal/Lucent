@@ -1,0 +1,870 @@
+// Domain: Medicine Knowledge Base (DrugBank, CN Medicine, Leaflets, Chunks, QA)
+// Owning module: medicines (adapters)
+
+model DrugSourceImport {
+  id                       String                           @id @default(uuid())
+  sourceKey                String                           @map("source_key")
+  sourceName               String                           @map("source_name")
+  sourceVersion            String?                          @map("source_version")
+  sourceFileName           String?                          @map("source_file_name")
+  sourceFileHash           String?                          @map("source_file_hash")
+  sourceExportedAt         DateTime?                        @map("source_exported_at") @db.Timestamptz(3)
+  status                   String                           @default("completed")
+  rawRowCount              Int?                             @map("raw_row_count")
+  importedRowCount         Int?                             @map("imported_row_count")
+  rejectedRowCount         Int?                             @map("rejected_row_count")
+  rejectionSummary         Json?                            @map("rejection_summary") @db.JsonB
+  note                     String?
+  createdAt                DateTime                         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cnProducts               CnMedicineProduct[]
+  cnLeaflets               CnMedicineLeaflet[]
+  cnProductLeafletLinks    CnMedicineProductLeafletLink[]
+  drugbankDrugs            DrugbankDrug[]
+  drugbankLinks            DrugbankExternalLink[]
+  drugbankTargets          DrugbankTarget[]
+  drugbankDrugTargets      DrugbankDrugTarget[]
+  drugbankTargetSeqs       DrugbankTargetSequence[]
+  drugbankDrugSeqs         DrugbankDrugSequence[]
+  drugbankStructures       DrugbankStructure[]
+  drugbankPatents          DrugbankPatent[]
+  drugbankProperties       DrugbankProperty[]
+  drugbankFingerprints     DrugbankFingerprint[]
+  drugbankInteractions     DrugbankDrugInteraction[]
+  drugbankProducts         DrugbankProduct[]
+  drugbankSynonyms         DrugbankSynonym[]
+  drugbankManufacturers    DrugbankManufacturer[]
+  drugbankPackagers        DrugbankPackager[]
+  drugbankDosages          DrugbankDosage[]
+  drugbankExternalIds      DrugbankExternalIdentifier[]
+  drugbankClassifications  DrugbankClassification[]
+  drugbankGroups           DrugbankGroup[]
+  /// Only the fact table carries an import run: the MedDRA dictionary is a shared
+  /// vocabulary, so it has no run back-reference (adding one invents a column).
+  onsidesIngredientEffects OnsidesIngredientAdverseEffect[]
+
+  @@index([sourceKey, createdAt])
+  @@map("drug_source_imports")
+}
+
+model CnMedicineProduct {
+  id                String                         @id @default(uuid())
+  importRunId       String?                        @map("import_run_id")
+  sourceName        String                         @map("source_name")
+  sourceRowNumber   Int?                           @map("source_row_number")
+  name              String
+  imageUrl          String?                        @map("image_url")
+  priceText         String?                        @map("price_text")
+  packageSpec       String?                        @map("package_spec")
+  approvalNumber    String?                        @map("approval_number")
+  manufacturer      String?
+  drugType          String?                        @map("drug_type")
+  mainCategory      String?                        @map("main_category")
+  subcategory       String?
+  sourceUrl         String?                        @map("source_url")
+  brandName         String?                        @map("brand_name")
+  overdose          String?
+  barcode           String?
+  nationalDrugCode  String?                        @map("national_drug_code")
+  manufacturerClean String?                        @map("manufacturer_clean")
+  approvalCodes     Json?                          @map("approval_codes") @db.JsonB
+  searchText        String?                        @map("search_text")
+  extras            Json?                          @db.JsonB
+  createdAt         DateTime                       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun         DrugSourceImport?              @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  leafletLinks      CnMedicineProductLeafletLink[]
+
+  @@index([name])
+  @@index([approvalNumber])
+  @@index([manufacturer])
+  @@index([manufacturerClean])
+  @@index([barcode])
+  @@index([nationalDrugCode])
+  @@index([searchText])
+  @@map("cn_medicine_products")
+}
+
+model CnMedicineLeaflet {
+  id                     String                         @id @default(uuid())
+  importRunId            String?                        @map("import_run_id")
+  instructionId          String                         @unique @map("instruction_id")
+  sourceRow              Int?                           @map("source_row")
+  sourceUrl              String?                        @map("source_url")
+  genericName            String?                        @map("generic_name")
+  brandName              String?                        @map("brand_name")
+  approvalText           String?                        @map("approval_text")
+  approvalCodes          Json?                          @map("approval_codes") @db.JsonB
+  category               String?
+  manufacturer           String?
+  manufacturerClean      String?                        @map("manufacturer_clean")
+  regulatoryClass        String?                        @map("regulatory_class")
+  relatedDiseases        String?                        @map("related_diseases")
+  appearance             String?
+  ingredients            String?
+  indications            String?
+  packageSpec            String?                        @map("package_spec")
+  adverseReactions       String?                        @map("adverse_reactions")
+  dosage                 String?
+  contraindications      String?
+  precautions            String?
+  pregnancyLactation     String?                        @map("pregnancy_lactation")
+  pediatricUse           String?                        @map("pediatric_use")
+  geriatricUse           String?                        @map("geriatric_use")
+  drugInteractions       String?                        @map("drug_interactions")
+  pharmacologyToxicology String?                        @map("pharmacology_toxicology")
+  pharmacokinetics       String?
+  storage                String?
+  validityPeriod         String?                        @map("validity_period")
+  createdAt              DateTime                       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun              DrugSourceImport?              @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  productLinks           CnMedicineProductLeafletLink[]
+  chunks                 MedicineLeafletChunk[]
+
+  @@index([genericName])
+  @@index([manufacturer])
+  @@map("cn_medicine_leaflets")
+}
+
+model CnMedicineProductLeafletLink {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  productId   String            @map("product_id")
+  leafletId   String            @map("leaflet_id")
+  matchType   String?           @map("match_type")
+  matchKey    String?           @map("match_key")
+  matchScore  Int?              @map("match_score")
+  isBestMatch Boolean?          @map("is_best_match")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  product     CnMedicineProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  leaflet     CnMedicineLeaflet @relation(fields: [leafletId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, leafletId])
+  @@index([leafletId])
+  @@map("cn_medicine_product_leaflet_links")
+}
+
+model MedicineLeafletChunk {
+  id            String            @id @default(uuid())
+  sourceKind    String            @map("source_kind")
+  leafletId     String            @map("leaflet_id")
+  sourceField   String            @map("source_field")
+  chunkText     String            @map("chunk_text")
+  chunkIndex    Int               @map("chunk_index")
+  tokenCount    Int?              @map("token_count")
+  sourceVersion String?           @map("source_version")
+  sourceHash    String?           @map("source_hash")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  leaflet       CnMedicineLeaflet @relation(fields: [leafletId], references: [id], onDelete: Cascade)
+
+  @@unique([leafletId, sourceField, chunkIndex])
+  // leafletId index removed — redundant prefix of unique(leafletId, sourceField, chunkIndex)
+  @@index([sourceField])
+  @@map("medicine_leaflet_chunks")
+}
+
+model MedicalQaChunk {
+  id          String   @id @default(uuid())
+  qaId        String   @unique @map("qa_id")
+  question    String
+  answer      String
+  safetyLabel String   @map("safety_label")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([safetyLabel])
+  @@map("medicine_qa_chunks")
+}
+
+model DrugbankDrug {
+  drugbankId             String                       @id @map("drugbank_id")
+  importRunId            String?                      @map("import_run_id")
+  secondaryDrugbankIds   Json?                        @map("secondary_drugbank_ids") @db.JsonB
+  drugType               String?                      @map("drug_type")
+  sourceCreatedAt        DateTime?                    @map("source_created_at") @db.Timestamptz(3)
+  sourceUpdatedAt        DateTime?                    @map("source_updated_at") @db.Timestamptz(3)
+  name                   String
+  description            String?
+  casNumber              String?                      @map("cas_number")
+  unii                   String?
+  state                  String?
+  indication             String?
+  pharmacodynamics       String?
+  mechanismOfAction      String?                      @map("mechanism_of_action")
+  toxicity               String?
+  metabolism             String?
+  absorption             String?
+  halfLife               String?                      @map("half_life")
+  proteinBinding         String?                      @map("protein_binding")
+  routeOfElimination     String?                      @map("route_of_elimination")
+  volumeOfDistribution   String?                      @map("volume_of_distribution")
+  clearance              String?
+  /// International brand names. Kept as JSON: 11% coverage, read as a whole block.
+  internationalBrands    Json?                        @map("international_brands") @db.JsonB
+  /// MeSH-style therapeutic categories. Kept as JSON: used as display tags only.
+  categories             Json?                        @db.JsonB
+  /// ATC codes. Kept as JSON: ≤1 per drug, read as a whole block.
+  atcCodes               Json?                        @map("atc_codes") @db.JsonB
+  foodInteractions       Json?                        @map("food_interactions") @db.JsonB
+  externalLinks          Json?                        @map("external_links") @db.JsonB
+  /// SMPDB pathways. Kept as JSON because coverage is ~3% of drugs and the only
+  /// read pattern is "fetch the whole block for one drug" — see PRODUCT §3.
+  pathways               Json?                        @db.JsonB
+  /// Stepwise metabolic reaction chains. JSON because the chains are variable
+  /// length and their intermediate products are DBMET metabolic entities, not
+  /// drugs, so normalising them would require a second entity table.
+  reactions              Json?                        @db.JsonB
+  /// Pharmacogenomic variant effects (rsID, gene, allele, PubMed). JSON because
+  /// only 80 drugs carry this data; it is display-only, never an analysis input.
+  snpEffects             Json?                        @map("snp_effects") @db.JsonB
+  snpAdverseEffects      Json?                        @map("snp_adverse_effects") @db.JsonB
+  searchText             String?                      @map("search_text")
+  createdAt              DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun              DrugSourceImport?            @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  externalLinkRows       DrugbankExternalLink[]
+  targetRelations        DrugbankDrugTarget[]
+  passageChunks          DrugbankPassageChunk[]
+  sequences              DrugbankDrugSequence[]
+  structure              DrugbankStructure?
+  patents                DrugbankPatent[]
+  properties             DrugbankProperty[]
+  fingerprint            DrugbankFingerprint?
+  interactions           DrugbankDrugInteraction[]
+  products               DrugbankProduct[]
+  synonymRows            DrugbankSynonym[]
+  manufacturers          DrugbankManufacturer[]
+  packagers              DrugbankPackager[]
+  dosageRows             DrugbankDosage[]
+  externalIdentifierRows DrugbankExternalIdentifier[]
+  classificationRow      DrugbankClassification?
+  groupRows              DrugbankGroup[]
+
+  @@index([name])
+  @@index([casNumber])
+  @@index([unii])
+  @@index([searchText])
+  @@map("drugbank_drugs")
+}
+
+model DrugbankPassageChunk {
+  id            String       @id @default(uuid())
+  drugbankId    String       @map("drugbank_id")
+  sourceField   String       @map("source_field")
+  chunkText     String       @map("chunk_text")
+  chunkIndex    Int          @map("chunk_index")
+  sourceVersion String?      @map("source_version")
+  sourceHash    String?      @map("source_hash")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  drug          DrugbankDrug @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, sourceField, chunkIndex])
+  // drugbankId index removed — redundant prefix of unique(drugbankId, sourceField, chunkIndex)
+  @@index([sourceField])
+  @@map("drugbank_passage_chunks")
+}
+
+model DrugbankExternalLink {
+  id                 String            @id @default(uuid())
+  importRunId        String?           @map("import_run_id")
+  drugbankId         String            @map("drugbank_id")
+  drugName           String?           @map("drug_name")
+  casNumber          String?           @map("cas_number")
+  drugType           String?           @map("drug_type")
+  keggCompoundId     String?           @map("kegg_compound_id")
+  keggDrugId         String?           @map("kegg_drug_id")
+  pubchemCompoundId  String?           @map("pubchem_compound_id")
+  pubchemSubstanceId String?           @map("pubchem_substance_id")
+  chebiId            String?           @map("chebi_id")
+  pharmgkbId         String?           @map("pharmgkb_id")
+  hetId              String?           @map("het_id")
+  uniprotId          String?           @map("uniprot_id")
+  uniprotTitle       String?           @map("uniprot_title")
+  genbankId          String?           @map("genbank_id")
+  dpdId              String?           @map("dpd_id")
+  rxlistLink         String?           @map("rxlist_link")
+  pdrhealthLink      String?           @map("pdrhealth_link")
+  wikipediaId        String?           @map("wikipedia_id")
+  drugsComLink       String?           @map("drugs_com_link")
+  ndcId              String?           @map("ndc_id")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun          DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug               DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@index([drugbankId])
+  @@index([uniprotId])
+  @@index([ndcId])
+  @@map("drugbank_external_links")
+}
+
+model DrugbankTarget {
+  id               String               @id @default(uuid())
+  importRunId      String?              @map("import_run_id")
+  sourceDataset    String               @map("source_dataset")
+  sourceTargetId   String               @map("source_target_id")
+  name             String
+  geneName         String?              @map("gene_name")
+  genbankProteinId String?              @map("genbank_protein_id")
+  genbankGeneId    String?              @map("genbank_gene_id")
+  uniprotId        String?              @map("uniprot_id")
+  uniprotTitle     String?              @map("uniprot_title")
+  pdbIds           Json?                @map("pdb_ids") @db.JsonB
+  geneCardId       String?              @map("gene_card_id")
+  genAtlasId       String?              @map("gen_atlas_id")
+  hgncId           String?              @map("hgnc_id")
+  species          String?
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun        DrugSourceImport?    @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drugRelations    DrugbankDrugTarget[]
+
+  @@unique([sourceDataset, sourceTargetId])
+  @@index([name])
+  @@index([geneName])
+  @@index([uniprotId])
+  @@map("drugbank_targets")
+}
+
+model DrugbankDrugTarget {
+  id           String            @id @default(uuid())
+  importRunId  String?           @map("import_run_id")
+  drugbankId   String            @map("drugbank_id")
+  targetId     String            @map("target_id")
+  relationKind String?           @map("relation_kind")
+  actions      Json?             @db.JsonB
+  knownAction  String?           @map("known_action")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun    DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug         DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+  target       DrugbankTarget    @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([drugbankId, targetId, relationKind])
+  @@index([targetId])
+  @@map("drugbank_drug_targets")
+}
+
+/// Target protein / gene sequence, from `protein.fasta` / `gene.fasta`.
+///
+/// The two source files use an identical header format
+/// (`>drugbank_target|<uniprotId> <name> (<DBxxxxx>; ...)`), so `sourceDataset`
+/// is what separates them: `protein_fasta` holds amino-acid sequences and
+/// `gene_fasta` the coding nucleotide sequence of the same target (~3x longer).
+///
+/// No relation to `DrugbankTarget`: that table's `uniprotId` is nullable and
+/// non-unique, so it cannot back a foreign key. Consumers join on `uniprotId`.
+model DrugbankTargetSequence {
+  id            String            @id @default(uuid())
+  importRunId   String?           @map("import_run_id")
+  sourceDataset String            @map("source_dataset")
+  uniprotId     String            @map("uniprot_id")
+  targetName    String?           @map("target_name")
+  /// DrugBank ids listed in the FASTA header for this target; the FASTA is the
+  /// only place this mapping appears, so it is kept rather than discarded.
+  drugbankIds   Json?             @map("drugbank_ids") @db.JsonB
+  sequence      String
+  length        Int
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun     DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceDataset, uniprotId])
+  @@index([uniprotId])
+  @@map("drugbank_target_sequences")
+}
+
+/// Biotech drug sequence, from `drug sequences.fasta`.
+///
+/// One drug may own several rows (172 of 335 drugs do; the largest has 11),
+/// which is why the chain has to be part of the key. The header's trailing
+/// description is stored verbatim instead of being split into name/chain
+/// columns: the real vocabulary is open-ended (`sequence`, `heavy chain`,
+/// `SUBUNIT_1`, `(FSH)`, ...), so any split would silently mangle values.
+model DrugbankDrugSequence {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  description String
+  sequence    String
+  length      Int
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, description])
+  @@index([drugbankId])
+  @@map("drugbank_drug_sequences")
+}
+
+/// Computed structure descriptors, from `structures.sdf`.
+///
+/// One row per drug: the file holds 14,622 records with 14,622 distinct
+/// `DRUGBANK_ID`s, so `drugbank_id` is the natural primary key — no merge
+/// strategy is needed.
+///
+/// Only the fields the XML import does not already supply are kept. The SDF
+/// also carries `SYNONYMS` / `PRODUCTS` / `DRUG_GROUPS` /
+/// `SECONDARY_ACCESSION_NUMBERS`, but those match what `DrugbankDrug` already
+/// holds from the XML, so importing them again would just create a second,
+/// competing copy.
+///
+/// `JCHEM_TRADITIONAL_IUPAC` is deliberately absent: it is systematically
+/// wrong upstream (aspirin reads as a dexamethasone salt, metformin and
+/// ibuprofen both read as biotin) while every neighbouring field in the same
+/// record is correct. Storing a field that reliably names the wrong compound
+/// is worse than not storing it.
+///
+/// The molblock itself (atoms/bonds coordinates) is not stored: the file is
+/// 2D only, so there is no conformer data to consume.
+model DrugbankStructure {
+  drugbankId                            String            @id @map("drugbank_id")
+  importRunId                           String?           @map("import_run_id")
+  smiles                                String?
+  inchiIdentifier                       String?           @map("inchi_identifier")
+  inchiKey                              String?           @map("inchi_key")
+  formula                               String?
+  molecularWeight                       Float?            @map("molecular_weight")
+  exactMass                             Float?            @map("exact_mass")
+  jchemIupac                            String?           @map("jchem_iupac")
+  alogpsSolubility                      String?           @map("alogps_solubility")
+  salts                                 Json?             @db.JsonB
+  jchemAtomCount                        Int?              @map("jchem_atom_count")
+  jchemFormalCharge                     Int?              @map("jchem_formal_charge")
+  jchemGhoseFilter                      Int?              @map("jchem_ghose_filter")
+  jchemRuleOfFive                       Int?              @map("jchem_rule_of_five")
+  jchemAcceptorCount                    Int?              @map("jchem_acceptor_count")
+  jchemDonorCount                       Int?              @map("jchem_donor_count")
+  jchemBioavailability                  Int?              @map("jchem_bioavailability")
+  jchemMddrLikeRule                     Int?              @map("jchem_mddr_like_rule")
+  jchemNumberOfRings                    Int?              @map("jchem_number_of_rings")
+  jchemRotatableBondCount               Int?              @map("jchem_rotatable_bond_count")
+  jchemVeberRule                        Int?              @map("jchem_veber_rule")
+  jchemPhysiologicalCharge              Int?              @map("jchem_physiological_charge")
+  jchemNeutralCharge                    Int?              @map("jchem_neutral_charge")
+  jchemAveragePolarizability            Float?            @map("jchem_average_polarizability")
+  jchemPolarSurfaceArea                 Float?            @map("jchem_polar_surface_area")
+  jchemRefractivity                     Float?            @map("jchem_refractivity")
+  jchemLogp                             Float?            @map("jchem_logp")
+  jchemPka                              Float?            @map("jchem_pka")
+  jchemPkaStrongestAcidic               Float?            @map("jchem_pka_strongest_acidic")
+  jchemPkaStrongestBasic                Float?            @map("jchem_pka_strongest_basic")
+  jchemAverageNeutralMicrospeciesCharge Float?            @map("jchem_average_neutral_microspecies_charge")
+  alogpsLogp                            Float?            @map("alogps_logp")
+  alogpsLogs                            Float?            @map("alogps_logs")
+  createdAt                             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                             DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun                             DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug                                  DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@index([inchiKey])
+  @@map("drugbank_structures")
+}
+
+/// One patent record attached to a drug. Modelled as a table rather than JSON
+/// because patent-expiry analysis filters and sorts on `expiresOn`; a JSON
+/// column would force a sequential scan plus per-row parsing.
+///
+/// `expiresOn` is the **patent** expiry as captured by DrugBank, not a
+/// freedom-to-operate determination: process patents, data exclusivity and
+/// indication patents are not represented here.
+model DrugbankPatent {
+  id                    String            @id @default(uuid())
+  importRunId           String?           @map("import_run_id")
+  drugbankId            String            @map("drugbank_id")
+  patentNumber          String            @map("patent_number")
+  country               String?
+  approvedOn            DateTime?         @map("approved_on") @db.Date
+  expiresOn             DateTime?         @map("expires_on") @db.Date
+  hasPediatricExtension Boolean?          @map("has_pediatric_extension")
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun             DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug                  DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, patentNumber, country])
+  @@index([expiresOn])
+  @@index([drugbankId])
+  @@map("drugbank_patents")
+}
+
+/// Experimental or computed property of a drug. One row per (kind, source)
+/// because the source file reports the same property several times with
+/// different values and attributions — collapsing to one column would discard
+/// the provenance, which is what makes the value citable.
+///
+/// `valueText` keeps the verbatim string (`"65 °C"`, `"Soluble"`).
+/// `valueNum` is populated only when that string parses cleanly, so numeric
+/// comparisons are possible without ever overwriting the original text.
+model DrugbankProperty {
+  id             String            @id @default(uuid())
+  importRunId    String?           @map("import_run_id")
+  drugbankId     String            @map("drugbank_id")
+  kind           String
+  valueText      String            @map("value_text")
+  valueNum       Float?            @map("value_num")
+  unit           String?
+  source         String?
+  isExperimental Boolean           @default(true) @map("is_experimental")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun      DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug           DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, kind, source])
+  @@index([kind, valueNum])
+  @@index([drugbankId])
+  @@map("drugbank_properties")
+}
+
+/// Binary molecular fingerprint used for similarity search.
+///
+/// Stored as a hex string of 2048 bits (Morgan, radius 2). Similarity is
+/// Tanimoto computed in SQL over the bit strings; no vector index is involved
+/// because pgvector's distance operators (cosine/L2/inner product/Hamming) do
+/// not express Tanimoto, and the corpus (≈15k molecules) is small enough that a
+/// sequential scan is fast.
+model DrugbankFingerprint {
+  drugbankId  String            @id @map("drugbank_id")
+  importRunId String?           @map("import_run_id")
+  /// 2048-bit Morgan fingerprint, 512 hex characters.
+  fingerprint String
+  bitCount    Int               @map("bit_count")
+  radius      Int               @default(2)
+  nBits       Int               @default(2048) @map("n_bits")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@map("drugbank_fingerprints")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Multi-valued DrugBank fields promoted from JsonB to relation tables.
+//
+// The rule is "structure follows the query, not the data shape": a field becomes
+// a table only when something has to be looked up in reverse ("which drugs
+// interact with X") or filtered on an inner field ("which drugs are withdrawn").
+// Fields that are only ever read as a whole block per drug stay JSON.
+//
+// Each model documents its measured size over the 19,842-drug corpus.
+// Fields too sparse to support any analysis are listed at the end of this
+// section rather than modelled.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Drug-drug interaction. Measured: 4,631 drugs, 2.9M rows — the largest
+/// multi-valued field in DrugBank.
+///
+/// The reason to model it is reverse lookup, not row count: listing the
+/// interaction pairs within a drug set is
+/// `WHERE drugbank_id = ANY(set) AND interacts_with_id = ANY(set)`, which JSON
+/// cannot answer without expanding the whole column first.
+///
+/// `interactsWithId` is deliberately **not** a foreign key: DrugBank lists
+/// interactions with compounds absent from `drugbank_drugs` (withdrawn products,
+/// entities from other sources). A hard FK would reject those rows and silently
+/// shrink the interaction graph.
+model DrugbankDrugInteraction {
+  id                String            @id @default(uuid())
+  importRunId       String?           @map("import_run_id")
+  drugbankId        String            @map("drugbank_id")
+  /// Partner DrugBank ID; may not exist in `drugbank_drugs`, hence no FK.
+  interactsWithId   String            @map("interacts_with_id")
+  /// Partner name from the source, so a row stays readable without a join.
+  interactsWithName String?           @map("interacts_with_name")
+  description       String?
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun         DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug              DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, interactsWithId])
+  @@index([interactsWithId])
+  @@map("drugbank_drug_interactions")
+}
+
+/// Marketed product / label information. Measured: 4,465 drugs, 474k rows.
+///
+/// A table because NDC, labeller and marketing dates are all query surfaces
+/// (withdrawal screening, generic-opportunity analysis), not just payload.
+model DrugbankProduct {
+  id                   String            @id @default(uuid())
+  importRunId          String?           @map("import_run_id")
+  drugbankId           String            @map("drugbank_id")
+  name                 String
+  labeller             String?
+  ndcId                String?           @map("ndc_id")
+  ndcProductCode       String?           @map("ndc_product_code")
+  dpdId                String?           @map("dpd_id")
+  emaProductCode       String?           @map("ema_product_code")
+  emaMaNumber          String?           @map("ema_ma_number")
+  dosageForm           String?           @map("dosage_form")
+  strength             String?
+  route                String?
+  fdaApplicationNumber String?           @map("fda_application_number")
+  isGeneric            Boolean?          @map("is_generic")
+  isOverTheCounter     Boolean?          @map("is_over_the_counter")
+  isApproved           Boolean?          @map("is_approved")
+  country              String?
+  startedMarketingOn   DateTime?         @map("started_marketing_on") @db.Date
+  endedMarketingOn     DateTime?         @map("ended_marketing_on") @db.Date
+  source               String?
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun            DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug                 DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@index([drugbankId])
+  @@index([name])
+  @@index([ndcProductCode])
+  @@index([labeller])
+  @@index([endedMarketingOn])
+  @@map("drugbank_products")
+}
+
+/// Synonym / alternative name. Measured: 18,160 drugs, 42,961 rows (91.5%).
+///
+/// A table because search must match on synonyms *and* report which synonym
+/// matched, per language and per coder (INN). The previous import folded
+/// `synonyms[:20]` into a text blob, truncating long lists and losing that.
+model DrugbankSynonym {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  synonym     String
+  language    String?
+  /// Source `coder` attribute (e.g. `inn`); empty string normalises to null.
+  coder       String?
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, synonym])
+  @@index([synonym])
+  @@map("drugbank_synonyms")
+}
+
+/// Manufacturer. Measured: 829 drugs, 5,669 rows. Reverse lookup by company.
+model DrugbankManufacturer {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  name        String
+  isGeneric   Boolean?          @map("is_generic")
+  url         String?
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, name])
+  @@index([name])
+  @@map("drugbank_manufacturers")
+}
+
+/// Packager. Measured: 1,215 drugs, 20,355 rows.
+model DrugbankPackager {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  name        String
+  url         String?
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, name])
+  @@index([name])
+  @@map("drugbank_packagers")
+}
+
+/// Dosage form / route / strength. Measured: 5,276 drugs, 100,085 rows.
+///
+/// A table because form and route are filter dimensions (formulation and
+/// dosing-schedule reference), not only per-drug payload.
+model DrugbankDosage {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  form        String?
+  route       String?
+  strength    String?
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, form, route, strength])
+  @@index([form])
+  @@index([route])
+  @@map("drugbank_dosages")
+}
+
+/// External database identifier (ChEBI, PubChem, KEGG, PharmGKB, TTD, RxCUI...).
+/// Measured: 17,309 drugs, 93,636 rows (5.4 per drug).
+///
+/// A table because the core use is reverse lookup: a user holding
+/// `ChEBI:15377` needs to find the drug. Under JSON that is a full scan.
+model DrugbankExternalIdentifier {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  /// Source `resource` verbatim, e.g. `PubChem Compound`, `ChEBI`.
+  resource    String
+  identifier  String
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, resource, identifier])
+  @@index([resource, identifier])
+  @@map("drugbank_external_identifiers")
+}
+
+/// Chemical classification path (Kingdom → Superclass → Class → Subclass →
+/// Direct Parent). Measured: 11,195 drugs.
+///
+/// A table because browsing by classification means filtering drugs by the name
+/// of a level. The row stores the **full path** rather than one node, so
+/// `WHERE kingdom = 'Organic Compounds'` works directly.
+model DrugbankClassification {
+  id           String            @id @default(uuid())
+  importRunId  String?           @map("import_run_id")
+  drugbankId   String            @map("drugbank_id")
+  kingdom      String?
+  superclass   String?
+  className    String?           @map("class")
+  subclass     String?
+  directParent String?           @map("direct_parent")
+  description  String?
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun    DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug         DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId])
+  @@index([kingdom])
+  @@index([superclass])
+  @@index([className])
+  @@index([subclass])
+  @@map("drugbank_classifications")
+}
+
+/// Approval group membership (approved / withdrawn / investigational /
+/// vet_approved). Measured: all 19,842 drugs, 7,466 rows.
+///
+/// A table despite the small row count: withdrawal and status screening is
+/// `WHERE group = 'withdrawn'`, a cross-drug filter that JSON cannot serve.
+/// The row count is not the criterion — the query shape is.
+model DrugbankGroup {
+  id          String            @id @default(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  groupName   String            @map("group_name")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade)
+
+  @@unique([drugbankId, groupName])
+  @@index([groupName])
+  @@map("drugbank_groups")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OnSIDES v3.1.1 — structured "ingredient -> adverse reaction" facts.
+//
+// Replaces the prose-only `CnMedicineLeaflet.adverseReactions`, which could not be
+// filtered by reaction, counted across drugs, or grouped by label section.
+//
+// The bridge to our drug rows is the existing `drugbank_external_identifiers`
+// (resource = 'RxCUI'), so no mapping table is introduced here.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// MedDRA term dictionary. Measured: 6,423 LLT-level terms.
+///
+/// `meddraTermType` is stored even though today's feed is LLT-only: a future
+/// PT-level feed would otherwise need a migration just to add a column.
+model OnsidesAdverseReaction {
+  id             String   @id @default(uuid())
+  /// MedDRA code, string because the code is numeric and may carry leading zeros.
+  meddraId       String   @unique @map("meddra_id")
+  meddraName     String   @map("meddra_name")
+  meddraTermType String   @map("meddra_term_type")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  effectLinks OnsidesIngredientAdverseEffect[]
+
+  @@map("onsides_adverse_reactions")
+}
+
+/// Ingredient x reaction facts, aggregated up from label-level pairs.
+///
+/// The source carries 6.93M label rows; the import walks label -> product ->
+/// ingredient and dedupes to (rxnormCui, reaction), so this table is orders of
+/// magnitude smaller and both directions are indexable.
+model OnsidesIngredientAdverseEffect {
+  id            String  @id @default(uuid())
+  importRunId   String? @map("import_run_id")
+  /// RxNorm ingredient CUI; joins `drugbank_external_identifiers` where resource = 'RxCUI'.
+  rxnormCui     String  @map("rxnorm_cui")
+  reactionId    String  @map("reaction_id")
+  /// Number of distinct labels that reported this pair — used as a weight.
+  labelCount    Int     @map("label_count")
+  /// Distinct label sections (AR / WP / NA / BW), sorted. Json rather than a
+  /// String[] to match how every other array-valued column in this schema is
+  /// stored: the shared importer binds arrays as JSON text, which Postgres
+  /// rejects for a real array column ('["AR"]' is not a valid array literal).
+  labelSections Json    @map("label_sections") @db.JsonB
+  /// Distinct regulatory sources (US / JP / UK / EU), sorted.
+  sources       Json    @map("sources") @db.JsonB
+  /// max(pred1) over all hits. pred1, not pred0: pred0 is 0 for 44.5% of source
+  /// rows and above 1 for 36%, so it cannot carry a threshold. Nullable because
+  /// a pair can arrive with no score at all.
+  confidenceMax Float?  @map("confidence_max")
+  /// max of the non-zero pred0 values, provenance only. Never sorted or filtered on.
+  pred0Max      Float?  @map("pred0_max")
+  /// Upstream data version, so a re-import can be told apart from the old rows.
+  sourceVersion String  @map("source_version")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  importRun DrugSourceImport?      @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  reaction  OnsidesAdverseReaction @relation(fields: [reactionId], references: [id], onDelete: Cascade)
+
+  @@unique([rxnormCui, reactionId])
+  @@index([rxnormCui])
+  @@index([reactionId])
+  @@map("onsides_ingredient_adverse_effects")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Deliberately NOT modelled as tables.
+//
+// These are too sparse, or support only "display if present" with no analysis
+// capability. Modelling them would grow the schema without adding a query.
+//
+//   snp_effects                 0.4% (80 drugs)    too few for any statistic
+//   snp_adverse_drug_reactions  0.2% (45 drugs)    same
+//   sequences                   1.7% (335 drugs)   already `drugbank_drug_sequences`
+//   carriers                    3.5% (695 drugs)   already `drugbank_drug_targets`
+//                                                   via `relation_kind = 'carrier'`
+//   pathways                    3.3% (652 drugs)   read as a whole block, never queried
+//   reactions                   5.1% (1,014 drugs) chained; intermediates are DBMET
+//                                                   metabolites, not drugs
+//   atc_codes                   ~0.8 per drug       small set, read with the drug
+//   categories                  56% but tag-only    read as a whole block
+//   ahfs_codes                  0%                 empty throughout the source
+// ─────────────────────────────────────────────────────────────────────────────

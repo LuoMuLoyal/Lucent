@@ -1,0 +1,132 @@
+// Domain: Medication Tracking (Current Medicines, Reminders, Deliveries, Dose Logs)
+// Owning modules: dose, reminder
+
+enum MedicineSource {
+  drugbank
+  cn
+  manual
+}
+
+enum DoseLogStatus {
+  taken
+  skipped
+  missed // 历史兼容，不落库；漏服语义由后端 overdueUnconfirmed 派生，前端保持消费方
+  planned
+}
+
+model UserCurrentMedicine {
+  id                   String                   @id @default(uuid())
+  userId               String                   @map("user_id")
+  source               MedicineSource
+  sourceRefId          String?                  @map("source_ref_id")
+  displayName          String                   @map("display_name")
+  strengthText         String?                  @map("strength_text")
+  doseText             String?                  @map("dose_text")
+  route                String?
+  startedAt            DateTime?                @map("started_at") @db.Date
+  endedAt              DateTime?                @map("ended_at") @db.Date
+  isCurrent            Boolean                  @default(true) @map("is_current")
+  note                 String?
+  sourcePayload        Json?                    @map("source_payload") @db.JsonB
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doseLogs             UserDoseLog[]
+  reminders            UserReminder[]
+  healthEventMedicines HealthEventMedicine[]
+  notifyMarks          UserMedicineNotifyMark[]
+
+  // isCurrent index replaced by partial index in migration (WHERE is_current = true)
+  @@index([userId, source])
+  @@map("user_current_medicines")
+}
+
+model UserReminder {
+  id                String                 @id @default(uuid())
+  userId            String                 @map("user_id")
+  currentMedicineId String?                @map("current_medicine_id")
+  label             String?
+  scheduledHour     Int                    @map("scheduled_hour")
+  scheduledMinute   Int                    @map("scheduled_minute")
+  daysOfWeek        Json?                  @map("days_of_week") @db.JsonB
+  startDate         DateTime?              @map("start_date") @db.Date
+  endDate           DateTime?              @map("end_date") @db.Date
+  isActive          Boolean                @default(true) @map("is_active")
+  note              String?
+  deletedAt         DateTime?              @map("deleted_at") @db.Timestamptz(3)
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentMedicine   UserCurrentMedicine?   @relation(fields: [currentMedicineId], references: [id], onDelete: SetNull)
+  deliveries        UserReminderDelivery[]
+  doseLogs          UserDoseLog[]
+
+  // isActive index replaced by partial index in migration (WHERE is_active = true AND deleted_at IS NULL)
+  @@index([userId, currentMedicineId])
+  @@index([userId, deletedAt])
+  @@index([userId, startDate, endDate])
+  @@map("reminders")
+}
+
+model UserReminderDelivery {
+  id           String        @id @default(uuid())
+  userId       String        @map("user_id")
+  reminderId   String?       @map("reminder_id")
+  deviceId     String?       @map("device_id")
+  channel      String
+  status       String
+  scheduledFor DateTime      @map("scheduled_for") @db.Timestamptz(3)
+  deliveredAt  DateTime?     @map("delivered_at") @db.Timestamptz(3)
+  errorMessage String?       @map("error_message")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminder     UserReminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+
+  // 一个提醒事件（userId+reminderId+scheduledFor）允许 in_app/local/push 各一行，
+  // 三通道各自落审计行；同一通道同一事件最多一行（见 ADR-0013）。
+  @@unique([userId, reminderId, scheduledFor, channel])
+  @@index([userId, scheduledFor])
+  @@index([userId, reminderId])
+  @@index([userId, channel, status])
+  @@index([scheduledFor])
+  @@map("reminder_deliveries")
+}
+
+model UserDoseLog {
+  id                String               @id @default(uuid())
+  userId            String               @map("user_id")
+  currentMedicineId String?              @map("current_medicine_id")
+  reminderId        String?              @map("reminder_id")
+  healthEventId     String?              @map("health_event_id")
+  status            DoseLogStatus        @default(planned)
+  scheduledFor      DateTime             @map("scheduled_for") @db.Date
+  scheduledTime     String?              @map("scheduled_time") @db.VarChar(5)
+  takenAt           DateTime?            @map("taken_at") @db.Timestamptz(3)
+  doseText          String?
+  note              String?
+  source            String?              @default("manual")
+  deletedAt         DateTime?            @map("deleted_at") @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentMedicine   UserCurrentMedicine? @relation(fields: [currentMedicineId], references: [id], onDelete: SetNull)
+  reminder          UserReminder?        @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+  healthEvent       HealthEvent?         @relation("HealthEventDoseLogs", fields: [healthEventId], references: [id], onDelete: SetNull)
+
+  @@index([userId, scheduledFor])
+  // userId+currentMedicineId index removed — redundant prefix of (userId, currentMedicineId, scheduledFor, scheduledTime)
+  @@index([userId, reminderId, scheduledFor])
+  @@index([userId, currentMedicineId, scheduledFor, scheduledTime])
+  @@index([userId, deletedAt])
+  @@index([userId, healthEventId])
+  /// Slot uniqueness for `mark` idempotency. Prisma cannot express a PARTIAL
+  /// unique index, so it lives only in migration
+  /// `20261124120000_add_dose_log_slot_uniq`:
+  ///   UNIQUE (user_id, reminder_id, scheduled_for, scheduled_time)
+  ///   WHERE deleted_at IS NULL AND reminder_id IS NOT NULL
+  /// Two conditions, both business rules: a temporary log (`reminder_id` NULL)
+  /// must never be merged, and a soft-deleted row must not block re-marking.
+  /// Removing that migration's index silently restores the duplicate-row bug —
+  /// `mark` relies on it, so the read-then-write is no longer the only guard.
+  @@map("dose_logs")
+}

@@ -1,0 +1,57 @@
+services:
+  # ── Neo4j (development) ──────────────────────────────────────
+  # 英文侧 OAG 的图后端。semantica-service 经 Bolt 访问它;Lucent 自己**从不直连**。
+  # dev 通常不需要这个容器 —— 直接 `docker run` 或本机装一个都行,见
+  # infra/semantica/.env.example。这里定义它只是让"一条命令起 dev 依赖"成立。
+  #
+  # 内存显式封顶(与 staging 同值):默认约 1.5 GiB。heap 512m + pagecache 256m
+  # 是实测基线 —— 本图(3,278 节点 / 211,630 边)RSS 1,243 MiB。
+  #
+  # ⚠️ 除 NEO4J_AUTH 外,任何 `NEO4J_` 前缀变量都被当作配置键解析,未声明的键
+  # 会让容器**拒绝启动**(实测 `server.memory.recovery_policy` 在 5.26 不存在)。
+  #
+  # profile 门控:图库只在需要英文侧 OAG 检索时才起。不带 profile 的
+  # `docker compose up -d` 与 `pnpm dev:stack` 都不会创建它。
+  #   docker compose -f compose.dev.yaml --profile neo4j up -d
+  #
+  # ⚠️ 同时挂 `semantica` profile:semantica 的 depends_on 指向本服务,而 compose
+  #    拒绝"依赖的目标不在当前 profile 集合里"(`invalid compose project`)。
+  #    所以启 semantica 时必须把它带进来。挂两个 profile 让两种单独启法都成立:
+  #      --profile neo4j      → 只起图库
+  #      --profile semantica  → 图库 + sidecar
+  neo4j-dev:
+    profiles: ['neo4j', 'semantica']
+    image: ${NEO4J_IMAGE:-neo4j:5.26.31-community}
+    container_name: lucent-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-neo4jdevpassword}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      # healthcheck 用:非 NEO4J_ 前缀,否则会被解析成 `server.password` 而报错。
+      LUCENT_NEO4J_PASSWORD: ${NEO4J_PASSWORD:-neo4jdevpassword}
+    ports:
+      - '127.0.0.1:7687:7687' # Bolt
+      - '127.0.0.1:7474:7474' # HTTP:浏览器排查
+    volumes:
+      - neo4j-dev-data:/data
+      - neo4j-dev-logs:/logs
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'cypher-shell -u neo4j -p "$$LUCENT_NEO4J_PASSWORD" "RETURN 1" >/dev/null 2>&1 || exit 1',
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  neo4j-dev-data:
+  neo4j-dev-logs:

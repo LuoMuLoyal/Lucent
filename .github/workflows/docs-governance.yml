@@ -1,0 +1,115 @@
+name: Docs Governance
+
+# Documentation gates that are cheap enough to run on every pull request, plus
+# the report-only lint layers.
+#
+# Split from ci.yml on purpose: `docs:verify` / `docs:links` / `docs:required`
+# already run in the local pre-push path, so a failure here is a real
+# inconsistency rather than environment drift. The prose/structural/link linters
+# run **report-only** — the corpus has never been linted, and a first run that
+# fails turns the whole gate into something people route around. Promote a lint
+# to blocking only after its baseline count is understood.
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'docs/**'
+      - 'plans/**'
+      - 'apps/monolith/src/modules/*/README.md'
+      - 'README.md'
+      - 'AGENTS.md'
+      - 'CONTRIBUTING.md'
+      - 'ROADMAP.md'
+      - 'SECURITY.md'
+      - '.github/CODEOWNERS'
+      - '.vale.ini'
+      - '.markdownlint-cli2.jsonc'
+      - '.lychee.toml'
+      - '.github/workflows/docs-governance.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: docs-governance-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Doc gates (blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # `docs:required` diffs against the base branch, and the freshness
+          # check reads last-commit dates.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lucent
+      - name: Verify structure, front-matter, ADR index, CODEOWNERS
+        run: pnpm docs:verify
+      - name: Link and path integrity
+        run: pnpm docs:links
+      - name: Generated reference tables are current
+        run: pnpm docs:env --check
+      - name: Generated indexes are current
+        run: pnpm docs:indexes --check
+      - name: Generated code tables are current
+        run: pnpm docs:tables --check
+      - name: Changed code carries a docs change
+        run: pnpm docs:required -- --base=origin/${{ github.base_ref || github.ref_name }}
+      - name: Repeated prose report
+        run: pnpm docs:dupes
+
+  lint:
+    name: Prose and markdown lint (report-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lucent
+      # Both tools are pinned by version: a third-party release must not be able
+      # to turn a one-word docs change red.
+      - name: markdownlint-cli2 (structural)
+        run: pnpm dlx markdownlint-cli2@0.20.0
+      - name: Vale (prose)
+        uses: vale-cli/vale-action@reviewdog
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: 3.12.0
+          files: docs
+          fail_on_error: false
+
+  links-external:
+    name: External link check (report-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --config .lychee.toml --no-progress './docs/**/*.md' './*.md'
+          fail: false

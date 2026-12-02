@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: ${LUCENT_DB_IMAGE:?LUCENT_DB_IMAGE is required — full image ref, e.g. your-registry/lucent-db:pg18-20261005-1a2b3c4d}
+    # 重启上限：盘满时 PG 每次启动都写不了 postmaster.pid，重启永远不可能成功。
+    # 无限重试只会把「需要人工腾空间」刷成持续噪声；`on-failure:5` 在第 5 次后
+    # 停在 Exited，容器状态本身就是告警。代价是宿主机重启后需 `docker compose up -d`。
+    restart: on-failure:5
+    # `max_wal_size` 是软上限：PG 按 `checkpoint_completion_target` 把检查点摊开，
+    # 而不是攒满一整个 WAL 再一次性写。默认 1 GB 在 39 GB 盘上占比过大 —— WAL
+    # 一旦无法扩展，checkpoint 就完不成，PG 直接 PANIC 而非优雅降级。
+    # 显式写死这些值，避免基础镜像换默认值后重新退化。
+    command:
+      - postgres
+      - -c
+      - log_min_duration_statement=500
+      - -c
+      - max_wal_size=${PG_MAX_WAL_SIZE:-512MB}
+      - -c
+      - min_wal_size=${PG_MIN_WAL_SIZE:-128MB}
+      - -c
+      - checkpoint_completion_target=${PG_CHECKPOINT_COMPLETION_TARGET:-0.9}
+      - -c
+      - checkpoint_timeout=${PG_CHECKPOINT_TIMEOUT:-10min}
+      - -c
+      - wal_compression=${PG_WAL_COMPRESSION:-on}
+      # 留出几条连接给运维抢修（psql 直连查 pg_wal 占用、手工清表）。
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
+    environment:
+      POSTGRES_USER: lucent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: lucent
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    ports:
+      # 发布到宿主便于运维直连查数据;安全组只放行运维 IP(见 `compose.yaml` 文件头)。
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lucent']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        # 无上限的 json-file 会在满盘时吃掉最后一点可用空间，把「PG 起不来」
+        # 变成「盘永远腾不出来」。
+        max-size: '50m'
+        max-file: '5'
+
+volumes:
+  postgres-data:

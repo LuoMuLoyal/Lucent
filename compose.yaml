@@ -41,283 +41,34 @@
 # 并调用图库机的 semantica(8099)。三家云之间**没有 VPC 对等**,私网网段互不可达,
 # 所以跨机地址必须填**对方公网地址**,安全组按对方出口 IP 白名单
 # (三家均 1:1 NAT,出口 IP == 公网 IP)。填内网地址的失败形态是**超时**。
+#
+# 遥测接缝:app 不再直连任何 trace 后端,而是推本机的 otel-collector(4317/4318)。
+# 后端(VictoriaTraces / OpenObserve)只出现在 monitoring/otel-collector/config.yaml,
+# 换后端只改那份配置 + 热加载。因此上面说的"跨机地址"里,10428 那一条已经从
+# app 的 .env 移到了 collector 的配置。
 
-services:
-  postgres:
-    image: ${LUCENT_DB_IMAGE:?LUCENT_DB_IMAGE is required — full image ref, e.g. your-registry/lucent-db:pg18-20261005-1a2b3c4d}
-    restart: unless-stopped
-    # 慢查询日志:超过 500ms 的语句写入容器日志(docker logs lucent-postgres)。
-    command: ['postgres', '-c', 'log_min_duration_statement=500']
-    environment:
-      POSTGRES_USER: lucent
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: lucent
-    volumes:
-      - postgres-data:/var/lib/postgresql
-    ports:
-      # 发布到宿主便于运维直连查数据;安全组只放行运维 IP(见文件头)。
-      - '5432:5432'
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U lucent']
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    logging:
-      driver: json-file
-      options:
-        max-size: '50m'
-        max-file: '5'
-
-  redis:
-    image: redis:8-alpine
-    restart: unless-stopped
-    # REDIS_PASSWORD 必须同时进容器环境:healthcheck 的 redis-cli 靠它认证
-    # (只写在 command 的 --requirepass 里,容器内环境变量为空 → 健康检查永远失败,
-    #  而 app 的 depends_on: service_healthy 会因此永远等不到 redis 就绪)。
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-    command: redis-server --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --appendonly yes
-    volumes:
-      - redis-data:/data
-    ports:
-      # 发布到宿主便于运维直连查队列/缓存;安全组只放行运维 IP(见文件头)。
-      - '6379:6379'
-    healthcheck:
-      test:
-        ['CMD-SHELL', 'redis-cli -a "$${REDIS_PASSWORD}" ping | grep -q PONG']
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    logging:
-      driver: json-file
-      options:
-        max-size: '50m'
-        max-file: '5'
-
-  # ── App(单 slot,直接对外提供 HTTP 入口)─────────────────────────
-  # 两种发布方式:
-  #   - 服务器构建:`docker compose up -d --build app`,
-  #     用仓库根 Dockerfile 就地构建,构建产物即 LUCENT_IMAGE 引用。
-  #   - 拉取 CI 镜像:先 `docker compose pull app`,再 up;LUCENT_IMAGE 指向
-  #     CI 推的 `sha-<短sha>` 引用时不会触发构建。常规走这条。
-  # 详见 docs/howto/deploy.md。日志只写 stdout(容器收集)+ VictoriaLogs,
-  # 不再挂载日志卷。
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: ${LUCENT_IMAGE:?LUCENT_IMAGE is required — full image ref, e.g. your-dockerhub-user/lucent:sha-1a2b3c4d}
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgresql://lucent:${POSTGRES_PASSWORD}@postgres:5432/lucent?schema=public
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
-      NODE_ENV: production
-      HOST: 0.0.0.0
-      PORT: '3000'
-      # ⚠️ 当前拓扑无反代,默认 false:trusting X-Forwarded-* 会让客户端
-      # 伪造 XFF 绕过按 IP 的限流。接入反代后再在 .env 里设为 true。
-      TRUST_PROXY: ${TRUST_PROXY:-false}
-      METRICS_USER: ${METRICS_USER}
-      METRICS_PASSWORD: ${METRICS_PASSWORD}
-      # JPush 推送密钥经环境变量注入(缺失时服务静默禁用推送并启动 warn)。
-      JPUSH_APP_KEY: ${JPUSH_APP_KEY:-}
-      JPUSH_MASTER_SECRET: ${JPUSH_MASTER_SECRET:-}
-      JPUSH_APNS_PRODUCTION: ${JPUSH_APNS_PRODUCTION:-false}
-      # 监控栈在另一台机器上,容器名 `victorialogs` 在主站解析不了 —— 跨云部署
-      # 须在 .env 里覆盖成监控机的公网地址(http://<监控机IP>:9428/insert/jsonline)。
-      # 默认值保留容器名,供单机全栈部署使用。
-      VICTORIALOGS_URL: ${VICTORIALOGS_URL:-http://victorialogs:9428/insert/jsonline}
-      # 配置中心 SDK 的客户端日志:默认 INFO 明显偏吵(实测 2 分钟 56KB),压到 ERROR。
-      # 这不属于 app 的 .env 白名单,只是 SDK 自己读的环境变量,由这里注入。
-      NACOS_CLIENT_LOGGER_LEVEL: ERROR
-    volumes:
-      # 冷启动策略依赖这两处持久化:rnacos 不可达时 getConfig 会交回磁盘上的
-      # 上一份文档(~HOME/nacos/config/<namespace>);SDK 日志(~HOME/logs/nacos)
-      # 不落卷则每次重建都丢,排查时无从对照。
-      - nacos-client-cache:/home/lucent/nacos
-      - nacos-client-logs:/home/lucent/logs/nacos
-    expose:
-      - '3000'
-    ports:
-      # 公网入口;可达范围由安全组按来源 IP 收口(见文件头)。
-      - '3000:3000'
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    # SIGTERM 后给应用 60s 排空:SSE 注册表会先推终止事件再关闭连接,
-    # BullMQ worker 等进行中任务收尾(见 src/common/api/sse-connection-registry.service.ts)。
-    stop_grace_period: 60s
-    stop_signal: SIGTERM
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'wget -q -O - http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1 || exit 1',
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 20s
-    logging:
-      driver: json-file
-      options:
-        max-size: '10m'
-        max-file: '3'
-
-  # ── LightRAG(中文散文检索 sidecar)────────────────────────────
-  # 说明书字段级语义检索 + 医学问答的导入与查询都由它承担(app 侧只调 /query)。
-  # 只 expose 给 app 走容器网络,不发布宿主机端口、不挂 Traefik —— 唯一调用方是
-  # Lucent 内网。
-  #
-  # 配置来自独立文件 deploy/lightrag/.env(见 deploy/lightrag/.env.example 的清单),
-  # 与 app 的 .env **不共用**:那是独立进程、独立 image、独立升级周期,不该读到
-  # JWT_* / DATABASE_URL / 微信密钥。部署平台需给该服务单独注入同一份内容。
-  #
-  # 存储四件套(PGKVStorage / PGVectorStorage / PGTableGraphStorage /
-  # PGDocStatusStorage)在 sidecar env 里选定:纯 SQL 表,不需要 AGE,也不需要
-  # 新数据库服务;它们落在同一 PG 的独立 database(lightrag),不进 Prisma 迁移域。
-  lightrag:
-    image: ${LIGHTRAG_IMAGE:-ghcr.io/hkuds/lightrag:latest}
-    restart: unless-stopped
-    env_file:
-      - deploy/lightrag/.env
-    environment:
-      # 同一 compose 网络 → 走服务名;database 独立于 lucent。
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: '5432'
-      HOST: 0.0.0.0
-      PORT: '9621'
-      WORKING_DIR: /app/data/rag_storage
-      INPUT_DIR: /app/data/inputs
-      # 领域本体 prompt profile 的根目录；ENTITY_TYPE_PROMPT_FILE 相对它解析。
-      PROMPT_DIR: /app/data/prompts
-    volumes:
-      - lightrag-data:/app/data
-      # 只读挂载：prompt 是配置事实源，需随镜像一起评审与回滚。
-      - ./deploy/lightrag/prompts:/app/data/prompts:ro
-    expose:
-      - '9621'
-    ports:
-      # 发布到宿主便于直连调试检索与建图;安全组只放行运维 IP(见文件头)。
-      - '9621:9621'
-    depends_on:
-      postgres:
-        condition: service_healthy
-    # 升级流程要求排空 pipeline 后停所有 writer 再启新版本(v1.5.7 起并发协议变更
-    # 且无版本标记,漏一个旧 writer 即损坏数据)——给足排空时间,不用默认 10s。
-    stop_grace_period: 60s
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'python -c "import urllib.request;urllib.request.urlopen(\"http://127.0.0.1:9621/health\").read()" || exit 1',
-        ]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 120s
-    logging:
-      driver: json-file
-      options:
-        max-size: '50m'
-        max-file: '5'
-
-  # ── rnacos(运行时配置中心)──────────────────────────────────────
-  # 环境变量仍是唯一基线,rnacos 只是叠在它之上的可热更新层:这里发布的文档只能是
-  # 非密钥热键(白名单见 docs/reference/runtime-config.example.txt),密钥与连接串
-  # 一律留在 .env。**不给 app 加 depends_on** —— 中心不是启动依赖,它不在线时 app
-  # 照常起来并沿用 env 基线(代价:启动会等 SDK 的阻塞构造,见
-  # docs/reference/environment-variables.md 的启动耗时标定)。
-  #
-  # 三个端口都必须发布:8848 HTTP(app 的 RNACOS_SERVER_ADDR 配这个)、9848 gRPC
-  # (SDK 从 8848 登录后自行连 +1000)、10848 控制台(发布文档的唯一入口)。
-  # ⚠️ 安全组只放行受信来源;控制台口令不允许留默认值(缺变量即拒绝启动)。
-  #
-  # 控制台不预建 namespace:首次启用前要在控制台建好与 app 的 RNACOS_NAMESPACE
-  # 同名的空间并发布文档,否则 app 只会读到「配置不存在」而一直用 env 基线。
-  rnacos:
-    image: ${RNACOS_IMAGE:?RNACOS_IMAGE is required — pin a version, e.g. qingpan/rnacos:v0.8.7}
-    restart: unless-stopped
-    environment:
-      RNACOS_INIT_ADMIN_USERNAME: ${RNACOS_CONSOLE_USER:-rnacos}
-      RNACOS_INIT_ADMIN_PASSWORD: ${RNACOS_CONSOLE_PASSWORD:?RNACOS_CONSOLE_PASSWORD is required}
-      RNACOS_GMT_OFFSET_HOURS: '8'
-      # 与 app 的 RNACOS_USERNAME / RNACOS_PASSWORD 同源。开了它之后
-      # /nacos/v1/console/health/readiness 需要 token,探针不能依赖该端点。
-      RNACOS_ENABLE_OPEN_API_AUTH: 'true'
-    volumes:
-      - rnacos-data:/io
-    ports:
-      # 可达范围由安全组按来源 IP 收口(见文件头);控制台端口尤其不能对全网开放。
-      - '8848:8848'
-      - '9848:9848'
-      - '10848:10848'
-    healthcheck:
-      # 镜像是 Debian 基底但无 curl/wget,用 bash 的 /dev/tcp 做纯 TCP 探活
-      # (与 app 侧适配器的探活同一思路,且不受 OpenAPI 鉴权开关影响)。
-      test:
-        [
-          'CMD-SHELL',
-          "timeout 2 bash -c 'exec 3<>/dev/tcp/127.0.0.1/8848' 2>/dev/null || exit 1",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    # ⚠️ rnacos 的访问日志会把登录请求整条 URL 打进 stdout ——
-    # `POST /nacos/v1/auth/login?username=…&password=…`,即控制台口令会出现在容器
-    # 日志里(`RNACOS_LOG_LEVEL` 无效,镜像内无日志配置文件)。因此轮转留得比其它
-    # 服务紧:口令泄露面已登记在 docs/TODO.md,采集侧过滤是待办的缓解方向。
-    logging:
-      driver: json-file
-      options:
-        max-size: '10m'
-        max-file: '3'
-
-  # ── node-exporter(唯一留在主站的监控组件) ────────────────────
-  # VictoriaMetrics / Grafana / VictoriaLogs 在监控机那台(见
-  # compose.monitoring.yaml):Grafana 查询 VM 是密集链路,若两者分处两机就会让
-  # 同一份数据在公网上往返两次。node-exporter 不能走 —— 它必须采集**本机**
-  # 宿主机的 /proc、/sys、/,搬到别处就只是在采集那台的指标。
-  #
-  # 它走 bridge 网络,network 指标只反映容器 netns(已知取舍;CPU/内存/磁盘指标
-  # 均来自挂载的宿主机 /proc、/sys、/,不受影响)。
-  #
-  # 注意:它没有换成 host 网络 —— 换了才能拿到宿主机真实的网络指标,但那是另一个
-  # 取舍,与下面 9100 是否发布无关。
-  node-exporter:
-    image: prom/node-exporter:v1.9.1
-    restart: unless-stopped
-    ports:
-      # 监控机的 VictoriaMetrics 要经公网抓它,所以必须发布。
-      # ⚠️ 绝不放行 0.0.0.0/0(无内建鉴权):只放行监控机出口 IP(见文件头)。
-      - '9100:9100'
-    command:
-      - '--path.rootfs=/host'
-      - '--path.procfs=/host/proc'
-      - '--path.sysfs=/host/sys'
-    volumes:
-      - /proc:/host/proc:ro
-      - /sys:/host/sys:ro
-      - /:/host:ro,rslave
-    logging:
-      driver: json-file
-      options:
-        max-size: '50m'
-        max-file: '5'
-
-volumes:
-  postgres-data:
-  redis-data:
-  # victoriametrics-data / grafana-data / victorialogs-data 已随服务搬到
-  # compose.monitoring.yaml(监控机),不再属于本文件的卷。
-  # neo4j-data / neo4j-logs 已随服务搬到 compose.graph.yaml(图库机)。
-  lightrag-data:
-  rnacos-data:
-  # 配置中心 SDK 在 app 容器里的磁盘缓存与日志(冷启动策略依赖前者)。
-  nacos-client-cache:
-  nacos-client-logs:
+include:
+  - path: compose/main/postgres.yaml
+    project_directory: .
+  - path: compose/main/redis.yaml
+    project_directory: .
+  - path: compose/main/app.yaml
+    project_directory: .
+  - path: compose/main/worker.yaml
+    project_directory: .
+  - path: compose/main/orchestrator.yaml
+    project_directory: .
+  - path: compose/main/rabbitmq.yaml
+    project_directory: .
+  - path: compose/main/rustfs.yaml
+    project_directory: .
+  - path: compose/main/lightrag.yaml
+    project_directory: .
+  - path: compose/main/mem0.yaml
+    project_directory: .
+  - path: compose/main/rnacos.yaml
+    project_directory: .
+  - path: compose/main/node-exporter.yaml
+    project_directory: .
+  - path: compose/main/otel-collector.yaml
+    project_directory: .

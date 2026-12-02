@@ -1,0 +1,301 @@
+#!/usr/bin/env node
+
+/**
+ * Imports the alpaca_zh_demo.json medical Q&A dataset (~1.36M records, ~1.83 GB)
+ * into the RAG pipeline.
+ *
+ * Single-phase: stream-parse NDJSON → safety filter → write medicine_qa_chunks.
+ * The chunk table is the fact source that LightRAG ingestion reads
+ * (`scripts/import/medicine/rebuild-lightrag-index.ts`); this script no longer
+ * builds any vector index of its own.
+ *
+ * Prerequisite: convert the JSON array to NDJSON first:
+ *   python -c "import json; data=json.load(open('alpaca_zh_demo.json')); [print(json.dumps(r,ensure_ascii=False)) for r in data]" > medical_qa.ndjson
+ */
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+import { Client } from 'pg';
+import { loadEnvironment } from '../../shared/env.ts';
+
+// ESM equivalent of __dirname (scripts/ is a "type": "module" package).
+const thisDir = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(thisDir, '..', '..', '..');
+const DRUG_DATA_ROOT = path.resolve(REPO_ROOT, '..', 'DrugDataBase');
+const DEFAULT_SOURCE_PATH = path.join(
+  DRUG_DATA_ROOT,
+  'qa',
+  'medical_qa.ndjson',
+);
+
+const FILTER_BATCH_SIZE = 500;
+const MIN_ANSWER_LENGTH = 50;
+
+// ── Safety filter ─────────────────────────────────────────────
+const BLOCKED_KEYWORDS = [
+  '处方',
+  '药方',
+  '剂量mg',
+  '剂量g',
+  '手术步骤',
+  '注射剂量',
+  '偏方',
+  '祖传秘方',
+  '自行用药',
+  '自行配药',
+];
+
+const CAUTION_KEYWORDS = [
+  '诊断',
+  '确诊',
+  '鉴别诊断',
+  '治疗方案',
+  '首选药物',
+  '推荐用药',
+  '遵医嘱',
+  '请咨询医生',
+  '需就医',
+  '应立即就医',
+];
+
+function classifySafety(
+  instruction: string,
+  output: string,
+): 'safe' | 'caution' | 'blocked' {
+  const combined = `${instruction} ${output}`;
+
+  for (const kw of BLOCKED_KEYWORDS) {
+    if (combined.includes(kw)) return 'blocked';
+  }
+
+  for (const kw of CAUTION_KEYWORDS) {
+    if (combined.includes(kw)) return 'caution';
+  }
+
+  return 'safe';
+}
+
+// ── Environment ────────────────────────────────────────────────
+
+// ── Phase 1: filter & write chunks ─────────────────────────────
+
+interface QaRecord {
+  id: string;
+  instruction: string;
+  output: string;
+}
+
+async function filterAndWrite(options: {
+  sourcePath: string;
+  limit?: number;
+  client: Client;
+}): Promise<{
+  total: number;
+  safe: number;
+  caution: number;
+  blocked: number;
+  written: number;
+}> {
+  const { sourcePath, limit, client } = options;
+
+  if (!fs.existsSync(sourcePath)) {
+    throw new Error(`Source file not found: ${sourcePath}`);
+  }
+
+  const stats: {
+    total: number;
+    safe: number;
+    caution: number;
+    blocked: number;
+    written: number;
+  } = {
+    total: 0,
+    safe: 0,
+    caution: 0,
+    blocked: 0,
+    written: 0,
+  };
+
+  // 表由 Prisma 迁移创建（prisma/models/medicine-knowledge.prisma）。
+  // 这里不建表：脚本自建的列定义会与迁移漂移，且 IF NOT EXISTS 会让漂移静默。
+  const exists = await client.query(
+    `SELECT to_regclass('public.medicine_qa_chunks') IS NOT NULL AS ok`,
+  );
+  if (!exists.rows[0]?.ok) {
+    throw new Error('medicine_qa_chunks 不存在——先跑 pnpm db:migrate:all');
+  }
+
+  // Clear existing if re-importing
+  const existingCount = await client.query(
+    'SELECT count(*) FROM medicine_qa_chunks',
+  );
+  if (Number(existingCount.rows[0].count) > 0) {
+    console.log(`Clearing ${existingCount.rows[0].count} existing chunks...`);
+    await client.query('DELETE FROM medicine_qa_chunks');
+  }
+
+  const fileStream = fs.createReadStream(sourcePath, { encoding: 'utf-8' });
+  const rl = readline.createInterface({
+    input: fileStream,
+    crlfDelay: Infinity,
+  });
+
+  let batch: QaRecord[] = [];
+
+  async function flushBatch(): Promise<void> {
+    if (batch.length === 0) return;
+
+    const values: string[] = [];
+    const params: unknown[] = [];
+    let idx = 1;
+
+    for (const record of batch) {
+      const label = classifySafety(record.instruction, record.output);
+      stats[label] += 1;
+
+      values.push(
+        `($${idx}, $${idx + 1}, $${idx + 2}, $${idx + 3}, $${idx + 4})`,
+      );
+      params.push(
+        crypto.randomUUID(),
+        record.id,
+        record.instruction,
+        record.output,
+        label,
+      );
+      idx += 5;
+    }
+
+    await client.query(
+      `INSERT INTO medicine_qa_chunks (id, qa_id, question, answer, safety_label)
+       VALUES ${values.join(', ')}
+       ON CONFLICT (qa_id) DO UPDATE SET
+         question = EXCLUDED.question,
+         answer = EXCLUDED.answer,
+         safety_label = EXCLUDED.safety_label`,
+      params,
+    );
+
+    stats.written += batch.length;
+    batch = [];
+  }
+
+  for await (const line of rl) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    try {
+      const record: QaRecord = JSON.parse(trimmed);
+
+      if (!record.id || !record.instruction || !record.output) continue;
+      if ((record.output?.length ?? 0) < MIN_ANSWER_LENGTH) continue;
+
+      batch.push(record);
+      stats.total += 1;
+
+      if (batch.length >= FILTER_BATCH_SIZE) {
+        await flushBatch();
+      }
+
+      if (limit && stats.total >= limit) break;
+    } catch {
+      // Skip malformed lines
+    }
+  }
+
+  await flushBatch();
+  return stats;
+}
+
+// ── CLI ────────────────────────────────────────────────────────
+
+function parseArgs(argv: string[]): {
+  sourcePath: string;
+  limit?: number;
+  filter: boolean;
+  help: boolean;
+} {
+  const opts: ReturnType<typeof parseArgs> = {
+    sourcePath: DEFAULT_SOURCE_PATH,
+    filter: false,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const part = argv[i];
+    switch (part) {
+      case '--source':
+        opts.sourcePath = argv[++i] ?? DEFAULT_SOURCE_PATH;
+        break;
+      case '--limit':
+        opts.limit = Number(argv[++i]) || undefined;
+        break;
+      case '--filter':
+        opts.filter = true;
+        break;
+      case '--help':
+      case '-h':
+        opts.help = true;
+        break;
+    }
+  }
+
+  return opts;
+}
+
+function printHelp(): void {
+  console.log(`
+Usage: node import-medical-qa.ts [options]
+
+Options:
+  --source <path>        NDJSON source file (default: DrugDataBase/qa/medical_qa.ndjson)
+  --limit <n>            Max records to import (default: all)
+  --filter               Parse NDJSON → safety filter → write medicine_qa_chunks
+  --help, -h             Show this help
+
+Examples:
+  node import-medical-qa.ts --filter --limit 10000
+
+Next step (index the written chunks into LightRAG):
+  node scripts/import/medicine/rebuild-lightrag-index.ts --workspace=qa
+`);
+}
+
+async function main(): Promise<void> {
+  loadEnvironment();
+
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is not configured');
+  }
+
+  const opts = parseArgs(process.argv.slice(2));
+
+  if (opts.help || !opts.filter) {
+    printHelp();
+    return;
+  }
+
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+
+  try {
+    console.log('=== Filter & Import ===');
+    const stats = await filterAndWrite({
+      sourcePath: opts.sourcePath,
+      limit: opts.limit,
+      client,
+    });
+    console.log(JSON.stringify(stats, null, 2));
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((error: Error) => {
+  console.error(error.message);
+  process.exit(1);
+});

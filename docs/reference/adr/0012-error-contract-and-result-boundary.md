@@ -1,3 +1,10 @@
+---
+status: active
+owner: backend
+quadrant: reference
+updated: 2026-12-01
+---
+
 # ADR-0012: Error Contract and Result Boundary
 
 - **Status**: accepted

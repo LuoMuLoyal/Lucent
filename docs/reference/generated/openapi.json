@@ -1,36 +1,6 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/api/v1/health": {
-      "get": {
-        "operationId": "getHealth",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Service is ready; all critical dependencies are up.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "At least one critical dependency is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Readiness probe alias used by existing scripts",
-        "tags": ["Health"]
-      }
-    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "getLiveHealth",
@@ -111,7 +81,7 @@
         "tags": ["Health"]
       }
     },
-    "/api/v1/user/daily-records": {
+    "/api/v1/user/record": {
       "get": {
         "operationId": "listDailyRecords",
         "parameters": [
@@ -256,7 +226,7 @@
         "tags": ["Daily Records"]
       }
     },
-    "/api/v1/user/daily-records/summary": {
+    "/api/v1/user/record/summary": {
       "get": {
         "operationId": "summary",
         "parameters": [
@@ -291,7 +261,7 @@
         "tags": ["Daily Records"]
       }
     },
-    "/api/v1/user/daily-records/symptom-catalog": {
+    "/api/v1/user/record/symptom-catalog": {
       "get": {
         "operationId": "getSymptomCatalog",
         "parameters": [],
@@ -316,7 +286,7 @@
         "tags": ["Daily Records"]
       }
     },
-    "/api/v1/user/daily-records/attachments/images/presign-upload": {
+    "/api/v1/user/record/attachments/images/presign-upload": {
       "post": {
         "operationId": "createImageUpload",
         "parameters": [],
@@ -351,7 +321,7 @@
         "tags": ["Daily Records"]
       }
     },
-    "/api/v1/user/daily-records/candidate-records/generate": {
+    "/api/v1/user/record/candidate-records/generate": {
       "post": {
         "operationId": "generateCandidates",
         "parameters": [],
@@ -386,7 +356,7 @@
         "tags": ["Daily Records"]
       }
     },
-    "/api/v1/user/daily-records/{id}": {
+    "/api/v1/user/record/{id}": {
       "get": {
         "operationId": "getDailyRecord",
         "parameters": [
@@ -923,7 +893,7 @@
         "tags": ["Health Events"]
       }
     },
-    "/api/v1/user/product-events": {
+    "/api/v1/user/product": {
       "post": {
         "description": "Write-only ingestion for product measurement. userId always comes from the session — a client-supplied userId is rejected by the whitelist. Raw events are retained 90 days, then deleted.",
         "operationId": "recordBatch",
@@ -962,7 +932,7 @@
         "tags": ["Product Events"]
       }
     },
-    "/api/v1/user/product-events/funnel": {
+    "/api/v1/user/product/funnel": {
       "get": {
         "description": "Internal admin surface: a valid JWT must belong to a user with an AdminUser role; regular users get 403. Aggregates the core product loop per UTC calendar day — event started → suggestion impression/actioned → event ended/outcome → review opened — plus optional visit-summary events separately. Counts only: the response carries no health content, rule codes, user ids or per-user detail. Per-day details are suppressed below the small-sample threshold.",
         "operationId": "getFunnel",
@@ -1730,7 +1700,7 @@
         "tags": ["Admin"]
       }
     },
-    "/api/v1/admin/content/legal-documents": {
+    "/api/v1/admin/content/legal": {
       "get": {
         "operationId": "listAdminLegalDocuments",
         "parameters": [],
@@ -1755,7 +1725,7 @@
         "tags": ["Admin"]
       }
     },
-    "/api/v1/admin/content/legal-documents/{docType}": {
+    "/api/v1/admin/content/legal/{docType}": {
       "put": {
         "operationId": "updateAdminLegalDocument",
         "parameters": [
@@ -3991,7 +3961,7 @@
         "tags": ["Notifications"]
       }
     },
-    "/api/v1/legal-documents": {
+    "/api/v1/legal": {
       "get": {
         "operationId": "listLegalDocuments",
         "parameters": [
@@ -4013,7 +3983,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LegalDocumentListResponse"
+                  "$ref": "#/components/schemas/LegalDocListResponse"
                 }
               }
             }
@@ -4023,7 +3993,7 @@
         "tags": ["Legal Documents"]
       }
     },
-    "/api/v1/legal-documents/{docType}": {
+    "/api/v1/legal/{docType}": {
       "get": {
         "operationId": "getLegalDocument",
         "parameters": [
@@ -4053,7 +4023,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LegalDocumentDetailResponse"
+                  "$ref": "#/components/schemas/LegalDocDetailResponse"
                 }
               }
             }
@@ -4304,6 +4274,78 @@
           }
         ],
         "summary": "Get medicine sequences (drug chains and target sequences)",
+        "tags": ["Medicines"]
+      }
+    },
+    "/api/v1/medicines/{id}/network": {
+      "get": {
+        "description": "Facts only: no inferred edges. Neighbours are capped (default 30, max 100) and taken in index order by partner id, NOT ranked by importance; the response always states how many were omitted (`truncated`) and which ordering was used.",
+        "operationId": "getMedicineNetwork",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "DrugBank id of the centre drug",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Knowledge source. Only drugbank has a relation graph; cn returns an empty graph.",
+            "schema": {
+              "enum": ["drugbank", "cn"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "depth",
+            "required": false,
+            "in": "query",
+            "description": "Neighbourhood depth. Only 1 is supported: depth 2 on the interaction graph is quadratic and unreadable.",
+            "schema": {
+              "enum": [1],
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum neighbour nodes (1-100, default 30). Deterministic index order, not importance-ranked.",
+            "schema": {
+              "default": 30,
+              "description": "Maximum neighbour nodes in total (1-100), not per category. Targets are placed first (sparse, high information density), interaction partners fill the remainder. The selection is deterministic but not ranked by importance.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Neighbourhood graph. Empty neighbours with truncated=0 when the drug has no relations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicineNetworkResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown medicine id."
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Neighbourhood graph of one drug (targets + truncated interaction partners)",
         "tags": ["Medicines"]
       }
     },
@@ -4773,6 +4815,117 @@
         "tags": ["Medicines"]
       }
     },
+    "/api/v1/medicines/ingredients/{rxnormCui}/reactions": {
+      "get": {
+        "operationId": "listIngredientReactions",
+        "parameters": [
+          {
+            "name": "rxnormCui",
+            "required": true,
+            "in": "path",
+            "description": "RxNorm ingredient CUI (e.g. 5640 for ibuprofen)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adverse reactions stated by product labels for the ingredient, strongest evidence first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientReactionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No OnSIDES rows for this ingredient CUI."
+          }
+        },
+        "summary": "Label-stated adverse reactions for one RxNorm ingredient",
+        "tags": ["Medicines"]
+      }
+    },
+    "/api/v1/medicines/drugs/{drugbankId}/reactions": {
+      "get": {
+        "operationId": "listDrugReactions",
+        "parameters": [
+          {
+            "name": "drugbankId",
+            "required": true,
+            "in": "path",
+            "description": "DrugBank drug id (e.g. DB01050)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adverse reactions resolved through the drug's RxCUI cross-reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientReactionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The drug has no RxCUI cross-reference to bridge through, or the ingredient has no statements. The bridge covers 8.2% of DrugBank rows at drug level (92.62% of OnSIDES pairs), so this is a normal outcome, not an error condition to retry."
+          }
+        },
+        "summary": "Label-stated adverse reactions for one DrugBank drug",
+        "tags": ["Medicines"]
+      }
+    },
+    "/api/v1/medicines/reactions/{meddraId}/drugs": {
+      "get": {
+        "operationId": "listReactionDrugs",
+        "parameters": [
+          {
+            "name": "meddraId",
+            "required": true,
+            "in": "path",
+            "description": "MedDRA term id (e.g. 10037844)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "Maximum drugs to return (1-200, default 50)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drugs whose labels state the reaction, most-labelled first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReactionDrugsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown MedDRA term id."
+          }
+        },
+        "summary": "Drugs whose labels state a given MedDRA reaction",
+        "tags": ["Medicines"]
+      }
+    },
     "/api/v1/medicines/medication-overview": {
       "get": {
         "operationId": "getMedicationOverview",
@@ -4801,7 +4954,7 @@
         "tags": ["Medicines"]
       }
     },
-    "/api/v1/user/today/suggestions": {
+    "/api/v1/user/suggestion": {
       "get": {
         "operationId": "getSuggestions",
         "parameters": [
@@ -4856,7 +5009,7 @@
         "tags": ["Today Suggestion"]
       }
     },
-    "/api/v1/user/today/suggestions/{id}/feedback": {
+    "/api/v1/user/suggestion/{id}/feedback": {
       "post": {
         "operationId": "submitFeedback",
         "parameters": [
@@ -4900,7 +5053,7 @@
         "tags": ["Today Suggestion"]
       }
     },
-    "/api/v1/user/today/suggestions/{id}/explain": {
+    "/api/v1/user/suggestion/{id}/explain": {
       "post": {
         "operationId": "explainSuggestion",
         "parameters": [
@@ -4942,7 +5095,7 @@
         "tags": ["Today Suggestion"]
       }
     },
-    "/api/v1/user/today/suggestions/{id}/explain/async": {
+    "/api/v1/user/suggestion/{id}/explain/async": {
       "post": {
         "operationId": "enqueueSuggestionExplanation",
         "parameters": [
@@ -4984,7 +5137,7 @@
         "tags": ["Today Suggestion"]
       }
     },
-    "/api/v1/user/today/suggestions/explain/status/{jobId}": {
+    "/api/v1/user/suggestion/explain/status/{jobId}": {
       "get": {
         "operationId": "explainSuggestionStatus",
         "parameters": [
@@ -5011,7 +5164,7 @@
         "tags": ["Today Suggestion"]
       }
     },
-    "/api/v1/user/today/suggestions/history": {
+    "/api/v1/user/suggestion/history": {
       "get": {
         "operationId": "getHistory",
         "parameters": [
@@ -5098,7 +5251,7 @@
         "tags": ["Today Suggestion"]
       }
     },
-    "/api/v1/user/notification-preferences": {
+    "/api/v1/user/notification": {
       "get": {
         "operationId": "getNotificationPreferences",
         "parameters": [],
@@ -5108,7 +5261,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotificationPreferencesResponse"
+                  "$ref": "#/components/schemas/NotificationSettingsResponse"
                 }
               }
             }
@@ -5141,7 +5294,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotificationPreferencesResponse"
+                  "$ref": "#/components/schemas/NotificationSettingsResponse"
                 }
               }
             }
@@ -6171,17 +6324,17 @@
         "tags": ["User Settings"]
       }
     },
-    "/api/v1/user/health-context": {
+    "/api/v1/user/context": {
       "get": {
-        "operationId": "getUserHealthContext",
+        "operationId": "getUserContext",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The current user health-context aggregate.",
+            "description": "The current user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6206,27 +6359,27 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/profile": {
+    "/api/v1/user/context/profile": {
       "patch": {
-        "operationId": "updateUserHealthContextProfile",
+        "operationId": "updateUserContextProfile",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateUserHealthContextProfileRequest"
+                "$ref": "#/components/schemas/UpdateUserContextProfileRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6247,11 +6400,11 @@
             "access-token": []
           }
         ],
-        "summary": "Update the current user health-context profile",
+        "summary": "Update the current user context profile",
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/allergies": {
+    "/api/v1/user/context/allergies": {
       "post": {
         "operationId": "createAllergy",
         "parameters": [],
@@ -6267,11 +6420,11 @@
         },
         "responses": {
           "201": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6296,7 +6449,7 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/allergies/{id}": {
+    "/api/v1/user/context/allergies/{id}": {
       "patch": {
         "operationId": "updateAllergy",
         "parameters": [
@@ -6322,11 +6475,11 @@
         },
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6375,11 +6528,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6414,7 +6567,7 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/conditions": {
+    "/api/v1/user/context/conditions": {
       "post": {
         "operationId": "createCondition",
         "parameters": [],
@@ -6430,11 +6583,11 @@
         },
         "responses": {
           "201": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6459,7 +6612,7 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/conditions/{id}": {
+    "/api/v1/user/context/conditions/{id}": {
       "patch": {
         "operationId": "updateCondition",
         "parameters": [
@@ -6485,11 +6638,11 @@
         },
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6538,11 +6691,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6577,7 +6730,7 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/current-medicines": {
+    "/api/v1/user/context/current-medicines": {
       "post": {
         "operationId": "createCurrentMedicine",
         "parameters": [],
@@ -6593,11 +6746,11 @@
         },
         "responses": {
           "201": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6622,7 +6775,7 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/health-context/current-medicines/{id}": {
+    "/api/v1/user/context/current-medicines/{id}": {
       "patch": {
         "operationId": "updateCurrentMedicine",
         "parameters": [
@@ -6648,11 +6801,11 @@
         },
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6701,11 +6854,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The updated user health-context aggregate.",
+            "description": "The updated user context aggregate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthContextResponse"
+                  "$ref": "#/components/schemas/ContextResponse"
                 }
               }
             }
@@ -6740,7 +6893,7 @@
         "tags": ["User Health Context"]
       }
     },
-    "/api/v1/user/medicine-reminders": {
+    "/api/v1/user/reminder": {
       "get": {
         "operationId": "listMedicineReminders",
         "parameters": [
@@ -6760,7 +6913,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedicineReminderListResponse"
+                  "$ref": "#/components/schemas/ReminderEntryListResponse"
                 }
               }
             }
@@ -6793,7 +6946,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedicineReminderResponse"
+                  "$ref": "#/components/schemas/ReminderEntryResponse"
                 }
               }
             }
@@ -6828,7 +6981,7 @@
         "tags": ["Medicine Reminders"]
       }
     },
-    "/api/v1/user/medicine-reminders/{id}": {
+    "/api/v1/user/reminder/{id}": {
       "patch": {
         "operationId": "updateMedicineReminder",
         "parameters": [
@@ -6857,7 +7010,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedicineReminderResponse"
+                  "$ref": "#/components/schemas/ReminderEntryResponse"
                 }
               }
             }
@@ -6947,7 +7100,7 @@
         "tags": ["Medicine Reminders"]
       }
     },
-    "/api/v1/user/medicine-reminders/group": {
+    "/api/v1/user/reminder/group": {
       "put": {
         "operationId": "upsertGroup",
         "parameters": [],
@@ -6967,7 +7120,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedicineReminderListResponse"
+                  "$ref": "#/components/schemas/ReminderEntryListResponse"
                 }
               }
             }
@@ -7148,7 +7301,7 @@
         "tags": ["Reminder Deliveries"]
       }
     },
-    "/api/v1/user/medicine-dose-logs": {
+    "/api/v1/user/dose": {
       "get": {
         "operationId": "listDoseLogs",
         "parameters": [
@@ -7245,7 +7398,7 @@
             }
           },
           "409": {
-            "description": "Duplicate dose log for the same slot (RESOURCE_CONFLICT, race)",
+            "description": "Duplicate dose log for the same slot (RESOURCE_CONFLICT): another live row already occupies the slot the request targets.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7264,7 +7417,7 @@
         "tags": ["Medicine Dose Logs"]
       }
     },
-    "/api/v1/user/medicine-dose-logs/mark": {
+    "/api/v1/user/dose/mark": {
       "post": {
         "operationId": "mark",
         "parameters": [],
@@ -7308,16 +7461,6 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "Duplicate dose log for the same slot (RESOURCE_CONFLICT, race)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -7329,7 +7472,7 @@
         "tags": ["Medicine Dose Logs"]
       }
     },
-    "/api/v1/user/medicine-dose-logs/{id}": {
+    "/api/v1/user/dose/{id}": {
       "patch": {
         "operationId": "updateDoseLog",
         "parameters": [
@@ -8204,7 +8347,7 @@
         "tags": ["Environment"]
       }
     },
-    "/api/v1/user/today-analysis": {
+    "/api/v1/user/analysis": {
       "get": {
         "operationId": "read",
         "parameters": [
@@ -8223,7 +8366,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TodayAnalysisReadResponse"
+                  "$ref": "#/components/schemas/AnalysisReadResponse"
                 }
               }
             }
@@ -8238,7 +8381,7 @@
         "tags": ["Today Analysis"]
       }
     },
-    "/api/v1/user/today-analysis/refresh": {
+    "/api/v1/user/analysis/refresh": {
       "post": {
         "operationId": "refreshTodayAnalysis",
         "parameters": [],
@@ -8258,7 +8401,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TodayAnalysisRefreshReadyData"
+                  "$ref": "#/components/schemas/AnalysisRefreshReadyData"
                 }
               }
             }
@@ -8273,7 +8416,7 @@
         "tags": ["Today Analysis"]
       }
     },
-    "/api/v1/user/today-analysis/generate": {
+    "/api/v1/user/analysis/generate": {
       "post": {
         "operationId": "generate",
         "parameters": [],
@@ -8295,10 +8438,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/TodayAnalysisData"
+                      "$ref": "#/components/schemas/AnalysisData"
                     },
                     {
-                      "$ref": "#/components/schemas/TodayAnalysisReadData"
+                      "$ref": "#/components/schemas/AnalysisReadData"
                     }
                   ]
                 }
@@ -8315,7 +8458,7 @@
         "tags": ["Today Analysis"]
       }
     },
-    "/api/v1/user/today-analysis/generate/async": {
+    "/api/v1/user/analysis/generate/async": {
       "post": {
         "operationId": "enqueueAnalysisGeneration",
         "parameters": [],
@@ -8335,7 +8478,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TodayAnalysisAsyncStatusData"
+                  "$ref": "#/components/schemas/AnalysisAsyncStatusData"
                 }
               }
             }
@@ -8350,7 +8493,7 @@
         "tags": ["Today Analysis"]
       }
     },
-    "/api/v1/user/today-analysis/generate/status/{jobId}": {
+    "/api/v1/user/analysis/generate/status/{jobId}": {
       "get": {
         "operationId": "generateStatus",
         "parameters": [
@@ -8377,7 +8520,7 @@
         "tags": ["Today Analysis"]
       }
     },
-    "/api/v1/user/today-analysis/recommendations": {
+    "/api/v1/user/analysis/recommendations": {
       "get": {
         "operationId": "getRecommendations",
         "parameters": [
@@ -8415,7 +8558,7 @@
         "tags": ["Today Analysis"]
       }
     },
-    "/api/v1/user/today-analysis/generate/stream": {
+    "/api/v1/user/analysis/generate/stream": {
       "post": {
         "operationId": "generateStream",
         "parameters": [],
@@ -8431,12 +8574,12 @@
         },
         "responses": {
           "200": {
-            "description": "Server-Sent Events stream without the API envelope. Each event has an \"event\" field (summary | result | error | done) and a JSON \"data\" field. Parsed event data follows TodayAnalysisStreamResultDto.",
+            "description": "Server-Sent Events stream without the API envelope. Each event has an \"event\" field (summary | result | error | done) and a JSON \"data\" field. Parsed event data follows AnalysisStreamResultDto.",
             "content": {
               "text/event-stream": {
                 "schema": {
                   "type": "string",
-                  "description": "Each frame is UTF-8 SSE text. event=summary data={summary}; event=result data=TodayAnalysisData; event=error data=TodayAnalysisStreamErrorDto; event=done data={}."
+                  "description": "Each frame is UTF-8 SSE text. event=summary data={summary}; event=result data=AnalysisData; event=error data=AnalysisStreamErrorDto; event=done data={}."
                 }
               }
             }
@@ -8471,7 +8614,7 @@
         "tags": ["App Info"]
       }
     },
-    "/api/v1/user/data-export-requests": {
+    "/api/v1/user/export-requests": {
       "post": {
         "operationId": "createRequest",
         "parameters": [],
@@ -8491,7 +8634,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataExportRequestResponse"
+                  "$ref": "#/components/schemas/ExportRequestResponse"
                 }
               }
             }
@@ -8546,7 +8689,7 @@
         "tags": ["Data Export"]
       }
     },
-    "/api/v1/user/data-export-requests/latest": {
+    "/api/v1/user/export-requests/latest": {
       "get": {
         "operationId": "getLatestRequest",
         "parameters": [],
@@ -8556,7 +8699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataExportRequestData"
+                  "$ref": "#/components/schemas/ExportRequestData"
                 }
               }
             }
@@ -8681,14 +8824,7 @@
             "in": "path",
             "description": "Surface identifier.",
             "schema": {
-              "enum": [
-                "today",
-                "record",
-                "medicine",
-                "review",
-                "mine",
-                "tab_chrome"
-              ],
+              "enum": ["today", "record", "medicine", "review", "mine", "tab"],
               "type": "string"
             }
           }
@@ -8732,14 +8868,7 @@
             "in": "path",
             "description": "Surface identifier.",
             "schema": {
-              "enum": [
-                "today",
-                "record",
-                "medicine",
-                "review",
-                "mine",
-                "tab_chrome"
-              ],
+              "enum": ["today", "record", "medicine", "review", "mine", "tab"],
               "type": "string"
             }
           }
@@ -8837,7 +8966,7 @@
               "text/event-stream": {
                 "schema": {
                   "type": "string",
-                  "description": "Each frame is UTF-8 SSE text. event=chunk data=A2uiMessage; event=result data=SurfaceStreamResult; event=error data=ProblemDetails; event=done data={}."
+                  "description": "Each frame is UTF-8 SSE text. event=chunk data=A2uiMessage (v1.0); event=result data=SurfaceStreamResult; event=error data=ProblemDetails; event=done data={}."
                 }
               }
             }
@@ -8853,7 +8982,7 @@
             }
           },
           "422": {
-            "description": "Prompt exceeds the length bound (GENERATIVE_PROMPT_TOO_LONG)",
+            "description": "Prompt exceeds the length bound, or the capabilities document is too large (GENERATIVE_PROMPT_TOO_LONG / GENERATIVE_CAPABILITIES_TOO_LARGE)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8863,7 +8992,7 @@
             }
           },
           "502": {
-            "description": "Model output rejected by the catalog (GENERATIVE_OUTPUT_REJECTED)",
+            "description": "Model output was not a well-formed v1.0 surface (GENERATIVE_OUTPUT_REJECTED)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8889,6 +9018,93 @@
           }
         ],
         "summary": "Stream an AI-composed A2UI surface for this screen",
+        "tags": ["Layouts"]
+      }
+    },
+    "/api/v1/layouts/{surface}/turn": {
+      "post": {
+        "operationId": "runLayoutSurfaceTurn",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "description": "Surface the interaction happened on.",
+            "schema": {
+              "enum": ["today", "record", "medicine", "review", "mine"],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunLayoutSurfaceTurnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server-Sent Events stream, same four frames as /generate (chunk | result | error | done). `result` carries the complete sequence.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "Each frame is UTF-8 SSE text. event=chunk data=A2uiMessage (v1.0); event=result data=SurfaceStreamResult; event=error data=ProblemDetails; event=done data={}."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Surface cannot be composed (GENERATIVE_SURFACE_UNSUPPORTED / LAYOUT_SURFACE_UNKNOWN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Empty turn, too many messages, or an empty document (GENERATIVE_TURN_EMPTY / GENERATIVE_TURN_TOO_LARGE / GENERATIVE_DOCUMENT_EMPTY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Model output was not a well-formed v1.0 surface (GENERATIVE_OUTPUT_REJECTED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No model configured (LLM_NOT_CONFIGURED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Stream the agent continuation for one interaction on a surface",
         "tags": ["Layouts"]
       }
     }
@@ -9315,13 +9531,13 @@
         "required": ["user", "expiresIn"],
         "additionalProperties": false
       },
-      "LegalDocumentListResponse": {
+      "LegalDocListResponse": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LegalDocumentListResponseItems"
+              "$ref": "#/components/schemas/LegalDocListResponseItems"
             }
           },
           "updatedAt": {
@@ -9333,7 +9549,7 @@
         "required": ["items", "updatedAt"],
         "additionalProperties": false
       },
-      "LegalDocumentDetailResponse": {
+      "LegalDocDetailResponse": {
         "type": "object",
         "properties": {
           "docType": {
@@ -9766,6 +9982,51 @@
         "required": ["id", "source", "drug", "targets"],
         "additionalProperties": false
       },
+      "MedicineNetworkResponse": {
+        "type": "object",
+        "properties": {
+          "center": {
+            "$ref": "#/components/schemas/MedicineNetworkResponseCenter"
+          },
+          "degree": {
+            "$ref": "#/components/schemas/MedicineNetworkResponseDegree"
+          },
+          "neighbours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicineNetworkResponseNeighbours"
+            },
+            "description": "At most `limit` neighbours; complete only when `truncated` is 0."
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicineNetworkResponseEdges"
+            },
+            "description": "One edge per neighbour, always from the centre outward. Facts only."
+          },
+          "truncated": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Neighbours omitted by the limit. Non-zero means the UI must say \"and N more\"; treating the list as complete would misstate the drug’s degree."
+          },
+          "ordering": {
+            "type": "string",
+            "enum": ["drugbank_id_asc"],
+            "description": "How the shown neighbours were chosen. drugbank_id_asc means deterministic index order, NOT ranked by importance."
+          }
+        },
+        "required": [
+          "center",
+          "degree",
+          "neighbours",
+          "edges",
+          "truncated",
+          "ordering"
+        ],
+        "additionalProperties": false
+      },
       "MedicineRiskCheckRecordsResponse": {
         "type": "object",
         "properties": {
@@ -9803,7 +10064,7 @@
             "enum": ["safe", "caution", "risk", "danger"],
             "description": "Persisted risk level."
           },
-          "stale": {
+          "isStale": {
             "type": "boolean",
             "description": "Whether the record is stale."
           },
@@ -9825,7 +10086,7 @@
           "result",
           "riskScore",
           "riskLevel",
-          "stale",
+          "isStale",
           "createdAt",
           "updatedAt"
         ],
@@ -9876,7 +10137,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "paths": {
             "type": "array",
@@ -9893,7 +10156,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "targets": {
             "type": "array",
@@ -9910,7 +10175,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "cascades": {
             "type": "array",
@@ -9927,7 +10194,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "candidates": {
             "type": "array",
@@ -9944,7 +10213,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "actions": {
             "type": "array",
@@ -9961,7 +10232,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "routes": {
             "type": "array",
@@ -9978,7 +10251,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "drugs": {
             "type": "array",
@@ -9995,7 +10270,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "routes": {
             "type": "array",
@@ -10012,7 +10289,9 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "notConfigured", "unavailable", "timeout"]
+            "enum": ["ok", "notConfigured", "unavailable", "timeout"],
+            "description": "Whether the graph could answer the query.",
+            "example": "ok"
           },
           "duels": {
             "type": "array",
@@ -10031,13 +10310,15 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Every current medicine on record."
+            "description": "Every current medicine on record.",
+            "example": 3
           },
           "resolvableMedicines": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "How many could be resolved to ingredients. The rest cannot participate in duplicate detection."
+            "description": "How many could be resolved to ingredients. The rest cannot participate in duplicate detection.",
+            "example": 2
           },
           "duplicates": {
             "type": "array",
@@ -10062,6 +10343,61 @@
         ],
         "additionalProperties": false
       },
+      "IngredientReactionsResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["onsides"],
+            "description": "Knowledge source discriminator."
+          },
+          "rxnormCui": {
+            "type": "string",
+            "description": "RxNorm ingredient CUI the rows are keyed by."
+          },
+          "sourceVersion": {
+            "type": "string",
+            "description": "Upstream OnSIDES version the rows were imported from."
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientReactionsResponseReactions"
+            },
+            "description": "Label-stated adverse reactions for this ingredient, strongest evidence first. Empty when the ingredient exists but has no statements."
+          }
+        },
+        "required": ["source", "rxnormCui", "sourceVersion", "reactions"],
+        "additionalProperties": false
+      },
+      "ReactionDrugsResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["onsides"],
+            "description": "Knowledge source discriminator."
+          },
+          "meddraId": {
+            "type": "string",
+            "description": "MedDRA term id the rows are keyed by."
+          },
+          "meddraName": {
+            "nullable": true,
+            "description": "MedDRA term name.",
+            "type": "string"
+          },
+          "drugs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReactionDrugsResponseDrugs"
+            },
+            "description": "Drugs whose labels state this reaction, most-labelled first. Sorted by label count, not by importance."
+          }
+        },
+        "required": ["source", "meddraId", "meddraName", "drugs"],
+        "additionalProperties": false
+      },
       "AdminMetricsOverview": {
         "type": "object",
         "properties": {
@@ -10074,14 +10410,14 @@
           "users": {
             "$ref": "#/components/schemas/AdminMetricsOverviewUsers"
           },
-          "productEventsLast24Hours": {
+          "productEventLogLast24Hours": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
             "example": 4820
           }
         },
-        "required": ["generatedAt", "users", "productEventsLast24Hours"],
+        "required": ["generatedAt", "users", "productEventLogLast24Hours"],
         "additionalProperties": false
       },
       "AdminDependencies": {
@@ -10159,7 +10495,7 @@
             "type": "string",
             "enum": ["active", "suspended", "deleted"]
           },
-          "emailVerified": {
+          "isEmailVerified": {
             "type": "boolean"
           },
           "createdAt": {
@@ -10184,7 +10520,7 @@
           "email",
           "nickname",
           "status",
-          "emailVerified",
+          "isEmailVerified",
           "createdAt",
           "lastLoginAt",
           "adminRole"
@@ -11270,13 +11606,13 @@
         ],
         "additionalProperties": false
       },
-      "MedicineReminderListResponse": {
+      "ReminderEntryListResponse": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MedicineReminderListResponseItems"
+              "$ref": "#/components/schemas/ReminderEntryListResponseItems"
             },
             "description": "Medicine reminders."
           }
@@ -11284,7 +11620,7 @@
         "required": ["items"],
         "additionalProperties": false
       },
-      "MedicineReminderResponse": {
+      "ReminderEntryResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -11398,31 +11734,31 @@
         "required": ["state"],
         "additionalProperties": false
       },
-      "HealthContextResponse": {
+      "ContextResponse": {
         "type": "object",
         "properties": {
           "summary": {
-            "$ref": "#/components/schemas/HealthContextResponseSummary"
+            "$ref": "#/components/schemas/ContextResponseSummary"
           },
           "profile": {
-            "$ref": "#/components/schemas/HealthContextResponseProfile"
+            "$ref": "#/components/schemas/ContextResponseProfile"
           },
           "allergies": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/HealthContextResponseAllergies"
+              "$ref": "#/components/schemas/ContextResponseAllergies"
             }
           },
           "conditions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/HealthContextResponseConditions"
+              "$ref": "#/components/schemas/ContextResponseConditions"
             }
           },
           "currentMedicines": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/HealthContextResponseCurrentMedicines"
+              "$ref": "#/components/schemas/ContextResponseCurrentMedicines"
             }
           }
         },
@@ -11438,7 +11774,7 @@
       "UserSettingsResponse": {
         "type": "object",
         "properties": {
-          "aiSummariesEnabled": {
+          "digestEnabled": {
             "type": "boolean",
             "description": "Allow AI-generated summaries and advice."
           },
@@ -11453,6 +11789,11 @@
           "assistantMemoryEnabled": {
             "type": "boolean",
             "description": "Allow the assistant to reuse persisted conversation history as cross-conversation memory."
+          },
+          "assistantAgentMode": {
+            "type": "string",
+            "enum": ["default", "graph", "deepagents"],
+            "description": "Agent backend in effect for this user: \"default\" follows the server operator setting."
           },
           "waterTargetCount": {
             "type": "number",
@@ -11472,10 +11813,11 @@
           }
         },
         "required": [
-          "aiSummariesEnabled",
+          "digestEnabled",
           "dataSharingConsent",
           "assistantEnabled",
           "assistantMemoryEnabled",
+          "assistantAgentMode",
           "waterTargetCount",
           "assistantContext",
           "updatedAt",
@@ -11736,7 +12078,7 @@
               "$ref": "#/components/schemas/ReportDashboardResponsePatterns"
             }
           },
-          "aiSummaryEnabled": {
+          "digestEnabled": {
             "type": "boolean"
           }
         },
@@ -11749,7 +12091,7 @@
           "trends",
           "findings",
           "patterns",
-          "aiSummaryEnabled"
+          "digestEnabled"
         ],
         "additionalProperties": false
       },
@@ -12123,19 +12465,19 @@
         ],
         "additionalProperties": false
       },
-      "NotificationPreferencesResponse": {
+      "NotificationSettingsResponse": {
         "type": "object",
         "properties": {
-          "healthAlertsEnabled": {
+          "isHealthAlertsEnabled": {
             "type": "boolean"
           },
-          "weeklyInsightEnabled": {
+          "isWeeklyInsightEnabled": {
             "type": "boolean"
           },
-          "waterRemindersEnabled": {
+          "isWaterRemindersEnabled": {
             "type": "boolean"
           },
-          "sleepReminderEnabled": {
+          "isSleepReminderEnabled": {
             "type": "boolean"
           },
           "sleepBedtimeMinutes": {
@@ -12160,10 +12502,10 @@
           }
         },
         "required": [
-          "healthAlertsEnabled",
-          "weeklyInsightEnabled",
-          "waterRemindersEnabled",
-          "sleepReminderEnabled",
+          "isHealthAlertsEnabled",
+          "isWeeklyInsightEnabled",
+          "isWaterRemindersEnabled",
+          "isSleepReminderEnabled",
           "sleepBedtimeMinutes",
           "sleepWakeTimeMinutes",
           "configured",
@@ -12271,7 +12613,7 @@
             "type": "string",
             "description": "AI-enhanced or original boundary / disclaimer text"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean",
             "description": "Whether the AI model was used to generate the explanation"
           },
@@ -12280,7 +12622,7 @@
             "type": "string"
           }
         },
-        "required": ["suggestionId", "reason", "boundary", "aiGenerated"],
+        "required": ["suggestionId", "reason", "boundary", "briefingGenerated"],
         "additionalProperties": false
       },
       "SuggestionExplanationJobResponse": {
@@ -12450,7 +12792,7 @@
         ],
         "additionalProperties": false
       },
-      "DataExportRequestResponse": {
+      "ExportRequestResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -12519,7 +12861,7 @@
         ],
         "additionalProperties": false
       },
-      "DataExportRequestData": {
+      "ExportRequestData": {
         "nullable": true,
         "type": "object",
         "properties": {
@@ -12774,12 +13116,12 @@
         "additionalProperties": false,
         "description": "One surface layout."
       },
-      "TodayAnalysisReadResponse": {
+      "AnalysisReadResponse": {
         "type": "object",
         "properties": {
           "analysis": {
             "nullable": true,
-            "$ref": "#/components/schemas/TodayAnalysisReadResponseAnalysis"
+            "$ref": "#/components/schemas/AnalysisReadResponseAnalysis"
           },
           "status": {
             "type": "string",
@@ -12824,7 +13166,7 @@
           }
         ]
       },
-      "TodayAnalysisData": {
+      "AnalysisData": {
         "type": "object",
         "properties": {
           "date": {
@@ -12842,7 +13184,7 @@
           "bullets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisDataBullets"
+              "$ref": "#/components/schemas/AnalysisDataBullets"
             }
           },
           "actionLabel": {
@@ -12854,13 +13196,13 @@
           "confidenceNote": {
             "type": "string"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean"
           },
           "metrics": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisDataMetrics"
+              "$ref": "#/components/schemas/AnalysisDataMetrics"
             }
           }
         },
@@ -12872,16 +13214,16 @@
           "actionLabel",
           "action",
           "confidenceNote",
-          "aiGenerated"
+          "briefingGenerated"
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisReadData": {
+      "AnalysisReadData": {
         "type": "object",
         "properties": {
           "analysis": {
             "nullable": true,
-            "$ref": "#/components/schemas/TodayAnalysisReadDataAnalysis"
+            "$ref": "#/components/schemas/AnalysisReadDataAnalysis"
           },
           "status": {
             "type": "string",
@@ -12912,7 +13254,7 @@
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisRefreshPendingData": {
+      "AnalysisRefreshPendingData": {
         "type": "object",
         "properties": {
           "status": {
@@ -12926,7 +13268,7 @@
         "required": ["status", "jobId"],
         "additionalProperties": false
       },
-      "TodayAnalysisRefreshReadyData": {
+      "AnalysisRefreshReadyData": {
         "type": "object",
         "properties": {
           "status": {
@@ -12934,13 +13276,13 @@
             "enum": ["ready"]
           },
           "analysis": {
-            "$ref": "#/components/schemas/TodayAnalysisRefreshReadyDataAnalysis"
+            "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysis"
           }
         },
         "required": ["status", "analysis"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncJobData": {
+      "AnalysisAsyncJobData": {
         "type": "object",
         "properties": {
           "jobId": {
@@ -12950,7 +13292,7 @@
         "required": ["jobId"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultData": {
+      "AnalysisAsyncResultData": {
         "type": "object",
         "properties": {
           "result": {
@@ -12973,7 +13315,7 @@
                   "bullets": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataBullets"
+                      "$ref": "#/components/schemas/AnalysisAsyncResultDataBullets"
                     }
                   },
                   "actionLabel": {
@@ -12985,13 +13327,13 @@
                   "confidenceNote": {
                     "type": "string"
                   },
-                  "aiGenerated": {
+                  "briefingGenerated": {
                     "type": "boolean"
                   },
                   "metrics": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataMetrics"
+                      "$ref": "#/components/schemas/AnalysisAsyncResultDataMetrics"
                     }
                   }
                 },
@@ -13003,7 +13345,7 @@
                   "actionLabel",
                   "action",
                   "confidenceNote",
-                  "aiGenerated"
+                  "briefingGenerated"
                 ],
                 "additionalProperties": false
               },
@@ -13012,7 +13354,7 @@
                 "properties": {
                   "analysis": {
                     "nullable": true,
-                    "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataAnalysis"
+                    "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysis"
                   },
                   "status": {
                     "type": "string",
@@ -13049,7 +13391,7 @@
         "required": ["result"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncStatusData": {
+      "AnalysisAsyncStatusData": {
         "type": "object",
         "properties": {
           "status": {
@@ -13152,7 +13494,7 @@
             "example": [
               {
                 "kind": "image",
-                "objectKey": "daily-records/user_1/2026-06-04/photo.jpg",
+                "objectKey": "record/user_1/2026-06-04/photo.jpg",
                 "contentType": "image/jpeg"
               }
             ]
@@ -13301,7 +13643,7 @@
             "example": [
               {
                 "kind": "image",
-                "objectKey": "daily-records/user_1/2026-06-04/photo.jpg",
+                "objectKey": "record/user_1/2026-06-04/photo.jpg",
                 "contentType": "image/jpeg"
               }
             ]
@@ -13961,19 +14303,19 @@
       "PatchRequest": {
         "type": "object",
         "properties": {
-          "healthAlertsEnabled": {
+          "isHealthAlertsEnabled": {
             "type": "boolean",
             "description": "Enable health-rule notifications."
           },
-          "weeklyInsightEnabled": {
+          "isWeeklyInsightEnabled": {
             "type": "boolean",
             "description": "Enable weekly longitudinal insights."
           },
-          "waterRemindersEnabled": {
+          "isWaterRemindersEnabled": {
             "type": "boolean",
             "description": "Enable water shortfall notifications."
           },
-          "sleepReminderEnabled": {
+          "isSleepReminderEnabled": {
             "type": "boolean",
             "description": "Enable local bedtime sleep reminders."
           },
@@ -14269,7 +14611,7 @@
       "UpdateSettingsRequest": {
         "type": "object",
         "properties": {
-          "aiSummariesEnabled": {
+          "digestEnabled": {
             "type": "boolean",
             "description": "Allow AI-generated summaries and advice."
           },
@@ -14285,6 +14627,11 @@
             "type": "boolean",
             "description": "Allow the assistant to reuse persisted conversation history as cross-conversation memory."
           },
+          "assistantAgentMode": {
+            "type": "string",
+            "enum": ["default", "graph", "deepagents"],
+            "description": "Agent backend preference: \"default\" follows the server operator setting; \"graph\" and \"deepagents\" override it for this user."
+          },
           "waterTargetCount": {
             "type": "integer",
             "minimum": 1,
@@ -14297,7 +14644,7 @@
         },
         "additionalProperties": false
       },
-      "UpdateUserHealthContextProfileRequest": {
+      "UpdateUserContextProfileRequest": {
         "type": "object",
         "properties": {
           "locale": {
@@ -15279,7 +15626,7 @@
             "description": "Shape version of `payload`; must be within the server-supported range."
           },
           "payload": {
-            "description": "Client-owned layout document. Stored verbatim; the server never interprets it. An object for page layouts, an array for tab_chrome."
+            "description": "Client-owned layout document. Stored verbatim; the server never interprets it. An object for page layouts, an array for tab."
           }
         },
         "required": ["schemaVersion", "payload"],
@@ -15298,10 +15645,75 @@
             "example": "7d",
             "type": "string",
             "enum": ["7d", "30d"]
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The renderer capabilities document the client advertised (A2UI v1.0). Its inline catalogs define the component vocabulary the model may use."
           }
         },
         "required": ["prompt"],
         "description": "Instruction for one generative surface."
+      },
+      "RunLayoutSurfaceTurnRequest": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {},
+              "description": "One A2UI v1.0 message object.",
+              "example": {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "generative.review",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": ["title", "water"]
+                    },
+                    {
+                      "id": "title",
+                      "component": "Text",
+                      "text": "本周概览"
+                    },
+                    {
+                      "id": "water",
+                      "component": "metric_card",
+                      "kind": "water",
+                      "range": "7d"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Renderer-to-agent messages (action / callAgentFunction / rendererFunctionResponse / error) that the user interaction produced.",
+            "example": [
+              {
+                "version": "1.0",
+                "action": {
+                  "name": "confirm_dose",
+                  "surfaceId": "generative.medicine",
+                  "context": {
+                    "dose": 2
+                  }
+                }
+              }
+            ]
+          },
+          "document": {
+            "$ref": "#/components/schemas/RunLayoutSurfaceTurnRequestDocument"
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The renderer capabilities document the client advertised (A2UI v1.0). Its inline catalogs define the component vocabulary the model may use."
+          }
+        },
+        "required": ["messages", "document"],
+        "description": "One interaction round for a generated surface."
       },
       "NotificationListResponseItems": {
         "type": "object",
@@ -15380,7 +15792,7 @@
             "description": "昵称",
             "type": "string"
           },
-          "emailVerified": {
+          "isEmailVerified": {
             "type": "boolean",
             "description": "邮箱是否已验证"
           },
@@ -15398,7 +15810,7 @@
           "id",
           "email",
           "nickname",
-          "emailVerified",
+          "isEmailVerified",
           "emailVerifiedAt",
           "createdAt"
         ],
@@ -15448,7 +15860,7 @@
             "description": "头像 URL",
             "type": "string"
           },
-          "emailVerified": {
+          "isEmailVerified": {
             "type": "boolean",
             "description": "邮箱是否已验证"
           },
@@ -15471,7 +15883,7 @@
           "email",
           "nickname",
           "avatar",
-          "emailVerified",
+          "isEmailVerified",
           "emailVerifiedAt",
           "createdAt",
           "updatedAt"
@@ -15522,7 +15934,7 @@
             "description": "头像 URL",
             "type": "string"
           },
-          "emailVerified": {
+          "isEmailVerified": {
             "type": "boolean",
             "description": "邮箱是否已验证"
           },
@@ -15545,14 +15957,14 @@
           "email",
           "nickname",
           "avatar",
-          "emailVerified",
+          "isEmailVerified",
           "emailVerifiedAt",
           "createdAt",
           "updatedAt"
         ],
         "additionalProperties": false
       },
-      "LegalDocumentListResponseItems": {
+      "LegalDocListResponseItems": {
         "type": "object",
         "properties": {
           "docType": {
@@ -16073,6 +16485,92 @@
         ],
         "additionalProperties": false
       },
+      "MedicineNetworkResponseCenter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "DrugBank id of the centre drug."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the centre drug."
+          }
+        },
+        "required": ["id", "name"],
+        "additionalProperties": false
+      },
+      "MedicineNetworkResponseDegree": {
+        "type": "object",
+        "properties": {
+          "interactions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Total interacting drugs, from count(*), not the truncated list length."
+          },
+          "targets": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Total drug-target edges of the centre drug."
+          }
+        },
+        "required": ["interactions", "targets"],
+        "additionalProperties": false
+      },
+      "MedicineNetworkResponseNeighbours": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Entity id: DrugBank id for drugs, target id for proteins."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "nodeKind": {
+            "type": "string",
+            "enum": ["drug", "protein"],
+            "description": "Node type, used for shape and legend grouping."
+          },
+          "inCatalogue": {
+            "type": "boolean",
+            "description": "Whether the neighbour exists in the local catalogue. Interaction partners may have been retired upstream, so out-of-catalogue nodes are name-only and must not be linked."
+          }
+        },
+        "required": ["id", "name", "nodeKind", "inCatalogue"],
+        "additionalProperties": false
+      },
+      "MedicineNetworkResponseEdges": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["interaction", "target"],
+            "description": "Which fact this edge states."
+          },
+          "neighbourId": {
+            "type": "string",
+            "description": "Matches the neighbour id this edge ends at."
+          },
+          "relationKind": {
+            "nullable": true,
+            "description": "Target-edge relation kind (target / enzyme / carrier / transporter).",
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Target-edge action labels (inhibitor, agonist, ...)."
+          }
+        },
+        "required": ["kind", "neighbourId", "relationKind", "actions"],
+        "additionalProperties": false
+      },
       "MedicineRiskCheckRecordsResponseStatic": {
         "nullable": true,
         "description": "Latest static check record, null if never checked",
@@ -16097,7 +16595,7 @@
             "enum": ["safe", "caution", "risk", "danger"],
             "description": "Persisted risk level."
           },
-          "stale": {
+          "isStale": {
             "type": "boolean",
             "description": "Whether the record is stale."
           },
@@ -16119,7 +16617,7 @@
           "result",
           "riskScore",
           "riskLevel",
-          "stale",
+          "isStale",
           "createdAt",
           "updatedAt"
         ],
@@ -16346,7 +16844,7 @@
             "enum": ["safe", "caution", "risk", "danger"],
             "description": "Persisted risk level."
           },
-          "stale": {
+          "isStale": {
             "type": "boolean",
             "description": "Whether the record is stale."
           },
@@ -16368,7 +16866,7 @@
           "result",
           "riskScore",
           "riskLevel",
-          "stale",
+          "isStale",
           "createdAt",
           "updatedAt"
         ],
@@ -17087,6 +17585,84 @@
         "required": ["source", "medicineCount", "displayNames"],
         "additionalProperties": false
       },
+      "IngredientReactionsResponseReactions": {
+        "type": "object",
+        "properties": {
+          "meddraId": {
+            "type": "string",
+            "description": "MedDRA term id."
+          },
+          "name": {
+            "type": "string",
+            "description": "MedDRA term name."
+          },
+          "termType": {
+            "type": "string",
+            "description": "MedDRA term type (LLT today)."
+          },
+          "labelCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of distinct product labels that stated this reaction for the ingredient. A count of label statements, not an incidence."
+          },
+          "labelSections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Label sections the statement came from (AR / WP / NA / BW), AR first."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Regulatory sources of those labels (US / JP / UK / EU)."
+          },
+          "confidenceMax": {
+            "nullable": true,
+            "description": "Highest extraction confidence across the statements. Null means unscored (the source omits a score), not a low score. Clients decide the threshold; the backend never filters.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "meddraId",
+          "name",
+          "termType",
+          "labelCount",
+          "labelSections",
+          "sources",
+          "confidenceMax"
+        ],
+        "additionalProperties": false
+      },
+      "ReactionDrugsResponseDrugs": {
+        "type": "object",
+        "properties": {
+          "drugbankId": {
+            "type": "string",
+            "description": "DrugBank drug id that could cause the reaction."
+          },
+          "name": {
+            "type": "string",
+            "description": "Drug display name."
+          },
+          "labelCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of distinct labels linking this drug to the reaction."
+          },
+          "confidenceMax": {
+            "nullable": true,
+            "description": "Highest extraction confidence among those links; null = unscored.",
+            "type": "number"
+          }
+        },
+        "required": ["drugbankId", "name", "labelCount", "confidenceMax"],
+        "additionalProperties": false
+      },
       "AdminMetricsOverviewUsers": {
         "type": "object",
         "properties": {
@@ -17159,7 +17735,7 @@
             "type": "string",
             "enum": ["active", "suspended", "deleted"]
           },
-          "emailVerified": {
+          "isEmailVerified": {
             "type": "boolean"
           },
           "createdAt": {
@@ -17184,7 +17760,7 @@
           "email",
           "nickname",
           "status",
-          "emailVerified",
+          "isEmailVerified",
           "createdAt",
           "lastLoginAt",
           "adminRole"
@@ -18440,7 +19016,7 @@
         ],
         "additionalProperties": false
       },
-      "MedicineReminderListResponseItems": {
+      "ReminderEntryListResponseItems": {
         "type": "object",
         "properties": {
           "id": {
@@ -18632,7 +19208,7 @@
         "additionalProperties": false,
         "description": "The recorded delivery row."
       },
-      "HealthContextResponseSummary": {
+      "ContextResponseSummary": {
         "type": "object",
         "properties": {
           "age": {
@@ -18674,7 +19250,7 @@
         ],
         "additionalProperties": false
       },
-      "HealthContextResponseProfile": {
+      "ContextResponseProfile": {
         "type": "object",
         "properties": {
           "birthDate": {
@@ -18756,7 +19332,7 @@
         ],
         "additionalProperties": false
       },
-      "HealthContextResponseAllergies": {
+      "ContextResponseAllergies": {
         "type": "object",
         "properties": {
           "id": {
@@ -18824,7 +19400,7 @@
         ],
         "additionalProperties": false
       },
-      "HealthContextResponseConditions": {
+      "ContextResponseConditions": {
         "type": "object",
         "properties": {
           "id": {
@@ -18880,7 +19456,7 @@
         ],
         "additionalProperties": false
       },
-      "HealthContextResponseCurrentMedicines": {
+      "ContextResponseCurrentMedicines": {
         "type": "object",
         "properties": {
           "id": {
@@ -18972,7 +19548,7 @@
             "type": "boolean",
             "description": "Whether the assistant may read stored health profile, allergies, and conditions."
           },
-          "dailyRecords": {
+          "records": {
             "type": "boolean",
             "description": "Whether the assistant may read recent daily records."
           },
@@ -18987,7 +19563,7 @@
         },
         "required": [
           "healthProfile",
-          "dailyRecords",
+          "records",
           "sleepRecords",
           "currentMedicines"
         ],
@@ -19001,7 +19577,7 @@
             "type": "boolean",
             "description": "Whether the assistant may read stored health profile, allergies, and conditions."
           },
-          "dailyRecords": {
+          "records": {
             "type": "boolean",
             "description": "Whether the assistant may read recent daily records."
           },
@@ -19016,7 +19592,7 @@
         },
         "required": [
           "healthProfile",
-          "dailyRecords",
+          "records",
           "sleepRecords",
           "currentMedicines"
         ],
@@ -19032,27 +19608,28 @@
               "get_today_records",
               "get_records_by_date",
               "get_records_by_range",
-              "get_today_summary_by_date",
-              "get_report_summary_by_range",
-              "get_recent_today_summaries",
-              "get_recent_report_summaries",
+              "get_today_summary",
+              "get_report_summary",
+              "get_today_summaries",
+              "get_report_summaries",
               "get_user_profile",
               "get_user_settings",
-              "get_current_medicines",
-              "get_sleep_summary_by_range",
-              "get_meal_analysis_digest",
-              "search_cn_medicine_products",
-              "get_cn_medicine_detail",
-              "search_cn_medicine_knowledge",
-              "resolve_drugbank_entity",
+              "get_medicines",
+              "get_sleep_summary",
+              "get_meal_digest",
+              "search_cn_products",
+              "get_cn_product_detail",
+              "search_cn_knowledge",
+              "resolve_drugbank",
               "get_drugbank_detail",
-              "search_drugbank_passages",
-              "reason_over_ontology",
-              "reason_over_rules",
-              "propose_create_daily_record",
-              "propose_update_daily_record",
-              "propose_delete_daily_record",
-              "propose_update_user_settings"
+              "search_drugbank",
+              "search_adverse_reactions",
+              "reason_ontology",
+              "reason_rules",
+              "create_record_draft",
+              "update_record_draft",
+              "delete_record_draft",
+              "update_settings_draft"
             ],
             "description": "Stable tool identifier exposed to the client."
           },
@@ -20384,14 +20961,14 @@
           "checkIns": {
             "$ref": "#/components/schemas/EventReviewDataCoverageCheckIns"
           },
-          "dailyRecords": {
-            "$ref": "#/components/schemas/EventReviewDataCoverageDailyRecords"
+          "records": {
+            "$ref": "#/components/schemas/EventReviewDataCoverageRecords"
           },
           "doseLogs": {
             "$ref": "#/components/schemas/EventReviewDataCoverageDoseLogs"
           }
         },
-        "required": ["checkIns", "dailyRecords", "doseLogs"],
+        "required": ["checkIns", "records", "doseLogs"],
         "additionalProperties": false
       },
       "EventReviewDataCoverageCheckIns": {
@@ -20479,7 +21056,7 @@
         "required": ["date", "outcome", "updatedAt"],
         "additionalProperties": false
       },
-      "EventReviewDataCoverageDailyRecords": {
+      "EventReviewDataCoverageRecords": {
         "type": "object",
         "properties": {
           "state": {
@@ -20583,7 +21160,7 @@
             "description": "Last check-in calendar date (YYYY-MM-DD), or null.",
             "type": "string"
           },
-          "dailyRecords": {
+          "records": {
             "nullable": true,
             "description": "Latest daily-record creation time in the event window (ISO 8601), or null.",
             "type": "string"
@@ -20594,7 +21171,7 @@
             "type": "string"
           }
         },
-        "required": ["checkIns", "dailyRecords", "doseLogs"],
+        "required": ["checkIns", "records", "doseLogs"],
         "additionalProperties": false
       },
       "EventReviewListResponseItems": {
@@ -20887,14 +21464,14 @@
           "checkIns": {
             "$ref": "#/components/schemas/EventReviewResponseCoverageCheckIns"
           },
-          "dailyRecords": {
-            "$ref": "#/components/schemas/EventReviewResponseCoverageDailyRecords"
+          "records": {
+            "$ref": "#/components/schemas/EventReviewResponseCoverageRecords"
           },
           "doseLogs": {
             "$ref": "#/components/schemas/EventReviewResponseCoverageDoseLogs"
           }
         },
-        "required": ["checkIns", "dailyRecords", "doseLogs"],
+        "required": ["checkIns", "records", "doseLogs"],
         "additionalProperties": false
       },
       "EventReviewResponseCoverageCheckIns": {
@@ -20982,7 +21559,7 @@
         "required": ["date", "outcome", "updatedAt"],
         "additionalProperties": false
       },
-      "EventReviewResponseCoverageDailyRecords": {
+      "EventReviewResponseCoverageRecords": {
         "type": "object",
         "properties": {
           "state": {
@@ -21086,7 +21663,7 @@
             "description": "Last check-in calendar date (YYYY-MM-DD), or null.",
             "type": "string"
           },
-          "dailyRecords": {
+          "records": {
             "nullable": true,
             "description": "Latest daily-record creation time in the event window (ISO 8601), or null.",
             "type": "string"
@@ -21097,7 +21674,7 @@
             "type": "string"
           }
         },
-        "required": ["checkIns", "dailyRecords", "doseLogs"],
+        "required": ["checkIns", "records", "doseLogs"],
         "additionalProperties": false
       },
       "TodaySuggestionsResponsePrimary": {
@@ -21180,7 +21757,7 @@
             "enum": ["generated", "active", "fading", "expired", "dismissed"],
             "description": "Lifecycle state"
           },
-          "notificationEligible": {
+          "isNotificationEligible": {
             "description": "Whether this card can trigger a notification",
             "type": "boolean"
           },
@@ -21418,7 +21995,7 @@
             "enum": ["generated", "active", "fading", "expired", "dismissed"],
             "description": "Lifecycle state"
           },
-          "notificationEligible": {
+          "isNotificationEligible": {
             "description": "Whether this card can trigger a notification",
             "type": "boolean"
           },
@@ -21656,7 +22233,7 @@
             "enum": ["generated", "active", "fading", "expired", "dismissed"],
             "description": "Lifecycle state"
           },
-          "notificationEligible": {
+          "isNotificationEligible": {
             "description": "Whether this card can trigger a notification",
             "type": "boolean"
           },
@@ -21921,7 +22498,7 @@
             "type": "string",
             "description": "AI-enhanced or original boundary / disclaimer text"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean",
             "description": "Whether the AI model was used to generate the explanation"
           },
@@ -21930,7 +22507,7 @@
             "type": "string"
           }
         },
-        "required": ["suggestionId", "reason", "boundary", "aiGenerated"],
+        "required": ["suggestionId", "reason", "boundary", "briefingGenerated"],
         "additionalProperties": false
       },
       "AccountResponseLinkedIdentities": {
@@ -22047,7 +22624,7 @@
         "required": ["percent"],
         "additionalProperties": false
       },
-      "TodayAnalysisReadResponseAnalysis": {
+      "AnalysisReadResponseAnalysis": {
         "nullable": true,
         "type": "object",
         "properties": {
@@ -22066,7 +22643,7 @@
           "bullets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisReadResponseAnalysisBullets"
+              "$ref": "#/components/schemas/AnalysisReadResponseAnalysisBullets"
             }
           },
           "actionLabel": {
@@ -22078,13 +22655,13 @@
           "confidenceNote": {
             "type": "string"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean"
           },
           "metrics": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisReadResponseAnalysisMetrics"
+              "$ref": "#/components/schemas/AnalysisReadResponseAnalysisMetrics"
             }
           }
         },
@@ -22096,11 +22673,11 @@
           "actionLabel",
           "action",
           "confidenceNote",
-          "aiGenerated"
+          "briefingGenerated"
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisReadResponseAnalysisBullets": {
+      "AnalysisReadResponseAnalysisBullets": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22114,7 +22691,7 @@
         "required": ["kind", "text"],
         "additionalProperties": false
       },
-      "TodayAnalysisReadResponseAnalysisMetrics": {
+      "AnalysisReadResponseAnalysisMetrics": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22122,13 +22699,13 @@
             "enum": ["medication", "water", "sleep"]
           },
           "observedMetric": {
-            "$ref": "#/components/schemas/TodayAnalysisReadResponseAnalysisMetricsObservedMetric"
+            "$ref": "#/components/schemas/AnalysisReadResponseAnalysisMetricsObservedMetric"
           }
         },
         "required": ["kind", "observedMetric"],
         "additionalProperties": false
       },
-      "TodayAnalysisReadResponseAnalysisMetricsObservedMetric": {
+      "AnalysisReadResponseAnalysisMetricsObservedMetric": {
         "type": "object",
         "properties": {
           "value": {
@@ -22176,7 +22753,7 @@
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisDataBullets": {
+      "AnalysisDataBullets": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22190,7 +22767,7 @@
         "required": ["kind", "text"],
         "additionalProperties": false
       },
-      "TodayAnalysisDataMetrics": {
+      "AnalysisDataMetrics": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22198,13 +22775,13 @@
             "enum": ["medication", "water", "sleep"]
           },
           "observedMetric": {
-            "$ref": "#/components/schemas/TodayAnalysisDataMetricsObservedMetric"
+            "$ref": "#/components/schemas/AnalysisDataMetricsObservedMetric"
           }
         },
         "required": ["kind", "observedMetric"],
         "additionalProperties": false
       },
-      "TodayAnalysisDataMetricsObservedMetric": {
+      "AnalysisDataMetricsObservedMetric": {
         "type": "object",
         "properties": {
           "value": {
@@ -22252,7 +22829,7 @@
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisReadDataAnalysis": {
+      "AnalysisReadDataAnalysis": {
         "nullable": true,
         "type": "object",
         "properties": {
@@ -22271,7 +22848,7 @@
           "bullets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisReadDataAnalysisBullets"
+              "$ref": "#/components/schemas/AnalysisReadDataAnalysisBullets"
             }
           },
           "actionLabel": {
@@ -22283,13 +22860,13 @@
           "confidenceNote": {
             "type": "string"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean"
           },
           "metrics": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisReadDataAnalysisMetrics"
+              "$ref": "#/components/schemas/AnalysisReadDataAnalysisMetrics"
             }
           }
         },
@@ -22301,11 +22878,11 @@
           "actionLabel",
           "action",
           "confidenceNote",
-          "aiGenerated"
+          "briefingGenerated"
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisReadDataAnalysisBullets": {
+      "AnalysisReadDataAnalysisBullets": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22319,7 +22896,7 @@
         "required": ["kind", "text"],
         "additionalProperties": false
       },
-      "TodayAnalysisReadDataAnalysisMetrics": {
+      "AnalysisReadDataAnalysisMetrics": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22327,13 +22904,13 @@
             "enum": ["medication", "water", "sleep"]
           },
           "observedMetric": {
-            "$ref": "#/components/schemas/TodayAnalysisReadDataAnalysisMetricsObservedMetric"
+            "$ref": "#/components/schemas/AnalysisReadDataAnalysisMetricsObservedMetric"
           }
         },
         "required": ["kind", "observedMetric"],
         "additionalProperties": false
       },
-      "TodayAnalysisReadDataAnalysisMetricsObservedMetric": {
+      "AnalysisReadDataAnalysisMetricsObservedMetric": {
         "type": "object",
         "properties": {
           "value": {
@@ -22381,7 +22958,7 @@
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisRefreshReadyDataAnalysis": {
+      "AnalysisRefreshReadyDataAnalysis": {
         "type": "object",
         "properties": {
           "date": {
@@ -22399,7 +22976,7 @@
           "bullets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisRefreshReadyDataAnalysisBullets"
+              "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisBullets"
             }
           },
           "actionLabel": {
@@ -22411,13 +22988,13 @@
           "confidenceNote": {
             "type": "string"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean"
           },
           "metrics": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisRefreshReadyDataAnalysisMetrics"
+              "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisMetrics"
             }
           }
         },
@@ -22429,11 +23006,11 @@
           "actionLabel",
           "action",
           "confidenceNote",
-          "aiGenerated"
+          "briefingGenerated"
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisRefreshReadyDataAnalysisBullets": {
+      "AnalysisRefreshReadyDataAnalysisBullets": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22447,7 +23024,7 @@
         "required": ["kind", "text"],
         "additionalProperties": false
       },
-      "TodayAnalysisRefreshReadyDataAnalysisMetrics": {
+      "AnalysisRefreshReadyDataAnalysisMetrics": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22455,13 +23032,13 @@
             "enum": ["medication", "water", "sleep"]
           },
           "observedMetric": {
-            "$ref": "#/components/schemas/TodayAnalysisRefreshReadyDataAnalysisMetricsObservedMetric"
+            "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisMetricsObservedMetric"
           }
         },
         "required": ["kind", "observedMetric"],
         "additionalProperties": false
       },
-      "TodayAnalysisRefreshReadyDataAnalysisMetricsObservedMetric": {
+      "AnalysisRefreshReadyDataAnalysisMetricsObservedMetric": {
         "type": "object",
         "properties": {
           "value": {
@@ -22509,7 +23086,7 @@
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataBullets": {
+      "AnalysisAsyncResultDataBullets": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22523,7 +23100,7 @@
         "required": ["kind", "text"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataMetrics": {
+      "AnalysisAsyncResultDataMetrics": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22531,13 +23108,13 @@
             "enum": ["medication", "water", "sleep"]
           },
           "observedMetric": {
-            "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataMetricsObservedMetric"
+            "$ref": "#/components/schemas/AnalysisAsyncResultDataMetricsObservedMetric"
           }
         },
         "required": ["kind", "observedMetric"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataMetricsObservedMetric": {
+      "AnalysisAsyncResultDataMetricsObservedMetric": {
         "type": "object",
         "properties": {
           "value": {
@@ -22585,7 +23162,7 @@
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataAnalysis": {
+      "AnalysisAsyncResultDataAnalysis": {
         "nullable": true,
         "type": "object",
         "properties": {
@@ -22604,7 +23181,7 @@
           "bullets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataAnalysisBullets"
+              "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisBullets"
             }
           },
           "actionLabel": {
@@ -22616,13 +23193,13 @@
           "confidenceNote": {
             "type": "string"
           },
-          "aiGenerated": {
+          "briefingGenerated": {
             "type": "boolean"
           },
           "metrics": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataAnalysisMetrics"
+              "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisMetrics"
             }
           }
         },
@@ -22634,11 +23211,11 @@
           "actionLabel",
           "action",
           "confidenceNote",
-          "aiGenerated"
+          "briefingGenerated"
         ],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataAnalysisBullets": {
+      "AnalysisAsyncResultDataAnalysisBullets": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22652,7 +23229,7 @@
         "required": ["kind", "text"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataAnalysisMetrics": {
+      "AnalysisAsyncResultDataAnalysisMetrics": {
         "type": "object",
         "properties": {
           "kind": {
@@ -22660,13 +23237,13 @@
             "enum": ["medication", "water", "sleep"]
           },
           "observedMetric": {
-            "$ref": "#/components/schemas/TodayAnalysisAsyncResultDataAnalysisMetricsObservedMetric"
+            "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisMetricsObservedMetric"
           }
         },
         "required": ["kind", "observedMetric"],
         "additionalProperties": false
       },
-      "TodayAnalysisAsyncResultDataAnalysisMetricsObservedMetric": {
+      "AnalysisAsyncResultDataAnalysisMetricsObservedMetric": {
         "type": "object",
         "properties": {
           "value": {
@@ -22727,14 +23304,14 @@
             "type": "string",
             "maxLength": 500,
             "description": "Object storage key, stable across signed URL rotations.",
-            "example": "daily-records/user_1/2026-06-04/photo.jpg"
+            "example": "record/user_1/2026-06-04/photo.jpg"
           },
           "bucket": {
             "nullable": true,
             "type": "string",
             "maxLength": 200,
             "description": "Object storage bucket.",
-            "example": "lumos-daily-records"
+            "example": "lumos-record"
           },
           "provider": {
             "nullable": true,
@@ -22786,7 +23363,7 @@
             "type": "string",
             "maxLength": 2000,
             "description": "Optional public or already-signed display URL.",
-            "example": "https://cdn.example.com/daily-records/user_1/2026-06-04/photo.jpg"
+            "example": "https://cdn.example.com/record/user_1/2026-06-04/photo.jpg"
           }
         },
         "required": ["objectKey"],
@@ -22805,14 +23382,14 @@
             "type": "string",
             "maxLength": 500,
             "description": "Object storage key, stable across signed URL rotations.",
-            "example": "daily-records/user_1/2026-06-04/photo.jpg"
+            "example": "record/user_1/2026-06-04/photo.jpg"
           },
           "bucket": {
             "nullable": true,
             "type": "string",
             "maxLength": 200,
             "description": "Object storage bucket.",
-            "example": "lumos-daily-records"
+            "example": "lumos-record"
           },
           "provider": {
             "nullable": true,
@@ -22864,7 +23441,7 @@
             "type": "string",
             "maxLength": 2000,
             "description": "Optional public or already-signed display URL.",
-            "example": "https://cdn.example.com/daily-records/user_1/2026-06-04/photo.jpg"
+            "example": "https://cdn.example.com/record/user_1/2026-06-04/photo.jpg"
           }
         },
         "required": ["objectKey"],
@@ -23010,7 +23587,7 @@
             "type": "boolean",
             "description": "Allow the assistant to read stored health profile, allergies, and conditions."
           },
-          "dailyRecords": {
+          "records": {
             "type": "boolean",
             "description": "Allow the assistant to read recent daily records."
           },
@@ -23049,6 +23626,51 @@
         },
         "required": ["scheduledHour", "scheduledMinute"],
         "additionalProperties": false
+      },
+      "RunLayoutSurfaceTurnRequestDocument": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {},
+              "description": "One A2UI v1.0 message object.",
+              "example": {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "generative.review",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": ["title", "water"]
+                    },
+                    {
+                      "id": "title",
+                      "component": "Text",
+                      "text": "本周概览"
+                    },
+                    {
+                      "id": "water",
+                      "component": "metric_card",
+                      "kind": "water",
+                      "range": "7d"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Agent-to-renderer messages, in arrival order."
+          },
+          "dataModel": {
+            "description": "Data model snapshot, present when a surface was created with sendDataModel.",
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": ["messages"],
+        "description": "The A2UI document the interaction happened on."
       },
       "SessionListItemEntry": {
         "type": "object",

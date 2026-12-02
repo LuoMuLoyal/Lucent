@@ -1,0 +1,14 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "getting-started",
+    "---lucent---",
+    "lucent",
+    "---luminous---",
+    "luminous",
+    "---reference---",
+    "api",
+    "errors"
+  ]
+}

@@ -1,3 +1,11 @@
+# Workspace members. `admin/` was already an independent frontend project with
+# its own package.json, so it becomes a member rather than being moved; the
+# monolith keeps its original layout under apps/monolith.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'admin'
+
 allowBuilds:
   '@nestjs/core': true
   '@prisma/engines': true
@@ -5,6 +13,8 @@ allowBuilds:
   '@swc/core': true
   argon2: true
   esbuild: true
+  # Vite's CSS pipeline — apps/site ships Tailwind 4.
+  lightningcss: true
   msgpackr-extract: false
   prisma: true
   protobufjs: false
@@ -14,7 +24,15 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - nodemailer@10.0.8
-
+  - amqplib@2.4.0
+  - '@langchain/langgraph-checkpoint-postgres@1.1.4'
+  - '@langchain/langgraph-checkpoint@1.2.3'
+  - '@langchain/langgraph-sdk@1.17.0'
+  - '@langchain/langgraph@1.7.5'
+  - deepagents@1.17.0
+  - fumadocs-core@16.19.8
+  - fumadocs-ui@16.19.8
+  - fumadocs-openapi@12.6.8
 overrides:
   stack-trace: 0.0.10
   find-my-way: 9.6.0
