@@ -2,13 +2,13 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-11-29
+updated: 2026-12-02
 ---
 
 # Lucent Deployment
 
-> **三台机器,各跑一份仓库内 compose**,用 `docker compose up -d` 直接管理。
-> 跨云通信走公网(无 VPC 对等),访问控制由**云安全组的来源 IP 白名单**承担。
+> **推荐三机部署**:每台各跑一份仓库内 compose,用 `docker compose up -d` 直接管理。
+> 三台之间不假定内网互通,访问控制由来源地址白名单承担。
 > 当前无反向代理、无域名、无 TLS,app 以 HTTP 直接对外提供入口。
 >
 > 决策见 [ADR-0023](adr/0023-three-server-compose-deployment.md);操作步骤见
@@ -25,7 +25,7 @@ updated: 2026-11-29
               客户端
                 │  http://<主站IP>:3000
 ┌───────────────▼──────────────────────────┐
-│ 主站(华为云 鲲鹏, aarch64)               │
+│ 主站                                     │
 │   /opt/lucent/compose.yaml               │
 │   app                 :3000  公网入口     │  WORKER_MODE=api
 │   worker              :3001  仅监控机     │  WORKER_MODE=worker
@@ -35,11 +35,11 @@ updated: 2026-11-29
 │   rnacos              :8848/9848/10848   │
 │   node-exporter       :9100              │
 └───┬───────────────────────────────┬──────┘
-    │ 公网(跨云唯一通路)           │
+    │ 跨机(不假定内网)             │
     │ app→semantica                 │ app/worker push 日志/追踪
     │ ◀── 监控机 pull 指标 ─────────┤
 ┌───▼──────────────────────┐  ┌─────▼────────────────────────────┐
-│ 图库机(腾讯云, amd64)     │  │ 监控机(阿里云, amd64)            │
+│ 图库机                    │  │ 监控机                           │
 │  /opt/lucent-neo4j/       │  │  /opt/lucent-monitoring/         │
 │  compose.graph.yaml       │  │  compose.monitoring.yaml         │
 │   neo4j        :7474/7687 │  │   victoriametrics :8428          │
@@ -69,10 +69,9 @@ updated: 2026-11-29
 > `docker compose up -d` 在加载阶段失败。机器边界没变：每台仍只读自己那份 manifest
 > 与 `.env`，`docker compose up -d` 不带服务名起的就是它应有的全部服务。
 
-> ⚠️ **跨云走公网,不是内网 VPC。** 三家云之间没有 VPC 对等连接,私网网段互不可达。
-> 所有跨机地址必须填**对方的公网地址**(如 `SEMANTICA_BASE_URL=http://<图库IP>:8099`),
-> 安全组按**对方的公网出口 IP** 做白名单。三家均为 1:1 NAT,出口 IP == 公网 IP。
-> 填内网地址的失败形态是**超时**,不是连接拒绝——各服务按自己的回落语义处理。
+> ⚠️ **跨机不假定内网互通。** 所有跨机地址必须填**对方可达的地址**
+> (如 `SEMANTICA_BASE_URL=http://<图库IP>:8099`),并按对方来源做白名单。
+> 填了不可达地址的失败形态是**超时**,不是连接拒绝——各服务按自己的回落语义处理。
 
 **流量方向决定安全组往哪边开**:
 
@@ -89,11 +88,11 @@ updated: 2026-11-29
 
 ## 三台机器
 
-| 机器           | 架构    | 工作目录                 | compose                   | 起的服务                                                              |
-| -------------- | ------- | ------------------------ | ------------------------- | --------------------------------------------------------------------- |
-| 主站(华为云)   | aarch64 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `worker` `lightrag` `rnacos` `node-exporter` |
-| 图库机(腾讯云) | amd64   | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                                   |
-| 监控机(阿里云) | amd64   | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces`           |
+| 机器   | 工作目录                 | compose                   | 起的服务                                                              |
+| ------ | ------------------------ | ------------------------- | --------------------------------------------------------------------- |
+| 主站   | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `worker` `lightrag` `rnacos` `node-exporter` |
+| 图库机 | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                                   |
+| 监控机 | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces`           |
 
 **一台机器 = 一份 compose,该文件里的服务就是这台机器的全部服务**,所以
 `docker compose up -d`(不带服务名)即可。`semantica` 不再需要
@@ -107,13 +106,9 @@ updated: 2026-11-29
 (compose 对整个文件插值),而那正是主站的生产口令。现在每台只读自己那份,
 口令不必跨机器复制(理由见 ADR-0023 的 2026-10-12 修订)。
 
-**为什么主站放鲲鹏**:4c/7.2 GiB 是唯一能同时扛住 Lucent + PG + Redis + LightRAG 的机器,
-且「国产 CPU + 国产 OS(Huawei Cloud EulerOS)上跑核心业务」是大赛鼓励的国产化方向。
-**为什么 Neo4j 放图库机**:它是 JVM 应用,固定内存约 852 MiB(heap 512m + pagecache 256m),
-把 1.2 GB 级负载挪出主站;同时 x86 可省一次跨架构验证。
-**为什么监控栈独立一台**:Grafana 查询 VM 是密集链路(一个仪表盘刷新打出几十个 range query),
-VM 与 Grafana 同机会让同一份数据在公网上往返两次并穿过窄带宽;监控与被观测对象分离也保证
-主站整台挂掉时历史指标还在。
+**为什么分成三台**:主站跑应用、数据库与中文检索;图库机单独跑 Neo4j 与 semantica,
+避免把图查询和主站叠在一起;监控栈独立一台,Grafana 与指标库同机,主站不可用时历史指标还在。
+机器规格、操作系统与网络环境不入库。
 
 ## 组件与端口
 
@@ -171,7 +166,7 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
 ### 无 TLS
 
 `app` 直接以 HTTP 提供入口,**没有反向代理、没有域名、没有证书**。后果:客户端到服务端的
-流量未加密,`METRICS_USER`/`METRICS_PASSWORD` 与各 sidecar 的 bearer token 在跨云公网上
+流量未加密,`METRICS_USER`/`METRICS_PASSWORD` 与各 sidecar 的 bearer token 在跨机链路上
 明文过线。引入域名 + TLS 终止是独立的后续决策。
 
 ### LightRAG sidecar(中文散文检索)
@@ -213,8 +208,8 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
   这组键全部可选,`NEO4J_URI` 或 `NEO4J_PASSWORD` 为空即「未启用」,9 个端点返回
   `status: notConfigured`,不影响启动与主流程。
 
-`SEMANTICA_ENABLED=false` 时工具返回"未配置"信封,主流程不受影响。跨云时 bolt 端口
-按主站出口 IP 收口,与 `8099` 一样属于安全组白名单的第二道闸。
+`SEMANTICA_ENABLED=false` 时工具返回"未配置"信封,主流程不受影响。分机时 bolt 端口
+按主站来源收口,与 `8099` 一样属于来源白名单的第二道闸。
 
 ### 运行时配置中心(rnacos)
 
@@ -345,8 +340,8 @@ SSE 连接会收到终止事件后关闭,建议低峰发布。
 - **告警**:用 **Grafana 统一告警**(不引入 vmalert + Alertmanager)。告警规则、
   联系点与通知策略是 `monitoring/grafana/provisioning/alerting/` 下三个可入库 YAML,
   由 Grafana 在启动时装载;机密(发信账号与收件人)只经 `.env` 注入 `GF_SMTP_*` /
-  `ALERT_EMAIL_TO`,不落 provisioning 文件。**选型理由**:监控机只有 1.6 GiB,
-  四个监控服务的 memory limit 合计已 1792 MB —— Grafana 本来就在跑,用它做告警评估
+  `ALERT_EMAIL_TO`,不落 provisioning 文件。**选型理由**:监控机内存不宽裕,
+  四个监控服务的 memory limit 已经占满预算 —— Grafana 本来就在跑,用它做告警评估
   与通知**不新增任何容器**;Alertmanager 还要多一个进程,且其 `alertmanager.yml`
   不支持环境变量插值。
   ⚠️ `GF_SMTP_ENABLED` 必须显式为 `true`:**默认 false 时 Grafana 静默丢弃邮件通知**

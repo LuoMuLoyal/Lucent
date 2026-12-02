@@ -1,8 +1,8 @@
 # 可观测性反查：日志 / 链路 / 指标暴露的代码层缺陷与修复计划
 
 > 结论日期：2026-11-30
-> 取证对象：阿里云 `47.94.95.42` 监控栈（VictoriaMetrics `8428` / VictoriaLogs `9428` / VictoriaTraces `10428` / Grafana `3001`），
-> 被观测服务：华为云 `122.9.146.162:3000`（Lucent monolith，arm64，Node v26.13.0，`/root/lucent-run/apps/monolith/dist/main.js`）
+> 取证对象：监控机（VictoriaMetrics `8428` / VictoriaLogs `9428` / VictoriaTraces `10428` / Grafana `3001`），
+> 被观测服务：主站 `:3000`（Lucent monolith）。地址、系统与进程路径不入库。
 > 数据窗口：日志 **2026-10-31T00:00:12Z → 2026-11-30T01:25:09Z**（最新日志比实时晚约 9.3 h，属日志管线延迟/停滞，见 D7）；指标为当前瞬时值
 > 进程：`process_start_time_seconds` = **2026-11-28T05:42Z**，采样时已运行 45.1 h
 
@@ -476,26 +476,26 @@ LIMIT $4 OFFSET $5
 
 ## 6. 取证脚本（复现本计划所有数字）
 
-所有查询均只需对 `47.94.95.42` 的四个端口直连（Basic Auth 用 `deploy-secrets/阿里云.env` 的 `METRICS_USER` / `METRICS_PASSWORD`，Grafana 用 `GRAFANA_ADMIN_PASSWORD`）。
+所有查询均只需对监控机的四个端口直连（Basic Auth 用监控机 `.env` 的 `METRICS_USER` / `METRICS_PASSWORD`，Grafana 用 `GRAFANA_ADMIN_PASSWORD`）。地址不入库。
 
 ```bash
 # 日志总体分级
-curl -s -u "$U:$P" -G 'http://47.94.95.42:9428/select/logsql/stats_query' \
+curl -s -u "$U:$P" -G 'http://<监控IP>:9428/select/logsql/stats_query' \
   --data-urlencode 'query=* | stats by (level) count()'
 
 # Top 消息（含 D1 / D10 / D4 / D3 的全部计数）
-curl -s -u "$U:$P" -G 'http://47.94.95.42:9428/select/logsql/stats_query' \
+curl -s -u "$U:$P" -G 'http://<监控IP>:9428/select/logsql/stats_query' \
   --data-urlencode 'query=* | stats by (message) count() | sort by ("count(*)") desc | limit 40'
 
 # 慢查询的真实分布（D4）
-curl -s -u "$U:$P" -G 'http://47.94.95.42:9428/select/logsql/query' \
+curl -s -u "$U:$P" -G 'http://<监控IP>:9428/select/logsql/query' \
   --data-urlencode 'query=message:"Slow query detected" | stats count() as n, min(durationMs) as mn, max(durationMs) as mx, avg(durationMs) as av' --data-urlencode 'limit=1'
 
 # 指标侧的健康检查盲区（D5）
-curl -s -u "$U:$P" -G 'http://47.94.95.42:8428/api/v1/query' --data-urlencode 'query=count(http_requests_total{route="/api/v1/health"})'
+curl -s -u "$U:$P" -G 'http://<监控IP>:8428/api/v1/query' --data-urlencode 'query=count(http_requests_total{route="/api/v1/health"})'
 
 # trace span 构成（D6）
-curl -s 'http://47.94.95.42:10428/select/jaeger/api/traces?service=lucent&limit=1000&lookback=7d'
+curl -s 'http://<监控IP>:10428/select/jaeger/api/traces?service=lucent&limit=1000&lookback=7d'
 ```
 
 > 复现提示：LogsQL 的时间分桶用 `| stats by (_time:1h) count()`；`message~"..."` 这种写法会报 422，须用 `message:"..."`。

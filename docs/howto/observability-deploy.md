@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: howto
-updated: 2026-11-30
+updated: 2026-12-02
 ---
 
 # How-To: 可观测性后端部署与切换
@@ -29,7 +29,7 @@ updated: 2026-11-30
 
 ## 一、部署 OpenObserve
 
-跨云部署时 OO 在另一台机器，OTLP 走公网，**必须 TLS**。
+分机部署时 OO 在另一台机器，OTLP 离开本机，**必须 TLS**。
 
 ```bash
 # 在 OO 机器上

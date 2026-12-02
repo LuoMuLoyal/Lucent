@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: howto
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # How-To: 部署 Lucent
@@ -11,18 +11,17 @@ updated: 2026-12-01
 
 三台机器各跑一份仓库内 compose,各读各的 `.env`:
 
-| 机器                  | 角色                 | 工作目录                 | compose                   | 服务                                                        |
-| --------------------- | -------------------- | ------------------------ | ------------------------- | ----------------------------------------------------------- |
-| 主站(华为云, aarch64) | Lucent + 数据 + 检索 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `lightrag` `node-exporter`         |
-| 图库机(腾讯云, amd64) | 英文侧 OAG           | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                         |
-| 监控机(阿里云, amd64) | 指标/日志/追踪       | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces` |
+| 机器   | 角色                 | 工作目录                 | compose                   | 服务                                                        |
+| ------ | -------------------- | ------------------------ | ------------------------- | ----------------------------------------------------------- |
+| 主站   | Lucent + 数据 + 检索 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `lightrag` `node-exporter`         |
+| 图库机 | 英文侧 OAG           | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                         |
+| 监控机 | 指标/日志/追踪       | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces` |
 
 > 🔒 **本文用占位符,不写真实地址。** `<主站IP>` / `<图库IP>` / `<监控IP>` 与各端口
 > 的安全组规则属运维信息,在服务器侧 `.env` 与私有运维笔记中维护(仓库可能公开)。
 >
-> ⚠️ **跨云地址一律填对方公网 IP。** 三家云之间无 VPC 对等,填内网地址的失败形态是
-> **超时**(不是连接拒绝),表现为相应能力静默降级。安全组按对方**公网出口 IP** 白名单
-> (三家均 1:1 NAT,出口 IP == 公网 IP)。
+> ⚠️ **跨机地址填对方可达地址。** 三台之间不假定内网互通,填了不可达地址的失败形态是
+> **超时**(不是连接拒绝),表现为相应能力静默降级。按对方来源做白名单。
 >
 > ⚠️ **compose 文件与 `.env` 模板都要按机器选,不要混用。** 主站用
 > `compose.yaml` + `.env.production.example`,图库机用 `compose.graph.yaml` +
@@ -30,7 +29,7 @@ updated: 2026-12-01
 > `.env.monitoring.example`。给图库机拷主站的 compose/env 会在插值阶段就报错
 > (缺 `LUCENT_IMAGE` 等),详见 ADR-0023 的 2026-10-12 修订。
 
-## 一、主站(华为云 鲲鹏)
+## 一、主站
 
 ### 首次接入
 
@@ -177,7 +176,7 @@ docker logs lucent-app-1 --tail 20      # 期望不再出现 panic
 > 卷名带 compose 项目前缀(本部署为 `lucent_`),用 `docker volume ls` 确认。
 > 迁移后再启用 rnacos 的机器同样适用。
 
-## 二、图库机(腾讯云 Neo4j + semantica)
+## 二、图库机(Neo4j + semantica)
 
 工作目录 `/opt/lucent-neo4j`,用 **`compose.graph.yaml`** 起两个服务。
 
@@ -197,7 +196,7 @@ docker compose up -d semantica      # 再起 sidecar
 > ⚠️ `API_TOKEN`(sidecar 侧的鉴权令牌,模板在 `infra/semantica/` 目录下)
 > 必须与主站 app 的 `SEMANTICA_API_KEY` **一致**,否则 401。
 
-验证(**从主站侧**验证跨云可达才有意义):
+验证(**从主站侧**验证跨机可达才有意义):
 
 ```bash
 # 主站上执行
@@ -214,7 +213,7 @@ docker compose pull semantica
 docker compose up -d --force-recreate semantica
 ```
 
-## 三、监控机(阿里云)
+## 三、监控机
 
 工作目录 `/opt/lucent-monitoring`。
 
@@ -297,21 +296,21 @@ curl -fsS -X POST -u "admin:$PW" -H 'Content-Type: application/json' \
 
 ### 主站 `/opt/lucent/.env`(模板 `.env.production.example`)
 
-| 键                                            | 值 / 说明                                                                                                                                             |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LUCENT_IMAGE`                                | `<registry>/lucent:sha-<短sha>`                                                                                                                       |
-| `LUCENT_DB_IMAGE`                             | `<registry>/lucent-db:pg18-<日期>-<sha8>`;由独立 `release-db.yml` 发布,**不跟 app 发布走**                                                            |
-| `POSTGRES_PASSWORD` / `REDIS_PASSWORD`        | compose 插值用;**必须与 `DATABASE_URL`/`REDIS_URL` 内嵌口令一致**                                                                                     |
-| `PUBLIC_BASE_URL`                             | `http://<主站IP>:3000`                                                                                                                                |
-| `CORS_ORIGIN`                                 | 当前 `*`;收紧时改成客户端来源                                                                                                                         |
-| `TRUST_PROXY`                                 | `false`(当前无反代;接入反代后改 `true`)                                                                                                               |
-| `SEMANTICA_BASE_URL`                          | `http://<图库IP>:8099`(公网)                                                                                                                          |
-| `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` | 可选;**启用 `/medicines/relations/*` 的 9 个业务图查询时必填**,填图库机 bolt 地址(跨云用公网 IP,安全组放行 `7687`);任一为空则端点返回 `notConfigured` |
-| `VICTORIALOGS_URL`                            | `http://<监控IP>:9428/insert/jsonline`(公网)                                                                                                          |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`                 | `http://<监控IP>:10428/insert/opentelemetry/v1/traces`                                                                                                |
-| `OTEL_ENABLED`                                | 默认开启,留空即上报;**仅填 `false` 才关闭**;路径必须写全(见上一行,非标准 `/v1/traces`)                                                                |
-| `METRICS_USER` / `METRICS_PASSWORD`           | app `/metrics` 的 Basic Auth + VM 抓取凭据;**与监控机一致**                                                                                           |
-| 其余密钥                                      | JWT / ADMIN / 邮件 / AI / 对象存储 / 推送,见 [environment-variables.md](../reference/environment-variables.md)                                        |
+| 键                                            | 值 / 说明                                                                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LUCENT_IMAGE`                                | `<registry>/lucent:sha-<短sha>`                                                                                                             |
+| `LUCENT_DB_IMAGE`                             | `<registry>/lucent-db:pg18-<日期>-<sha8>`;由独立 `release-db.yml` 发布,**不跟 app 发布走**                                                  |
+| `POSTGRES_PASSWORD` / `REDIS_PASSWORD`        | compose 插值用;**必须与 `DATABASE_URL`/`REDIS_URL` 内嵌口令一致**                                                                           |
+| `PUBLIC_BASE_URL`                             | `http://<主站IP>:3000`                                                                                                                      |
+| `CORS_ORIGIN`                                 | 当前 `*`;收紧时改成客户端来源                                                                                                               |
+| `TRUST_PROXY`                                 | `false`(当前无反代;接入反代后改 `true`)                                                                                                     |
+| `SEMANTICA_BASE_URL`                          | `http://<图库IP>:8099`(公网)                                                                                                                |
+| `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` | 可选;**启用 `/medicines/relations/*` 的 9 个业务图查询时必填**,填图库机 bolt 地址(来源白名单放行 `7687`);任一为空则端点返回 `notConfigured` |
+| `VICTORIALOGS_URL`                            | `http://<监控IP>:9428/insert/jsonline`(公网)                                                                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`                 | `http://<监控IP>:10428/insert/opentelemetry/v1/traces`                                                                                      |
+| `OTEL_ENABLED`                                | 默认开启,留空即上报;**仅填 `false` 才关闭**;路径必须写全(见上一行,非标准 `/v1/traces`)                                                      |
+| `METRICS_USER` / `METRICS_PASSWORD`           | app `/metrics` 的 Basic Auth + VM 抓取凭据;**与监控机一致**                                                                                 |
+| 其余密钥                                      | JWT / ADMIN / 邮件 / AI / 对象存储 / 推送,见 [environment-variables.md](../reference/environment-variables.md)                              |
 
 ### 主站 `/opt/lucent/infra/lightrag/.env`
 
@@ -407,10 +406,10 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
 
 ## 七、注意
 
-- **无 TLS**:入口是 HTTP 明文,`METRICS_*` 与 sidecar bearer token 跨云明文过线。
+- **无 TLS**:入口是 HTTP 明文,`METRICS_*` 与 sidecar bearer token 跨机明文过线。
 - **备份未启用**:当前无自动备份,勿在未验证恢复路径的情况下做破坏性操作。
 - **告警未配置**。
 - **多机 `.env` 是漂移源**:新增变量要逐台补,没有集中式配置源。
-- **跨云是硬依赖**:图库机或监控机不可达时英文侧 OAG / 日志 / 追踪相应降级,
+- **跨机是硬依赖**:图库机或监控机不可达时英文侧 OAG / 日志 / 追踪相应降级,
   LightRAG 与主流程不受影响。
 - **数据库迁移随容器启动执行**(`entrypoint.sh`),失败则容器不启动;schema 不回退。

@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-11-25
+updated: 2026-12-02
 ---
 
 # Environment Variables
@@ -71,8 +71,8 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
   OnSIDES 另有 `ONSIDES_DATA_DIR`(默认 `$DRUG_DATA_ROOT/raw/onsides`),路径下按 `<版本>/csv` 找文件。
   Python 解析器用 `PYTHON_BIN` 指定解释器(默认 `python`),需要装有 duckdb / pyarrow 的那个 venv
 - 部署见 [deployment.md](deployment.md) 与 [../howto/deploy.md](../howto/deploy.md):
-  三台机器各跑一份仓库内 compose(鲲鹏主站 / 腾讯云 Neo4j+semantica / 阿里云监控栈),
-  用 `docker compose up -d` 直接管理;跨云走公网,访问控制由云安全组限源承担
+  推荐三机部署,各跑一份仓库内 compose(主站 / 图库机 Neo4j+semantica / 监控机),
+  用 `docker compose up -d` 直接管理;三台之间不假定内网互通,访问控制由来源白名单承担
 - **生产侧 env 模板按机器分三份**(ADR-0023 的 2026-10-12 修订):`.env.production.example`
   (主站,`compose.yaml`)、`.env.graph.example`(图库机,`compose.graph.yaml`)、
   `.env.monitoring.example`(监控机,`compose.monitoring.yaml`)。服务器上各拷成自己那份
@@ -878,8 +878,8 @@ SEMANTICA_API_KEY    # 与 sidecar 的 API_TOKEN 必须一致；仅 ENABLED=true
 **两侧共享一个握手凭据。** `SEMANTICA_API_KEY`（本侧）与 `API_TOKEN`（sidecar 侧）是
 同一个值：sidecar 除 `/health` 外的每个端点都要求 `Authorization: Bearer <它>`。
 
-早期版本没有这一项，理由是 sidecar 只在内网 compose 网络上、不发布宿主端口。跨云部署
-（app 在鲲鹏、Neo4j + sidecar 在腾讯云）之后该前提不成立，于是补上 —— sidecar 会按调用方
+早期版本没有这一项，理由是 sidecar 只在内网 compose 网络上、不发布宿主端口。分机部署
+（app 在主站、Neo4j + sidecar 在图库机）之后该前提不成立，于是补上 —— sidecar 会按调用方
 的要求执行只读 Cypher，仅靠安全组白名单收口不够。
 
 **启动期交叉校验**：`SEMANTICA_ENABLED=true` 而 `SEMANTICA_API_KEY` 缺失（含空白串）时
@@ -1200,7 +1200,7 @@ VICTORIALOGS_URL
   配错会静默变成全量采集，改动后务必核对拼写。
 - `OTEL_TRACES_SAMPLER_ARG` — 采样率，取值 0–1，仅当 sampler 为 `traceidratio` /
   `parentbased_traceidratio` 时生效。生产用 `0.1`（10%）：span 是排查用的短期素材，
-  全量采集既涨存储也涨跨云带宽。环境变量天然是字符串，校验层用 `z.coerce.number()`
+  全量采集既涨存储也涨跨机带宽。环境变量天然是字符串，校验层用 `z.coerce.number()`
   而非 `z.number()`（后者会永远校验失败）。
   实测发到 `/opentelemetry/v1/traces` 返回 400 —— 写错路径的表现是"一个 span 都
   没有"而非报错。Grafana 侧用内置 `jaeger` 数据源读它
