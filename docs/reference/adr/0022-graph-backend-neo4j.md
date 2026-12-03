@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # ADR-0022: 图后端由 Apache AGE 改为 Neo4j
@@ -136,9 +136,9 @@ MATCH (a)-[:INHIBITS]->(e)<-[:SUBSTRATE_OF]-(b) WHERE a <> b
   > 「是否直连」。社区版此前记为「Lucent 从不直连」，容易被读成「直连才触发许可义务」——
   > 这不准确：Neo4j 的 Java driver 是 Apache-2.0，GPLv3 约束的是**服务端程序**本身；
   > Lucent 用 driver 连自建实例，与 semantica 用 driver 连自建实例是同一件事，只换了调用方
-  > 进程，技术服务端与许可效果都不变。因此业务只读查询**可以**直连 Neo4j（见
-  > `plans/2026-10-24-medication-intelligence-plan.md`），本 ADR 的**对外交付前法务评估**
-  > 仍然适用，不因直连而改变。
+  > 进程，技术服务端与许可效果都不变。因此业务只读查询**可以**直连 Neo4j（实现见
+  > `apps/monolith/src/modules/medicines/README.md` 的多跳图查询小节），本 ADR 的**对外交付前
+  > 法务评估**仍然适用，不因直连而改变。
 
 - **不可逆性**：图数据形态一旦被产品消费，换引擎需重建全部断言与审计；
   沿用每次升级前跑 `add_edge_provenance.py --verify` 确认链与 id 一致的纪律。
