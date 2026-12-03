@@ -21,7 +21,7 @@ on:
       pg_major:
         description: 'PostgreSQL 主版本（tag 前缀，如 18）'
         required: true
-        default: '18'
+        default: '19'
         type: string
       reason:
         description: '发布原因（留档用，不影响构建）'

@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: ${LUCENT_DB_IMAGE:?LUCENT_DB_IMAGE is required — full image ref, e.g. your-registry/lucent-db:pg18-20261005-1a2b3c4d}
+    image: ${LUCENT_DB_IMAGE:?LUCENT_DB_IMAGE is required — full image ref, e.g. your-registry/lucent-db:pg19-20261203-1a2b3c4d}
     # 重启上限：盘满时 PG 每次启动都写不了 postmaster.pid，重启永远不可能成功。
     # 无限重试只会把「需要人工腾空间」刷成持续噪声；`on-failure:5` 在第 5 次后
     # 停在 Exited，容器状态本身就是告警。代价是宿主机重启后需 `docker compose up -d`。

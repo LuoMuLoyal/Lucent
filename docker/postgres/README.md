@@ -1,13 +1,18 @@
 # lucent-db
 
-Lucent 的 PostgreSQL 镜像：官方 `pgvector/pgvector:pg18` 基础上编译 zhparser。
+Lucent 的 PostgreSQL 镜像：官方 `pgvector/pgvector:pg19` 基础上编译 zhparser。
 三环境 compose 的 `postgres` 服务都用它。
 
 ## 构建
 
 ```bash
-docker build -t lucent-db:18 docker/postgres
+docker build -t lucent-db:19 --build-arg PG_MAJOR=19 docker/postgres
 ```
+
+`PG_MAJOR` 默认 19，驱动基底 tag、apt 包名与全部安装路径。换主版本只改这一个
+构建参数，不必再逐行替换数字。zhparser 从上游 Git 源构建：该 tag 包只含
+`configure.ac`，构建时用 autotools 现场生成 `configure`（构建阶段已装
+autoconf/automake/libtool）。
 
 ## 扩展集
 
@@ -18,7 +23,7 @@ docker build -t lucent-db:18 docker/postgres
 | `zhparser` | 自建编译（SCWS 分词） | 中文药品检索的词边界切分     |
 
 `zhparser` 的 `.so` 动态链接 SCWS（`/usr/local/lib/libscws.so`），
-词典与规则在 `/usr/share/postgresql/18/tsearch_data/`。
+词典与规则在 `/usr/share/postgresql/19/tsearch_data/`。
 
 ## 启用扩展
 

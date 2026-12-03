@@ -1,15 +1,15 @@
 services:
-  # ── PostgreSQL 18 (development + test) ──────────────────────
+  # ── PostgreSQL 19 (development + test) ──────────────────────
   # 镜像含 pgvector 与 zhparser(见 docker/postgres/)。图数据在 Neo4j,不经这里。
   # 构建一次即可：
-  #   docker build -t lucent-db:18 docker/postgres
+  #   docker build -t lucent-db:19 --build-arg PG_MAJOR=19 docker/postgres
   #
   # **一个实例、两个 database**：`lucent`（开发）与 `test`（e2e）。
   # 早先是两个容器，代价是同一台机器上两份 Postgres、两份卷与两套扩展，
   # 而 e2e 需要的隔离只到 database 粒度——它清自己的表，从不碰 `lucent`。
   # 两个 database 之间没有跨库查询路径，`migrate reset` 也只作用于目标库。
   postgres-dev:
-    image: ${LUCENT_DB_IMAGE:-lucent-db:18}
+    image: ${LUCENT_DB_IMAGE:-lucent-db:19}
     container_name: lucent-postgres-dev
     restart: unless-stopped
     environment:
