@@ -1,10 +1,39 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { defineConfig } from 'vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
 
-import prerenderPages from './scripts/generated/prerender-pages.json' with { type: 'json' }
+/**
+ * The prerender list is generated, and generating it means loading this config
+ * (`scripts/build-prerender-pages.ts` starts a Vite server to read the content
+ * source). A static `import` of the JSON would therefore be a bootstrap cycle:
+ * on a clean checkout the file does not exist, the import fails, and the script
+ * that would create it can never run — which is how CI lost the Site build.
+ *
+ * Reading it conditionally keeps `prebuild` working from a clean tree. The
+ * fallback is an empty list, and it is only ever seen by the generator itself:
+ * `vite build` always runs after `prebuild` has written the real file. A run
+ * that somehow shipped the empty list is caught downstream — `site.yml`'s
+ * "Check output shape" step fails when fewer than 100 documentation pages were
+ * emitted, so this cannot pass silently.
+ */
+function loadPrerenderPages(): { path: string }[] {
+  const file = join(
+    dirname(fileURLToPath(import.meta.url)),
+    'scripts/generated/prerender-pages.json',
+  )
+  if (!existsSync(file)) {
+    return []
+  }
+  return JSON.parse(readFileSync(file, 'utf8')) as { path: string }[]
+}
+
+const prerenderPages = loadPrerenderPages()
 
 /**
  * The site is served from a GitHub Pages project path:
