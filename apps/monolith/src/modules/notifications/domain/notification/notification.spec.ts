@@ -63,10 +63,7 @@ describe('matchesScope', () => {
 
   it('嵌套数组元素不算（只认顶层平铺的对象）', () => {
     expect(
-      matchesScope(
-        [[{ source: 'suggestion', date: '2026-10-25' }]],
-        scope,
-      ),
+      matchesScope([[{ source: 'suggestion', date: '2026-10-25' }]], scope),
     ).toBe(false);
   });
 });

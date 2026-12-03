@@ -13,9 +13,7 @@ export type MaterializationReasonCode =
 export type PersistedMaterializationStatus = 'pending' | 'ready' | 'failed';
 
 export type MaterializationStatus =
-  | PersistedMaterializationStatus
-  | 'stale'
-  | 'empty';
+  PersistedMaterializationStatus | 'stale' | 'empty';
 
 export interface MaterializationRow {
   id: string;

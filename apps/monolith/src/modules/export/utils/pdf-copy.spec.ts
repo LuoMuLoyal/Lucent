@@ -74,10 +74,7 @@ describe('export PDF copy', () => {
     const read = (locale: string): string[] =>
       flatten(
         JSON.parse(
-          readFileSync(
-            path.join('src', 'i18n', locale, 'export.json'),
-            'utf8',
-          ),
+          readFileSync(path.join('src', 'i18n', locale, 'export.json'), 'utf8'),
         ),
       ).sort();
 

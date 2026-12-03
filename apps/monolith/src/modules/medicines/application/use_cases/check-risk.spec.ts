@@ -497,9 +497,7 @@ describe('MedicineRiskCheckService', () => {
 
   it('runStaticCheck propagates DomainFailureException when the candidate detail is missing', async () => {
     const { riskRecords, riskAssessments, medicinesService, svc } = build();
-    vi.mocked(riskRecords.loadContext).mockResolvedValue(
-      emptyContext,
-    );
+    vi.mocked(riskRecords.loadContext).mockResolvedValue(emptyContext);
     vi.mocked(medicinesService.getWithCache).mockReturnValue(
       errAsync(
         createDomainFailure({
@@ -519,9 +517,7 @@ describe('MedicineRiskCheckService', () => {
 
   it('runStaticCheck wraps non-NotFound candidate resolution failures as DomainFailureException', async () => {
     const { riskRecords, riskAssessments, medicinesService, svc } = build();
-    vi.mocked(riskRecords.loadContext).mockResolvedValue(
-      emptyContext,
-    );
+    vi.mocked(riskRecords.loadContext).mockResolvedValue(emptyContext);
     vi.mocked(medicinesService.getWithCache).mockReturnValue(
       errAsync(
         createDomainFailure({
@@ -571,9 +567,7 @@ describe('MedicineRiskCheckService', () => {
     // retryable outage must not be mapped to DEPENDENCY_UNAVAILABLE — that
     // would present a transient failure as a permanent configuration gap.
     const { riskRecords, llmGenerator, svc } = build();
-    vi.mocked(riskRecords.loadContext).mockResolvedValue(
-      emptyContext,
-    );
+    vi.mocked(riskRecords.loadContext).mockResolvedValue(emptyContext);
     vi.mocked(riskRecords.listReminders).mockResolvedValue([]);
     vi.mocked(llmGenerator.generate).mockRejectedValue(
       new ServiceUnavailableException('LLM generate failed: upstream 503'),
@@ -589,9 +583,7 @@ describe('MedicineRiskCheckService', () => {
 
   it('runLlmCheck builds context from the records port, generates output and persists', async () => {
     const { riskRecords, riskAssessments, llmGenerator, cache, svc } = build();
-    vi.mocked(riskRecords.loadContext).mockResolvedValue(
-      emptyContext,
-    );
+    vi.mocked(riskRecords.loadContext).mockResolvedValue(emptyContext);
     vi.mocked(riskRecords.listReminders).mockResolvedValue([]);
     const llmRecord: RiskAssessmentRecord = {
       ...recordRow,
@@ -658,9 +650,7 @@ describe('MedicineRiskCheckService', () => {
 
   it('runLlmCheck maps llm findings without secondary medicine', async () => {
     const { riskRecords, riskAssessments, llmGenerator, svc } = build();
-    vi.mocked(riskRecords.loadContext).mockResolvedValue(
-      emptyContext,
-    );
+    vi.mocked(riskRecords.loadContext).mockResolvedValue(emptyContext);
     vi.mocked(riskRecords.listReminders).mockResolvedValue([]);
     const llmRecord: RiskAssessmentRecord = {
       ...recordRow,

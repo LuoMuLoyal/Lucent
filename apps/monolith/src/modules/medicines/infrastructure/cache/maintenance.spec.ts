@@ -56,20 +56,20 @@ describe('MedicinesCacheMaintenanceService', () => {
       keys: vi
         .fn()
         .mockResolvedValue([
-          'keyv:medicines:search:drugbank:ibuprofen:1:20',
-          'keyv:medicines:detail:drugbank:DB01050',
-          'keyv:auth:verification:test@example.com',
+          'medicines:search:drugbank:ibuprofen:1:20',
+          'medicines:detail:drugbank:DB01050',
+          'auth:verification:test@example.com',
         ]),
     });
     const secondRawStore = createCacheStoreMock({
       keys: vi
         .fn()
-        .mockResolvedValue(['keyv:medicines:detail:cn:cn_ibuprofen_capsule']),
+        .mockResolvedValue(['medicines:detail:cn:cn_ibuprofen_capsule']),
     });
     cache.stores = [
       new Keyv({ store: new KeyvAdapter(firstRawStore) }),
       new Keyv({ store: new KeyvAdapter(secondRawStore) }),
-    ] as typeof cache.stores;
+    ] as unknown as typeof cache.stores;
     cache.del.mockResolvedValue(true);
 
     await expect(service.invalidateAll()).resolves.toBe(3);
@@ -93,14 +93,14 @@ describe('MedicinesCacheMaintenanceService', () => {
       new Keyv({
         store: new KeyvAdapter(createCacheStoreMock()),
       }),
-    ] as typeof cache.stores;
+    ] as unknown as typeof cache.stores;
 
     await expect(service.invalidateAll()).resolves.toBe(0);
     expect(cache.del).not.toHaveBeenCalled();
   });
 
   it('logs a warning when no stores are available', async () => {
-    cache.stores = [] as typeof cache.stores;
+    cache.stores = [] as unknown as typeof cache.stores;
     const logger = (service as unknown as { logger: { warn: vi.Mock } }).logger;
     const warnSpy = vi.spyOn(logger, 'warn');
 
@@ -124,7 +124,7 @@ describe('MedicinesCacheMaintenanceService', () => {
           }),
         ),
       }),
-    ] as typeof cache.stores;
+    ] as unknown as typeof cache.stores;
     cache.del.mockResolvedValue(true);
 
     await expect(service.invalidateAll()).resolves.toBe(1);

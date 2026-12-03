@@ -39,18 +39,9 @@ export const TODAY_ANALYSIS_REASON_CODES = [
   'manual_refresh',
 ] as const;
 
-export type AnalysisReasonCode =
-  (typeof TODAY_ANALYSIS_REASON_CODES)[number];
+export type AnalysisReasonCode = (typeof TODAY_ANALYSIS_REASON_CODES)[number];
 
 export type PersistedTodayAnalysisStatus =
-  | 'pending'
-  | 'ready'
-  | 'failed'
-  | 'capped';
+  'pending' | 'ready' | 'failed' | 'capped';
 
-export type AnalysisStatus =
-  | 'pending'
-  | 'ready'
-  | 'failed'
-  | 'stale'
-  | 'empty';
+export type AnalysisStatus = 'pending' | 'ready' | 'failed' | 'stale' | 'empty';

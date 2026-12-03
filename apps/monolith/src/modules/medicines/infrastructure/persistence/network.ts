@@ -118,42 +118,34 @@ export class PrismaMedicineNetworkReader implements MedicinesNetworkReader {
           );
 
     const neighbours: NetworkNeighbour[] = [
-      ...trimmedInteractions.map(
-        (row): NetworkNeighbour => ({
-          id: row.interactsWithId,
-          // 源里没写伙伴名时退回 id：显示一个空的节点比显示 id 更让人困惑。
-          name: row.interactsWithName?.trim() || row.interactsWithId,
-          nodeKind: 'drug',
-          inCatalogue: inCatalogueIds.has(row.interactsWithId),
-        }),
-      ),
-      ...trimmedTargets.map(
-        (row): NetworkNeighbour => ({
-          id: row.target.id,
-          name: row.target.name,
-          nodeKind: 'protein',
-          inCatalogue: true,
-        }),
-      ),
+      ...trimmedInteractions.map((row): NetworkNeighbour => ({
+        id: row.interactsWithId,
+        // 源里没写伙伴名时退回 id：显示一个空的节点比显示 id 更让人困惑。
+        name: row.interactsWithName?.trim() || row.interactsWithId,
+        nodeKind: 'drug',
+        inCatalogue: inCatalogueIds.has(row.interactsWithId),
+      })),
+      ...trimmedTargets.map((row): NetworkNeighbour => ({
+        id: row.target.id,
+        name: row.target.name,
+        nodeKind: 'protein',
+        inCatalogue: true,
+      })),
     ];
 
     const edges: NetworkEdge[] = [
-      ...trimmedInteractions.map(
-        (row): NetworkEdge => ({
-          kind: 'interaction',
-          neighbourId: row.interactsWithId,
-          relationKind: null,
-          actions: [],
-        }),
-      ),
-      ...trimmedTargets.map(
-        (row): NetworkEdge => ({
-          kind: 'target',
-          neighbourId: row.target.id,
-          relationKind: row.relationKind,
-          actions: toStringList(row.actions),
-        }),
-      ),
+      ...trimmedInteractions.map((row): NetworkEdge => ({
+        kind: 'interaction',
+        neighbourId: row.interactsWithId,
+        relationKind: null,
+        actions: [],
+      })),
+      ...trimmedTargets.map((row): NetworkEdge => ({
+        kind: 'target',
+        neighbourId: row.target.id,
+        relationKind: row.relationKind,
+        actions: toStringList(row.actions),
+      })),
     ];
 
     return {

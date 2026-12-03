@@ -1,5 +1,6 @@
 import type { Cache } from 'cache-manager';
 import type { Job } from 'bullmq';
+import { DomainFailureException } from '../result/domain-failure.exception.js';
 import type { BullmqQueueFactory } from './queue.factory.js';
 import { QUEUE_NAMES } from './queue-names.js';
 import {
@@ -126,6 +127,16 @@ class TestQueueService extends BaseAsyncQueueService<TestJobData, TestResult> {
     ttlMs?: number,
   ): Promise<void> {
     return this.storeResult(jobId, result, ttlMs);
+  }
+
+  testEnqueueAndWait(timeoutMs = 1_000): Promise<TestResult | null> {
+    return this.enqueueAndWait(async () => {
+      if (this.queue == null) {
+        return null;
+      }
+      const job = await this.queue.add('test', { userId: 'u1', value: 1 });
+      return job.id ?? null;
+    }, timeoutMs);
   }
 }
 
@@ -544,6 +555,40 @@ describe('BaseAsyncQueueService', () => {
       const result = await service.testPollStatus('job-failed-noreason');
 
       expect(result).toEqual({ status: 'failed', error: 'Unknown error' });
+    });
+  });
+
+  describe('enqueueAndWait', () => {
+    it('rethrows a business failure the worker recorded', async () => {
+      const { factory, mockQueue } = buildFactory(true);
+      const { cache, get } = buildCache();
+      mockQueue!.add.mockResolvedValue({ id: 'job-missing-share' });
+      get.mockResolvedValue({
+        status: 'failed',
+        error: 'Domain failure: REPORT_SHARE_NOT_FOUND',
+      });
+
+      const service = new TestQueueService(factory, cache);
+
+      await expect(service.testEnqueueAndWait()).rejects.toBeInstanceOf(
+        DomainFailureException,
+      );
+      await expect(service.testEnqueueAndWait()).rejects.toMatchObject({
+        failure: { kind: 'not_found', code: 'REPORT_SHARE_NOT_FOUND' },
+      });
+    });
+
+    it('maps an unstructured job failure to DEPENDENCY_UNAVAILABLE', async () => {
+      const { factory, mockQueue } = buildFactory(true);
+      const { cache, get } = buildCache();
+      mockQueue!.add.mockResolvedValue({ id: 'job-boom' });
+      get.mockResolvedValue({ status: 'failed', error: 'renderer crashed' });
+
+      const service = new TestQueueService(factory, cache);
+
+      await expect(service.testEnqueueAndWait()).rejects.toMatchObject({
+        failure: { code: 'DEPENDENCY_UNAVAILABLE', cause: 'queue_job_failed' },
+      });
     });
   });
 });

@@ -90,8 +90,7 @@ export abstract class ReminderRepositoryPort {
   abstract updateReminder(
     where: Prisma.UserReminderWhereUniqueInput,
     data:
-      | Prisma.UserReminderUpdateInput
-      | Prisma.UserReminderUncheckedUpdateInput,
+      Prisma.UserReminderUpdateInput | Prisma.UserReminderUncheckedUpdateInput,
   ): ResultAsync<Prisma.UserReminderGetPayload<object>, DomainFailure>;
 
   abstract findManyDeliveries(

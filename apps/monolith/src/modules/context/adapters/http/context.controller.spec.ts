@@ -70,9 +70,7 @@ describe('ContextController', () => {
     it('throws DomainFailureException with RESOURCE_NOT_FOUND when user missing', async () => {
       service.getForUser.mockReturnValue(errAsync(notFoundFailure));
 
-      await expect(
-        controller.getUserContext(mockUser),
-      ).rejects.toMatchObject({
+      await expect(controller.getUserContext(mockUser)).rejects.toMatchObject({
         failure: { kind: 'not_found', code: 'RESOURCE_NOT_FOUND' },
       });
     });
@@ -81,10 +79,7 @@ describe('ContextController', () => {
   describe('PATCH /profile', () => {
     it('updates profile and returns health context', async () => {
       const dto = { birthDate: '2000-01-01' };
-      const result = await controller.updateUserContextProfile(
-        mockUser,
-        dto,
-      );
+      const result = await controller.updateUserContextProfile(mockUser, dto);
       expect(service.updateProfile).toHaveBeenCalledWith('user-1', dto);
       expectResource(result);
     });

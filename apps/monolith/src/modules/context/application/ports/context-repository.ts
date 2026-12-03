@@ -30,9 +30,7 @@ import { type userContextInclude } from '../../domain/context/types.js';
 export abstract class UserContextRepositoryPort {
   // ── Read ────────────────────────────────────────────────────────────────
 
-  abstract findUserWithContext(
-    userId: string,
-  ): Promise<Prisma.UserGetPayload<{
+  abstract findUserWithContext(userId: string): Promise<Prisma.UserGetPayload<{
     include: typeof userContextInclude;
   }> | null>;
 

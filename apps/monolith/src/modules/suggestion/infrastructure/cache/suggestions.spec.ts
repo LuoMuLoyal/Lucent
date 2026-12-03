@@ -170,9 +170,7 @@ describe('SuggestionCacheService', () => {
       await service.invalidateBaseline('user-1');
 
       expect(cacheDelMock).toHaveBeenCalledTimes(1);
-      expect(cacheDelMock).toHaveBeenCalledWith(
-        'suggestion:baseline:user-1',
-      );
+      expect(cacheDelMock).toHaveBeenCalledWith('suggestion:baseline:user-1');
     });
   });
 

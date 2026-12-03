@@ -12,9 +12,7 @@ import { TriggerType } from '../../../domain/suggestion/suggestion.types.js';
  * double would let the test pass while the production path read another
  * context's tables directly, which is the coupling this port exists to remove.
  */
-function readerFor(
-  data: Partial<ContextResponseData>,
-): IUserContextReader {
+function readerFor(data: Partial<ContextResponseData>): IUserContextReader {
   return {
     getForUser: () =>
       okAsync({

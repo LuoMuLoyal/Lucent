@@ -48,8 +48,7 @@ export interface SaveLayoutInput {
 
 /** Outcome of a save: the stored document, or the conflict that blocked it. */
 export type SaveLayoutResult =
-  | { readonly saved: LayoutState }
-  | { readonly conflict: LayoutState | null };
+  { readonly saved: LayoutState } | { readonly conflict: LayoutState | null };
 
 @Injectable()
 export class SaveLayout {

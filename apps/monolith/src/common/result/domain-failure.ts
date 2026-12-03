@@ -102,6 +102,31 @@ const DOMAIN_FAILURE_KIND_BY_CODE: Record<
   INTERNAL_ERROR: 'internal',
 };
 
+const RECORDED_DOMAIN_FAILURE = /^Domain failure: ([A-Z][A-Z0-9_]*)$/;
+
+/**
+ * Rebuild a business failure from the string a queue worker stored.
+ *
+ * `processJob` caches `error.message`. `DomainFailureException` uses
+ * `Domain failure: <CODE>`. Dependency and internal codes stay outages
+ * (the waiter still reports `DEPENDENCY_UNAVAILABLE`); every other
+ * documented code is the failure the caller would have seen inline.
+ */
+export function businessFailureFromRecordedMessage(
+  message: string,
+): DomainFailure | null {
+  const code = RECORDED_DOMAIN_FAILURE.exec(message)?.[1];
+  if (code == null || !(code in DOMAIN_FAILURE_KIND_BY_CODE)) {
+    return null;
+  }
+  const typed = code as DomainFailureCode;
+  const kind = DOMAIN_FAILURE_KIND_BY_CODE[typed];
+  if (kind === 'dependency' || kind === 'internal') {
+    return null;
+  }
+  return createDomainFailure({ kind, code: typed });
+}
+
 export function createDomainFailure(
   input: CreateDomainFailureInput,
 ): DomainFailure {

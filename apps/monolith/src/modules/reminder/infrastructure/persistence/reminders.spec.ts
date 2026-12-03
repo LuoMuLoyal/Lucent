@@ -220,9 +220,7 @@ describe('PrismaReminders', () => {
     });
 
     it('maps a unique constraint violation to RESOURCE_CONFLICT', async () => {
-      prisma.userReminder.create.mockRejectedValue(
-        prismaError('P2002'),
-      );
+      prisma.userReminder.create.mockRejectedValue(prismaError('P2002'));
 
       const result = await collectResult(
         repository.createReminder({ userId: 'user-1' } as never),
@@ -269,9 +267,7 @@ describe('PrismaReminders', () => {
     });
 
     it('maps a missing record to RESOURCE_NOT_FOUND', async () => {
-      prisma.userReminder.update.mockRejectedValue(
-        prismaError('P2025'),
-      );
+      prisma.userReminder.update.mockRejectedValue(prismaError('P2025'));
 
       const result = await collectResult(
         repository.updateReminder({ id: 'missing' } as never, {} as never),
@@ -328,9 +324,7 @@ describe('PrismaReminders', () => {
 
       await repository.findReminderById('rem-1', { id: true } as never);
 
-      expect(
-        prisma.nonDeleted.userReminder.findFirst,
-      ).toHaveBeenCalledWith({
+      expect(prisma.nonDeleted.userReminder.findFirst).toHaveBeenCalledWith({
         where: { id: 'rem-1' },
         select: { id: true },
       });

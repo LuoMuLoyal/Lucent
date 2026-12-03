@@ -42,9 +42,7 @@ export const MEDICINE_RISK_FINDING_CONTEXTS = [
 ] as const;
 
 export type MedicineRiskCoverageReason =
-  | 'manualEntry'
-  | 'missingSourceRef'
-  | 'detailUnavailable';
+  'manualEntry' | 'missingSourceRef' | 'detailUnavailable';
 export const MEDICINE_RISK_COVERAGE_REASONS = [
   'manualEntry',
   'missingSourceRef',

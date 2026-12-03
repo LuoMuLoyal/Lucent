@@ -115,7 +115,9 @@ const INTENTIONALLY_UNCOUNTED_EVENT_NAMES: ReadonlySet<ProductEventLogName> =
  * completeness spec iterates the enum and fails when a new value is added
  * without being mapped or declared — no silent metric dropouts.
  */
-export function isFunnelEventNameAccountedFor(name: ProductEventLogName): boolean {
+export function isFunnelEventNameAccountedFor(
+  name: ProductEventLogName,
+): boolean {
   return (
     CORE_STAGE_BY_EVENT_NAME[name] != null ||
     OPTIONAL_COUNT_BY_EVENT_NAME[name] != null ||

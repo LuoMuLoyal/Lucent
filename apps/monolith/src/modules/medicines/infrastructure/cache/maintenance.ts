@@ -19,12 +19,16 @@ type RedisKeyScanner = {
   keys: (pattern: string) => Promise<string[]>;
 };
 
+type KeyvStoreHandle = {
+  _cache?: CacheStoreWithKeys;
+  client?: RedisKeyScanner;
+  /** Keyv 6 wraps the adapter: `.store.store` is the KeyvAdapter / KeyvRedis. */
+  store?: KeyvStoreHandle;
+};
+
 type KeyvLikeStore = {
   namespace?: string;
-  store?: {
-    _cache?: CacheStoreWithKeys;
-    client?: RedisKeyScanner;
-  };
+  store?: KeyvStoreHandle;
 };
 
 @Injectable()
@@ -132,11 +136,27 @@ export class MedicinesCacheMaintenanceService implements MedicinesCacheMaintenan
    * only exposes the node-redis client — there a pattern scan is the only way
    * to enumerate keys. Node-redis stores keys without a namespace, so nothing
    * is stripped for that path.
+   *
+   * Keyv 6 inserts one more wrapper, so the adapter may sit at `.store.store`
+   * rather than `.store`.
    */
+  private storeHandle(store: KeyvLikeStore): KeyvStoreHandle | undefined {
+    const outer = store.store;
+    if (outer?._cache?.keys != null || outer?.client != null) {
+      return outer;
+    }
+    const inner = outer?.store;
+    if (inner?._cache?.keys != null || inner?.client != null) {
+      return inner;
+    }
+    return outer;
+  }
+
   private async collectStoreKeys(
     store: KeyvLikeStore,
   ): Promise<StoreKeySource | null> {
-    const rawStore = store.store?._cache;
+    const handle = this.storeHandle(store);
+    const rawStore = handle?._cache;
     if (rawStore?.keys) {
       return {
         keys: await rawStore.keys(),
@@ -144,7 +164,7 @@ export class MedicinesCacheMaintenanceService implements MedicinesCacheMaintenan
       };
     }
 
-    const client = store.store?.client;
+    const client = handle?.client;
     if (client) {
       return {
         keys: await client.keys(`${MEDICINES_CACHE_KEY_PREFIX}:*`),

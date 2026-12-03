@@ -10,11 +10,7 @@ export interface ProblemDetails {
 }
 
 export type SseErrorStatus =
-  | 'client_error'
-  | 'server_error'
-  | 'cancelled'
-  | 'server_shutdown'
-  | 'unknown';
+  'client_error' | 'server_error' | 'cancelled' | 'server_shutdown' | 'unknown';
 
 export interface SseProblemDetails extends ProblemDetails {
   status: SseErrorStatus;

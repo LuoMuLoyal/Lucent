@@ -12,10 +12,7 @@
 
 /** Which advice family a bullet belongs to. */
 export type AnalysisBulletKind =
-  | 'medication'
-  | 'hydration'
-  | 'sleep'
-  | 'general';
+  'medication' | 'hydration' | 'sleep' | 'general';
 
 /** One bullet of the analysis. */
 export type AnalysisBullet = {

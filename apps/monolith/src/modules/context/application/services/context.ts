@@ -41,15 +41,10 @@ export class UserContextService {
     private readonly publisher: DomainEventPublisher,
   ) {}
 
-  getForUser(
-    userId: string,
-  ): ResultAsync<ContextResponseData, DomainFailure> {
-    return fromPromise(
-      this.repository.findUserWithContext(userId),
-      (error) => {
-        throw error;
-      },
-    ).andThen((user) => {
+  getForUser(userId: string): ResultAsync<ContextResponseData, DomainFailure> {
+    return fromPromise(this.repository.findUserWithContext(userId), (error) => {
+      throw error;
+    }).andThen((user) => {
       if (user == null) {
         return errAsync(
           createDomainFailure({

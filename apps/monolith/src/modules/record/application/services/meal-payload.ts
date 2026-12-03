@@ -85,8 +85,7 @@ export function analysisRevisionToQueue(
   }
 
   const analysis = payload?.['mealAnalysis'] as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (analysis?.['analysisStatus'] !== 'analyzing') {
     return null;
   }

@@ -8,7 +8,10 @@ import { RuntimeConfigService } from '../../config/runtime/runtime-config.servic
 import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
 import type { QueueName } from './queue-names.js';
 import { BullmqQueueFactory } from './queue.factory.js';
-import { createDomainFailure } from '../result/domain-failure.js';
+import {
+  businessFailureFromRecordedMessage,
+  createDomainFailure,
+} from '../result/domain-failure.js';
 import { DomainFailureException } from '../result/domain-failure.exception.js';
 import { now } from '../helpers/format/date-time.utils.js';
 
@@ -264,6 +267,17 @@ export abstract class BaseAsyncQueueService<TData, TResult> {
       );
       if (cached != null) {
         if (cached.status === 'failed') {
+          // A worker that threw DomainFailureException recorded
+          // `Domain failure: <CODE>`. Business codes (a missing share, a
+          // validation failure) must reach the caller unchanged; folding
+          // them into DEPENDENCY_UNAVAILABLE turns a 404 into a 503.
+          const preserved =
+            cached.error == null
+              ? null
+              : businessFailureFromRecordedMessage(cached.error);
+          if (preserved != null) {
+            throw new DomainFailureException(preserved);
+          }
           throw new DomainFailureException(
             createDomainFailure({
               kind: 'dependency',

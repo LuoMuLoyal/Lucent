@@ -188,23 +188,22 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
       }
     }
 
-    const result =
-      await this.prisma.userAnalysisMaterialization.updateMany({
-        where: {
-          userId,
-          localDate: parseDateOnly(localDate),
-          sourceVersion,
-          status: 'pending',
-          activeVersion: null,
-          generationCount: { lt: TODAY_ANALYSIS_MAX_GENERATIONS_PER_DATE },
-        },
-        data: {
-          activeVersion: nextActiveVersion,
-          activeAt: new Date(),
-          generationCount: { increment: 1 },
-          status: 'pending',
-        },
-      });
+    const result = await this.prisma.userAnalysisMaterialization.updateMany({
+      where: {
+        userId,
+        localDate: parseDateOnly(localDate),
+        sourceVersion,
+        status: 'pending',
+        activeVersion: null,
+        generationCount: { lt: TODAY_ANALYSIS_MAX_GENERATIONS_PER_DATE },
+      },
+      data: {
+        activeVersion: nextActiveVersion,
+        activeAt: new Date(),
+        generationCount: { increment: 1 },
+        status: 'pending',
+      },
+    });
     return result.count === 1
       ? {
           claimed: true,
@@ -239,44 +238,42 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
   }
 
   async markReady(input: MarkTodayAnalysisReadyInput): Promise<boolean> {
-    const result =
-      await this.prisma.userAnalysisMaterialization.updateMany({
-        where: {
-          userId: input.userId,
-          localDate: parseDateOnly(input.localDate),
-          sourceVersion: input.sourceVersion,
-          activeVersion: input.activeVersion,
-          status: 'pending',
-        },
-        data: {
-          computedVersion: input.sourceVersion,
-          status: 'ready',
-          computedAt: new Date(),
-          activeVersion: null,
-          activeAt: null,
-          lastErrorCode: null,
-        },
-      });
+    const result = await this.prisma.userAnalysisMaterialization.updateMany({
+      where: {
+        userId: input.userId,
+        localDate: parseDateOnly(input.localDate),
+        sourceVersion: input.sourceVersion,
+        activeVersion: input.activeVersion,
+        status: 'pending',
+      },
+      data: {
+        computedVersion: input.sourceVersion,
+        status: 'ready',
+        computedAt: new Date(),
+        activeVersion: null,
+        activeAt: null,
+        lastErrorCode: null,
+      },
+    });
     return result.count === 1;
   }
 
   async markFailed(input: MarkTodayAnalysisFailedInput): Promise<boolean> {
-    const result =
-      await this.prisma.userAnalysisMaterialization.updateMany({
-        where: {
-          userId: input.userId,
-          localDate: parseDateOnly(input.localDate),
-          sourceVersion: input.sourceVersion,
-          activeVersion: input.activeVersion,
-          status: 'pending',
-        },
-        data: {
-          status: 'failed',
-          lastErrorCode: input.errorCode,
-          activeVersion: null,
-          activeAt: null,
-        },
-      });
+    const result = await this.prisma.userAnalysisMaterialization.updateMany({
+      where: {
+        userId: input.userId,
+        localDate: parseDateOnly(input.localDate),
+        sourceVersion: input.sourceVersion,
+        activeVersion: input.activeVersion,
+        status: 'pending',
+      },
+      data: {
+        status: 'failed',
+        lastErrorCode: input.errorCode,
+        activeVersion: null,
+        activeAt: null,
+      },
+    });
     return result.count === 1;
   }
 

@@ -28,8 +28,7 @@ import {
 } from '../../../../application/ports/retrieval.js';
 
 /** 该工具在 `source` 判定前拒绝非法入参的统一前缀。 */
-const INVALID_ARGUMENT_PREFIX =
-  'Invalid search_cn_knowledge arguments';
+const INVALID_ARGUMENT_PREFIX = 'Invalid search_cn_knowledge arguments';
 
 /**
  * 中文散文检索工具：把说明书字段级检索与医学问答**都**交给 LightRAG（计划 §一）。

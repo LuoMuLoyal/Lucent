@@ -31,10 +31,7 @@
 
 /** Where a card sits in its lifecycle. All four are persisted. */
 export type SuggestionLifecycleState =
-  | 'active'
-  | 'fading'
-  | 'expired'
-  | 'dismissed';
+  'active' | 'fading' | 'expired' | 'dismissed';
 
 // ── Time units ─────────────────────────────────────────────────────────────
 //

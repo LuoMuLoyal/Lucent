@@ -95,8 +95,7 @@ export class DietImbalanceRuleService implements SuggestionRule {
     }
 
     const dailyFacets = dietSignal.payload['dailyFacets'] as
-      | DailyDietFacets[]
-      | null;
+      DailyDietFacets[] | null;
     const analyzedMealCount =
       (dietSignal.payload['analyzedMealCount'] as number | undefined) ?? 0;
     const windowDays =

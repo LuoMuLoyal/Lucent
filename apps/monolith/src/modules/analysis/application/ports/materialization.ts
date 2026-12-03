@@ -22,9 +22,7 @@ import type {
 } from './materialization-shapes.js';
 
 /** Injection token for {@link AnalysisMaterialization}. */
-export const ANALYSIS_MATERIALIZATION = Symbol(
-  'AnalysisMaterialization',
-);
+export const ANALYSIS_MATERIALIZATION = Symbol('AnalysisMaterialization');
 /**
  * The outcome of one claim attempt.
  *

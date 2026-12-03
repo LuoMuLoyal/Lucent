@@ -15,9 +15,7 @@ describe('AnalysisController OpenAPI contract', () => {
     ) as { schema?: unknown } | undefined;
 
   it('wires the read endpoint to the zod response schema', () => {
-    expect(serializeOptionsFor('read')?.schema).toBe(
-      analysisReadDataSchema,
-    );
+    expect(serializeOptionsFor('read')?.schema).toBe(analysisReadDataSchema);
     // The former class-based `type` is gone; the schema is carried by
     // `@SerializeOptions` and registered in the response-schema registry.
     expect(responsesFor('read')?.['200']?.type).toBeUndefined();

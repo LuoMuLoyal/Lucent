@@ -17,11 +17,7 @@
 
 /** 导出请求的状态。 */
 export type ExportRequestStatus =
-  | 'pending'
-  | 'processing'
-  | 'completed'
-  | 'failed'
-  | 'unavailable';
+  'pending' | 'processing' | 'completed' | 'failed' | 'unavailable';
 
 /** 一条导出请求（读侧形状）。 */
 export interface ExportRequestRow {
@@ -73,9 +69,7 @@ export abstract class ExportRequests {
   abstract findById(id: string): Promise<ExportRequestRow | null>;
 
   /** 取该用户最近一条请求；没有返回 `null`。 */
-  abstract findLatestByUser(
-    userId: string,
-  ): Promise<ExportRequestRow | null>;
+  abstract findLatestByUser(userId: string): Promise<ExportRequestRow | null>;
 
   /** 把请求标记为 `processing`（清空上一次的错误）。 */
   abstract markProcessing(id: string): Promise<void>;

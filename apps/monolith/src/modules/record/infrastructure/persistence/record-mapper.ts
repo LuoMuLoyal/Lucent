@@ -55,22 +55,20 @@ export function toRecordRow(row: RecordDbRow): RecordRow {
     deletedAt: row.deletedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    attachments: row.attachments.map(
-      (attachment): RecordAttachmentRow => ({
-        id: attachment.id,
-        kind: attachment.kind,
-        objectKey: attachment.objectKey,
-        bucket: attachment.bucket,
-        provider: attachment.provider,
-        fileName: attachment.fileName,
-        contentType: attachment.contentType,
-        sizeBytes: attachment.sizeBytes,
-        width: attachment.width,
-        height: attachment.height,
-        publicUrl: attachment.publicUrl,
-        createdAt: attachment.createdAt,
-      }),
-    ),
+    attachments: row.attachments.map((attachment): RecordAttachmentRow => ({
+      id: attachment.id,
+      kind: attachment.kind,
+      objectKey: attachment.objectKey,
+      bucket: attachment.bucket,
+      provider: attachment.provider,
+      fileName: attachment.fileName,
+      contentType: attachment.contentType,
+      sizeBytes: attachment.sizeBytes,
+      width: attachment.width,
+      height: attachment.height,
+      publicUrl: attachment.publicUrl,
+      createdAt: attachment.createdAt,
+    })),
   };
 }
 

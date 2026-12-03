@@ -55,9 +55,7 @@ export const medicineReminderListResponseSchema =
 export const medicineReminderResponseSchema = medicineReminderItemSchema;
 
 /** Strongly typed single medicine reminder. */
-export type ReminderEntryItemDto = z.infer<
-  typeof medicineReminderItemSchema
->;
+export type ReminderEntryItemDto = z.infer<typeof medicineReminderItemSchema>;
 
 /** Strongly typed reminder list payload. */
 export type ReminderEntryListDataDto = z.infer<

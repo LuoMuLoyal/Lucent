@@ -153,7 +153,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.spec.ts', '**/*.test.ts', 'test/**/*.ts'],
+    // `**/` 前缀同时覆盖两条调用路径：`lint:check` 的 cwd 是 app 目录
+    // （`test/...`），lint-staged 的 cwd 是仓库根（`apps/monolith/test/...`）。
+    // ESLint 10 起 `*.spec.ts` 不再匹配 `*.e2e-spec.ts`，所以两条都要写上。
+    files: [
+      '**/*.spec.ts',
+      '**/*.e2e-spec.ts',
+      '**/*.test.ts',
+      '**/test/**/*.ts',
+    ],
     rules: {
       '@typescript-eslint/unbound-method': 'off',
       // Jest 匹配器（expect.any、expect.objectContaining 等）天然产生 any 类型值，

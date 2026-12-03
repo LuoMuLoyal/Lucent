@@ -6,10 +6,7 @@ import {
 
 const READ_TOOLS = ['get_today_records', 'get_sleep_summary'] as const;
 const WRITE_TOOLS = ['create_record_draft'] as const;
-const KNOWLEDGE_TOOLS = [
-  'search_cn_products',
-  'search_cn_knowledge',
-] as const;
+const KNOWLEDGE_TOOLS = ['search_cn_products', 'search_cn_knowledge'] as const;
 
 /**
  * One prompt now serves every turn.

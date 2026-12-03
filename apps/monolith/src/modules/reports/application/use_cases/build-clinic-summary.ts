@@ -364,9 +364,7 @@ export class ClinicSummaryService {
    * silently treated as "no allergies, no conditions, no medicines" — the
    * latter would print a clinically empty summary that looks complete.
    */
-  private async unwrapContext(
-    userId: string,
-  ): Promise<ContextResponseData> {
+  private async unwrapContext(userId: string): Promise<ContextResponseData> {
     const result = await this.context.getForUser(userId);
     if (result.isErr()) {
       throw new DomainFailureException(result.error);

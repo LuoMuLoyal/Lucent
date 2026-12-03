@@ -85,8 +85,7 @@ export const dailyRecordAttachmentInputSchema = z
       .max(2000)
       .describe('Optional public or already-signed display URL.')
       .meta({
-        example:
-          'https://cdn.example.com/record/user_1/2026-06-04/photo.jpg',
+        example: 'https://cdn.example.com/record/user_1/2026-06-04/photo.jpg',
       })
       .nullish(),
   })

@@ -13,7 +13,7 @@ import type { E2eTestContext, E2eApp } from '../../helpers/e2e-helpers.js';
 const USER_SETTINGS_PATH = '/api/v1/user/settings';
 
 interface UserSettingsData {
-  aiSummariesEnabled: boolean;
+  digestEnabled: boolean;
   dataSharingConsent: boolean;
   assistantEnabled: boolean;
   assistantMemoryEnabled: boolean;
@@ -70,7 +70,7 @@ describe('User Settings API (e2e)', () => {
 
       const settings = expectData(response.body as UserSettingsData);
 
-      expect(settings.aiSummariesEnabled).toBe(true);
+      expect(settings.digestEnabled).toBe(true);
       expect(settings.dataSharingConsent).toBe(false);
       expect(settings.assistantEnabled).toBe(true);
       expect(settings.assistantMemoryEnabled).toBe(false);
@@ -105,12 +105,12 @@ describe('User Settings API (e2e)', () => {
       const response = await request(app.getHttpServer())
         .patch(USER_SETTINGS_PATH)
         .set('Authorization', bearer(token))
-        .send({ aiSummariesEnabled: false })
+        .send({ digestEnabled: false })
         .expect(200);
 
       const settings = expectData(response.body as UserSettingsData);
 
-      expect(settings.aiSummariesEnabled).toBe(false);
+      expect(settings.digestEnabled).toBe(false);
       expect(settings.dataSharingConsent).toBe(false);
       expect(settings.assistantEnabled).toBe(true);
       expect(settings.updatedAt).not.toBeNull();
@@ -161,7 +161,7 @@ describe('User Settings API (e2e)', () => {
       await request(app.getHttpServer())
         .patch(USER_SETTINGS_PATH)
         .set('Authorization', bearer(token))
-        .send({ aiSummariesEnabled: 'not-a-boolean' })
+        .send({ digestEnabled: 'not-a-boolean' })
         .expect(400);
     });
 
@@ -170,7 +170,7 @@ describe('User Settings API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .patch(USER_SETTINGS_PATH)
         .set('Authorization', bearer(token))
-        .send({ aiSummariesEnabled: false, unknownKey: true })
+        .send({ digestEnabled: false, unknownKey: true })
         .expect(400);
 
       expect((res.body as { code?: string }).code).toBe('VALIDATION_FAILED');

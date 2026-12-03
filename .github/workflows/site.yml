@@ -68,7 +68,9 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
+        # Lucent 检出在子目录，根目录没有 package.json，动作读不到 packageManager。
         with:
+          package_json_file: Lucent/package.json
           run_install: false
 
       - name: Setup Node.js

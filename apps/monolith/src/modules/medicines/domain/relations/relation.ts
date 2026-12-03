@@ -35,8 +35,7 @@ export type DrugRelationKind = (typeof DRUG_RELATION_KINDS)[number];
 export const UNKNOWN_RELATION_KIND = 'unknown';
 
 export type DrugRelationKindOrUnknown =
-  | DrugRelationKind
-  | typeof UNKNOWN_RELATION_KIND;
+  DrugRelationKind | typeof UNKNOWN_RELATION_KIND;
 
 /** Neo4j 边标签 → 领域关系类型。 */
 const KIND_BY_LABEL: Readonly<Record<string, DrugRelationKind>> = {
@@ -230,8 +229,7 @@ export interface RelationQuerySuccess<T> {
 }
 
 export type RelationQueryOutcome<T> =
-  | RelationQuerySuccess<T>
-  | RelationQueryFailure;
+  RelationQuerySuccess<T> | RelationQueryFailure;
 
 /**
  * 把上游边标签归一成受控类型。

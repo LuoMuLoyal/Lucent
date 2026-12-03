@@ -13,7 +13,9 @@ describe('CacheConfigService', () => {
     vi.clearAllMocks();
   });
 
-  function configWith(values: Record<string, string | undefined>): ConfigService {
+  function configWith(
+    values: Record<string, string | undefined>,
+  ): ConfigService {
     return {
       get: vi.fn().mockImplementation((key: string) => values[key]),
     } as unknown as ConfigService;

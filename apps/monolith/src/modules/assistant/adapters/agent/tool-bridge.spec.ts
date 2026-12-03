@@ -16,10 +16,7 @@ describe('buildDeepAgentTools', () => {
   const budgets = CODE_TOOL_LIMIT_BUDGETS;
 
   it('exposes one tool per allowed name, keeping the assistant’s names', () => {
-    const names: ToolName[] = [
-      'get_today_records',
-      'search_cn_knowledge',
-    ];
+    const names: ToolName[] = ['get_today_records', 'search_cn_knowledge'];
     const tools = buildDeepAgentTools({
       toolNames: names,
       budgets,
@@ -32,9 +29,7 @@ describe('buildDeepAgentTools', () => {
   it('forwards the model’s arguments to the production executor', async () => {
     const execute = vi
       .fn()
-      .mockResolvedValue([
-        { name: 'get_meal_digest', data: { meals: [] } },
-      ]);
+      .mockResolvedValue([{ name: 'get_meal_digest', data: { meals: [] } }]);
 
     const [digest] = buildDeepAgentTools({
       toolNames: ['get_meal_digest'],

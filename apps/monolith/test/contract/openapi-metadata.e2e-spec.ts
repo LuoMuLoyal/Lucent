@@ -134,14 +134,12 @@ describe('OpenAPI response metadata (contract)', () => {
     for (const [route, pathItem] of Object.entries(document.paths ?? {})) {
       for (const method of HTTP_METHODS) {
         const operation = pathItem[method] as
-          | { responses?: Record<string, unknown> }
-          | undefined;
+          { responses?: Record<string, unknown> } | undefined;
         if (!operation?.responses) continue;
 
         for (const code of SUCCESS_CODES) {
           const response = operation.responses[code] as
-            | { content?: Record<string, { schema?: JsonSchema }> }
-            | undefined;
+            { content?: Record<string, { schema?: JsonSchema }> } | undefined;
           const schema = response?.content?.['application/json']?.schema;
           if (!schema) continue;
 

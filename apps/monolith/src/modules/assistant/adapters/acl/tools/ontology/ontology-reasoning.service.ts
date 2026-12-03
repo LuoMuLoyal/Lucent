@@ -44,8 +44,7 @@ const MISSING_PROVENANCE_ERROR_KIND = 'missing_provenance';
  * 定义，散开写就会在新增一类拒绝时漏掉某一处。
  */
 type PreviousErrorKind =
-  | SemanticaErrorKind
-  | typeof MISSING_PROVENANCE_ERROR_KIND;
+  SemanticaErrorKind | typeof MISSING_PROVENANCE_ERROR_KIND;
 
 /**
  * 进 envelope 的引用条数上限。

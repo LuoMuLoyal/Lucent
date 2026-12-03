@@ -334,17 +334,15 @@ describe('AnalysisMaterializationStore', () => {
       store.claimGeneration('user-1', '2026-08-10', 4),
     ).resolves.toEqual({ claimed: false, status: 'capped' });
 
-    expect(
-      prisma.userAnalysisMaterialization.updateMany,
-    ).toHaveBeenCalledWith(
+    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ sourceVersion: 4 }),
         data: { status: 'capped' },
       }),
     );
-    expect(
-      prisma.userAnalysisMaterialization.updateMany,
-    ).toHaveBeenCalledTimes(1);
+    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   it('fences commit to the exact source version and active claim', async () => {
@@ -355,9 +353,7 @@ describe('AnalysisMaterializationStore', () => {
       activeVersion: 4,
     });
 
-    expect(
-      prisma.userAnalysisMaterialization.updateMany,
-    ).toHaveBeenCalledWith(
+    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           sourceVersion: 4,
@@ -371,9 +367,7 @@ describe('AnalysisMaterializationStore', () => {
   it('releases a claim using the explicit active generation fence', async () => {
     await store.releaseClaim('user-1', '2026-08-10', 4, 5);
 
-    expect(
-      prisma.userAnalysisMaterialization.updateMany,
-    ).toHaveBeenCalledWith(
+    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           sourceVersion: 4,

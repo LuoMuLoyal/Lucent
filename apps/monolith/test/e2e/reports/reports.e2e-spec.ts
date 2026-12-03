@@ -72,7 +72,7 @@ describe('Reports API (e2e)', () => {
         generatedAt: string;
         score: unknown;
         metrics: unknown;
-        aiSummaryEnabled: boolean;
+        digestEnabled: boolean;
       };
 
       const data = expectData(body);
@@ -80,7 +80,7 @@ describe('Reports API (e2e)', () => {
       expect(data.startDate).toBeTruthy();
       expect(data.endDate).toBeTruthy();
       expect(data.generatedAt).toBeTruthy();
-      expect(data.aiSummaryEnabled).toBeDefined();
+      expect(data.digestEnabled).toBeDefined();
     });
 
     it('should accept custom range parameter', async () => {

@@ -6,12 +6,7 @@ import type { ChatOpenAI } from '@langchain/openai';
  * `src/config/services/llm.config.ts`.
  */
 export type LlmRole =
-  | 'analysis'
-  | 'vision'
-  | 'language'
-  | 'chat'
-  | 'chatCompression'
-  | 'embedding';
+  'analysis' | 'vision' | 'language' | 'chat' | 'chatCompression' | 'embedding';
 
 /**
  * Port abstraction for the LLM runtime. Defined in `common/llm` so that

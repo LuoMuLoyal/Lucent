@@ -42,9 +42,7 @@ import { UserContextService } from '../../application/services/context.js';
 @ApiTags('User Health Context')
 @Controller('context')
 export class ContextController {
-  constructor(
-    private readonly userContextService: UserContextService,
-  ) {}
+  constructor(private readonly userContextService: UserContextService) {}
 
   @Get()
   @ApiBearerAuth('access-token')
@@ -87,9 +85,7 @@ export class ContextController {
     @Body({ schema: updateContextProfileSchema })
     dto: UpdateContextProfileDto,
   ) {
-    return unwrapResult(
-      this.userContextService.updateProfile(user.sub, dto),
-    );
+    return unwrapResult(this.userContextService.updateProfile(user.sub, dto));
   }
 
   // ── Allergy endpoints ──
@@ -118,9 +114,7 @@ export class ContextController {
     @Body({ schema: createContextAllergySchema })
     dto: CreateContextAllergyDto,
   ) {
-    return unwrapResult(
-      this.userContextService.createAllergy(user.sub, dto),
-    );
+    return unwrapResult(this.userContextService.createAllergy(user.sub, dto));
   }
 
   @Patch('allergies/:id')
@@ -182,9 +176,7 @@ export class ContextController {
     @CurrentUser() user: UserPayload,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return unwrapResult(
-      this.userContextService.deleteAllergy(user.sub, id),
-    );
+    return unwrapResult(this.userContextService.deleteAllergy(user.sub, id));
   }
 
   // ── Condition endpoints ──
@@ -213,9 +205,7 @@ export class ContextController {
     @Body({ schema: createContextConditionSchema })
     dto: CreateContextConditionDto,
   ) {
-    return unwrapResult(
-      this.userContextService.createCondition(user.sub, dto),
-    );
+    return unwrapResult(this.userContextService.createCondition(user.sub, dto));
   }
 
   @Patch('conditions/:id')
@@ -277,9 +267,7 @@ export class ContextController {
     @CurrentUser() user: UserPayload,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return unwrapResult(
-      this.userContextService.deleteCondition(user.sub, id),
-    );
+    return unwrapResult(this.userContextService.deleteCondition(user.sub, id));
   }
 
   // ── Current medicine endpoints ──

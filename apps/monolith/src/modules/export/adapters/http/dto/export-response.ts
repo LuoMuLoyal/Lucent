@@ -79,9 +79,7 @@ export const ExportRequestDataSchema = z.object({
 });
 
 /** Strongly typed single data export request resource. */
-export type ExportRequestDataDto = z.infer<
-  typeof ExportRequestDataSchema
->;
+export type ExportRequestDataDto = z.infer<typeof ExportRequestDataSchema>;
 
 /**
  * Standard Schema (zod 4) for `GET /export-requests/latest`, which
