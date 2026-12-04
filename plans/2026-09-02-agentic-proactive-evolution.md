@@ -1,3 +1,7 @@
+---
+title: Agentic → Proactive 演进计划
+---
+
 # Agentic → Proactive → 伴身演进:Lucent 后端任务清单
 
 > 2026-09-02 起。定位:把 assistant(已有的 LangGraph Agent + 工具 + proposal 门控)从"聊天窗口里的单页能力"升级为贯穿主流程的 Agentic 形态,再走向事件/时间驱动的 Proactive/Ambient 后台智能体,最终对齐"健康伴身智能体"愿景。每一步保留 human-in-the-loop——医疗场景的合规需要,也是产品差异化。

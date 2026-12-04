@@ -1,7 +1,7 @@
 ---
 id: adr-0023
 type: architecture-design
-title: 三机 Compose 部署模型
+title: ADR-0023 三机 Compose 部署模型
 parent: lucent-architecture
 status: active
 owner: backend

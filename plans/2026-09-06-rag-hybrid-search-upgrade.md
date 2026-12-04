@@ -1,3 +1,7 @@
+---
+title: 三源 RAG 混合检索升级计划
+---
+
 # 三源 RAG 混合检索升级计划(Hybrid Search 优先)
 
 Created: 2026-09-06

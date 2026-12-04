@@ -1,8 +1,9 @@
 ---
+title: 构建与发布文档站
 status: active
 owner: backend
 quadrant: howto
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 构建与发布文档站
@@ -51,6 +52,24 @@ pnpm --filter @lucent/site preview    # 起本地静态服务看产物
 
 `pnpm dev`（端口 3300）走 Vite 开发服务器，MDX 热更新，但**不会**跑同步：改了源仓库的
 文档要先 `sync:docs` 才能在开发服务器上看到。
+
+## 页面的名字从哪来
+
+同步器取标题的顺序固定是 **`frontmatter.title` → 文档首个 `# H1` → `Untitled`**，把结果写进
+生成页面的 `title:`，并剥掉正文里的首个 H1（不剥就会一页两个大标题）。侧栏、面包屑与页面标题
+读的都是这个值，所以**改侧栏名字就是改源文档的 `title:`**。
+
+约定：
+
+- 发布面的源文档显式写 `title:`，不让侧栏去猜 H1。没有 title 的时候，侧栏拿到的往往是一句英文
+  H1（`Environment Variables`、`Glossary`）或一个裸模块名（`record`）。
+- ADR 的 `title:` 以 `ADR-NNNN ` 开头，侧栏才看得出编号，正文标题始终保持全称。
+- 归档件与迁移日志不写 title：它们的 H1 就是日期，本来就是合适的名字。
+
+漏写会被门禁拦住：`pnpm docs:verify` 检查 `docs/{explanation,howto,reference}/**`、
+`docs/specs/*.md`、`docs/TODO.md`、`plans/*.md` 与 `apps/monolith/src/modules/*/README.md`
+（`README.md` 索引页不发布，不在此列）。改的是 `apps/monolith/scripts/docs/coverage.ts` 的
+`TITLE_REQUIRED_PATTERNS`。
 
 ## 部署前缀
 

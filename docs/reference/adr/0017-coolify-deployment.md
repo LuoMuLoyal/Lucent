@@ -1,4 +1,5 @@
 ---
+title: ADR-0017 Coolify 部署模型(仓库 compose + Docker Hub 镜像)
 status: frozen
 owner: backend
 quadrant: reference

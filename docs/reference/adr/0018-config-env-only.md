@@ -1,7 +1,7 @@
 ---
 id: adr-0018
 type: architecture-design
-title: 配置文件回退纯环境变量(YAML 层退役)
+title: ADR-0018 配置文件回退纯环境变量(YAML 层退役)
 parent: lucent-architecture
 status: active
 owner: backend

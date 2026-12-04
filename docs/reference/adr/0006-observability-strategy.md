@@ -1,7 +1,7 @@
 ---
 id: adr-0006
 type: architecture-design
-title: Observability Strategy — prom-client + Prometheus/Grafana, Defer OpenTelemetry
+title: ADR-0006 Observability Strategy — prom-client + Prometheus/Grafana, Defer OpenTelemetry
 parent: lucent-architecture
 status: active
 owner: backend

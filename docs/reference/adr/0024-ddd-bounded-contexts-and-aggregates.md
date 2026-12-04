@@ -1,7 +1,7 @@
 ---
 id: adr-0024
 type: architecture-design
-title: 采用标准 DDD 的限界上下文与聚合边界
+title: ADR-0024 采用标准 DDD 的限界上下文与聚合边界
 parent: lucent-architecture
 status: active
 owner: backend

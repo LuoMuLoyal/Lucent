@@ -1,7 +1,7 @@
 ---
 id: adr-0009
 type: architecture-design
-title: 跨模块数据访问治理
+title: ADR-0009 跨模块数据访问治理
 parent: lucent-architecture
 status: active
 owner: backend

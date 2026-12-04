@@ -1,7 +1,7 @@
 ---
 id: adr-0021
 type: architecture-design
-title: Semantica 只承接英文侧 OAG（图查询 / 本体治理 / 确定性推理 / PROV-O 溯源）
+title: ADR-0021 Semantica 只承接英文侧 OAG（图查询 / 本体治理 / 确定性推理 / PROV-O 溯源）
 parent: lucent-architecture
 status: active
 owner: backend

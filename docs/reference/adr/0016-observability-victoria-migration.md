@@ -1,7 +1,7 @@
 ---
 id: adr-0016
 type: architecture-design
-title: Observability Stack Migration — VictoriaMetrics + VictoriaLogs + Grafana 保留 + 生产 Trace 后端可选
+title: ADR-0016 Observability Stack Migration — VictoriaMetrics + VictoriaLogs + Grafana 保留 + 生产 Trace 后端可选
 parent: lucent-architecture
 status: active
 owner: backend

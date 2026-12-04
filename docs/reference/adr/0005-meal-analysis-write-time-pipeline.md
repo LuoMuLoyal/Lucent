@@ -1,7 +1,7 @@
 ---
 id: adr-0005
 type: architecture-design
-title: Write-Time Meal Analysis With Imported Food Composition Data
+title: ADR-0005 Write-Time Meal Analysis With Imported Food Composition Data
 parent: lucent-architecture
 status: active
 owner: backend

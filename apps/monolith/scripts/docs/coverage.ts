@@ -61,6 +61,7 @@ export function isFrontMatterRequired(path: string): boolean {
 
 export interface DocFrontMatter {
   id?: string;
+  title?: string;
   status?: string;
   owner?: string;
   quadrant?: string;
@@ -90,6 +91,55 @@ export function findDocsMissingFrontMatter(
     if (content === undefined) return false;
     const fm = parseFrontMatter(content);
     return !(fm.status && fm.owner && fm.quadrant && fm.updated);
+  });
+}
+
+/**
+ * Published pages that must name themselves for the site sidebar.
+ *
+ * `packages/sync` names every page `frontmatter.title` → first `# H1` →
+ * `Untitled`, and that H1 fallback is what these surfaces get wrong: module
+ * READMEs are headed by the bare module name and several reference/howto pages
+ * are headed in English, so the sidebar shows `record` or
+ * `Environment Variables`. Writing `title:` is the only way to control it — see
+ * `docs/howto/build-and-publish-site.md`.
+ *
+ * `README.md` files are not published at all (the sync skips them; every
+ * directory already has a hand-written landing page), except the module ones,
+ * which the sync republishes as `modules/<name>.md`.
+ */
+export const TITLE_REQUIRED_PATTERNS: string[] = [
+  'docs/explanation/*.md',
+  'docs/howto/*.md',
+  'docs/reference/*.md',
+  'docs/reference/adr/*.md',
+  'docs/specs/*.md',
+  'docs/TODO.md',
+  'plans/*.md',
+  'apps/monolith/src/modules/*/README.md',
+];
+
+const MODULE_README_PREFIX = 'apps/monolith/src/modules/';
+
+export function isTitleRequired(path: string): boolean {
+  const normalized = path.replace(/\\/g, '/');
+  const isModuleReadme = normalized.startsWith(MODULE_README_PREFIX);
+  if (!isModuleReadme && (normalized.split('/').pop() ?? '') === 'README.md') {
+    return false;
+  }
+  return TITLE_REQUIRED_PATTERNS.some((p) => matchesPattern(normalized, p));
+}
+
+/** Published pages whose sidebar name would silently fall back to the H1. */
+export function findDocsMissingTitle(
+  candidates: string[],
+  contentByPath: Record<string, string>,
+): string[] {
+  return candidates.filter((path) => {
+    if (!isTitleRequired(path)) return false;
+    const content = contentByPath[path];
+    if (content === undefined) return false;
+    return !parseFrontMatter(content).title;
   });
 }
 

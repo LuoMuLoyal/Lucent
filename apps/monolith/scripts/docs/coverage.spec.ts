@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   extractPlanReferences,
   findDocsMissingFrontMatter,
+  findDocsMissingTitle,
   findStaleStatusDocs,
   findUncoveredModuleDirs,
   getStaleByFrontMatter,
@@ -12,6 +13,7 @@ import {
   isActiveDoc,
   isFrozenDoc,
   isFrontMatterRequired,
+  isTitleRequired,
   parseFrontMatter,
   withoutFrozenDocs,
 } from './coverage.ts';
@@ -126,6 +128,48 @@ describe('isFrontMatterRequired', () => {
       false,
     );
     expect(isFrontMatterRequired('docs/00-current/TODO.md')).toBe(false);
+  });
+});
+
+describe('isTitleRequired', () => {
+  it('requires a title on every published page, including module READMEs', () => {
+    expect(isTitleRequired('docs/howto/deploy.md')).toBe(true);
+    expect(isTitleRequired('docs/reference/adr/0001-x.md')).toBe(true);
+    expect(isTitleRequired('docs/specs/goal-and-requirements.md')).toBe(true);
+    expect(isTitleRequired('docs/TODO.md')).toBe(true);
+    expect(isTitleRequired('plans/2026-09-02-x.md')).toBe(true);
+    // Module READMEs are republished as modules/<name>.md, so they name a page.
+    expect(isTitleRequired('apps/monolith/src/modules/record/README.md')).toBe(
+      true,
+    );
+  });
+
+  it('leaves unpublished README indexes and archive alone', () => {
+    expect(isTitleRequired('docs/reference/adr/README.md')).toBe(false);
+    expect(isTitleRequired('docs/specs/README.md')).toBe(false);
+    expect(isTitleRequired('plans/README.md')).toBe(false);
+    expect(isTitleRequired('docs/archive/2026-09/2026-09-05.md')).toBe(false);
+    expect(isTitleRequired('docs/logs/migration-log/2026-12-04.md')).toBe(
+      false,
+    );
+  });
+});
+
+describe('findDocsMissingTitle', () => {
+  it('flags the published page with no title and leaves the rest alone', () => {
+    const found = findDocsMissingTitle(
+      [
+        'docs/howto/deploy.md',
+        'docs/howto/ok.md',
+        'docs/reference/adr/README.md',
+      ],
+      {
+        'docs/howto/deploy.md': '---\nstatus: active\n---\n\n# Deploy\n',
+        'docs/howto/ok.md': '---\ntitle: 部署\nstatus: active\n---\n',
+        'docs/reference/adr/README.md': '---\nstatus: active\n---\n',
+      },
+    );
+    expect(found).toEqual(['docs/howto/deploy.md']);
   });
 });
 

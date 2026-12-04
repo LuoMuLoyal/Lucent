@@ -1,4 +1,5 @@
 ---
+title: ADR-0015 .env → .env + YAML Configuration Coexistence
 status: frozen
 owner: backend
 quadrant: reference

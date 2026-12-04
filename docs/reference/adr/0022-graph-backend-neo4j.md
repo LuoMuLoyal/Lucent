@@ -1,7 +1,7 @@
 ---
 id: adr-0022
 type: architecture-design
-title: 图后端由 Apache AGE 改为 Neo4j
+title: ADR-0022 图后端由 Apache AGE 改为 Neo4j
 parent: lucent-architecture
 status: active
 owner: backend

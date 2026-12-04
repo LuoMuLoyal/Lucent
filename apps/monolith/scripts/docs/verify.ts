@@ -9,7 +9,8 @@
 // - Report (default / --report): doc freshness advisory, never blocks.
 // - Verify (--verify): check migration-log plan/spec references, single-H1
 //   structure, front-matter metadata (missing / stale `updated` /
-//   `status: stale`), stale active docs, module README coverage, and the
+//   `status: stale`), a `title` on every published page (the site names its
+//   sidebar from it), stale active docs, module README coverage, and the
 //   migration-log append-only guard (a staged log-file diff deleting more
 //   than 5 lines is a problem). `status: frozen` docs are exempt from the
 //   freshness checks. exit(1) on problems.
@@ -20,6 +21,7 @@ import { join, resolve } from 'node:path';
 import {
   collectVerifyProblems,
   findDocsMissingFrontMatter,
+  findDocsMissingTitle,
   findStaleStatusDocs,
   findUncoveredModuleDirs,
   getStaleByFrontMatter,
@@ -138,6 +140,30 @@ function collectAvailableDocs(repoRoot: string): string[] {
   );
 }
 
+/**
+ * The paths outside `docs/` that the site also republishes: plans and the
+ * code-adjacent module READMEs. They need a `title` for the same reason the
+ * docs do — the sync names the sidebar from it.
+ */
+function collectTitleCandidates(repoRoot: string): string[] {
+  const out: string[] = [];
+  const plansDir = resolve(repoRoot, 'plans');
+  if (existsSync(plansDir)) {
+    for (const name of readdirSync(plansDir)) {
+      if (name.endsWith('.md')) out.push(`plans/${name}`);
+    }
+  }
+  const modulesDir = resolve(repoRoot, 'apps', 'monolith', 'src', 'modules');
+  if (existsSync(modulesDir)) {
+    for (const entry of readdirSync(modulesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const rel = `apps/monolith/src/modules/${entry.name}/README.md`;
+      if (existsSync(resolve(repoRoot, rel))) out.push(rel);
+    }
+  }
+  return out;
+}
+
 /** Collect migration-log entries from both the new and the legacy dir. */
 function collectLogFiles(repoRoot: string): string[] {
   const files: string[] = [];
@@ -200,6 +226,25 @@ async function runVerify(repoRoot: string): Promise<void> {
     ),
     ...findStaleStatusDocs(activeDocs, contentByPath).map(
       (p) => `${p}: status=stale but not archived — move to docs/archive/`,
+    ),
+  );
+  // Sidebar names: a page with no `title` in front-matter falls back to its
+  // first H1, which for module READMEs is the bare module name and for several
+  // reference pages is an English heading. Checked here rather than left to
+  // review, because the fallback is silent.
+  const titleCandidates = [
+    ...availableDocs,
+    ...collectTitleCandidates(repoRoot),
+  ];
+  for (const rel of titleCandidates) {
+    if (contentByPath[rel] !== undefined) continue;
+    const full = resolve(repoRoot, rel);
+    if (existsSync(full)) contentByPath[rel] = readFileSync(full, 'utf-8');
+  }
+  problems.push(
+    ...findDocsMissingTitle(titleCandidates, contentByPath).map(
+      (p) =>
+        `${p}: missing front-matter title — the site sidebar would fall back to the first H1`,
     ),
   );
   // Frozen docs are exempt from freshness checks; everything else is judged
