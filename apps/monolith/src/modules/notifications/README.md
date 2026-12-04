@@ -1,4 +1,8 @@
 ---
+id: mod-notifications
+type: module-design
+title: 站内通知与推送
+parent: lucent-architecture
 status: active
 owner: backend
 ---

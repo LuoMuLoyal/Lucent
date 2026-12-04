@@ -1,4 +1,8 @@
 ---
+id: mod-export
+type: module-design
+title: 报告 PDF 导出
+parent: lucent-architecture
 status: active
 owner: backend
 ---

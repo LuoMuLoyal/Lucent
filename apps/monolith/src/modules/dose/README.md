@@ -1,4 +1,8 @@
 ---
+id: mod-dose
+type: module-design
+title: 服药日志写模型
+parent: lucent-architecture
 status: active
 owner: backend
 ---

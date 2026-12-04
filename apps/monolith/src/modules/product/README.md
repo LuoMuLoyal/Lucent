@@ -1,4 +1,8 @@
 ---
+id: mod-product
+type: module-design
+title: 产品埋点
+parent: lucent-architecture
 status: active
 owner: backend
 ---

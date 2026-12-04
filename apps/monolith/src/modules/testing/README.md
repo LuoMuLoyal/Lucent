@@ -1,4 +1,8 @@
 ---
+id: mod-testing
+type: module-design
+title: 测试运行时后门
+parent: lucent-architecture
 status: active
 owner: backend
 ---

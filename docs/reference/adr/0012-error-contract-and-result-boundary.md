@@ -1,4 +1,8 @@
 ---
+id: adr-0012
+type: architecture-design
+title: Error Contract and Result Boundary
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

@@ -1,4 +1,8 @@
 ---
+id: mod-settings
+type: module-design
+title: 用户设置
+parent: lucent-architecture
 status: active
 owner: backend
 ---

@@ -1,4 +1,8 @@
 ---
+id: mod-environment
+type: module-design
+title: 环境快照参考数据
+parent: lucent-architecture
 status: active
 owner: backend
 ---

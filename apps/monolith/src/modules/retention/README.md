@@ -1,4 +1,8 @@
 ---
+id: mod-retention
+type: module-design
+title: 数据保留清理
+parent: lucent-architecture
 status: active
 owner: backend
 ---

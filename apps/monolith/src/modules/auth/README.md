@@ -1,4 +1,8 @@
 ---
+id: mod-auth
+type: module-design
+title: 认证与会话
+parent: lucent-architecture
 status: active
 owner: backend
 ---

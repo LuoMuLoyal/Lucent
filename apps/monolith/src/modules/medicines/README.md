@@ -1,4 +1,8 @@
 ---
+id: mod-medicines
+type: module-design
+title: 药品知识目录
+parent: lucent-architecture
 status: active
 owner: backend
 ---

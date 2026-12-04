@@ -1,4 +1,8 @@
 ---
+id: mod-reminder
+type: module-design
+title: 用药提醒调度
+parent: lucent-architecture
 status: active
 owner: backend
 ---

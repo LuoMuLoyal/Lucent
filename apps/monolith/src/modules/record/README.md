@@ -1,4 +1,8 @@
 ---
+id: mod-record
+type: module-design
+title: 日报写模型
+parent: lucent-architecture
 status: active
 owner: backend
 ---

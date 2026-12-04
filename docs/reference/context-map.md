@@ -1,8 +1,12 @@
 ---
+id: lucent-context-map
+type: architecture-design
+title: 限界上下文与集成契约
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference
-depends-on: docs/reference/adr/0024-ddd-bounded-contexts-and-aggregates.md
+depends-on: adr-0024
 updated: 2026-12-01
 ---
 

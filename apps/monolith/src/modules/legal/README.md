@@ -1,4 +1,8 @@
 ---
+id: mod-legal
+type: module-design
+title: 法定文档服务
+parent: lucent-architecture
 status: active
 owner: backend
 ---

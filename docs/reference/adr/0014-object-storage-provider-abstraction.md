@@ -1,4 +1,8 @@
 ---
+id: adr-0014
+type: architecture-design
+title: Object Storage Provider Abstraction
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

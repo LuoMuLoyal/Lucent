@@ -1,4 +1,8 @@
 ---
+id: mod-analysis
+type: module-design
+title: 今日分析引擎
+parent: lucent-architecture
 status: active
 owner: backend
 ---

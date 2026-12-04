@@ -1,4 +1,8 @@
 ---
+id: adr-0011
+type: architecture-design
+title: Reminder 投递去重的至少一次语义
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

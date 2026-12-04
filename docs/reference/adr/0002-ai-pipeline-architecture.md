@@ -1,4 +1,8 @@
 ---
+id: adr-0002
+type: architecture-design
+title: AI Pipeline Three-Layer Architecture
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

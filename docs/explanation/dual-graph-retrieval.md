@@ -1,4 +1,8 @@
 ---
+id: lucent-dual-graph
+type: architecture-design
+title: 双图谱检索与溯源
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: explanation

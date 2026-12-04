@@ -1,4 +1,8 @@
 ---
+id: lucent-contract-generation
+type: architecture-design
+title: 合同生成与错误回落
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: explanation

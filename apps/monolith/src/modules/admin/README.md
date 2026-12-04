@@ -1,4 +1,8 @@
 ---
+id: mod-admin
+type: module-design
+title: 管理端身份与权限
+parent: lucent-architecture
 status: active
 owner: backend
 ---

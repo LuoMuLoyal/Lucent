@@ -1,4 +1,8 @@
 ---
+id: adr-0001
+type: architecture-design
+title: NestJS + Prisma Stack
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

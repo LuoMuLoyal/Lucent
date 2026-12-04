@@ -1,4 +1,8 @@
 ---
+id: mod-assistant
+type: module-design
+title: AI 助手
+parent: lucent-architecture
 status: active
 owner: backend
 updated: 2026-12-03

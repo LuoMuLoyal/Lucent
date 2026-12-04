@@ -13,6 +13,15 @@ updated: 2026-12-01
 
 **一份文档只负责一件事**:先问它属于哪一件,再决定并入还是新建;跨文档只放链接,不复述结论。
 
+## Specs
+
+规格图节点（声明式文档，图根在本目录）。节点分布、站点同步与 `depends-on` 的两处耦合见
+[specs/README.md](specs/README.md)。
+
+- [goal-and-requirements.md](specs/goal-and-requirements.md) — Lucent 后端的目标、能力、非目标与原则
+- [architecture.md](explanation/architecture.md) — 跨模块心智模型（图内 `lucent-architecture`）
+- [context-map.md](reference/context-map.md) — 限界上下文与集成契约
+
 ## Explanation
 
 - [architecture.md](explanation/architecture.md) — 跨模块心智模型

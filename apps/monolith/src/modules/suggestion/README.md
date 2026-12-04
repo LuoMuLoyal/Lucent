@@ -1,4 +1,8 @@
 ---
+id: mod-suggestion
+type: module-design
+title: 主动建议引擎
+parent: lucent-architecture
 status: active
 owner: backend
 ---

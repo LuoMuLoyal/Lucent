@@ -1,4 +1,8 @@
 ---
+id: adr-0025
+type: architecture-design
+title: 领域事件与任务投递的分界
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

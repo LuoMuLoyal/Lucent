@@ -1,4 +1,8 @@
 ---
+id: adr-0004
+type: architecture-design
+title: GitHub Actions + Tencent TCR Deployment Model
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

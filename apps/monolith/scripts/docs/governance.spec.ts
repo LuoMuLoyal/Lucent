@@ -161,6 +161,26 @@ updated: 2026-03-01
     });
     expect(advisories[0]).toContain('depends-on target not found');
   });
+
+  it('resolves a dependency written as a spec id', () => {
+    const advisories = findStaleDependents({
+      'docs/a.md': `---\nid: spec-a\nstatus: active\ndepends-on: spec-b\nupdated: 2026-01-01\n---\n`,
+      'docs/b.md': `---\nid: spec-b\nstatus: active\nupdated: 2026-03-01\n---\n`,
+    });
+    expect(advisories).toHaveLength(1);
+    expect(advisories[0]).toContain('docs/a.md: re-read');
+    expect(advisories[0]).toContain('spec-b');
+  });
+
+  it('reads an inline list of spec ids', () => {
+    const advisories = findStaleDependents({
+      'docs/a.md': `---\nid: spec-a\nstatus: active\ndepends-on: [spec-b, spec-c]\nupdated: 2026-01-01\n---\n`,
+      'docs/b.md': `---\nid: spec-b\nstatus: active\nupdated: 2026-03-01\n---\n`,
+      'docs/c.md': `---\nid: spec-c\nstatus: active\nupdated: 2026-02-01\n---\n`,
+    });
+    expect(advisories).toHaveLength(2);
+    expect(advisories.join('\n')).not.toContain('not found');
+  });
 });
 
 describe('evaluateDocsRequired', () => {

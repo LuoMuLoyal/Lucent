@@ -1,4 +1,8 @@
 ---
+id: mod-files
+type: module-design
+title: 文件直传入口
+parent: lucent-architecture
 status: active
 owner: backend
 ---

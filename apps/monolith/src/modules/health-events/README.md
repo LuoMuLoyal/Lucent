@@ -1,4 +1,8 @@
 ---
+id: mod-health-events
+type: module-design
+title: 健康事件与每日签到
+parent: lucent-architecture
 status: active
 owner: backend
 ---

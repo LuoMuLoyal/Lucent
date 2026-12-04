@@ -1,4 +1,8 @@
 ---
+id: mod-user
+type: module-design
+title: User 表 owner
+parent: lucent-architecture
 status: active
 owner: backend
 ---

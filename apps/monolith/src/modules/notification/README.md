@@ -1,4 +1,8 @@
 ---
+id: mod-notification
+type: module-design
+title: 通知偏好门禁
+parent: lucent-architecture
 status: active
 owner: backend
 ---

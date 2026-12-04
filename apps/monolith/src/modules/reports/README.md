@@ -1,4 +1,8 @@
 ---
+id: mod-reports
+type: module-design
+title: 报告聚合与 AI 摘要
+parent: lucent-architecture
 status: active
 owner: backend
 ---

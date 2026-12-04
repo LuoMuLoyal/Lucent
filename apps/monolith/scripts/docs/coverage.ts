@@ -60,6 +60,7 @@ export function isFrontMatterRequired(path: string): boolean {
 }
 
 export interface DocFrontMatter {
+  id?: string;
   status?: string;
   owner?: string;
   quadrant?: string;

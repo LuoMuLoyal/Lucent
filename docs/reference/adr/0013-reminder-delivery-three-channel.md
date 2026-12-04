@@ -1,4 +1,8 @@
 ---
+id: adr-0013
+type: architecture-design
+title: 提醒投递记录三通道落库（in_app / local / push）
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

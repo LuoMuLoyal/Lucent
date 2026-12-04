@@ -1,4 +1,8 @@
 ---
+id: adr-0007
+type: architecture-design
+title: Logging Framework — Pino (via `nestjs-pino`)
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

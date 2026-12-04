@@ -1,4 +1,8 @@
 ---
+id: mod-audit-log
+type: module-design
+title: 安全审计落点
+parent: lucent-architecture
 status: active
 owner: backend
 ---

@@ -1,4 +1,8 @@
 ---
+id: adr-0019
+type: architecture-design
+title: 集成阿里云 OSS 专用 SDK(ali-oss provider)
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

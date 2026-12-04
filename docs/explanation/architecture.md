@@ -1,9 +1,13 @@
 ---
+id: lucent-architecture
+type: architecture-design
+title: Lucent 架构（跨模块心智模型）
+parent: lucent-goal
 status: active
 owner: backend
 quadrant: explanation
-depends-on: docs/explanation/contract-generation-and-errors.md, docs/explanation/dual-graph-retrieval.md, docs/reference/context-map.md
 updated: 2026-12-01
+depends-on: [lucent-contract-generation, lucent-dual-graph, lucent-context-map]
 ---
 
 # Lucent Architecture

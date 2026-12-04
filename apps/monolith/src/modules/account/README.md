@@ -1,4 +1,8 @@
 ---
+id: mod-account
+type: module-design
+title: 账号自助管理
+parent: lucent-architecture
 status: active
 owner: backend
 ---

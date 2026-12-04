@@ -137,6 +137,11 @@ export function findAdrIndexProblems(
  * explains changed since. `depends-on` closes that gap: a doc that names
  * dependencies is reported when one of them was updated later than itself.
  *
+ * A dependency may be written as a document path (`docs/reference/x.md`) or as
+ * the spec-graph id of that document (`lucent-context-map`); both resolve to the
+ * same file, so a spec node can name what it depends on without spelling a path
+ * that moves.
+ *
  * Deliberately advisory: an upstream edit does not always invalidate downstream
  * prose, so this never blocks — it names the pair to re-read.
  */
@@ -147,7 +152,7 @@ export function parseDependsOn(content: string | undefined): string[] {
   if (!value) return [];
   return value
     .split(/[,\s]+/)
-    .map((v) => v.trim())
+    .map((v) => v.trim().replace(/^\[|\]$/g, ''))
     .filter(Boolean);
 }
 
@@ -155,6 +160,11 @@ export function findStaleDependents(
   contentByPath: Record<string, string>,
 ): string[] {
   const advisories: string[] = [];
+  const pathById = new Map<string, string>();
+  for (const [path, content] of Object.entries(contentByPath)) {
+    const id = parseFrontMatter(content).id;
+    if (id) pathById.set(id, path);
+  }
   for (const [path, content] of Object.entries(contentByPath)) {
     const deps = parseDependsOn(content);
     if (deps.length === 0) continue;
@@ -163,7 +173,8 @@ export function findStaleDependents(
     const ownMs = Date.parse(own);
     if (Number.isNaN(ownMs)) continue;
     for (const dep of deps) {
-      const depContent = contentByPath[dep];
+      const depContent =
+        contentByPath[dep] ?? contentByPath[pathById.get(dep) ?? ''];
       if (depContent === undefined) {
         advisories.push(`${path}: depends-on target not found: ${dep}`);
         continue;

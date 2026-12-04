@@ -1,4 +1,8 @@
 ---
+id: adr-0008
+type: architecture-design
+title: No CN ↔ DrugBank Medicine Cross-Source Mapping
+parent: lucent-architecture
 status: active
 owner: backend
 quadrant: reference

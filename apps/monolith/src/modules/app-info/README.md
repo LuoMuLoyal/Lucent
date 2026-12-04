@@ -1,4 +1,8 @@
 ---
+id: mod-app-info
+type: module-design
+title: 客户端运行时元数据
+parent: lucent-architecture
 status: active
 owner: backend
 ---

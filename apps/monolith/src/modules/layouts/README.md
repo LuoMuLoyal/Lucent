@@ -1,3 +1,11 @@
+---
+id: mod-layouts
+type: module-design
+title: 表面布局存储
+parent: lucent-architecture
+status: active
+---
+
 # layouts — user interface layout storage
 
 界面布局的后端权威副本。客户端（`Luminous`）让用户决定「每个 tab 挂哪些组件、什么顺序、
