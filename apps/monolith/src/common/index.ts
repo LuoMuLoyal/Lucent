@@ -104,6 +104,13 @@ export {
   calculateAge,
 } from './helpers/format/date-time.utils.js';
 export { safeCompare } from './helpers/infra/crypto.utils.js';
+export {
+  decodeSecretBoxKey,
+  openSecret,
+  sealSecret,
+  SECRET_BOX_KEY_BYTES,
+} from './helpers/infra/secret-box.js';
+export type { SealedSecret } from './helpers/infra/secret-box.js';
 export { makeShortHash } from './helpers/infra/hash.utils.js';
 export { shuffleArray, chunkArray } from './helpers/infra/array.utils.js';
 export {
