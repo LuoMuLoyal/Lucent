@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   extractPlanReferences,
   findDocsMissingFrontMatter,
   findDocsMissingTitle,
+  findModulesMissingReadme,
   findStaleStatusDocs,
   findUncoveredModuleDirs,
   getStaleByFrontMatter,
@@ -14,9 +18,33 @@ import {
   isFrozenDoc,
   isFrontMatterRequired,
   isTitleRequired,
+  MODULES_DIR,
   parseFrontMatter,
   withoutFrozenDocs,
 } from './coverage.ts';
+
+const tempRoots: string[] = [];
+
+/** A throwaway repository root with an `apps/monolith/src/modules` tree. */
+function makeTempRoot(modules: Record<string, string | undefined>): string {
+  const root = mkdtempSync(join(tmpdir(), 'lucent-docs-'));
+  tempRoots.push(root);
+  const modulesDir = join(root, ...MODULES_DIR.split('/'));
+  mkdirSync(modulesDir, { recursive: true });
+  for (const [name, readme] of Object.entries(modules)) {
+    mkdirSync(join(modulesDir, name), { recursive: true });
+    if (readme !== undefined) {
+      writeFileSync(join(modulesDir, name, 'README.md'), readme, 'utf-8');
+    }
+  }
+  return root;
+}
+
+afterEach(() => {
+  while (tempRoots.length > 0) {
+    rmSync(tempRoots.pop() as string, { recursive: true, force: true });
+  }
+});
 
 describe('globToRegExp', () => {
   it('matches single-segment * and multi-segment **', () => {
@@ -317,6 +345,26 @@ describe('findUncoveredModuleDirs', () => {
         'brand-new-module',
       ]),
     ).toEqual(['auth', 'audit-log']);
+  });
+});
+
+describe('findModulesMissingReadme', () => {
+  it('reads the module tree under apps/monolith, not the repository root', () => {
+    // The regression: the gate resolved `resolve(repoRoot, 'src', 'modules')`,
+    // which never exists, so it skipped itself instead of reporting.
+    const root = makeTempRoot({ alpha: '# alpha', beta: undefined });
+    expect(findModulesMissingReadme(root)).toEqual(['beta']);
+  });
+
+  it('reports every module as covered when each ships a README', () => {
+    const root = makeTempRoot({ alpha: '# alpha', beta: '# beta' });
+    expect(findModulesMissingReadme(root)).toEqual([]);
+  });
+
+  it('returns undefined when the module tree is absent', () => {
+    const root = mkdtempSync(join(tmpdir(), 'lucent-docs-'));
+    tempRoots.push(root);
+    expect(findModulesMissingReadme(root)).toBeUndefined();
   });
 });
 

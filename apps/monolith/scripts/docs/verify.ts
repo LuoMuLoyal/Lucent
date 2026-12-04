@@ -22,8 +22,8 @@ import {
   collectVerifyProblems,
   findDocsMissingFrontMatter,
   findDocsMissingTitle,
+  findModulesMissingReadme,
   findStaleStatusDocs,
-  findUncoveredModuleDirs,
   getStaleByFrontMatter,
   getStaleDocs,
   getTodayDate,
@@ -32,6 +32,7 @@ import {
   MIGRATION_LOG_DIR,
   MIGRATION_LOG_DIR_LEGACY,
   MIGRATION_LOG_PATH_RE,
+  MODULES_DIR,
   STALE_DOC_THRESHOLD_DAYS,
   withoutFrozenDocs,
 } from './coverage.ts';
@@ -154,11 +155,11 @@ function collectTitleCandidates(repoRoot: string): string[] {
       if (name.endsWith('.md')) out.push(`plans/${name}`);
     }
   }
-  const modulesDir = resolve(repoRoot, 'apps', 'monolith', 'src', 'modules');
+  const modulesDir = resolve(repoRoot, ...MODULES_DIR.split('/'));
   if (existsSync(modulesDir)) {
     for (const entry of readdirSync(modulesDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      const rel = `apps/monolith/src/modules/${entry.name}/README.md`;
+      const rel = `${MODULES_DIR}/${entry.name}/README.md`;
       if (existsSync(resolve(repoRoot, rel))) out.push(rel);
     }
   }
@@ -257,19 +258,16 @@ async function runVerify(repoRoot: string): Promise<void> {
         `${p}: stale (>${STALE_DOC_THRESHOLD_DAYS}d without update — review or archive)`,
     ),
   );
-  // Every directory under src/modules/* must ship a code-adjacent README
-  // (or a documented exemption) so new modules cannot land undocumented.
-  const modulesDir = resolve(repoRoot, 'src', 'modules');
-  if (existsSync(modulesDir)) {
-    const moduleDirs = readdirSync(modulesDir, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name);
+  // Every directory under the module tree must ship a code-adjacent README
+  // (or a documented exemption) so new modules cannot land undocumented. The
+  // tree lives under `apps/monolith`, not at the repository root — resolving it
+  // by hand is how this check silently disabled itself before.
+  const uncoveredModules = findModulesMissingReadme(repoRoot);
+  if (uncoveredModules !== undefined) {
     problems.push(
-      ...findUncoveredModuleDirs(moduleDirs, (dir) =>
-        existsSync(resolve(modulesDir, dir, 'README.md')),
-      ).map(
+      ...uncoveredModules.map(
         (dir) =>
-          `${dir}: module dir has no src/modules/${dir}/README.md — add one or a documented exemption`,
+          `${dir}: module dir has no ${MODULES_DIR}/${dir}/README.md — add one or a documented exemption`,
       ),
     );
   }

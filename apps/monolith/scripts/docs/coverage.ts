@@ -1,5 +1,5 @@
 // Doc coverage shared logic — pure/testable. Node 26 native TS, ESM syntax.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const REPO_TIMEZONE = 'Asia/Shanghai';
@@ -119,7 +119,17 @@ export const TITLE_REQUIRED_PATTERNS: string[] = [
   'apps/monolith/src/modules/*/README.md',
 ];
 
-const MODULE_README_PREFIX = 'apps/monolith/src/modules/';
+/**
+ * The one place the module tree is named.
+ *
+ * Path-prefix claims about `src/modules` are easy to get wrong from the repo
+ * root: `src/modules` does not exist there, it is `apps/monolith/src/modules`,
+ * and a check built on the wrong one skips itself silently instead of failing.
+ * Both the title rule and the module-README gate resolve through this constant.
+ */
+export const MODULES_DIR = 'apps/monolith/src/modules';
+
+const MODULE_README_PREFIX = `${MODULES_DIR}/`;
 
 export function isTitleRequired(path: string): boolean {
   const normalized = path.replace(/\\/g, '/');
@@ -302,6 +312,30 @@ export function findUncoveredModuleDirs(
 ): string[] {
   return moduleDirs.filter(
     (dir) => !exemptions.includes(dir) && !readmeExists(dir),
+  );
+}
+
+/**
+ * Module dirs under `MODULES_DIR` that have no code-adjacent `README.md`.
+ *
+ * Reads the tree itself so the gate cannot be pointed at a path that does not
+ * exist: `undefined` means the module tree is absent (the gate has nothing to
+ * say), never "no modules found" — the two are different failures and only one
+ * of them is legitimate.
+ */
+export function findModulesMissingReadme(
+  repoRoot: string,
+  exemptions: string[] = EXEMPT_MODULE_PATTERNS,
+): string[] | undefined {
+  const modulesDir = resolve(repoRoot, ...MODULES_DIR.split('/'));
+  if (!existsSync(modulesDir)) return undefined;
+  const moduleDirs = readdirSync(modulesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  return findUncoveredModuleDirs(
+    moduleDirs,
+    (dir) => existsSync(resolve(modulesDir, dir, 'README.md')),
+    exemptions,
   );
 }
 
