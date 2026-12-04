@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { decodeSecretBoxKey } from '../../common/helpers/infra/secret-box.js';
 import type { core } from 'zod';
 import { EnvKey } from './env-keys.enum.js';
 import { DEFAULT_SERVICE_NAME } from './observability.resource.js';
@@ -858,6 +859,11 @@ const envSchema = z.object({
     .default(MEM0_DEFAULT_TIMEOUT_MS)
     .describe('mem0 调用超时（毫秒）'),
   [EnvKey.MEM0_API_KEY]: optionalString.describe('mem0 接入令牌'),
+  // 用户连接器凭据的 AES-256-GCM 密钥（base64，解码后 32 字节）。
+  // 生产环境强制；其它环境缺省时连接器只能以无凭据模式安装。
+  [EnvKey.CONNECTOR_ENCRYPTION_KEY]: optionalString.describe(
+    '连接器凭据加密密钥（base64，32 字节）',
+  ),
 
   // ── Neo4j 直连(业务只读图查询)────────────────────────────────
   // 全部可选:缺失即「未启用」,端点回 notConfigured 而不是启动失败。
@@ -1001,6 +1007,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
     addIssue(ctx, message);
   };
   assertProductionEnvironment(config, report);
+  assertConnectorEncryptionKey(config, report);
   assertTencentCosEnvironment(config, report);
   assertJpushEnvironment(config, report);
   assertLightragEnvironment(config, report);
@@ -1096,6 +1103,19 @@ export function validateEnvironment(
   return parsed.data;
 }
 
+function assertConnectorEncryptionKey(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  const raw = config[EnvKey.CONNECTOR_ENCRYPTION_KEY]?.trim() ?? '';
+  if (raw.length === 0) return;
+  if (decodeSecretBoxKey(raw) == null) {
+    report(
+      `${EnvKey.CONNECTOR_ENCRYPTION_KEY} must be base64 that decodes to 32 bytes`,
+    );
+  }
+}
+
 function assertProductionEnvironment(
   config: EnvironmentVariables,
   report: (message: string) => void,
@@ -1112,6 +1132,7 @@ function assertProductionEnvironment(
     EnvKey.REDIS_URL,
     EnvKey.JWT_ACCESS_SECRET,
     EnvKey.JWT_REFRESH_SECRET,
+    EnvKey.CONNECTOR_ENCRYPTION_KEY,
   ] as const;
 
   const missing = missingKeys.filter((key) => !config[key]);

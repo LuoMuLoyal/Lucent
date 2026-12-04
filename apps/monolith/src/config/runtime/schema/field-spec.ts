@@ -32,7 +32,8 @@ export type RuntimeConfigFamily =
   | 'auth'
   | 'storage'
   | 'app-info'
-  | 'ops';
+  | 'ops'
+  | 'connectors';
 
 /** Outcome of parsing one raw remote value. */
 export type FieldParseResult<T> =

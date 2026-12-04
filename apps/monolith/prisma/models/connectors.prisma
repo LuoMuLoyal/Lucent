@@ -1,0 +1,87 @@
+// Domain: user-installed assistant connectors and skills
+// Owning module: connectors
+//
+// A connector is one remote MCP server the user attached. A skill is text the
+// model loads on demand. They are separate aggregates: a connector carries
+// network credentials, a skill does not, and installing one must not imply
+// the other.
+
+model UserConnector {
+  id                    String   @id @default(uuid())
+  userId                String   @map("user_id")
+  slug                  String
+  displayName           String   @map("display_name")
+  kind                  String   @default("mcp")
+  transport             String
+  url                   String
+  staticHeaders         Json?    @map("static_headers") @db.JsonB
+  authMode              String   @map("auth_mode")
+  tokenIn               String   @default("header") @map("token_in")
+  tokenName             String   @default("Authorization") @map("token_name")
+  enabled               Boolean  @default(true)
+  toolAllowList         Json?    @map("tool_allow_list") @db.JsonB
+  requireConfirm        Boolean  @default(false) @map("require_confirm")
+  oauthAuthorizationUrl String?  @map("oauth_authorization_url")
+  oauthTokenUrl         String?  @map("oauth_token_url")
+  oauthClientId         String?  @map("oauth_client_id")
+  oauthScopes           String[] @default([]) @map("oauth_scopes")
+  oauthResource         String?  @map("oauth_resource")
+  /// Last refresh outcome the assistant can show without calling the network.
+  lastStatus            String   @default("ready") @map("last_status")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credential            ConnectorCredential?
+  tools                 ConnectorToolCache[]
+
+  @@unique([userId, slug])
+  @@index([userId, enabled])
+  @@map("user_connectors")
+}
+
+model ConnectorCredential {
+  connectorId    String    @id @map("connector_id")
+  cipher         Bytes
+  iv             Bytes
+  tag            Bytes
+  refreshCipher  Bytes?    @map("refresh_cipher")
+  refreshIv      Bytes?    @map("refresh_iv")
+  refreshTag     Bytes?    @map("refresh_tag")
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(3)
+  scopes         String[]  @default([])
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  connector      UserConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+
+  @@map("connector_credentials")
+}
+
+model ConnectorToolCache {
+  connectorId String   @map("connector_id")
+  remoteName  String   @map("remote_name")
+  description String
+  inputSchema Json     @map("input_schema") @db.JsonB
+  hash        String
+  fetchedAt   DateTime @default(now()) @map("fetched_at") @db.Timestamptz(3)
+  connector   UserConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+
+  @@id([connectorId, remoteName])
+  @@map("connector_tool_cache")
+}
+
+model UserSkill {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  slug         String
+  name         String
+  description  String
+  body         String
+  allowedTools Json?    @map("allowed_tools") @db.JsonB
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slug])
+  @@index([userId, enabled])
+  @@map("user_skills")
+}

@@ -26,6 +26,7 @@ import { opsRuntimeFields } from './schema/ops.schema.js';
 import { queueRuntimeFields } from './schema/queue.schema.js';
 import { retrievalRuntimeFields } from './schema/retrieval.schema.js';
 import { storageRuntimeFields } from './schema/storage.schema.js';
+import { connectorRuntimeFields } from './schema/connectors.schema.js';
 
 /** Every tunable key, in one flat map: key -> family + baseline + parser. */
 export const RUNTIME_CONFIG_FIELDS = {
@@ -38,6 +39,7 @@ export const RUNTIME_CONFIG_FIELDS = {
   ...storageRuntimeFields,
   ...appInfoRuntimeFields,
   ...opsRuntimeFields,
+  ...connectorRuntimeFields,
 } satisfies Record<string, RuntimeFieldSpec<unknown>>;
 
 export type RuntimeConfigKey = keyof typeof RUNTIME_CONFIG_FIELDS;

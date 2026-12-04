@@ -308,6 +308,16 @@ export enum EnvKey {
   AMAP_MCP_URL = 'AMAP_MCP_URL',
   AMAP_MCP_TIMEOUT_MS = 'AMAP_MCP_TIMEOUT_MS',
   AMAP_MCP_KEY = 'AMAP_MCP_KEY',
+  /**
+   * AES-256-GCM key for per-user connector credentials (base64, 32 bytes).
+   * A secret: it never enters the runtime-config snapshot. Production refuses
+   * to boot without a key of the right length.
+   */
+  CONNECTOR_ENCRYPTION_KEY = 'CONNECTOR_ENCRYPTION_KEY',
+  CONNECTOR_DEFAULT_TIMEOUT_MS = 'CONNECTOR_DEFAULT_TIMEOUT_MS',
+  CONNECTOR_MAX_TOOLS_PER_SERVER = 'CONNECTOR_MAX_TOOLS_PER_SERVER',
+  CONNECTOR_MAX_SERVERS_PER_USER = 'CONNECTOR_MAX_SERVERS_PER_USER',
+  CONNECTOR_CATALOG_SUMMARY_MAX_LENGTH = 'CONNECTOR_CATALOG_SUMMARY_MAX_LENGTH',
   // ── Mem0 sidecar (long-term memory) ───────────────────────────────
   // ENABLED / BASE_URL / TIMEOUT_MS are hot keys (runtime schema); API_KEY is a
   // secret and stays in .env only, matching the LightRAG pattern.

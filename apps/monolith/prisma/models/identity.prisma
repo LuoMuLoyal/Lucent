@@ -83,6 +83,8 @@ model User {
   clinicSummaryShares            UserClinicSummaryShare[]
   productEvents                  UserProductEventLog[]
   layouts                        Layout[]
+  connectors                     UserConnector[]
+  skills                         UserSkill[]
 
   // status index removed — no runtime query filters by status; PK serves all lookups
   @@map("users")
