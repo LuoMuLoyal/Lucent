@@ -56,6 +56,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { NotificationModule } from './modules/notification/notification.module.js';
 import { ProductModule } from './modules/product/product.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
+import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { TestingModule } from './modules/testing/testing.module.js';
 import { LlmRuntimeModule } from './llm-runtime/llm-runtime.module.js';
 import { AnalysisModule } from './modules/analysis/analysis.module.js';
@@ -171,6 +172,7 @@ const isTestRuntime =
     // own resource line, and `:surface` is already a path segment. See
     // `src/modules/layouts/README.md` for why this is not `/user/layouts`.
     LayoutsModule,
+    ConnectorsModule,
     ...(isTestRuntime ? [TestingModule] : []),
     NotificationModule,
     RouterModule.register([
