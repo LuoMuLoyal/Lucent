@@ -36,6 +36,7 @@ import {
   withoutFrozenDocs,
 } from './coverage.ts';
 import { collectRuntimeConfigExampleProblems } from './runtime-config-example.ts';
+import { collectEnvTemplateProblems } from './env-example.ts';
 import {
   findAdrIndexProblems,
   findCodeOwnersProblems,
@@ -300,6 +301,9 @@ async function runVerify(repoRoot: string): Promise<void> {
   // The runtime-config template is the operator-facing whitelist; keep its key
   // set and parseability in lockstep with the schema.
   problems.push(...(await collectRuntimeConfigExampleProblems(repoRoot)));
+  // The three wholesale `.env` templates are the operator's copy-paste source;
+  // keep every schema key present so a new variable cannot ship undocumented.
+  problems.push(...(await collectEnvTemplateProblems(repoRoot)));
 
   if (problems.length > 0) {
     console.error(
