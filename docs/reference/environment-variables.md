@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: reference
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Environment Variables
@@ -886,6 +886,20 @@ SEMANTICA_API_KEY    # 与 sidecar 的 API_TOKEN 必须一致；仅 ENABLED=true
 校验直接失败，进程起不来。没有这条校验，漏配要到第一次推理调用才暴露，而上层把 401 归一
 成 `kind: 'unauthorized'` 后呈现的是"推理服务不可用"——一个配置错误被伪装成基础设施故障。
 关闭状态下即便残留了 base URL / key 也不报错。
+
+### 用户连接器凭据
+
+```text
+CONNECTOR_ENCRYPTION_KEY              # base64，解码后恰好 32 字节。生产环境必填
+CONNECTOR_DEFAULT_TIMEOUT_MS          # 默认 10000
+CONNECTOR_MAX_TOOLS_PER_SERVER        # 默认 50
+CONNECTOR_MAX_SERVERS_PER_USER        # 默认 20
+CONNECTOR_CATALOG_SUMMARY_MAX_LENGTH  # 默认 160
+```
+
+`CONNECTOR_ENCRYPTION_KEY` 是密钥，只存在于 `.env`，不进运行时快照。生产环境缺失，或任何环境里给了一个解码后不是 32 字节的值，进程拒绝启动。开发与测试可以不设；不设时只能安装不带凭据的连接器，带 token 或 OAuth 密钥的写入会失败，不会改成明文。
+
+其余四个键是热键，管单次调用超时、每个 server 放进目录的工具数、每个用户能装的 server 数，以及提示词里每条工具摘要的截断长度。
 
 ### MCP 端点 — 把知识检索暴露为外部协议
 

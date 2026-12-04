@@ -6246,6 +6246,544 @@
         "tags": ["Assistant"]
       }
     },
+    "/api/v1/connectors": {
+      "get": {
+        "operationId": "listConnectors",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 50 and cannot exceed 100.",
+            "schema": {
+              "description": "Page size. Defaults to 50 and cannot exceed 100.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List installed connectors",
+        "tags": ["Connectors"]
+      },
+      "post": {
+        "operationId": "createConnector",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConnectorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Install a connector from the catalog or a remote URL",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/catalog": {
+      "get": {
+        "operationId": "listConnectorCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorCatalogResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Built-in connectors the user can install",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/import": {
+      "post": {
+        "operationId": "importConnectors",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportConnectorsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Import a Claude-style mcpServers document",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/oauth/start": {
+      "post": {
+        "operationId": "startConnectorOAuth",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConnectorOAuthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOAuthStartResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Begin an OAuth authorization for one connector",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/oauth/complete": {
+      "post": {
+        "operationId": "completeConnectorOAuth",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteConnectorOAuthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOAuthCompleteResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Exchange an authorization code the client pasted or received",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/oauth/callback": {
+      "get": {
+        "operationId": "connectorOAuthCallback",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOAuthCompleteResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Browser landing path for connector OAuth",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}/tools": {
+      "get": {
+        "operationId": "listConnectorTools",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorToolsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Cached tools for one connector",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}/refresh": {
+      "post": {
+        "operationId": "refreshConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pull tools/list again",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}": {
+      "patch": {
+        "operationId": "updateConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConnectorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update one connector",
+        "tags": ["Connectors"]
+      },
+      "delete": {
+        "operationId": "deleteConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDeletedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove one connector",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/skills": {
+      "get": {
+        "operationId": "listSkills",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 50 and cannot exceed 100.",
+            "schema": {
+              "description": "Page size. Defaults to 50 and cannot exceed 100.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List installed skills",
+        "tags": ["Skills"]
+      },
+      "post": {
+        "operationId": "createSkill",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSkillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Install a skill",
+        "tags": ["Skills"]
+      }
+    },
+    "/api/v1/skills/{id}": {
+      "patch": {
+        "operationId": "updateSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSkillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update a skill",
+        "tags": ["Skills"]
+      },
+      "delete": {
+        "operationId": "deleteSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDeletedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove a skill",
+        "tags": ["Skills"]
+      }
+    },
     "/api/v1/user/settings": {
       "get": {
         "operationId": "getSettings",
@@ -11826,6 +12364,250 @@
         "additionalProperties": false,
         "description": "Authenticated user settings."
       },
+      "ConnectorListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorListResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "ConnectorResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "notes"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mcp"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "example": ["create_note"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired"],
+            "example": "ready"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "kind",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "toolAllowList",
+          "requireConfirm",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorCatalogResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorCatalogResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "ConnectorDeletedResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true],
+            "example": true
+          }
+        },
+        "required": ["deleted"],
+        "additionalProperties": false
+      },
+      "ConnectorToolsResponse": {
+        "type": "object",
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorToolsResponseTools"
+            }
+          }
+        },
+        "required": ["tools"],
+        "additionalProperties": false
+      },
+      "ConnectorOAuthStartResponse": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "example": "https://auth.example.com/authorize?response_type=code"
+          },
+          "state": {
+            "type": "string",
+            "example": "tK3n0Vd8Yb2Qr4Xs7Lc1Aw9Ze6"
+          }
+        },
+        "required": ["authorizationUrl", "state"],
+        "additionalProperties": false
+      },
+      "ConnectorOAuthCompleteResponse": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "enum": [true],
+            "example": true
+          },
+          "connectorId": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          }
+        },
+        "required": ["connected", "connectorId"],
+        "additionalProperties": false
+      },
+      "SkillListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillListResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "SkillResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "triage"
+          },
+          "name": {
+            "type": "string",
+            "example": "分诊"
+          },
+          "description": {
+            "type": "string",
+            "example": "先问清主诉"
+          },
+          "body": {
+            "type": "string",
+            "example": "先问清主诉，再建议下一步。"
+          },
+          "allowedTools": {
+            "nullable": true,
+            "example": ["get_user_profile"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "body",
+          "allowedTools",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "SkillDeletedResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true],
+            "example": true
+          }
+        },
+        "required": ["deleted"],
+        "additionalProperties": false
+      },
       "AssistantCapabilitiesResponse": {
         "type": "object",
         "properties": {
@@ -11881,6 +12663,20 @@
             },
             "description": "Tool-by-tool capability breakdown after combining system state and user permissions."
           },
+          "externalServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantCapabilitiesResponseExternalServers"
+            },
+            "description": "Connectors attached for this user, including the builtin map server when configured."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantCapabilitiesResponseSkills"
+            },
+            "description": "Skills installed for this user."
+          },
           "updatedAt": {
             "nullable": true,
             "description": "ISO-8601 timestamp of the latest related settings update.",
@@ -11900,6 +12696,8 @@
           "markdownRenderingRecommended",
           "ragEnabled",
           "tools",
+          "externalServers",
+          "skills",
           "updatedAt"
         ],
         "additionalProperties": false
@@ -14606,6 +15404,275 @@
           }
         },
         "required": ["messages"],
+        "additionalProperties": false
+      },
+      "CreateConnectorRequest": {
+        "type": "object",
+        "properties": {
+          "catalogId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "Tool-name prefix, unique per user."
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"]
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"]
+          },
+          "tokenIn": {
+            "type": "string",
+            "enum": ["header", "query"]
+          },
+          "tokenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "staticHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "description": "Non-secret request headers."
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean"
+          },
+          "oauthAuthorizationUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "oauthTokenUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "oauthClientId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "oauthClientSecret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "oauthScopes": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "oauthResource": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
+      },
+      "ImportConnectorsRequest": {
+        "type": "object",
+        "properties": {
+          "mcpServers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "description": "Non-secret request headers."
+                },
+                "transport": {
+                  "type": "string",
+                  "enum": ["streamable-http", "sse"]
+                }
+              },
+              "required": ["url"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["mcpServers"],
+        "additionalProperties": false
+      },
+      "StartConnectorOAuthRequest": {
+        "type": "object",
+        "properties": {
+          "connectorId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "callbackUri": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": ["connectorId", "callbackUri"],
+        "additionalProperties": false
+      },
+      "CompleteConnectorOAuthRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": ["code", "state"],
+        "additionalProperties": false
+      },
+      "UpdateConnectorRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateSkillRequest": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "Tool-name prefix, unique per user."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32000
+          },
+          "allowedTools": {
+            "nullable": true,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "required": ["slug", "name", "description", "body"],
+        "additionalProperties": false
+      },
+      "UpdateSkillRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32000
+          },
+          "allowedTools": {
+            "nullable": true,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
         "additionalProperties": false
       },
       "UpdateSettingsRequest": {
@@ -19570,6 +20637,218 @@
         "additionalProperties": false,
         "description": "Fine-grained assistant context permissions."
       },
+      "ConnectorListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "notes"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mcp"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "example": ["create_note"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired"],
+            "example": "ready"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "kind",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "toolAllowList",
+          "requireConfirm",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorCatalogResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "amap"
+          },
+          "slug": {
+            "type": "string",
+            "example": "amap"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "高德地图"
+          },
+          "description": {
+            "type": "string",
+            "example": "地图、天气与路径规划"
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.amap.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "tokenIn": {
+            "type": "string",
+            "enum": ["header", "query"],
+            "example": "query"
+          },
+          "tokenName": {
+            "type": "string",
+            "example": "key"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "description",
+          "transport",
+          "url",
+          "authMode",
+          "tokenIn",
+          "tokenName"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorToolsResponseTools": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "maps_weather"
+          },
+          "description": {
+            "type": "string",
+            "example": "查询指定城市的天气"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": ["name", "description", "enabled"],
+        "additionalProperties": false
+      },
+      "SkillListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "triage"
+          },
+          "name": {
+            "type": "string",
+            "example": "分诊"
+          },
+          "description": {
+            "type": "string",
+            "example": "先问清主诉"
+          },
+          "body": {
+            "type": "string",
+            "example": "先问清主诉，再建议下一步。"
+          },
+          "allowedTools": {
+            "nullable": true,
+            "example": ["get_user_profile"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "body",
+          "allowedTools",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "AssistantCapabilitiesResponseAssistantContext": {
         "type": "object",
         "properties": {
@@ -19667,7 +20946,9 @@
               "context_disabled",
               "model_not_configured",
               "not_implemented",
-              "retrieval_unavailable"
+              "retrieval_unavailable",
+              "connector_unavailable",
+              "connector_auth_expired"
             ]
           }
         },
@@ -19679,6 +20960,61 @@
           "implemented",
           "disabledReason"
         ],
+        "additionalProperties": false
+      },
+      "AssistantCapabilitiesResponseExternalServers": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired"]
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantCapabilitiesResponseExternalServersTools"
+            }
+          }
+        },
+        "required": ["slug", "displayName", "status", "tools"],
+        "additionalProperties": false
+      },
+      "AssistantCapabilitiesResponseExternalServersTools": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "enabled"],
+        "additionalProperties": false
+      },
+      "AssistantCapabilitiesResponseSkills": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["slug", "name", "description", "enabled"],
         "additionalProperties": false
       },
       "AssistantConversationDataMessages": {
