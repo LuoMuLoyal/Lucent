@@ -28,6 +28,29 @@ import {
 
 export type { OAuthStateEntry };
 
+/** One in-flight connector authorization. Stored beside login state, not in it. */
+export interface ConnectorOAuthState {
+  readonly purpose: 'connector';
+  readonly userId: string;
+  readonly connectorId: string;
+  readonly codeVerifier: string;
+  readonly callbackUri: string;
+  readonly resource?: string;
+}
+
+function isConnectorOAuthState(entry: unknown): entry is ConnectorOAuthState {
+  if (typeof entry !== 'object' || entry === null) return false;
+  const candidate = entry as Partial<ConnectorOAuthState>;
+  return (
+    candidate.purpose === 'connector' &&
+    typeof candidate.userId === 'string' &&
+    typeof candidate.connectorId === 'string' &&
+    typeof candidate.codeVerifier === 'string' &&
+    typeof candidate.callbackUri === 'string' &&
+    (candidate.resource === undefined || typeof candidate.resource === 'string')
+  );
+}
+
 @Injectable()
 export class AuthOAuthStateService {
   private static readonly CACHE_KEY_PREFIX = 'auth:oauth-state';
@@ -256,6 +279,115 @@ export class AuthOAuthStateService {
       kind: 'validation',
       code: 'VALIDATION_FAILED',
     });
+  }
+
+  /**
+   * Connector OAuth callbacks share the login whitelist (loopback http with a
+   * port, or https on an origin in `CORS_ORIGIN`) and refuse everything else.
+   * Login callbacks also pin a provider path; connector callbacks do not,
+   * because the client chooses the path. Custom URL schemes stay rejected so
+   * the two checks cannot drift into a looser one.
+   */
+  normalizeConnectorCallbackUri(uri: string): Result<string, DomainFailure> {
+    const parsed = this.parseCallbackUrl(uri);
+    if (parsed.isErr()) return err(parsed.error);
+    const url = parsed.value;
+    if (this.isLoopbackHost(url.hostname)) {
+      if (
+        url.protocol !== 'http:' ||
+        url.port.length === 0 ||
+        url.hash.length > 0
+      ) {
+        return err(this.invalidUri());
+      }
+      url.search = '';
+      return ok(url.toString());
+    }
+    if (
+      url.protocol !== 'https:' ||
+      url.hash.length > 0 ||
+      !this.isTrustedOrigin(url.origin)
+    ) {
+      return err(this.invalidUri());
+    }
+    url.search = '';
+    return ok(url.toString());
+  }
+
+  createConnectorState(entry: {
+    userId: string;
+    connectorId: string;
+    codeVerifier: string;
+    callbackUri: string;
+    resource?: string;
+  }): ResultAsync<{ state: string; ttlSec: number }, DomainFailure> {
+    const state = randomBytes(24).toString('base64url');
+    const stored = {
+      purpose: 'connector' as const,
+      userId: entry.userId,
+      connectorId: entry.connectorId,
+      codeVerifier: entry.codeVerifier,
+      callbackUri: entry.callbackUri,
+      ...(entry.resource !== undefined ? { resource: entry.resource } : {}),
+    };
+    return fromPromise(
+      this.cache.set(this.connectorStateKey(state), stored, this.stateTtlMs),
+      (error) => {
+        throw error;
+      },
+    ).map(() => ({ state, ttlSec: this.stateTtlMs / 1000 }));
+  }
+
+  consumeConnectorState(
+    state: string,
+  ): ResultAsync<ConnectorOAuthState, DomainFailure> {
+    const key = this.connectorStateKey(state);
+    return fromPromise(this.cache.get<ConnectorOAuthState>(key), (error) => {
+      throw error;
+    })
+      .andThen((entry) =>
+        fromPromise(this.cache.del(key), (error) => {
+          throw error;
+        }).map(() => entry),
+      )
+      .andThen((entry) => {
+        if (!isConnectorOAuthState(entry)) return errAsync(this.invalidState());
+        return okAsync(entry);
+      });
+  }
+
+  private connectorStateKey(state: string): string {
+    const digest = createHash('sha256').update(state).digest('hex');
+    return `${AuthOAuthStateService.CACHE_KEY_PREFIX}:connector:${digest}`;
+  }
+
+  private parseCallbackUrl(uri: string): Result<URL, DomainFailure> {
+    const trimmed = uri.trim();
+    if (trimmed.length === 0) return err(this.invalidUri());
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch (error) {
+      this.logger.warn(
+        { uri: trimmed, error: extractErrorInfo(error).message },
+        'Invalid OAuth callback URI',
+      );
+      return err(this.invalidUri());
+    }
+    if (parsed.username.length > 0 || parsed.password.length > 0) {
+      return err(this.invalidUri());
+    }
+    return ok(parsed);
+  }
+
+  private isLoopbackHost(hostname: string): boolean {
+    const normalized = hostname.toLowerCase();
+    return (
+      normalized === 'localhost' ||
+      normalized === '127.0.0.1' ||
+      normalized === '[::1]' ||
+      normalized === '::1'
+    );
   }
 
   private invalidState(): DomainFailure {

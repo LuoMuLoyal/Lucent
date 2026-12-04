@@ -71,3 +71,7 @@ export { IdentityLink } from './application/ports/identity-link.js';
 /** 删号用例 —— 唯一跨聚合编排（先撤会话再删号，顺序不可交换）。 */
 export { DeleteAccount } from './application/use_cases/delete-account.js';
 export { AuthSessionAdminService } from './application/services/session-admin.js';
+export {
+  AuthOAuthStateService,
+  type ConnectorOAuthState,
+} from './infrastructure/oauth/state.js';

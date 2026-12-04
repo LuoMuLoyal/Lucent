@@ -345,4 +345,22 @@ describe('AuthOAuthStateService', () => {
       expect(result.error.code).toBe('VALIDATION_FAILED');
     });
   });
+
+  describe('connector callbacks', () => {
+    it('accepts loopback http with a port and drops the query', () => {
+      const result = service.normalizeConnectorCallbackUri(
+        'http://127.0.0.1:3000/oauth/done?from=app',
+      );
+      expect(result.isOk()).toBe(true);
+      if (result.isErr()) return;
+      expect(result.value).toBe('http://127.0.0.1:3000/oauth/done');
+    });
+
+    it('rejects a custom scheme instead of widening the login whitelist', () => {
+      const result = service.normalizeConnectorCallbackUri(
+        'myapp://oauth/callback',
+      );
+      expect(result.isErr()).toBe(true);
+    });
+  });
 });

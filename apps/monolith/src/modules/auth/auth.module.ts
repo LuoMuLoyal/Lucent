@@ -148,6 +148,7 @@ import { CacheFailureCounters } from './infrastructure/cache/failure-counters.js
   ],
   exports: [
     AuthIdentityService,
+    AuthOAuthStateService,
     PasswordReauthService,
     AuthSessionAdminService,
     HumanVerification,
