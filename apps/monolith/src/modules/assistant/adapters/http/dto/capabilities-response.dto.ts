@@ -114,6 +114,33 @@ export const assistantCapabilitiesDataSchema = z.object({
     .describe(
       'Tool-by-tool capability breakdown after combining system state and user permissions.',
     ),
+  externalServers: z
+    .array(
+      z.object({
+        slug: z.string(),
+        displayName: z.string(),
+        status: z.enum(['ready', 'unreachable', 'auth_expired']),
+        tools: z.array(
+          z.object({
+            name: z.string(),
+            enabled: z.boolean(),
+          }),
+        ),
+      }),
+    )
+    .describe(
+      'Connectors attached for this user, including the builtin map server when configured.',
+    ),
+  skills: z
+    .array(
+      z.object({
+        slug: z.string(),
+        name: z.string(),
+        description: z.string(),
+        enabled: z.boolean(),
+      }),
+    )
+    .describe('Skills installed for this user.'),
   updatedAt: z
     .string()
     .nullable()

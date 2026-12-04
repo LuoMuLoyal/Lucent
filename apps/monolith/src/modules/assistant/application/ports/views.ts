@@ -45,6 +45,18 @@ export interface AssistantCapabilitiesView {
   markdownRenderingRecommended: true;
   ragEnabled: boolean;
   tools: ToolCapabilityView[];
+  externalServers: {
+    slug: string;
+    displayName: string;
+    status: 'ready' | 'unreachable' | 'auth_expired';
+    tools: { name: string; enabled: boolean }[];
+  }[];
+  skills: {
+    slug: string;
+    name: string;
+    description: string;
+    enabled: boolean;
+  }[];
   updatedAt: string | null | undefined;
 }
 

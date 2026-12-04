@@ -8,6 +8,8 @@ import {
   isExternalLoaderName,
   isExternalToolName,
   renderExternalToolCatalog,
+  renderExternalToolCatalogs,
+  renderSkillCatalog,
 } from './external-tools.js';
 
 /**
@@ -190,5 +192,36 @@ describe('renderExternalToolCatalog', () => {
 
   it('renders nothing when the server offers nothing', () => {
     expect(renderExternalToolCatalog(AMAP_MCP_SERVER_NAME, [])).toBe('');
+  });
+
+  it('lists every ready server and drops an empty one', () => {
+    const catalog = renderExternalToolCatalogs([
+      {
+        serverName: 'amap',
+        definitions: describeExternalTools(
+          'amap',
+          [{ name: 'maps_weather', description: 'weather', inputSchema: {} }],
+          new Set(),
+        ),
+      },
+      { serverName: 'notes', definitions: [] },
+    ]);
+
+    expect(catalog).toContain('MCP server amap');
+    expect(catalog).toContain('amap__maps_weather');
+    expect(catalog).not.toContain('MCP server notes');
+  });
+
+  it('renders a skill catalog from name and description only', () => {
+    const catalog = renderSkillCatalog([
+      {
+        slug: 'triage',
+        name: '分诊',
+        description: '先问清主诉。',
+      },
+    ]);
+
+    expect(catalog).toContain('triage');
+    expect(catalog).toContain('先问清主诉。');
   });
 });

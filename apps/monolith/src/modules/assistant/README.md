@@ -1,6 +1,7 @@
 ---
 status: active
 owner: backend
+updated: 2026-12-03
 ---
 
 # assistant
@@ -150,42 +151,40 @@ without any sandboxing, process isolation, or security restrictions」，它自�
 HTTP+SSE，也不做 stdio）。协议实现走官方 SDK，规范依据
 [MCP 2025-06-18 · Transports](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)。
 
-### 外部 MCP client（高德地图 / 天气）—— 本进程作为 **client**
+### 外部 MCP client —— 本进程作为 **client**
 
-`AMAP_MCP_ENABLED` 打开后，Lucent 去接高德**官方**的 Streamable HTTP server
-（`https://mcp.amap.com/mcp`），把远端工具作为 `amap__<remoteName>` 提供给模型。
+每个用户自己安装的连接器（`modules/connectors`）加上运维配置的高德，都走同一条
+端口。名字是 `<slug>__<remoteName>`。高德在用户没有安装 `amap` 时以 `builtin:amap`
+出现，目录 slug 仍是 `amap`；用户安装同名连接器后只保留用户的那一个。
 
-**按需加载，不是全量绑定**（照 DSH 的 `McpToolLoader`）：
+**按需加载，不是全量绑定**：
 
-- 远端工具的 **schema 不进上下文**。每轮只绑定一样东西：`amap__load_tools`。
-- 系统提示词里有一段目录（`renderExternalToolCatalog`），列出**工具名 + 首行摘要**
-  （截断 160 字符）。这就是省 token 的那一半：12 个高德工具在目录里约几百 token，
-  绑 schema 则要上千。
-- 模型调用 `amap__load_tools({ tools: [...] })` 之后，这些名字进
-  `state.loadedExternalTools`（union reducer，对话内单调增长），**下一步**才真正绑定
-  对应工具的 schema。
-- 校验全或无：请求里任一名字不在 server 当前列表 → 一个都不加载。部分加载会让模型
-  以为自己说的事做成了一半，而它无从判断哪一半。
-- 换代保留：`listTools` 结果变了，已加载且仍存在的名字继续可用。
+- 远端 schema 不进上下文。每个就绪的 server 绑定一个 `<slug>__load_tools`。
+- 目录写进已有的 `externalTools` 提示词变量（`renderExternalToolCatalogs`），
+  摘要长度由 `CONNECTOR_CATALOG_SUMMARY_MAX_LENGTH` 决定。技能目录也写在同一段，
+  所以已发布的提示词覆盖不用新增占位符。
+- 模型调用 loader 之后，名字进 `state.loadedExternalTools`，下一步才绑定 schema。
+- 校验全或无：请求里任一名字不在该 server 的当前列表 → 一个都不加载。
+- 换代保留：列表变了，已加载且仍存在的名字继续可用。
 
-**外部工具不进 `TOOL_REQUIRED_SOURCES`，这是设计不是遗漏。** 那张表的语义是「这个工具读
-用户的哪些数据源」；远端地图 server 一个都不读。塞进去就得为每个外部工具编一个假答案，
-表的含义会静默漂移成「所有存在的工具」——那正是拦住「未来某工具悄悄读健康数据」的闸。
-所以按 ADR-0024 的边界：内置保持静态穷尽检查，外部是**另一个名词**
-（`domain/mcp/external-tools.ts` 的 `ExternalToolName`），类型上无法进入那张表。
-**「读用户数据的外部工具」因此不可表示**——要读就必须晋升为内置工具，改代码、过穷尽检查。
+**外部工具不进 `TOOL_REQUIRED_SOURCES`。** 那张表回答「这个工具读用户的哪些数据源」。
+远端 server 不读这些源。内置保持静态穷尽检查，外部是 `ExternalToolName`，类型上进不了
+那张表。要读用户数据就必须晋升为内置工具。
 
-**执行器在入口分流。** `executeUncached` 是按 `ToolName` 穷尽的 switch，外部名字打进去会
-破坏穷尽性；`executeMany` 先按 `amap__` 前缀把外部调用分开，同时也把网络调用与进程内读
-分成两种可靠性等级调度。
+**执行器在入口分流。** `executeUncached` 按 `ToolName` 穷尽。`executeMany` 先认出
+`<slug>__` 与三个元工具（`list_connectors`、`list_skills`、`load_skill`），再跑内置工具。
+不认识的前缀回 `{ unavailable, reason: 'unknown_connector' }`，不抛异常。
 
-**远端不可达是信封不是异常。** server 挂掉 / 没配 key / 超时 → `{ unavailable, source,
-reason }`，模型读到「不可用」，整轮不失败。但 server 自己返回的 `isError`（城市不存在、
-坐标越界）是**工具级结果**，作为普通数据回传。
+**远端不可达是信封。** 挂掉、凭据过期、超时、`requireConfirm` 都回
+`{ unavailable, source, reason }`。server 自己的 `isError` 当普通数据回传。
 
-**key 走 URL 查询参数**（高德的规定），在调用时拼接，因此不落快照、不进日志。
-每次调用新建 SDK client：它持有 session 与流式响应体，复用会让一条挂住的路径规划拖住
-另一轮。
+**凭据不进提示词、不进日志。** 静态 token 和 OAuth access token 存在 secret box 里，
+调用时才解开。高德的 key 走 URL 查询参数。每次调用新建 SDK client：它持有 session
+与流式响应体，复用会让一条挂住的请求拖住另一轮。
+
+**技能收窄内置工具。** `load_skill` 把 slug 记进 `state.loadedSkillSlugs`。下一步
+`resolveAllowedTools` 先按策略收缩，再与已加载技能的 `allowedTools` 求交。技能没有
+名单时不收缩。元工具和外部工具不受这份名单影响。
 
 ### 为什么不提供 stdio
 

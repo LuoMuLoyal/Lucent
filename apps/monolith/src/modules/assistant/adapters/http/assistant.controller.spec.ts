@@ -135,6 +135,8 @@ describe('AssistantController', () => {
       markdownRenderingRecommended: true,
       ragEnabled: false,
       tools: [],
+      externalServers: [],
+      skills: [],
       updatedAt: '2026-06-17T12:00:00.000Z',
     });
 
@@ -162,6 +164,8 @@ describe('AssistantController', () => {
       markdownRenderingRecommended: true,
       ragEnabled: false,
       tools: [],
+      externalServers: [],
+      skills: [],
       updatedAt: '2026-06-17T12:00:00.000Z',
     });
     expect(service.getCapabilities).toHaveBeenCalledWith('u1');

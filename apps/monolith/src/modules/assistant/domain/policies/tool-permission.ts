@@ -48,6 +48,8 @@ export const TOOL_DISABLED_REASONS = [
   'model_not_configured',
   'not_implemented',
   'retrieval_unavailable',
+  'connector_unavailable',
+  'connector_auth_expired',
 ] as const;
 
 export type ToolDisabledReason = (typeof TOOL_DISABLED_REASONS)[number];

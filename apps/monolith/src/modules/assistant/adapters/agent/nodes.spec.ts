@@ -12,6 +12,8 @@ function stateWith(overrides: Record<string, unknown>) {
     allowedTools: [],
     selectedTools: [],
     messages: [],
+    loadedExternalTools: [],
+    loadedSkillSlugs: [],
     ...overrides,
   } as never;
 }
@@ -144,10 +146,10 @@ describe('assistant agent node', () => {
       }),
     );
 
-    expect(resolveAllowedTools).toHaveBeenCalledWith([
-      'get_user_profile',
-      'search_cn_knowledge',
-    ]);
+    expect(resolveAllowedTools).toHaveBeenCalledWith(
+      ['get_user_profile', 'search_cn_knowledge'],
+      [],
+    );
     const bound = model.bindTools.mock.calls[0]?.[0] as Array<{
       function: { name: string };
     }>;

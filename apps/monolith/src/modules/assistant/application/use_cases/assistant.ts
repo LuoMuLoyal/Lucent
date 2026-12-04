@@ -23,6 +23,8 @@ import { AssistantMemoryService } from '../services/memory.js';
 import type { AssistantStreamChunkEvent } from '../ports/assistant.js';
 import { AssistantProposalConfirmService } from './confirm-proposal.js';
 import { AssistantStreamOrchestratorService } from './stream-message.js';
+import { ConnectorService, SkillsService } from '../../../connectors/index.js';
+import { externalToolName } from '../../domain/mcp/external-tools.js';
 
 /**
  * Collapses a use-case `Outcome` (a plain promise) back into the
@@ -49,6 +51,8 @@ export class AssistantService {
     private readonly assistantMemoryService: AssistantMemoryService,
     private readonly proposalConfirmService: AssistantProposalConfirmService,
     private readonly streamOrchestratorService: AssistantStreamOrchestratorService,
+    private readonly connectors: ConnectorService,
+    private readonly skills: SkillsService,
   ) {}
 
   getFoundationCapabilities() {
@@ -59,6 +63,10 @@ export class AssistantService {
     const foundation = this.getFoundationCapabilities();
     const settings = await this.userSettingsService.getSettings(userId);
     const policy = this.assistantPolicyService.evaluate(foundation, settings);
+    const [servers, skills] = await Promise.all([
+      this.connectors.listRuntime(userId),
+      this.skills.listEnabled(userId),
+    ]);
 
     return {
       phase: foundation.phase,
@@ -73,6 +81,21 @@ export class AssistantService {
       markdownRenderingRecommended: true,
       ragEnabled: foundation.ragEnabled,
       tools: policy.toolCapabilities,
+      externalServers: servers.map((server) => ({
+        slug: server.slug,
+        displayName: server.displayName,
+        status: server.status,
+        tools: server.tools.map((tool) => ({
+          name: externalToolName(server.slug, tool.name),
+          enabled: true,
+        })),
+      })),
+      skills: skills.map((skill) => ({
+        slug: skill.slug,
+        name: skill.name,
+        description: skill.description,
+        enabled: skill.enabled,
+      })),
       updatedAt: settings.updatedAt,
     };
   }

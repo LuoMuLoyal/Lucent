@@ -150,6 +150,18 @@ export const AssistantRuntimeState = Annotation.Root({
     default: () => [],
   }),
 
+  /**
+   * Skill slugs loaded this conversation.
+   *
+   * The body arrives as a tool result. This channel only remembers which
+   * slugs were accepted, so the next step can narrow `allowedTools` without
+   * writing a second system message.
+   */
+  loadedSkillSlugs: Annotation<string[]>({
+    reducer: (left, right) => [...new Set([...left, ...right])],
+    default: () => [],
+  }),
+
   /** In-graph proposal review state (HITL); set before interrupt suspends the thread. */
   pendingReview: Annotation<AssistantPendingReview | undefined>({
     reducer: (_left, right) => right,

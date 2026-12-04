@@ -226,3 +226,65 @@ export function renderExternalToolCatalog(
     lines.join('\n'),
   ].join('\n\n');
 }
+
+/**
+ * Concatenates one catalog section per server.
+ *
+ * Empty groups are skipped. The order of `groups` is preserved so the prompt
+ * stays stable when the caller sorts servers first.
+ */
+export function renderExternalToolCatalogs(
+  groups: readonly {
+    serverName: string;
+    definitions: readonly ExternalToolDefinition[];
+  }[],
+  maxDescriptionLength: number = EXTERNAL_CATALOG_SUMMARY_MAX_LENGTH,
+): string {
+  return groups
+    .map((group) =>
+      renderExternalToolCatalog(
+        group.serverName,
+        group.definitions,
+        maxDescriptionLength,
+      ),
+    )
+    .filter((section) => section.length > 0)
+    .join('\n\n');
+}
+
+/** One skill as the system prompt lists it (name and one line, never the body). */
+export interface SkillCatalogEntry {
+  readonly slug: string;
+  readonly name: string;
+  readonly description: string;
+}
+
+/**
+ * The skills section of the system prompt.
+ *
+ * Bodies stay out of this text. The model loads one with `load_skill`, and
+ * the body comes back as a tool result so it does not become a second system
+ * message.
+ */
+export function renderSkillCatalog(
+  skills: readonly SkillCatalogEntry[],
+  maxDescriptionLength: number = EXTERNAL_CATALOG_SUMMARY_MAX_LENGTH,
+): string {
+  if (skills.length === 0) return '';
+  const lines = [...skills]
+    .sort((a, b) => (a.slug < b.slug ? -1 : 1))
+    .map((skill) => {
+      const summary = capSummary(
+        firstLine(skill.description),
+        maxDescriptionLength,
+      );
+      return summary === ''
+        ? `- ${skill.slug} (${skill.name})`
+        : `- ${skill.slug} (${skill.name}): ${summary}`;
+    });
+  return [
+    '### Available skills',
+    'These skills are not in your tool list. Before following one, load it with load_skill.',
+    lines.join('\n'),
+  ].join('\n\n');
+}

@@ -71,13 +71,25 @@ export interface AssistantGraphDeps {
    * disabled / unreachable case) binds nothing extra, which is the same shape
    * as "no remote server configured".
    */
-  listExternalTools?: () => Promise<
+  listExternalServers?: () => Promise<
     readonly {
-      readonly name: string;
-      readonly description: string;
-      readonly inputSchema: Record<string, unknown>;
+      readonly slug: string;
+      readonly tools: readonly {
+        readonly name: string;
+        readonly description: string;
+        readonly inputSchema: Record<string, unknown>;
+      }[];
     }[]
   >;
+  /**
+   * Tools that are not built-ins and not remote MCP tools: `list_connectors`,
+   * `list_skills`, and `load_skill`. Absent means the turn has none of them.
+   */
+  metaTools?: readonly {
+    readonly name: string;
+    readonly description: string;
+    readonly inputSchema: Record<string, unknown>;
+  }[];
   /**
    * The on-demand catalog for this turn's prompt.
    *
@@ -104,5 +116,6 @@ export interface AssistantGraphDeps {
    */
   resolveAllowedTools?: (
     current: readonly ToolName[],
+    loadedSkillSlugs: readonly string[],
   ) => Promise<readonly ToolName[]>;
 }

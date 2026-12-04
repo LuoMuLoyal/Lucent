@@ -37,7 +37,8 @@ import {
 import { PrismaConversations } from './infrastructure/persistence/conversations.js';
 import { Mem0ClientService } from './infrastructure/memory/mem0-client.js';
 import { ASSISTANT_MEMORY_SIDECAR } from './application/ports/memory.js';
-import { AmapMcpClientService } from './infrastructure/mcp/amap-client.js';
+import { ConnectorsModule } from '../connectors/connectors.module.js';
+import { McpConnectorRegistry } from './infrastructure/mcp/registry.js';
 import { ASSISTANT_EXTERNAL_MCP } from './application/ports/external-mcp.js';
 import { PrismaSummaries } from './infrastructure/persistence/summaries.js';
 import { AssistantContextService } from './application/services/tool-context.js';
@@ -81,6 +82,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
 @Module({
   imports: [
     AuthModule,
+    ConnectorsModule,
     LlmCommonModule,
     LlmRuntimeModule,
     MedicinesModule,
@@ -100,8 +102,8 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     { provide: ASSISTANT_CONVERSATIONS, useExisting: PrismaConversations },
     Mem0ClientService,
     { provide: ASSISTANT_MEMORY_SIDECAR, useExisting: Mem0ClientService },
-    AmapMcpClientService,
-    { provide: ASSISTANT_EXTERNAL_MCP, useExisting: AmapMcpClientService },
+    McpConnectorRegistry,
+    { provide: ASSISTANT_EXTERNAL_MCP, useExisting: McpConnectorRegistry },
     PrismaSummaries,
     { provide: ASSISTANT_SUMMARIES, useExisting: PrismaSummaries },
     Conversations,

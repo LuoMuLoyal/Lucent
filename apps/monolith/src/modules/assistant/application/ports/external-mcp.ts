@@ -1,24 +1,31 @@
 /**
  * External MCP client port (ADR-0024 `application/ports`).
  *
- * `adapters/agent` needs the remote tool list and the ability to call one, but
- * it must not import `infrastructure/` (`ddd-adapters-no-infrastructure`). The
- * port names exactly what the runtime needs; the Amap client implements it.
+ * The runtime needs every server the user has attached, plus the ability to
+ * call one tool on one of them. `connectorId` is never an authorization
+ * boundary by itself: every method also takes `userId`, and a connector that
+ * belongs to someone else is the same outcome as one that does not exist.
  *
- * ## Discriminated results, never exceptions
- *
- * A map server that is down, misconfigured or slow is an *availability*
- * condition, not an error in the turn. Every method returns an outcome so the
- * caller renders "unavailable" to the model instead of aborting the reply.
+ * A down, expired, or unknown server is an availability condition. Methods
+ * return an outcome so the caller can show "unavailable" instead of aborting
+ * the turn.
  */
 
 /** One tool the remote server advertises. */
 export interface RemoteToolDescriptor {
-  /** Name exactly as the remote server spells it (`maps_weather`, …). */
   readonly name: string;
   readonly description: string;
-  /** JSON Schema of the arguments, as the server published it. */
   readonly inputSchema: Record<string, unknown>;
+}
+
+export interface ResolvedServer {
+  readonly connectorId: string;
+  readonly slug: string;
+  readonly displayName: string;
+  readonly status: 'ready' | 'unreachable' | 'auth_expired';
+  readonly timeoutMs: number;
+  readonly tools: readonly RemoteToolDescriptor[];
+  readonly requireConfirm: boolean;
 }
 
 /** Discriminated outcome for a remote call. */
@@ -29,22 +36,21 @@ export type RemoteToolCallResult =
 /** DI token; a string so a Nest resolution error names the port readably. */
 export const ASSISTANT_EXTERNAL_MCP = 'ASSISTANT_EXTERNAL_MCP';
 
-/** What the assistant runtime needs from a remote MCP server. */
+/** What the assistant runtime needs from the user's remote MCP servers. */
 export abstract class ExternalMcpPort {
-  /** Whether the server is enabled *and* reachable credentials exist. */
-  abstract isEnabled(): boolean;
-
-  /**
-   * The server's tools, already discovered.
-   *
-   * Returns `[]` (not an error) when disabled or unreachable: the caller's job
-   * is then simply to bind no extra tools.
-   */
-  abstract listTools(): Promise<readonly RemoteToolDescriptor[]>;
-
-  /** Calls one remote tool by its *remote* name (no server prefix). */
+  abstract listServers(userId: string): Promise<readonly ResolvedServer[]>;
+  abstract findBySlug(
+    userId: string,
+    slug: string,
+  ): Promise<ResolvedServer | null>;
+  abstract listTools(
+    userId: string,
+    connectorId: string,
+  ): Promise<readonly RemoteToolDescriptor[]>;
   abstract callTool(
-    name: string,
+    userId: string,
+    connectorId: string,
+    remoteName: string,
     args: Record<string, unknown>,
   ): Promise<RemoteToolCallResult>;
 }

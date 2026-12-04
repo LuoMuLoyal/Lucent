@@ -11,10 +11,10 @@ import type { AssistantToolCall } from '../../application/ports/assistant.js';
 import type { AssistantRuntimeState } from './state.js';
 import type { AssistantGraphDeps } from './deps.js';
 import {
-  AMAP_MCP_SERVER_NAME,
   externalLoaderName,
   isExternalLoaderName,
 } from '../../domain/mcp/external-tools.js';
+import { LOAD_SKILL_TOOL_NAME } from '../../domain/mcp/skill-tools.js';
 
 /** One remote tool definition, as the runtime hands it over. */
 type RemoteTool = {
@@ -38,23 +38,13 @@ type RemoteTool = {
  *   server is configured (then nothing is bound, not even a loader).
  * @param loaded - names this conversation has loaded so far.
  */
-async function selectLoadedExternalTools(
-  listExternalTools: AssistantGraphDeps['listExternalTools'],
-  loaded: readonly string[],
-): Promise<RemoteTool[]> {
-  if (listExternalTools == null) return [];
-
-  const offered = await listExternalTools();
-  if (offered.length === 0) return [];
-
-  // The loader itself is not in `offered` (the server never advertises it), so
-  // it is added here. Its schema is fixed: an array of tool names.
-  const loaderName = externalLoaderName(AMAP_MCP_SERVER_NAME);
-  const loader: RemoteTool = {
+function loaderFor(slug: string): RemoteTool {
+  const loaderName = externalLoaderName(slug);
+  return {
     name: loaderName,
     description:
-      `Add tools from MCP server ${AMAP_MCP_SERVER_NAME} to your tool list. ` +
-      `The system prompt lists them under "On-demand tools from MCP server ${AMAP_MCP_SERVER_NAME}".`,
+      `Add tools from MCP server ${slug} to your tool list. ` +
+      `The system prompt lists them under "On-demand tools from MCP server ${slug}".`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -67,9 +57,26 @@ async function selectLoadedExternalTools(
       required: ['tools'],
     },
   };
+}
+
+async function selectLoadedExternalTools(
+  listExternalServers: AssistantGraphDeps['listExternalServers'],
+  loaded: readonly string[],
+): Promise<RemoteTool[]> {
+  if (listExternalServers == null) return [];
+
+  const servers = await listExternalServers();
+  if (servers.length === 0) return [];
 
   const wanted = new Set(loaded);
-  return [loader, ...offered.filter((tool) => wanted.has(tool.name))];
+  const selected: RemoteTool[] = [];
+  for (const server of servers) {
+    selected.push(loaderFor(server.slug));
+    for (const tool of server.tools) {
+      if (wanted.has(tool.name)) selected.push(tool);
+    }
+  }
+  return selected;
 }
 import { streamModelResponse } from './model-stream.js';
 import { extractMessageText } from './message-text.js';
@@ -98,7 +105,8 @@ export function createAgentNode(deps: {
    * Remote MCP tools to advertise alongside the built-in ones (see
    * `AssistantGraphDeps.listExternalTools`). Absent / empty means none.
    */
-  listExternalTools?: AssistantGraphDeps['listExternalTools'];
+  listExternalServers?: AssistantGraphDeps['listExternalServers'];
+  metaTools?: AssistantGraphDeps['metaTools'];
   /**
    * Per-step re-resolution of the bindable set; see
    * `AssistantGraphDeps.resolveAllowedTools`.
@@ -119,7 +127,10 @@ export function createAgentNode(deps: {
     // produces a turn full of "unavailable" envelopes.
     const resolved =
       deps.resolveAllowedTools != null
-        ? await deps.resolveAllowedTools(state.allowedTools)
+        ? await deps.resolveAllowedTools(
+            state.allowedTools,
+            state.loadedSkillSlugs,
+          )
         : state.allowedTools;
     const toolNames = resolved;
     if (toolNames.length === 0) {
@@ -144,10 +155,13 @@ export function createAgentNode(deps: {
     // remote JSON schema in the context on every step, whether or not the turn
     // had anything to do with maps.
     const externalDefs = await selectLoadedExternalTools(
-      deps.listExternalTools,
+      deps.listExternalServers,
       state.loadedExternalTools,
     );
-    const toolDefs = withExternalToolDefinitions(builtInDefs, externalDefs);
+    const toolDefs = withExternalToolDefinitions(builtInDefs, [
+      ...externalDefs,
+      ...(deps.metaTools ?? []),
+    ]);
     const boundModel = model.bindTools?.(toolDefs);
 
     if (boundModel == null || typeof boundModel.stream !== 'function') {
@@ -244,6 +258,17 @@ export function createToolsNode(deps: {
     const loadedNow = toolCalls
       .filter((call) => isExternalLoaderName(call.name))
       .flatMap((call) => readRequestedToolNames(call.args));
+    const loadedSkills = toolCalls.flatMap((call, index) => {
+      if ((call.name as string) !== LOAD_SKILL_TOOL_NAME) return [];
+      const data = results[index]?.data;
+      if (data == null || typeof data !== 'object') return [];
+      const loaded = data['loaded'];
+      const slug = data['slug'];
+      if (loaded === true && typeof slug === 'string') {
+        return [slug];
+      }
+      return [];
+    });
 
     // 按**调用**而不是按结果遍历：每个 tool_call 都必须有一条 ToolMessage，
     // 且 id 要对上。旧实现按结果位置自造 `call_${index}`，一旦执行层过滤掉某个调用
@@ -265,6 +290,7 @@ export function createToolsNode(deps: {
       pendingToolCalls: [],
       loopCount: state.loopCount + 1,
       ...(loadedNow.length > 0 ? { loadedExternalTools: loadedNow } : {}),
+      ...(loadedSkills.length > 0 ? { loadedSkillSlugs: loadedSkills } : {}),
     };
   };
 }

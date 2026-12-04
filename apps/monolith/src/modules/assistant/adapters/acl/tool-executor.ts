@@ -12,12 +12,18 @@ import type {
 import type { ToolName } from '../../domain/policies/tool-permission.js';
 import { READ_TOOL_NAMES } from '../../domain/policies/tool-permission.js';
 import {
-  AMAP_MCP_SERVER_NAME,
   externalRemoteName,
   externalToolName,
   isExternalLoaderName,
   isExternalToolName,
 } from '../../domain/mcp/external-tools.js';
+import {
+  isAssistantMetaTool,
+  LIST_CONNECTORS_TOOL_NAME,
+  LIST_SKILLS_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
+} from '../../domain/mcp/skill-tools.js';
+import { SkillsService } from '../../../connectors/index.js';
 import {
   ASSISTANT_EXTERNAL_MCP,
   type ExternalMcpPort,
@@ -130,7 +136,9 @@ export class AssistantToolService {
      */
     @Optional()
     @Inject(ASSISTANT_EXTERNAL_MCP)
-    private readonly amapMcpClient?: ExternalMcpPort,
+    private readonly externalMcp?: ExternalMcpPort,
+    @Optional()
+    private readonly skills?: SkillsService,
   ) {}
 
   /**
@@ -173,6 +181,21 @@ export class AssistantToolService {
     // `executeUncached`'s exhaustive switch — and they are network calls, which
     // is a different reliability class from the in-process reads the rest of
     // this method schedules.
+    const metaEntries = toolCalls
+      .map((call, index) => ({ call, index }))
+      .filter(({ call }) => isAssistantMetaTool(call.name));
+    if (metaEntries.length > 0) {
+      const executed = await Promise.all(
+        metaEntries.map(async ({ call, index }) => ({
+          index,
+          result: await this.executeMeta(context, call),
+        })),
+      );
+      for (const { index, result } of executed) {
+        results[index] = result;
+      }
+    }
+
     const externalEntries = toolCalls
       .map((call, index) => ({ call, index }))
       .filter(({ call }) => isExternalToolName(call.name));
@@ -180,7 +203,7 @@ export class AssistantToolService {
       const executed = await Promise.all(
         externalEntries.map(async ({ call, index }) => ({
           index,
-          result: await this.executeExternal(call),
+          result: await this.executeExternal(context, call),
         })),
       );
       for (const { index, result } of executed) {
@@ -190,7 +213,10 @@ export class AssistantToolService {
 
     const builtInEntries = toolCalls
       .map((call, index) => ({ call, index }))
-      .filter(({ call }) => !isExternalToolName(call.name));
+      .filter(
+        ({ call }) =>
+          !isExternalToolName(call.name) && !isAssistantMetaTool(call.name),
+      );
 
     const readEntries = builtInEntries.filter(({ call }) =>
       READ_TOOL_NAME_SET.has(call.name),
@@ -234,44 +260,101 @@ export class AssistantToolService {
    * different — that is a *tool-level* outcome (unknown city, bad coordinates)
    * and rides back as ordinary data for the model to react to.
    */
-  private async executeExternal(
+  private async executeMeta(
+    context: AssistantToolExecutionContext,
     call: AssistantToolCall,
   ): Promise<AssistantToolExecutionResult> {
-    // The loader is ours, not the remote server's: it has no wire counterpart,
-    // so sending it would be an `unknown tool` error. Validating here also puts
-    // the "did the server actually offer this?" check on the side that knows
-    // the offered list.
-    if (isExternalLoaderName(call.name)) {
-      return this.executeExternalLoader(call);
-    }
-
-    if (this.amapMcpClient == null) {
+    const name = call.name as string;
+    if (name === LIST_CONNECTORS_TOOL_NAME) {
+      if (this.externalMcp == null) {
+        return { name: call.name, data: { connectors: [] } };
+      }
+      const servers = await this.externalMcp.listServers(context.userId);
       return {
         name: call.name,
         data: {
-          unavailable: true,
-          source: AMAP_MCP_SERVER_NAME,
-          reason: 'client_not_configured',
+          connectors: servers.map((server) => ({
+            slug: server.slug,
+            displayName: server.displayName,
+            status: server.status,
+            tools: server.tools.map((tool) =>
+              externalToolName(server.slug, tool.name),
+            ),
+          })),
         },
       };
     }
-    const outcome = await this.amapMcpClient.callTool(
+    if (name === LIST_SKILLS_TOOL_NAME) {
+      const skills = (await this.skills?.listEnabled(context.userId)) ?? [];
+      return {
+        name: call.name,
+        data: {
+          skills: skills.map((skill) => ({
+            slug: skill.slug,
+            name: skill.name,
+            description: skill.description,
+          })),
+        },
+      };
+    }
+    if (name === LOAD_SKILL_TOOL_NAME) {
+      const slug = call.args['slug'];
+      if (typeof slug !== 'string' || this.skills == null) {
+        return {
+          name: call.name,
+          data: { error: 'unknown_skill' },
+        };
+      }
+      const skill = await this.skills.readEnabledBody(context.userId, slug);
+      if (skill == null) {
+        return { name: call.name, data: { error: 'unknown_skill' } };
+      }
+      return {
+        name: call.name,
+        data: {
+          loaded: true,
+          slug: skill.slug,
+          name: skill.name,
+          body: skill.body,
+        },
+      };
+    }
+    return { name: call.name, data: { error: 'unknown_tool' } };
+  }
+
+  private async executeExternal(
+    context: AssistantToolExecutionContext,
+    call: AssistantToolCall,
+  ): Promise<AssistantToolExecutionResult> {
+    const slug = call.name.slice(0, call.name.indexOf('__'));
+    if (this.externalMcp == null) {
+      return unavailable(call.name, slug, 'client_not_configured');
+    }
+    const server = await this.externalMcp.findBySlug(context.userId, slug);
+    if (server == null) {
+      return unavailable(call.name, slug, 'unknown_connector');
+    }
+    if (server.status === 'auth_expired') {
+      return unavailable(call.name, slug, 'auth_expired');
+    }
+    if (server.status === 'unreachable') {
+      return unavailable(call.name, slug, 'connector_unavailable');
+    }
+    if (isExternalLoaderName(call.name)) {
+      return this.executeExternalLoader(call, server);
+    }
+    const outcome = await this.externalMcp.callTool(
+      context.userId,
+      server.connectorId,
       externalRemoteName(call.name),
       call.args,
     );
     if (!outcome.ok) {
-      return {
-        name: call.name,
-        data: {
-          unavailable: true,
-          source: AMAP_MCP_SERVER_NAME,
-          reason: outcome.reason,
-        },
-      };
+      return unavailable(call.name, slug, outcome.reason);
     }
     return {
       name: call.name,
-      data: { source: AMAP_MCP_SERVER_NAME, result: outcome.content },
+      data: { source: slug, result: outcome.content },
     };
   }
 
@@ -283,9 +366,10 @@ export class AssistantToolService {
    * the model believing a partially applied request, and it has no way to tell
    * which half landed.
    */
-  private async executeExternalLoader(
+  private executeExternalLoader(
     call: AssistantToolCall,
-  ): Promise<AssistantToolExecutionResult> {
+    server: { slug: string; tools: readonly { name: string }[] },
+  ): AssistantToolExecutionResult {
     const requested = call.args['tools'];
     if (!Array.isArray(requested) || requested.length === 0) {
       return {
@@ -309,20 +393,8 @@ export class AssistantToolService {
       };
     }
 
-    if (this.amapMcpClient == null) {
-      return {
-        name: call.name,
-        data: {
-          unavailable: true,
-          source: AMAP_MCP_SERVER_NAME,
-          reason: 'client_not_configured',
-        },
-      };
-    }
-
-    const offered = await this.amapMcpClient.listTools();
     const offeredNames = new Set(
-      offered.map((tool) => externalToolName(AMAP_MCP_SERVER_NAME, tool.name)),
+      server.tools.map((tool) => externalToolName(server.slug, tool.name)),
     );
     const unknown = names.filter((name) => !offeredNames.has(name));
     if (unknown.length > 0) {
@@ -330,7 +402,7 @@ export class AssistantToolService {
         name: call.name,
         data: {
           error: 'unknown_tool',
-          reason: `MCP server ${AMAP_MCP_SERVER_NAME} does not offer ${unknown
+          reason: `MCP server ${server.slug} does not offer ${unknown
             .map((name) => `"${name}"`)
             .join(', ')}; use names from its on-demand tool list.`,
         },
@@ -661,4 +733,12 @@ export class AssistantToolService {
         );
     }
   }
+}
+
+function unavailable(
+  name: AssistantToolExecutionResult['name'],
+  source: string,
+  reason: string,
+): AssistantToolExecutionResult {
+  return { name, data: { unavailable: true, source, reason } };
 }

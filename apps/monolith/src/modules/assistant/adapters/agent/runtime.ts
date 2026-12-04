@@ -85,10 +85,18 @@ import {
 } from './graph.js';
 import { runDeepAgentTurn } from './deep-agent-runner.js';
 import {
-  AMAP_MCP_SERVER_NAME,
   describeExternalTools,
-  renderExternalToolCatalog,
+  EXTERNAL_CATALOG_SUMMARY_MAX_LENGTH,
+  renderExternalToolCatalogs,
+  renderSkillCatalog,
 } from '../../domain/mcp/external-tools.js';
+import {
+  LIST_CONNECTORS_TOOL_NAME,
+  LIST_SKILLS_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
+  narrowToolsByLoadedSkills,
+} from '../../domain/mcp/skill-tools.js';
+import { SkillsService } from '../../../connectors/index.js';
 import type { ExternalMcpPort } from '../../application/ports/external-mcp.js';
 import { ASSISTANT_EXTERNAL_MCP } from '../../application/ports/external-mcp.js';
 import { buildAssistantDeepAgent, deepAgentThreadId } from './deep-agent.js';
@@ -97,6 +105,31 @@ import type { DeepAgentPendingReview } from './proposal-review.js';
 import type { AgentMiddleware } from 'langchain';
 import type { ToolExecutorFn } from './deps.js';
 import type { AssistantRespondCache } from './respond.js';
+
+const ASSISTANT_META_TOOLS = [
+  {
+    name: LIST_CONNECTORS_TOOL_NAME,
+    description:
+      'List the connectors attached to this user, with each server status and tool names.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: LIST_SKILLS_TOOL_NAME,
+    description:
+      'List installed skills by slug, name, and one-line description. Bodies are not included.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: LOAD_SKILL_TOOL_NAME,
+    description:
+      'Load one skill body by slug. Follow that body for the rest of this conversation.',
+    inputSchema: {
+      type: 'object',
+      properties: { slug: { type: 'string' } },
+      required: ['slug'],
+    },
+  },
+];
 
 const CHAT_MODEL_OPTIONS = {
   timeout: AI_MODEL_TIMEOUT_MS,
@@ -146,12 +179,12 @@ export class AssistantRuntimeService {
     @Optional()
     private readonly configService?: ConfigService,
     /**
-     * Remote map/weather MCP client. `@Optional()` so hand-built test instances
-     * still construct; absent means no external tools are advertised.
+     * The user's connectors. `@Optional()` so hand-built test instances still
+     * construct; absent means this turn advertises no remote tools.
      */
     @Optional()
     @Inject(ASSISTANT_EXTERNAL_MCP)
-    private readonly amapMcpClient?: ExternalMcpPort,
+    private readonly externalMcp?: ExternalMcpPort,
     /**
      * Per-step capability re-resolution needs the user's current settings.
      * Optional so hand-built test instances still construct; absent means the
@@ -161,6 +194,9 @@ export class AssistantRuntimeService {
     private readonly userSettingsReader?: IUserSettingsPort,
     @Optional()
     private readonly policyService?: AssistantPolicyService,
+    /** Skill bodies and allow-lists. Absent in hand-built tests. */
+    @Optional()
+    private readonly skills?: SkillsService,
   ) {}
 
   /**
@@ -303,18 +339,46 @@ export class AssistantRuntimeService {
    * is the same shape as a deployment that never configured one.
    */
   private async buildExternalToolCatalog(
+    userId: string,
     allowedTools: readonly ToolName[],
   ): Promise<string> {
-    const client = this.amapMcpClient;
-    if (client == null) return '';
-    const remote = await client.listTools();
-    if (remote.length === 0) return '';
-    const definitions = describeExternalTools(
-      AMAP_MCP_SERVER_NAME,
-      remote,
-      new Set(allowedTools),
+    const maxLength = this.catalogSummaryMax();
+    const sections: string[] = [];
+    const client = this.externalMcp;
+    if (client != null) {
+      const servers = await client.listServers(userId);
+      const catalog = renderExternalToolCatalogs(
+        servers
+          .filter((server) => server.status === 'ready')
+          .map((server) => ({
+            serverName: server.slug,
+            definitions: describeExternalTools(
+              server.slug,
+              server.tools,
+              new Set(allowedTools),
+            ),
+          })),
+        maxLength,
+      );
+      if (catalog.length > 0) sections.push(catalog);
+    }
+    if (this.skills != null) {
+      const skills = await this.skills.listEnabled(userId);
+      const catalog = renderSkillCatalog(skills, maxLength);
+      if (catalog.length > 0) sections.push(catalog);
+    }
+    // Skills ride in the existing `externalTools` variable. A new required
+    // placeholder would reject prompt overrides that were published with the
+    // three markers this prompt already demands.
+    return sections.join('\n\n');
+  }
+
+  private catalogSummaryMax(): number {
+    return (
+      this.runtimeConfigService?.getSnapshot().values[
+        EnvKey.CONNECTOR_CATALOG_SUMMARY_MAX_LENGTH
+      ] ?? EXTERNAL_CATALOG_SUMMARY_MAX_LENGTH
     );
-    return renderExternalToolCatalog(AMAP_MCP_SERVER_NAME, definitions);
   }
 
   /**
@@ -332,24 +396,29 @@ export class AssistantRuntimeService {
   private async resolveStepAllowedTools(
     current: readonly ToolName[],
     userId: string,
+    loadedSkillSlugs: readonly string[] = [],
   ): Promise<readonly ToolName[]> {
     const reader = this.userSettingsReader;
     const policy = this.policyService;
+    let resolved: readonly ToolName[] = current;
     // Both are optional together: a hand-built test instance has neither, and
     // the step then keeps the turn's snapshot unchanged.
-    if (reader == null || policy == null) return current;
+    if (reader != null && policy != null) {
+      const settings = await reader.getSettings(userId);
+      // Switched off mid-turn: offer nothing rather than a snapshot the user has
+      // already revoked.
+      if (!settings.assistantEnabled) return [];
 
-    const settings = await reader.getSettings(userId);
-    // Switched off mid-turn: offer nothing rather than a snapshot the user has
-    // already revoked.
-    if (!settings.assistantEnabled) return [];
-
-    const evaluated = policy.evaluate(this.describeFoundation(), settings);
-    // Intersect with what the turn started with: this resolver may only take
-    // tools away. A sidecar that comes up mid-turn must not hand the model a
-    // tool the caller never cleared for this conversation.
-    const allowed = new Set(evaluated.enabledToolNames);
-    return current.filter((name) => allowed.has(name));
+      const evaluated = policy.evaluate(this.describeFoundation(), settings);
+      // Intersect with what the turn started with: this resolver may only take
+      // tools away. A sidecar that comes up mid-turn must not hand the model a
+      // tool the caller never cleared for this conversation.
+      const allowed = new Set(evaluated.enabledToolNames);
+      resolved = current.filter((name) => allowed.has(name));
+    }
+    if (this.skills == null || loadedSkillSlugs.length === 0) return resolved;
+    const skills = await this.skills.listEnabled(userId);
+    return narrowToolsByLoadedSkills(resolved, loadedSkillSlugs, skills);
   }
 
   hasChatModel(): boolean {
@@ -492,6 +561,7 @@ export class AssistantRuntimeService {
     // Resolved once per turn: the same generation feeds the prompt catalog and
     // the loader's validation, so they cannot disagree about what is offered.
     const externalToolCatalog = await this.buildExternalToolCatalog(
+      input.userId,
       input.allowedTools,
     );
 
@@ -506,29 +576,37 @@ export class AssistantRuntimeService {
       toolBudgets: () => this.readToolLimitBudgets(),
       nodeTimeoutMs: () => this.readNodeTimeoutMs(),
       maxToolLoops: () => this.readMaxToolLoops(),
-      // Remote map/weather tools, when the operator configured them. The list
-      // is empty when the client is disabled or the server is unreachable, so
-      // this never fails a turn — it only adds tools the model may call.
-      ...(this.amapMcpClient != null
+      ...(this.externalMcp != null
         ? {
-            listExternalTools: async () => {
-              const client = this.amapMcpClient;
+            listExternalServers: async () => {
+              const client = this.externalMcp;
               if (client == null) return [];
-              const remote = await client.listTools();
-              return describeExternalTools(
-                AMAP_MCP_SERVER_NAME,
-                remote,
-                new Set(input.allowedTools),
-              );
+              const servers = await client.listServers(input.userId);
+              return servers
+                .filter(
+                  (server) =>
+                    server.status === 'ready' && server.tools.length > 0,
+                )
+                .map((server) => ({
+                  slug: server.slug,
+                  tools: describeExternalTools(
+                    server.slug,
+                    server.tools,
+                    new Set(input.allowedTools),
+                  ),
+                }));
             },
           }
+        : {}),
+      ...(this.externalMcp != null || this.skills != null
+        ? { metaTools: ASSISTANT_META_TOOLS }
         : {}),
       // Fetched once per turn and reused for both the prompt catalog and the
       // tool list, so the two can never describe different generations.
       externalToolCatalog,
       // Re-evaluated every step, like DSH's per-registration `when`.
-      resolveAllowedTools: (current) =>
-        this.resolveStepAllowedTools(current, input.userId),
+      resolveAllowedTools: (current, loadedSkillSlugs) =>
+        this.resolveStepAllowedTools(current, input.userId, loadedSkillSlugs),
       buildSystemPrompt: (toolNames) =>
         this.resolveAssistantSystemPrompt(toolNames, externalToolCatalog),
       ...(input.buildMemoryBlock != null
