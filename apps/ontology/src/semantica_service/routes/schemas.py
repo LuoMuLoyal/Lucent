@@ -443,6 +443,37 @@ class ChainReport(BaseModel):
     available: bool = Field(description="False when the store could not be read.")
     valid: bool | None = Field(default=None, description="None when unavailable.")
     total_entries: int = 0
+    head: str | None = Field(
+        default=None,
+        description="Checksum of the last chained entry, or None for an empty chain.",
+    )
+    count_matches: bool | None = Field(
+        default=None,
+        description=(
+            "Whether `total_entries` equals `expected_count`. True when no count was "
+            "requested, None when the store could not be read."
+        ),
+    )
+    head_matches: bool | None = Field(
+        default=None,
+        description=(
+            "Whether `head` equals `expected_head`. True when no head was requested, "
+            "None when the store could not be read."
+        ),
+    )
+    unsequenced_records: int = Field(
+        default=0,
+        description=(
+            "Entries stored outside the chain. A direct storage write produces one; "
+            "every tracked entry gets a sequence number."
+        ),
+    )
+    expected_count: int | None = Field(
+        default=None, description="The count the caller asked to verify against, echoed back."
+    )
+    expected_head: str | None = Field(
+        default=None, description="The head the caller asked to verify against, echoed back."
+    )
     broken_links: list[dict[str, Any]] = Field(default_factory=list)
     error: str | None = None
 

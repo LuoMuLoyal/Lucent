@@ -8,7 +8,7 @@ id or an unreachable store is reported, and that the RDF rendering is real RDF.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -82,6 +82,7 @@ class StubReader:
             "broken_links": [],
         }
         self.resolved: list[list[str]] = []
+        self.expectations: list[tuple[int | None, str | None]] = []
 
     def resolve(self, ids: list[str]) -> Resolution:
         self.resolved.append(list(ids))
@@ -97,7 +98,13 @@ class StubReader:
     def lineage(self, entity_id: str, max_depth: int = 4) -> list[ProvenanceRecord]:
         return list(self._lineage)
 
-    def verify_chain(self) -> dict[str, Any]:
+    def verify_chain(
+        self,
+        *,
+        expected_count: int | None = None,
+        expected_head: str | None = None,
+    ) -> dict[str, Any]:
+        self.expectations.append((expected_count, expected_head))
         return self._chain
 
     def close(self) -> None:
@@ -299,6 +306,56 @@ def test_verify_route_returns_the_chain_report(
     body = response.json()
     assert body["valid"] is False
     assert body["broken_links"][0]["reason"] == "checksum_mismatch"
+    # 没传期望值时，报告不能声称"核对过"。
+    assert body["expected_count"] is None
+    assert body["expected_head"] is None
+
+
+def test_verify_route_passes_the_expectations_through(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    """截断的库在自身看来自洽，只有调用方手里的计数能发现它。"""
+    store = rows_store([])
+    reader = StubReader(
+        chain={
+            "available": True,
+            "error": None,
+            "valid": False,
+            "total_entries": 9,
+            "head": "checksum-9",
+            "count_matches": False,
+            "head_matches": True,
+            "unsequenced_records": 2,
+            "expected_count": 10,
+            "expected_head": "checksum-9",
+            "broken_links": [],
+        }
+    )
+    with build_provenance_client(monkeypatch, store, settings, reader) as client:
+        response = client.get(
+            "/provenance/verify",
+            params={"expected_count": 10, "expected_head": "checksum-9"},
+        )
+
+    assert reader.expectations == [(10, "checksum-9")]
+    body = response.json()
+    assert body["valid"] is False
+    assert body["count_matches"] is False
+    assert body["head_matches"] is True
+    assert body["head"] == "checksum-9"
+    assert body["unsequenced_records"] == 2
+
+
+def test_verify_route_rejects_a_negative_expected_count(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    store = rows_store([])
+    reader = StubReader()
+    with build_provenance_client(monkeypatch, store, settings, reader) as client:
+        response = client.get("/provenance/verify", params={"expected_count": -1})
+
+    assert response.status_code == 422
+    assert reader.expectations == []
 
 
 def test_proven_o_turtle_is_parseable_rdf() -> None:
@@ -324,3 +381,54 @@ def test_reader_without_a_store_reports_unavailable() -> None:
     assert resolution.error is not None
     # 记住失败而不是每次请求都重连一遍。
     assert reader.resolve([EDGE_ID]).error == resolution.error
+
+
+def test_reader_reports_unknown_verdicts_when_the_store_is_unreadable() -> None:
+    """A report from a store that was never read must not claim a match.
+
+    ``count_matches`` is ``True`` when no count was requested — that is the
+    library's own semantics — but a store that could not be read compared
+    nothing, so it reports ``None`` rather than a passing verdict.
+    """
+    reader = ProvenanceReader(Settings(provenance_dsn="host=127.0.0.1 port=1 dbname=none"))
+
+    report = reader.verify_chain(expected_count=10, expected_head="checksum-9")
+
+    assert report["available"] is False
+    assert report["valid"] is None
+    assert report["count_matches"] is None
+    assert report["head_matches"] is None
+    assert report["head"] is None
+    assert report["expected_count"] == 10
+    assert report["expected_head"] == "checksum-9"
+
+
+def test_reader_passes_the_expectations_to_the_library() -> None:
+    """The reader is a projection, not a second implementation of the check."""
+    reader = ProvenanceReader(Settings())
+    captured: dict[str, Any] = {}
+
+    class StubManager:
+        def verify_chain(
+            self, *, expected_count: int | None = None, expected_head: str | None = None
+        ) -> dict[str, Any]:
+            captured["expected_count"] = expected_count
+            captured["expected_head"] = expected_head
+            return {
+                "valid": True,
+                "total_entries": 3,
+                "head": "checksum-3",
+                "count_matches": True,
+                "head_matches": True,
+                "unsequenced_records": 1,
+                "broken_links": [],
+            }
+
+    reader._backend_cached = cast(Any, (object(), StubManager()))
+
+    report = reader.verify_chain(expected_count=3, expected_head="checksum-3")
+
+    assert captured == {"expected_count": 3, "expected_head": "checksum-3"}
+    assert report["head"] == "checksum-3"
+    assert report["unsequenced_records"] == 1
+    assert report["count_matches"] is True

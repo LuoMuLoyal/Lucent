@@ -14,7 +14,9 @@ gain, and a batch of ids is the normal case.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from ..provenance import ProvenanceReader, ProvenanceRecord, to_jsonld, to_turtle
@@ -33,9 +35,16 @@ def to_models(records: list[ProvenanceRecord]) -> list[ProvenanceRecordModel]:
     return [ProvenanceRecordModel.model_validate(record.to_dict()) for record in records]
 
 
-def chain_report(reader: ProvenanceReader) -> ChainReport:
+def chain_report(
+    reader: ProvenanceReader,
+    *,
+    expected_count: int | None = None,
+    expected_head: str | None = None,
+) -> ChainReport:
     """The chain's integrity, as a model."""
-    return ChainReport.model_validate(reader.verify_chain())
+    return ChainReport.model_validate(
+        reader.verify_chain(expected_count=expected_count, expected_head=expected_head)
+    )
 
 
 @router.post("/provenance", response_model=ProvenanceResponse)
@@ -71,7 +80,24 @@ def provenance(request: Request, body: ProvenanceRequest) -> JSONResponse:
 
 
 @router.get("/provenance/verify", response_model=ChainReport)
-def verify(request: Request) -> JSONResponse:
+def verify(
+    request: Request,
+    expected_count: Annotated[
+        int | None,
+        Query(
+            ge=0,
+            description=(
+                "Number of chained entries the caller expects. Supplying it is what "
+                "catches a dropped tail: the surviving rows of a truncated store are "
+                "internally consistent on their own."
+            ),
+        ),
+    ] = None,
+    expected_head: Annotated[
+        str | None,
+        Query(description="Checksum the caller expects the last chained entry to carry."),
+    ] = None,
+) -> JSONResponse:
     """Walk the whole hash chain and report whether it is intact.
 
     Reading this is what makes the audit trail more than a table of rows: every
@@ -79,4 +105,5 @@ def verify(request: Request) -> JSONResponse:
     the import breaks the chain at that point.
     """
     reader: ProvenanceReader = request.app.state.provenance
-    return JSONResponse(content=chain_report(reader).model_dump())
+    report = chain_report(reader, expected_count=expected_count, expected_head=expected_head)
+    return JSONResponse(content=report.model_dump())

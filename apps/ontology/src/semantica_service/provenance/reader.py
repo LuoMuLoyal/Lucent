@@ -106,6 +106,23 @@ def _optional_str(value: object) -> str | None:
     return str(value)
 
 
+def _unknown_expectations(expected_count: int | None, expected_head: str | None) -> dict[str, Any]:
+    """The chain-report fields for a store that could not be read at all.
+
+    The match verdicts are ``None`` rather than ``True``: nothing was compared,
+    and a report that says "the count matches" when no count was ever looked at
+    would be the one lie an audit report cannot afford.
+    """
+    return {
+        "head": None,
+        "count_matches": None,
+        "head_matches": None,
+        "unsequenced_records": 0,
+        "expected_count": expected_count,
+        "expected_head": expected_head,
+    }
+
+
 @dataclass(frozen=True)
 class Resolution:
     """Outcome of resolving a set of ids."""
@@ -220,13 +237,23 @@ class ProvenanceReader:
         except Exception:  # noqa: BLE001 - lineage is an extra, not the answer
             return []
 
-    def verify_chain(self) -> dict[str, Any]:
+    def verify_chain(
+        self,
+        *,
+        expected_count: int | None = None,
+        expected_head: str | None = None,
+    ) -> dict[str, Any]:
         """Walk the hash chain, reporting the first breaks if any.
 
         Keys are snake_case like every other response of this service — the
         route validates this dict straight into its response model, so a
         camelCase key here is silently dropped and the report reads as an empty
         chain. That is exactly the kind of failure audit reporting cannot have.
+
+        ``expected_count`` / ``expected_head`` are passed through to semantica:
+        the surviving rows of a truncated store are internally consistent, so
+        ``valid`` stays true unless the caller supplies a count and a head it
+        already knows. Both are reported back with the match verdicts.
         """
         backend = self._backend()
         if backend is None:
@@ -236,10 +263,13 @@ class ProvenanceReader:
                 "valid": None,
                 "total_entries": 0,
                 "broken_links": [],
+                **_unknown_expectations(expected_count, expected_head),
             }
         _, manager = backend
         try:
-            report = manager.verify_chain()
+            report = manager.verify_chain(
+                expected_count=expected_count, expected_head=expected_head
+            )
         except Exception as exc:  # noqa: BLE001 - surfaced as a field
             return {
                 "available": False,
@@ -247,6 +277,7 @@ class ProvenanceReader:
                 "valid": None,
                 "total_entries": 0,
                 "broken_links": [],
+                **_unknown_expectations(expected_count, expected_head),
             }
         broken = report.get("broken_links") or []
         return {
@@ -254,6 +285,12 @@ class ProvenanceReader:
             "error": None,
             "valid": bool(report.get("valid")),
             "total_entries": int(report.get("total_entries") or 0),
+            "head": report.get("head"),
+            "count_matches": bool(report.get("count_matches", True)),
+            "head_matches": bool(report.get("head_matches", True)),
+            "unsequenced_records": int(report.get("unsequenced_records") or 0),
+            "expected_count": expected_count,
+            "expected_head": expected_head,
             "broken_links": broken[:20],
         }
 
