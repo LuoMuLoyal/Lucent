@@ -44,7 +44,11 @@ SOURCE = APP_ROOT.parents[2] / "DrugDataBase" / "derived" / "drugbank" / "drugba
 SCHEMA = Path(__file__).resolve().parent / "schema.tql"
 
 #: Source rows per reported progress tick.
-PROGRESS_EVERY = 100
+#: 一个写事务里放多少条语句。事务开销曾把 P0 的吞吐压到 ~16 行/秒，
+#: 批量之后 1000 行只需 206 秒；1 万行不批量则要跑一小时以上。
+WRITE_BATCH_SIZE = 500
+
+PROGRESS_EVERY = 500
 
 #: 一个通路至少要有这么多成员，才值得写进超图。单成员的"成员关系"就是二元边，
 #: 属性图本来就能表达；写进去只会把 n 元形态藏在噪声里。
@@ -229,6 +233,53 @@ def pathway_statements(pathways: dict[str, dict[str, Any]]) -> list[str]:
     return out
 
 
+def write_batched(
+    driver: Any,  # noqa: ANN401 - driver object, unexported type
+    database: str,
+    statements: list[str],
+    tally: Tally,
+) -> None:
+    """Write ``statements`` one transaction per batch.
+
+    One transaction per statement is what capped the P0 run at ~16 rows/s: the
+    commit cost dominated the query cost. Batching is the only way 10k rows is
+    practical.
+
+    A batch that fails is retried statement by statement, because the expected
+    read here is a duplicate key on a re-run: inside a batch that surfaces as one
+    failed commit, which would hide how many statements were actually skipped.
+    """
+    for start in range(0, len(statements), WRITE_BATCH_SIZE):
+        batch = statements[start : start + WRITE_BATCH_SIZE]
+        if _commit_all(driver, database, batch, tally):
+            continue
+        for statement in batch:
+            _commit_all(driver, database, [statement], tally)
+
+
+def _commit_all(
+    driver: Any,  # noqa: ANN401 - driver object, unexported type
+    database: str,
+    statements: list[str],
+    tally: Tally,
+) -> bool:
+    """Commit ``statements`` as one transaction; return whether it went through."""
+    from typedb.driver import TransactionType  # noqa: PLC0415 - lazy, see the module docstring
+
+    try:
+        with driver.transaction(database, TransactionType.WRITE) as transaction:
+            for statement in statements:
+                transaction.query(statement)
+            transaction.commit()
+    except Exception as error:  # noqa: BLE001 - a duplicate key is expected on a re-run
+        if len(statements) == 1:
+            tally.skipped[type(error).__name__] += 1
+            return True
+        return False
+    tally.statements += len(statements)
+    return True
+
+
 def main() -> int:
     """Load the P0 subset, reporting progress and every refusal it swallowed."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -280,21 +331,20 @@ def main() -> int:
         print(f"  {len(selected)} rows, {len(pathways)} pathways with >=2 members in batch")
 
         def write(statements: list[str]) -> None:
-            for statement in statements:
-                try:
-                    with driver.transaction(database, TransactionType.WRITE) as transaction:
-                        transaction.query(statement)
-                        transaction.commit()
-                    tally.statements += 1
-                except Exception as error:  # noqa: BLE001 - a duplicate key is expected on a re-run
-                    tally.skipped[type(error).__name__] += 1
+            write_batched(driver, database, statements, tally)
 
+        pending: list[str] = []
         for row in selected:
             tally.rows += 1
-            write(statements_for(row))
+            pending.extend(statements_for(row))
+            if len(pending) >= WRITE_BATCH_SIZE * 4:
+                write(pending)
+                pending = []
             if tally.rows % PROGRESS_EVERY == 0:
                 elapsed = time.perf_counter() - started
                 print(f"  {tally.rows} rows, {tally.statements} statements ({tally.rows / elapsed:.1f} rows/s)")
+        write(pending)
+        print(f"  writing {len(pathways)} pathways ...")
         write(pathway_statements(pathways))
         elapsed = time.perf_counter() - started
         print(
