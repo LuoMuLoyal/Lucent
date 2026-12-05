@@ -87,6 +87,8 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]
+# 运维脚本以 stdout 为接口，且不是可导入的包。
+"scripts/**" = ["T201", "INP001"]
 "composition/**" = ["T201"]
 ".claude/**" = ["INP001"]
 
