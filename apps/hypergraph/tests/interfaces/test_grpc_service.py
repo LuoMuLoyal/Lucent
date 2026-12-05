@@ -15,8 +15,9 @@ import grpc
 import pytest
 from google.rpc import error_details_pb2, status_pb2
 
-from knowledge_hypergraph.application.exceptions import StoreUnavailableError
+from knowledge_hypergraph.application.exceptions import StatementRejectedError, StoreUnavailableError
 from knowledge_hypergraph.application.use_cases import CheckHealth, RunQuery
+from knowledge_hypergraph.domain.constants.error_kind import ErrorKind
 from knowledge_hypergraph.domain.value_objects import HealthStatus
 from knowledge_hypergraph.interfaces.grpc.auth import BearerTokenInterceptor
 from knowledge_hypergraph.interfaces.grpc.servicer import KnowledgeHypergraphServicer
@@ -113,6 +114,28 @@ async def test_an_unreachable_store_is_unavailable_not_internal() -> None:
 
     assert raised.value.code() is grpc.StatusCode.UNAVAILABLE
     assert "driver missing" in raised.value.details()
+
+
+async def test_a_statement_the_store_refused_is_invalid_argument_with_a_reason() -> None:
+    """A typo in a type label must reach the caller as its own refusal.
+
+    Reporting it as ``UNAVAILABLE`` would read as "the graph is down", and a caller
+    that believes that never rewrites a statement that was one word from running.
+    """
+    port = FakeHypergraphPort(
+        error=StatementRejectedError(ErrorKind.SYNTAX, "TypeDB query failed: [INF2] Type label 'nope' not found.")
+    )
+
+    async with served(port) as stub:
+        with pytest.raises(grpc.aio.AioRpcError) as raised:
+            await stub.Query(pb.QueryRequest(typeql="match $x isa drug, has nope $y;"), metadata=AUTH)
+
+    assert raised.value.code() is grpc.StatusCode.INVALID_ARGUMENT
+    raw = dict(raised.value.trailing_metadata()).get("grpc-status-details-bin")
+    assert raw is not None
+    info = error_details_pb2.ErrorInfo()
+    status_pb2.Status.FromString(raw).details[0].Unpack(info)
+    assert info.reason == "SYNTAX_ERROR"
 
 
 async def test_a_limit_of_zero_falls_back_to_the_default() -> None:

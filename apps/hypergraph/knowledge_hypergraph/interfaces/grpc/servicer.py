@@ -15,7 +15,7 @@ import grpc
 from google.rpc import code_pb2
 
 from knowledge_hypergraph.application.dto import HealthDto, HealthInput, QueryResultDto, RunQueryInput
-from knowledge_hypergraph.application.exceptions import StoreUnavailableError
+from knowledge_hypergraph.application.exceptions import StatementRejectedError, StoreUnavailableError
 from knowledge_hypergraph.application.interfaces.use_case import IUseCase
 from knowledge_hypergraph.domain.exceptions import StatementRefusedError
 from knowledge_hypergraph.v1 import knowledge_hypergraph_pb2 as pb
@@ -77,6 +77,11 @@ class KnowledgeHypergraphServicer(pb_grpc.KnowledgeHypergraphServicer):
         except StatementRefusedError as refusal:
             reason = _REASON_BY_KIND.get(refusal.kind.value, "INTERNAL")
             await _abort(context, reason, refusal.message)
+        except StatementRejectedError as rejection:
+            # 存储层拒绝了语句本身（类型名写错、解析失败、事务超时）：这是**调用方
+            # 可以改对**的失败，必须说成自己的类别，而不是"库不可用"。
+            reason = _REASON_BY_KIND.get(rejection.kind.value, "INTERNAL")
+            await _abort(context, reason, rejection.message)
         except StoreUnavailableError as failure:
             await _abort(context, "STORE_UNAVAILABLE", str(failure))
         return mapping.to_query_reply(result)
@@ -93,9 +98,7 @@ async def _abort(
     `await` it and never fall through to a success reply.
     """
     code = errors.REASON_TO_CODE.get(reason, code_pb2.INTERNAL)
-    context.set_trailing_metadata(
-        (("grpc-status-details-bin", errors.status_details(reason, message)),)
-    )
+    context.set_trailing_metadata((("grpc-status-details-bin", errors.status_details(reason, message)),))
     await context.abort(_as_status_code(code), message)
     raise _AbortReturnedError  # unreachable; satisfies NoReturn
 

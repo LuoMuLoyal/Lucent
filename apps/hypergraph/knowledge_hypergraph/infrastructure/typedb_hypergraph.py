@@ -14,18 +14,37 @@ the application layer never imports a driver type to name a failure.
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections.abc import Mapping
 from typing import Any
 
-from knowledge_hypergraph.application.exceptions import StoreUnavailableError
+from knowledge_hypergraph.application.exceptions import StatementRejectedError, StoreUnavailableError
 from knowledge_hypergraph.application.interfaces.port import IHypergraphPort
+from knowledge_hypergraph.domain.constants.error_kind import ErrorKind
 from knowledge_hypergraph.domain.value_objects import HealthStatus, QueryResult
 
 from .settings import TypeDbSettings
 
 _UNREADABLE_ANSWER = "The statement produced an answer this port cannot read."
+
+#: Driver error codes that mean the **statement** is wrong, not the store.
+#:
+#: Observed against TypeDB 3.15.0: ``[INF2]``/``[INF3]`` (unknown type or role
+#: label), ``[QUA1]``+``[QEX8]`` (type inference), ``[TQL0]``/``[TQL03]`` (parser),
+#: ``[TSV11]``/``[QEX1]`` (failed query), and the ``REP``/``WCP``/``CNT``/``FER``
+#: families raised while a valid parse is being resolved. Everything else —
+#: ``[CXN04]`` (no connection), ``[SRV3]`` (no such database), anything unnamed —
+#: stays "store unavailable", because telling a caller to rewrite a query that
+#: never reached a server sends it round a loop it cannot win.
+_STATEMENT_ERROR_CODES = frozenset({"TQL", "QEX", "QUA", "INF", "WCP", "CNT", "REP", "TSV", "FER"})
+
+#: ``[ABC123]`` — the code the driver prefixes to its messages.
+_ERROR_CODE = re.compile(r"\[([A-Z]{3})\d+\]")
+
+#: A cancellation is the statement's cost, not a missing server.
+_TIMEOUT_MARKERS = ("timed out", "timeout", "deadline exceeded")
 
 
 class TypeDbHypergraph(IHypergraphPort):
@@ -43,13 +62,11 @@ class TypeDbHypergraph(IHypergraphPort):
         """Report reachability without raising: a probe that throws is useless."""
         import asyncio  # noqa: PLC0415 - the driver itself is imported lazily, see the module docstring
 
-
         return await asyncio.to_thread(self._probe)
 
     async def execute(self, statement: str, limit: int) -> QueryResult:
         """Run one read-only statement and collect at most ``limit`` rows."""
         import asyncio  # noqa: PLC0415 - see the module docstring
-
 
         return await asyncio.to_thread(self._execute, statement, min(limit, self._settings.max_rows))
 
@@ -137,8 +154,10 @@ class TypeDbHypergraph(IHypergraphPort):
                 columns, rows, more = _consume(answer, limit)
         except StoreUnavailableError:
             raise
+        except StatementRejectedError:
+            raise
         except Exception as error:
-            raise StoreUnavailableError(_query_failed(error)) from error
+            raise translate_driver_error(error) from error
 
         return QueryResult(
             columns=columns,
@@ -151,6 +170,23 @@ class TypeDbHypergraph(IHypergraphPort):
 def _query_failed(error: BaseException) -> str:
     """One message shape for a driver failure, so TRY003 sees a short call site."""
     return f"TypeDB query failed: {error}"
+
+
+def translate_driver_error(error: BaseException) -> Exception:
+    """Say whether the store is missing or the statement is unreadable.
+
+    The driver does not expose a structured code — only a message with bracketed
+    codes — so the classification reads the first one it finds. An unrecognised
+    message is treated as an outage: a wrong diagnosis that stops a rewrite is
+    cheaper than one that makes the model chase a syntax error that is not there.
+    """
+    message = _query_failed(error)
+    match = _ERROR_CODE.search(str(error))
+    if match is not None and match.group(1) in _STATEMENT_ERROR_CODES:
+        return StatementRejectedError(ErrorKind.SYNTAX, message)
+    if any(marker in str(error).casefold() for marker in _TIMEOUT_MARKERS):
+        return StatementRejectedError(ErrorKind.TIMEOUT, message)
+    return StoreUnavailableError(message)
 
 
 def _consume(
