@@ -1,0 +1,85 @@
+// 知识超图谱服务契约（v1）。
+//
+// 与本体图谱（apps/ontology）**没有关系**：那边是 HTTP/JSON + Cypher + SHACL，
+// 这里是的 gRPC + TypeQL + 角色基数约束。两份契约各自演进，不共享消息类型。
+//
+// 契约要点：
+//   * 行用 google.protobuf.Struct 承载，因为超图查询的投影是开放集合（模型自己写
+//     TypeQL，返回列取决于语句），在这里定义列枚举只会立刻过时。
+//   * 错误用枚举而不是 HTTP 状态码：Lucent 的重试回路按“能不能回喂模型重写”分类，
+//     这个分类是契约的一部分，不是实现细节。
+//   * 健康探针不鉴权（负载均衡与容器健康检查都不带凭据），Query 必须鉴权。
+
+syntax = "proto3";
+
+package knowledge_hypergraph.v1;
+
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/lucent/contracts/knowledgehypergraphv1";
+
+// 查询失败时 Lucent 侧据此判断“改写语句是否有意义”。
+enum ErrorKind {
+  ERROR_KIND_UNSPECIFIED = 0;
+  // 语句不是只读管道（insert / delete / update / define / undefine）。
+  ERROR_KIND_NOT_READ_ONLY = 1;
+  // 一条请求里塞了多条独立语句。
+  ERROR_KIND_MULTIPLE_STATEMENTS = 2;
+  // TypeQL 解析失败。
+  ERROR_KIND_SYNTAX = 3;
+  // 语法合法但本服务不支持的能力。
+  ERROR_KIND_UNSUPPORTED_FEATURE = 4;
+  // 超过查询时限，服务端已取消。
+  ERROR_KIND_TIMEOUT = 5;
+  // 基础设施失败（连不上库、事务不可用）。回喂模型没有意义。
+  ERROR_KIND_INTERNAL = 6;
+}
+
+message QueryError {
+  ErrorKind kind = 1;
+  // 面向人的说明；带上服务端原文，便于调用方定位语句问题。
+  string message = 2;
+}
+
+service KnowledgeHypergraph {
+  // 只读探针：开一次 read 事务，报库名与库是否可用。
+  rpc Health(HealthRequest) returns (HealthReply);
+
+  // 执行一条只读 TypeQL。语句里的 ?name 占位符由 params 替换。
+  rpc Query(QueryRequest) returns (QueryReply);
+}
+
+message HealthRequest {}
+
+message HealthReply {
+  bool available = 1;
+  // TypeDB 数据库名（一个 TypeDB 实例可以承载多个库）。
+  string database = 2;
+  // TypeDB 服务端版本；不可达时为空。
+  string server_version = 3;
+  // available=false 时的原因，直接来自驱动。
+  string error = 4;
+}
+
+message QueryRequest {
+  // 只读 TypeQL 管道；以 match 起头。
+  string typeql = 1;
+  // ?name 占位符的取值。仅标量：字符串、数字、布尔以文本传递后由服务端按
+  // schema 推断，避免在契约里复制一份类型系统。
+  map<string, string> params = 2;
+  // 返回行数上限；0 表示用服务端配置值。
+  int32 limit = 3;
+}
+
+message QueryReply {
+  // 投影列名，顺序与 rows 中的键一致（Struct 不保序，这里显式给出）。
+  repeated string columns = 1;
+  repeated google.protobuf.Struct rows = 2;
+  // 达到行数上限且可能还有更多。
+  bool truncated = 3;
+  int32 elapsed_ms = 4;
+  // 断言级证据（pubmed_id / citation 等），形状由语句决定，故用 Struct。
+  repeated google.protobuf.Struct evidence = 5;
+  // 非空表示这次查询失败；rows 此时为空。
+  QueryError error = 6;
+}
