@@ -1,9 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useFumadocsLoader } from 'fumadocs-core/source/client'
+import { DocsLayout } from 'fumadocs-ui/layouts/docs'
+import { DocsPage } from 'fumadocs-ui/layouts/docs/page'
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 
+import { baseOptions } from '@/lib/layout.shared'
+import { source } from '@/lib/source'
+
 /**
  * The documentation knowledge graph.
+ *
+ * ## Why the page tree is loaded here too
+ *
+ * The graph is a page of the documentation, not an island: it is reached from
+ * the sidebar and there is a way back. That means it renders inside the same
+ * `DocsLayout` as every other docs page, which needs the serialized page tree.
+ * The loader is the same one `routes/docs/$.tsx` uses — same reason for reading
+ * `source` directly instead of a server function (there is no server).
  *
  * ## Why the viewer is imported dynamically
  *
@@ -20,10 +34,41 @@ import type { ComponentType } from 'react'
  * requested.
  */
 export const Route = createFileRoute('/graph')({
+  loader: async () => ({
+    pageTree: await source.serializePageTree(source.getPageTree()),
+  }),
   component: GraphPage,
 })
 
 function GraphPage() {
+  const data = useFumadocsLoader(Route.useLoaderData())
+
+  return (
+    <DocsLayout tree={data.pageTree} {...baseOptions()}>
+      <DocsPage
+        toc={[]}
+        full
+        breadcrumb={{ enabled: false }}
+        footer={{ enabled: false }}
+        tableOfContent={{ enabled: false }}
+        tableOfContentPopover={{ enabled: false }}
+        className="!max-w-none !px-0 !py-0"
+      >
+        <GraphCanvas />
+      </DocsPage>
+    </DocsLayout>
+  )
+}
+
+/**
+ * The canvas fills the article area.
+ *
+ * `100dvh` rather than `100vh`: on a phone the browser chrome collapses as you
+ * scroll, and `vh` would leave the bottom of the graph permanently under it.
+ * No offset for a header is subtracted because this layout renders none — the
+ * docs shell puts the search box in the sidebar instead.
+ */
+function GraphCanvas() {
   const [Viewer, setViewer] = useState<ComponentType | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
@@ -56,7 +101,10 @@ function GraphPage() {
   }, [])
 
   return (
-    <div style={{ height: 'calc(100vh - 4rem)', minHeight: 560 }}>
+    <div
+      style={{ height: '100dvh', minHeight: 480 }}
+      className="overflow-hidden"
+    >
       {err ? (
         <pre style={{ color: 'crimson', padding: 12, whiteSpace: 'pre-wrap' }}>{err}</pre>
       ) : Viewer ? (

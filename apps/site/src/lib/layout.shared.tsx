@@ -14,5 +14,13 @@ export function baseOptions(): BaseLayoutProps {
       url: '/',
     },
     githubUrl: site.github,
+    links: [
+      {
+        type: 'main',
+        on: 'menu',
+        text: '文档图谱',
+        url: '/graph',
+      },
+    ],
   }
 }
