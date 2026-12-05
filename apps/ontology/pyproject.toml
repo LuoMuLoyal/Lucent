@@ -15,8 +15,10 @@ dependencies = [
     # request parameters. Parsed with safe_load only: a rule file is
     # configuration, never code.
     "pyyaml>=6.0",
-    # semantica is installed from the fork's main branch, not PyPI: the
-    # released 0.6.8 lags main by 127 commits and predates every fork fix.
+    # semantica is installed from the fork's main branch, not PyPI: the fork
+    # carries the PostgreSQL provenance backend this service reads its
+    # citations from, and the released wheels predate it. The resolved commit
+    # is pinned in uv.lock; `uv lock --upgrade-package semantica` moves it.
     # extras are curated rather than [all] — [all] also pulls dev, infra,
     # cloud and graph-all. The `explorer` extra is still deliberately absent:
     # its routes are a development console, not our tool contract, and the

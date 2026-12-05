@@ -1509,8 +1509,8 @@ wheels = [
 
 [[package]]
 name = "semantica"
-version = "0.7.0"
-source = { git = "https://github.com/LuoMuLoyal/semantica.git?branch=main#42519e6570949770bdad4a98d977a9a532c480f5" }
+version = "0.8.0"
+source = { git = "https://github.com/LuoMuLoyal/semantica.git?branch=main#1be5bf2f8b61d2b6a82ac4599df73e7444016fbd" }
 dependencies = [
     { name = "chardet" },
     { name = "click" },
