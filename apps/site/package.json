@@ -16,7 +16,11 @@
     "ci:docs": "pnpm sync:docs && pnpm verify:docs && pnpm build"
   },
   "dependencies": {
+    "@react-sigma/core": "^6.0.0",
+    "@react-sigma/layout-forceatlas2": "^6.0.0",
     "@scalar/api-client-react": "^2.0.74",
+    "@sigma/edge-curve": "^3.1.0",
+    "@sigma/node-border": "^4.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.170.0",
@@ -24,9 +28,11 @@
     "fumadocs-mdx": "^15.6.4",
     "fumadocs-openapi": "^12.6.8",
     "fumadocs-ui": "^16.19.8",
+    "graphology": "^0.26.0",
     "json-schema-typed": "^9.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sigma": "^4.0.6",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

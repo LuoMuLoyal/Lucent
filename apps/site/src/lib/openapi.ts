@@ -13,6 +13,17 @@ import { createOpenAPI } from 'fumadocs-openapi/server'
  * whenever the API changes — the CI workflow does that by building the
  * monolith first.
  *
+ * ## Server-only
+ *
+ * `fumadocs-openapi/server` imports `node:path`, and this module calls
+ * `repoRoot()` at evaluation time, so neither can run in a browser. The module
+ * is therefore reached only through a guarded dynamic import in
+ * `src/lib/source.ts`: during prerender it is loaded in the build process, and
+ * in the client bundle it is never evaluated.
+ *
+ * Reading the file (rather than importing it as JSON) keeps the 780 KB spec out
+ * of the client bundle, which is the whole point of gating it.
+ *
  * The path is derived from this module's own location, not from the process
  * working directory: the site builds either from the repository root or from
  * its own directory, and a relative path would silently resolve to a different
