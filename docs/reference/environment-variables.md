@@ -137,6 +137,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `ALIYUN_OSS_UPLOAD_EXPIRES_SECONDS`    | 否   | `600`                       | OSS 上传签名有效期（秒）                                                    |
 | `APPLE_APP_ID`                         | 否   | —                           | Sign in with Apple 的 Service ID                                            |
 | `APPLE_CLIENT_SECRET`                  | 否   | —                           | Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）                     |
+| `CONNECTOR_ENCRYPTION_KEY`             | 否   | —                           | 连接器凭据加密密钥（base64，32 字节）                                       |
 | `CORS_ORIGIN`                          | 否   | 空串                        | 允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外                          |
 | `DATABASE_CONNECT_TIMEOUT_MS`          | 否   | `5000`                      | 新建 PostgreSQL 连接的 TCP 超时（毫秒）                                     |
 | `DATABASE_POOL_ACQUIRE_TIMEOUT_MS`     | 否   | `5000`                      | 等待空闲连接的时限（毫秒），超时返回依赖不可用而不是挂住请求                |
@@ -149,6 +150,11 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `GOOGLE_CLIENT_SECRET`                 | 否   | —                           | Google OAuth 客户端密钥                                                     |
 | `GOOGLE_REDIRECT_URI`                  | 否   | —                           | Google 登录回调地址                                                         |
 | `HOST`                                 | 否   | `0.0.0.0`                   | 应用监听地址；容器内默认 0.0.0.0                                            |
+| `HYPERGRAPH_API_TOKEN`                 | 否   | —                           | 超图服务接入令牌                                                            |
+| `HYPERGRAPH_ENABLED`                   | 否   | `false`                     | 是否启用知识超图谱侧车                                                      |
+| `HYPERGRAPH_GRPC_TARGET`               | 否   | `hypergraph:1730`           | hypergraph 服务 gRPC 目标(host:port)                                        |
+| `HYPERGRAPH_MAX_LIMIT`                 | 否   | `100`                       | 单次超图查询返回给模型的行数上界                                            |
+| `HYPERGRAPH_TIMEOUT_MS`                | 否   | `25000`                     | 超图查询超时（毫秒）                                                        |
 | `JPUSH_API_BASE_URL`                   | 否   | `https://api.jpush.cn`      | 极光推送 API 地址；自建或代理时覆盖                                         |
 | `JPUSH_APNS_PRODUCTION`                | 否   | `false`                     | 推送是否走 APNs 生产环境                                                    |
 | `JPUSH_APP_KEY`                        | 否   | —                           | 极光推送 AppKey；留空则远程推送静默关闭                                     |
