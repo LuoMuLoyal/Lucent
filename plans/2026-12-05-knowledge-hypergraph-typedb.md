@@ -221,13 +221,13 @@ monolith 侧：`tool-definitions.ts` 注册 `query_hypergraph`，参数 `{typeql
 
 ## 五、实施顺序与完成判据
 
-| 阶段                                            | 内容                                                                                                                                                               | 完成判据（可执行）                                                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0** 可行性（已完成，见 §10）                 | TypeDB 3.15.0 起容器；`schema` 落 `drug/molecule/pathway` + `acts-on/pathway-membership`（`supported-by` 有定义未导数据）；导入 100 个药（原定 500，先跑通再放量） | TypeQL 计数五类一致；`pathway-membership` 取回 ≥3 个成员；`acts-on` 带出 action+organism；pubmed 证据留下一阶段                                    |
-| **P1** 全量                                     | 补齐 dosage/product/reaction/interaction；全量 19,842 行                                                                                                           | 5 类关系计数与 parquet 逐字段统计一致（±0）；抽查 20 条断言三元组全对；重跑导入不产生重复                                                          |
-| **P2** 工具面（服务与客户端已完成，工具未注册） | `apps/hypergraph` 服务 + 宽 `/query`（四道闸门）+ monolith 客户端                                                                                                  | 闸门用例已覆盖（写拒绝/多语句/空语句/未知开头）；库不可达时 `Health` 回 `available=false` 而不抛错；**未做**：注册 `query_hypergraph` 工具与提示词 |
-| **P3** 评测                                     | 同一问题集跑两条工具                                                                                                                                               | 见 §6；报告落 `.thinkrail/context/`（不进仓库）                                                                                                    |
-| **P4** 分工                                     | 按评测结论写清「哪类问题走哪条工具」，提示词与路由固化                                                                                                             | 分工规则进 `cypher.prompt.ts` 同级的提示词文件 + 迁移日志                                                                                          |
+| 阶段                            | 内容                                                                                                                                                               | 完成判据（可执行）                                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0** 可行性（已完成，见 §10） | TypeDB 3.15.0 起容器；`schema` 落 `drug/molecule/pathway` + `acts-on/pathway-membership`（`supported-by` 有定义未导数据）；导入 100 个药（原定 500，先跑通再放量） | TypeQL 计数五类一致；`pathway-membership` 取回 ≥3 个成员；`acts-on` 带出 action+organism；pubmed 证据留下一阶段                                                         |
+| **P1** 全量                     | 补齐 dosage/product/reaction/interaction；全量 19,842 行                                                                                                           | 5 类关系计数与 parquet 逐字段统计一致（±0）；抽查 20 条断言三元组全对；重跑导入不产生重复                                                                               |
+| **P2** 工具面（已完成）         | `apps/hypergraph` 服务 + 宽 `/query`（四道闸门）+ monolith 客户端 + `query_hypergraph` 工具（注册、参数、提示词、可用性门禁）                                      | 闸门用例已覆盖（写拒绝/多语句/空语句/未知开头）；库不可达时 `Health` 回 `available=false` 而不抛错；工具已注册进 `tool-definitions.ts` 并带 TypeQL 提示词与两图分工规则 |
+| **P3** 评测                     | 同一问题集跑两条工具                                                                                                                                               | 见 §6；报告落 `.thinkrail/context/`（不进仓库）                                                                                                                         |
+| **P4** 分工                     | 按评测结论写清「哪类问题走哪条工具」，提示词与路由固化                                                                                                             | 分工规则进 `cypher.prompt.ts` 同级的提示词文件 + 迁移日志                                                                                                               |
 
 ## 六、评测设计
 
@@ -271,18 +271,18 @@ p50/p95 延迟、每题的证据命中情况。报告留在 `.thinkrail/context/
 - [x] **没有把本体那侧的规则套到超图上**：§3.3 逐条列出不做的 SHACL / OWL / RDFS / Turtle / 本体推理，
       且 §3.1 每条最佳实践都给出了“与本体一侧的区别”。
 - [x] **并存而非替换**：§0 与 §一 明确不动 Neo4j、不改 `apps/ontology` 契约；§4.1 是新增 workspace 成员。
-- [x] **两种图都接入 LLM 工具**：§4.3 新增 `query_hypergraph`，与既有 `reason_ontology` 并列注册于
-      `tool-definitions.ts`。
+- [x] **两种图都接入 LLM 工具**：`query_hypergraph` 与 `reason_ontology` 并列注册于
+      `tool-definitions.ts`，各有独立的能力门禁与超时预算。
 - [x] **数据源范围与计划一致**：全文只读英文 DrugBank，无任何中文数据引用；本计划不对中文数据的
       适配性下结论。
-- [x] **宽模式是可执行的，不是口号**：§4.3 给出四项闸门、错误类别与 `?name` 占位符替换规则。
+- [x] **宽模式是可执行的，不是口号**：§4.3 给出四项闸门、错误类别与 `?name` 占位符替换规则；
+      §10.5 记录了真模型照提示词写语句并跑通的实测。
 - [x] **驱动与端口已核实**：TypeDB 3.x 官方 Python 驱动走 gRPC，默认 1729（HTTP 8000 为另一条管理面）。
 - [x] **评测结论的用法写明**：§6 的四条 Q&A 说明结论怎么落成分工，且不写“不达标退役”。
 - [x] **每个阶段有完成判据**：§5 每行都有可运行的核对方式（计数一致 / 抽查 / 闸门单测 / 契约测试）。
 - [x] **不动安全边界**：不涉及任何凭据写入仓库；TypeDB 口令走 compose env_file。
-- [ ] **未做**：TypeQL schema 尚未在真实 TypeDB 上执行过（语法按 3.15.0 文档与发布说明核对）；
-      P0 第一件事就是跑通它并对齐 `@card` 与 `supported-by` 的方向。TypeDB 本机资源占用与
-      导入吞吐同样留到 P0 实测。
+- [x] **TypeQL schema 已在真实 TypeDB 3.15.0 上执行过**：`@card` 与 `supported-by` 的方向按实测校准
+      （见 §10.3 的 11 条试错记录）。
 
 ---
 
@@ -352,24 +352,61 @@ Lepirudin Action Pathway ← DB00001
 4. **读写都走单语句事务**，吞吐被事务开销吃掉（~16 行/秒）。P1 必须改成「一个事务内多条语句 + 每批 500 行提交」，否则全量导入不可用。
 5. **端口只发布到回环。** `typedb` 的 1729/8000 绑 `127.0.0.1`，仅供本机排障与导入脚本；应用走 compose 网络服务名。跨机导入应走 SSH 隧道，而不是绑 `0.0.0.0`。
 
-## 九、下一步（本计划批准后立即执行的三件事）
+### 10.5 工具面接入的实测（2026-12-05 下午）
 
-1. `docker compose` 起 TypeDB 3.15.0，跑 `schema` + 500 个药，确认 §5 的 P0 判据。
-2. 按实际返回校准 §3.2 的 `@card` 与 `supported-by` 的方向（断言→证据 是多对多还是多对一）。
-3. 定稿 40 题问题集，其中 B2/B4 各先写 10 题——没有它们这次引入就没有意义。
+P2 的第二半（工具注册 + 提示词）不是在纸面上定稿的：真模型 + 真容器跑了三轮，每轮都修掉一个
+只有联调才会暴露的问题。
+
+| 现象                                                                      | 根因                                                                                                     | 修法                                                           |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 工具返回 `unauthorized`，而服务端日志说 "Missing or invalid bearer token" | 本机那台服务以空 `HYPERGRAPH_API_TOKEN` 启动；空 token 的语义是拒绝所有受保护调用（这是有意的）          | 起服务时给 token；客户端 `HYPERGRAPH_API_TOKEN` 两侧同值       |
+| `Missing values for ['i']`                                                | 语句里的 `(?i)` 正则标志被占位符扫描当成名为 `i` 的占位符                                                | 占位符正则要求 `?` 前面不是 `(`；`(?i)` 是分组，不是槽位       |
+| `"(?i)"Lepirudin""` 解析失败                                              | 更隐蔽的一条：把占位符写进字符串**内部**。渲染器替换的是"一整段带引号的字面量"，所以片段拼接必然出双引号 | 提示词改成整条正则作为一个参数：`$dn like ?pattern`            |
+| 行回来是 `{fields:{drug:{stringValue:"Lepirudin"}}}`                      | `google.protobuf.Struct` 是 Well-Known Type，proto-loader 不替调用方摊平                                 | 客户端边界把 Struct 解码成普通对象；模型直接读到 `{drug: ...}` |
+
+跑通的查询（真模型自己写的语句，未在联调脚本里写死）：
+
+```
+match
+$d isa drug, has name $dn; $dn like ?pattern;
+$a (substance: $d, target: $m) isa acts-on, has action $act, has organism $org;
+$m has name $mn;
+fetch { "drug": $dn, "target": $mn, "action": $act, "organism": $org };
+-- params: { "pattern": "(?i)lepirudin" }
+```
+
+返回 `{drug: Lepirudin, target: Prothrombin, action: inhibitor, organism: Humans}`，52 ms。
+**这一行就是 P2 的验收**：模型没有被告知答案，它按提示词写出了 n 元形状，服务端接受并回填了
+四元观察。
+
+镜像侧同轮修掉两件事：`docker build` 引用了不存在的 `README.md`（Dockerfile 与 pyproject 早已
+不同步），以及构建成功后容器在 `lucent_default` 网络上探通 `Health`（`available=true`，
+`TypeDB CE 3.15.0`）。
+
+**未做**：`docker compose up -d hypergraph` 这条路径没跑通 —— `compose.graph.yaml` 会插值 Neo4j
+那侧的 `NEO4J_PASSWORD`，本机没配。容器是用 `docker run` 起在同一个网络上的，服务本身已验证；
+缺的是 compose 编排的一次完整演练，属部署动作而非代码问题。
+
+## 九、下一步
+
+P0 与 P2 已收口，剩下的按顺序是：
+
+1. P1：改批量事务后跑全量 19,842 行，并补 dosage/product/reaction（批次与吞吐见 §10.4 第 4 条）。
+2. 证据链：导入 `article` + `supported-by`，先取有 pubmed-id 的 target 记录，然后重跑 §6 的 B3 桶。
+3. P3：定稿 40 题问题集，其中 B2/B4 各先写 10 题——没有它们这次引入就没有意义。
 
 ## 十一、未完成与遗留（显式列出，不含糊）
 
-| 项                          | 现状                                                                                   | 下一步                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `query_hypergraph` 工具注册 | 只有客户端（`hypergraph-client.ts`），**未**注册进 `tool-definitions.ts`，也没有提示词 | 注册工具 + 4 个 few-shot + 工具选择规则                                        |
-| 评测问题集                  | 未写                                                                                   | 40 题（B1/B2/B3/B4 各 10），金标来自 parquet                                   |
-| P1 全量导入                 | 只跑了 100 行                                                                          | 改批量事务后跑 19,842 行，并补 dosage/product/reaction                         |
-| 证据链                      | schema 有、数据没有                                                                    | 导入 `article` + `supported-by`，先取有 pubmed-id 的 target 记录               |
-| 镜像构建验证                | 未跑（Docker 引擎起过但未 `docker build`）                                             | `docker build -f apps/hypergraph/Dockerfile apps/hypergraph`                   |
-| 服务容器化起停              | 本地以 `python -m composition` 运行验证                                                | `docker compose up -d hypergraph` 后探 Health                                  |
-| `import-linter` 层间校验    | 本机 venv 未装 `import-linter`                                                         | 装依赖后跑 `lint-imports`，确认 `interfaces → application → domain` 无反向依赖 |
+| 项                       | 现状                                              | 下一步                                                                         |
+| ------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 评测问题集               | 未写                                              | 40 题（B1/B2/B3/B4 各 10），金标来自 parquet                                   |
+| P1 全量导入              | 只跑了 100 行                                     | 改批量事务后跑 19,842 行，并补 dosage/product/reaction                         |
+| 证据链                   | schema 有、数据没有                               | 导入 `article` + `supported-by`，先取有 pubmed-id 的 target 记录               |
+| 服务容器化起停           | 镜像已构建，容器以 `docker run` 起过并探通 Health | `docker compose up -d hypergraph`（需 compose.graph.yaml 的其余 env 就位）     |
+| `import-linter` 层间校验 | 本机 venv 未装 `import-linter`                    | 装依赖后跑 `lint-imports`，确认 `interfaces → application → domain` 无反向依赖 |
 
 ### 关于「评测」的直接回答
 
-**没有做评测。** 评测（§6 的四桶 40 题）依赖三件尚未存在的东西：超图里有全量数据、Lucent 侧 `query_hypergraph` 工具已注册、问题集与金标已写。当前只做到「服务可用 + 客户端可调 + 100 行数据可查」。
+**没有做评测。** 评测（§6 的四桶 40 题）还缺两件东西：超图里有全量数据、问题集与金标已写。
+工具侧已就绪——真模型能照提示词写出可执行的 TypeQL 并从库里取回行（§10.5），所以现在缺的是
+「拿什么题去测」，不是「有没有链路可测」。
