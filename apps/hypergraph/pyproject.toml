@@ -1,0 +1,154 @@
+[project]
+name = "knowledge_hypergraph"
+version = "0.1.0"
+description = ""
+authors = [
+    { name = "sinortax", email = "github@sinortax.ru" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "pydantic-settings>=2.15.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["knowledge_hypergraph", "composition"]
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "anyio>=4.15.1",
+    "mypy>=2.3.1",
+    "pre-commit>=4.4.0",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.6",
+    "import-linter>=2.15",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "A",
+    "B",
+    "BLE",
+    "S",
+    "ARG",
+    "ISC",
+    "E",
+    "F",
+    "FURB",
+    "G",
+    "I",
+    "ICN",
+    "INP",
+    "N",
+    "RUF",
+    "T",
+    "TID",
+    "UP",
+    "W",
+    "ERA",
+    "ASYNC",
+    "SIM",
+    "TD001",
+    "TD002",
+    "PL",
+    "DTZ",
+    "PT",
+    "C",
+    "TRY",
+    "ANN",
+    "PTH",
+    "PGH",
+    "FLY",
+    "PIE",
+    "RET",
+    "RSE",
+    "SLF",
+    "YTT",
+    "PERF",
+    "LOG"
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+"composition/**" = ["T201"]
+".claude/**" = ["INP001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["knowledge_hypergraph"]
+sections = { composition = ["composition"] }
+section-order = ["future", "standard-library", "third-party", "composition", "first-party", "local-folder"]
+
+[tool.ruff.lint.pylint]
+max-returns = 5
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+strict = true
+warn_unused_configs = true
+warn_unreachable = true
+disallow_any_unimported = true
+enable_error_code = ["ignore-without-code", "truthy-bool", "redundant-expr"]
+
+[tool.importlinter]
+root_package = "knowledge_hypergraph"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Clean Architecture"
+type = "layers"
+layers = [
+    "knowledge_hypergraph.interfaces | knowledge_hypergraph.infrastructure",
+    "knowledge_hypergraph.application",
+    "knowledge_hypergraph.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application and domain are free of frameworks"
+type = "forbidden"
+source_modules = [
+    "knowledge_hypergraph.application",
+    "knowledge_hypergraph.domain",
+]
+forbidden_modules = [
+    "dishka",
+    "fastapi",
+    "jwt",
+    "pydantic_settings",
+    "socketio",
+    "starlette",
+]
+
+[[tool.importlinter.contracts]]
+name = "Presentation sees only domain exceptions and constants"
+type = "forbidden"
+source_modules = ["knowledge_hypergraph.interfaces"]
+forbidden_modules = ["knowledge_hypergraph.domain"]
+ignore_imports = [
+    "knowledge_hypergraph.interfaces.** -> knowledge_hypergraph.domain.exceptions",
+    "knowledge_hypergraph.interfaces.** -> knowledge_hypergraph.domain.constants",
+    "knowledge_hypergraph.interfaces.** -> knowledge_hypergraph.domain.constants.**",
+]
+unmatched_ignore_imports_alerting = "none"
+allow_indirect_imports = true
+
+[tool.pytest.ini_options]
+markers = ["integration: needs real external services; run in CI or by hand, not by pre-commit"]
+
+[tool.coverage.run]
+source = ["knowledge_hypergraph"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
