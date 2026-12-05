@@ -36,8 +36,9 @@ const SCHEMA_BLOCK = [
  * 解析错误，而写在之前才是"先裁剪再投影"。
  */
 const VALUE_RULES = [
-  '- Literal values go through `params`, never inline: write `?drug` in the statement and pass `{"drug": "Warfarin"}`. The server renders each placeholder as a TypeQL literal, so you never write quotes or escapes yourself.',
-  '- Match names with `like` and a regex: `$n like "(?i)lepirudin"` is case-insensitive but must match the WHOLE value. For a partial match add `.*`, e.g. `$n like "(?i).*irin.*"`. There is no `contains` operator.',
+  '- Literal values go through `params`, never inline: write `?drug` in the statement and pass `{"drug": "Warfarin"}`. The server renders each placeholder as one quoted TypeQL literal, so you never write quotes or escapes yourself.',
+  '- Match names with `like` and a regex, and pass the WHOLE pattern as the parameter: `$n like ?pattern` with `{"pattern": "(?i)lepirudin"}`. `like` matches the whole value, so a partial match needs `.*` — `{"pattern": "(?i).*irin.*"}`. There is no `contains` operator.',
+  '- Do not put a `?` placeholder inside a string literal. The renderer substitutes a whole quoted literal, so `"(?i)?drug"` becomes `"(?i)"Lepirudin""` and the statement fails to parse. The pattern is a value, not a fragment.',
   '- Order matters: `match` first, then `reduce` / `sort` / `limit`, and `fetch` LAST. `... fetch { ... }; limit 5;` is a parse error; `... sort $n asc; limit 5; fetch { ... };` is not.',
 ].join('\n');
 
@@ -64,12 +65,12 @@ const FEW_SHOTS = [
     question: 'What does Lepirudin do to its target, in which organism?',
     typeql: [
       'match',
-      '$d isa drug, has name $dn; $dn like "(?i)?drug";',
+      '$d isa drug, has name $dn; $dn like ?pattern;',
       '$a (substance: $d, target: $m) isa acts-on, has action $act, has organism $org;',
       '$m has name $mn;',
       'fetch { "drug": $dn, "target": $mn, "action": $act, "organism": $org };',
     ].join('\n'),
-    params: '{ "drug": "Lepirudin" }',
+    params: '{ "pattern": "(?i)lepirudin" }',
     note: 'one relation instance carries target + action + organism together — this is what pairs cannot hold',
   },
   {
@@ -90,14 +91,14 @@ const FEW_SHOTS = [
     question: 'Which pathway is this drug a member of, and what else is in it?',
     typeql: [
       'match',
-      '$d isa drug, has name $dn; $dn like "(?i)?drug";',
+      '$d isa drug, has name $dn; $dn like ?pattern;',
       '$pm (pathway: $pw, member: $d) isa pathway-membership;',
       '$pw has name $pname;',
       '$pm2 (pathway: $pw, member: $other) isa pathway-membership;',
       '$other has name $on;',
       'fetch { "pathway": $pname, "drug": $on };',
     ].join('\n'),
-    params: '{ "drug": "Lepirudin" }',
+    params: '{ "pattern": "(?i)lepirudin" }',
     note: 'membership is a relation with a pathway role — the pathway is a participant, not a label on the drug; the second membership clause is what returns the other members, and in a sparse sample it may only return the drug itself',
   },
   {
@@ -115,12 +116,12 @@ const FEW_SHOTS = [
     question: "What are this drug's identifiers?",
     typeql: [
       'match',
-      '$d isa drug, has name $dn; $dn like "(?i)?drug";',
+      '$d isa drug, has name $dn; $dn like ?pattern;',
       '$d has drugbank-id $id;',
       '$d has cas-number $cas;',
       'fetch { "drug": $dn, "id": $id, "cas": $cas };',
     ].join('\n'),
-    params: '{ "drug": "Lepirudin" }',
+    params: '{ "pattern": "(?i)lepirudin" }',
     note: 'a projection without `fetch` returns concept rows; `fetch` is what makes the answer readable',
   },
 ];
