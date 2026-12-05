@@ -1,10 +1,14 @@
 ---
-id: mod-notification
 type: module-design
 title: 通知偏好门禁
-parent: lucent-architecture
-status: active
-owner: backend
+description: 用户级通知偏好（`UserNotificationPreference`，1:1 with User），跨设备同步的 通知门禁开关。偏好是「投…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-notification
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # notification

@@ -8,15 +8,21 @@
  */
 
 /**
- * Paths that the site does not publish.
+ * Paths that the site does not publish as pages.
  *
  * `README.md` is a directory index for people browsing the repository. On the
  * site every such directory already has a hand-written landing page under
  * `content/nav/`, and publishing both puts two pages at one route.
+ *
+ * `index.md` is the Open Knowledge Format bundle root: it holds `okf_version`
+ * and the progressive-disclosure listing an agent reads before opening a
+ * concept. It is metadata for the corpus, not a page for readers, and it maps
+ * to the same route as the section landing page. It reaches agents as a raw
+ * file under `public/okf/` instead — see `llms.ts`.
  */
 export function isPublished(rel: string): boolean {
   const base = rel.split('/').pop() ?? rel
-  return base !== 'README.md'
+  return base !== 'README.md' && base !== 'index.md'
 }
 
 /**

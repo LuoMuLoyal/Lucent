@@ -1,10 +1,14 @@
 ---
-id: mod-user
 type: module-design
 title: User 表 owner
-parent: lucent-architecture
-status: active
-owner: backend
+description: User 表的 owner 模块(ADR-0009):为 auth 与 account 提供用户读写(创建、查询、 更新),**刻意不设 co…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-user
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # user

@@ -1,10 +1,14 @@
 ---
-id: mod-settings
 type: module-design
 title: 用户设置
-parent: lucent-architecture
-status: active
-owner: backend
+description: 用户级偏好设置（AI/隐私/助手开关与水量目标），服务端持有、跨设备同步。 设备本地状态（OS 通知权限、本地通知排程、主题、语言偏好）不归本…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-settings
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # settings
@@ -67,15 +71,15 @@ import `common/`）。两份由 `user-setting-keys.spec.ts` 钉住，漂移即�
 
 ## Ownership 归属判定（契约表）
 
-| 项                                  | 归属                                      |
-| ----------------------------------- | ----------------------------------------- |
-| AI/隐私开关、数据共享同意、助手开关 | **Server**（本模块持久化）                |
-| 主题模式/配色                       | Device（SharedPreferences，不同步）       |
-| 语言偏好                            | Device（另经 context locale 通路） |
-| 通知权限（OS 授权）                 | Device                                    |
-| 提醒排程                            | Device（本地通知控制器）                  |
-| App 关于元数据                      | Server（见 app-info 模块）                |
-| 数据导出请求                        | Server（见 export 模块）             |
+| 项                                  | 归属                                |
+| ----------------------------------- | ----------------------------------- |
+| AI/隐私开关、数据共享同意、助手开关 | **Server**（本模块持久化）          |
+| 主题模式/配色                       | Device（SharedPreferences，不同步） |
+| 语言偏好                            | Device（另经 context locale 通路）  |
+| 通知权限（OS 授权）                 | Device                              |
+| 提醒排程                            | Device（本地通知控制器）            |
+| App 关于元数据                      | Server（见 app-info 模块）          |
+| 数据导出请求                        | Server（见 export 模块）            |
 
 客户端可经 assistant 的 settings proposal 改本模块字段，但落地仍走
 `IUserSettingsPort.updateSettings`，权限校验不在这里。

@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 导出 OpenAPI 并再生下游客户端
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-12-01
+description: 后端契约变化后，导出 OpenAPI 并再生两个下游客户端。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # How-To: 导出 OpenAPI 并再生下游客户端

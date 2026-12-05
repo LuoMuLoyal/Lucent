@@ -1,12 +1,14 @@
 ---
-id: adr-0014
 type: architecture-design
 title: ADR-0014 Object Storage Provider Abstraction
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定对象存储走 provider 抽象。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0014
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0014: Object Storage Provider Abstraction

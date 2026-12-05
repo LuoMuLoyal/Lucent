@@ -1,12 +1,14 @@
 ---
-id: adr-0011
 type: architecture-design
 title: ADR-0011 Reminder 投递去重的至少一次语义
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定提醒投递去重采用至少一次语义。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0011
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0011: Reminder 投递去重的至少一次语义

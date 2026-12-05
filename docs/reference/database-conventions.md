@@ -1,9 +1,12 @@
 ---
+type: reference
 title: 数据库设计规范
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-11-08
+description: 数据模型与表约定。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-11-08T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # 数据库设计规范

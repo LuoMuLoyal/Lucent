@@ -1,10 +1,14 @@
 ---
-id: mod-account
 type: module-design
 title: 账号自助管理
-parent: lucent-architecture
-status: active
-owner: backend
+description: 当前登录用户的账号自助管理:查看/更新个人资料、身份解绑、改邮箱、改密码与 账号注销。它是 auth(凭据与会话)之上的用户入口——auth …
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-account
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # account

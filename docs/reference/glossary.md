@@ -1,9 +1,12 @@
 ---
+type: reference
 title: 术语表
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-10-21
+description: 术语单一来源。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-10-21T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Glossary

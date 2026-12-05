@@ -1,12 +1,14 @@
 ---
-id: adr-0012
 type: architecture-design
 title: ADR-0012 Error Contract and Result Boundary
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定错误契约与 Result 边界。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0012
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0012: Error Contract and Result Boundary

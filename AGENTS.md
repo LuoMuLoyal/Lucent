@@ -55,18 +55,23 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 - **生成物**：`docs/reference/generated/openapi.json` 与 `docs/reference/generated/compodoc/`
   由 `pnpm export:openapi` / `pnpm docs:compodoc` 产出，**禁止手改**。
 - **ADR**（`docs/reference/adr/NNNN-title.md`）是**可改写的文档**，不是追加账本：
-  - 决策仍然成立但表述与代码不符 → **就地改正**，并把 front-matter 的 `updated` 推到当天；
+  - 决策仍然成立但表述与代码不符 → **就地改正**，并把 `generated.at` 推到当天；
   - 决策被后来的 ADR 取代 → 正文顶部标 `Status: superseded by NNNN`，front-matter 置
-    `status: frozen`（冻结 = 历史结论，不再参与新鲜度检查），由新 ADR 承载现行决策；
+    `status: deprecated` + `superseded_by: /reference/adr/NNNN-....md`（OKF §5.4）。被取代的
+    ADR 留在原路径，链接与历史继续有效——这是唯一不归档的 deprecated 概念；
   - 新增决策 → 新文件，编号递增。
-  - 不保留"原文按只增不改保留"这类措辞：过时的结论要么改对，要么标冻结，不留旁注。
+  - 不保留"原文按只增不改保留"这类措辞：过时的结论要么改对，要么标取代，不留旁注。
 - **硬生命周期**：`docs/TODO.md` 是唯一 TODO 台账——延后项带上下文追加，完成即删行；
   计划执行完毕整体删除 `plans/*.md`；完成项一律直接删除，不留任何标记。
-- **Front-matter**：`docs/reference/*.md` 与 `docs/howto/*.md` 必须带
-  （`status: active|frozen|stale` / `owner: backend` / `quadrant: reference|howto|explanation` /
-  `updated: YYYY-MM-DD`）；`explanation/` 无门禁（新鲜度仍由 git 时间兜底）。
-  `--verify` 通报缺失块、>90 天未更新、`status: stale` 未归档；
-  `status: frozen` 豁免新鲜度检查。归档 = `git mv` 到 `docs/archive/` + `status: archived`。
+- **Front-matter**：`docs/` 是 **Open Knowledge Format v0.3 bundle**（`docs/index.md` 带
+  `okf_version`）：一概念一文件、YAML front-matter、概念间相对链接成图。
+  `docs/reference/*.md` 与 `docs/howto/*.md` 必须带 `type` / `status: stable|deprecated|draft` /
+  `generated: { by, at }`；`explanation/` 无门禁（新鲜度仍由 git 时间兜底）。
+  生产者私有信息走扩展键而非自造标准键：`x-lucent-owner` / `x-lucent-id` /
+  `x-lucent-parent`（bundle 根路径）/ `x-lucent-depends-on`。OKF 要求消费方接受未知键，
+  所以扩展键不损害互操作。
+  `--verify` 通报缺失块、`stale_after` 已过或 `generated.at` >90 天、`status: deprecated`
+  未归档（ADR 除外）；`deprecated` 豁免新鲜度检查。归档 = `git mv` 到 `docs/archive/`。
 - **工具**：`pnpm docs:verify`（结构与新鲜度门禁 + append-only 守卫）、
   `pnpm docs:links`（链接完整性 + 路径存在性：docs 面、模块 README、plans/README 与根入口文档中
   的 `docs|src|plans|scripts|test|prisma|monitoring|infra|.github/**` 路径记号必须真实存在）、
@@ -82,7 +87,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   2. **ADR 索引双向一致**：`adr/*.md` 与 `adr/README.md` 的 Index 必须一一对应（新增漏登记、
      删文件留条目都报）。
   3. **`depends-on` 过期提示**：文档可在 front-matter 写
-     `depends-on: <上游文档路径>, <再一个>`；上游文档的 `updated` 晚于本文时，`docs:verify` 打印
+     `x-lucent-depends-on: <上游文档路径>, <再一个>`；上游文档的 `generated.at` 晚于本文时，`docs:verify` 打印
      「re-read」清单（**只提示不阻断**——上游改了不必然让下游文字失效）。
   4. **变更-文档联动**：`docs:required` 检查受管代码前缀（`apps/monolith/src/`、`apps/site/src/`、
      `apps/lumine/src/`、`admin/src/`）改动是否伴随 `docs/**` 或模块 README 改动。跳过方式只有

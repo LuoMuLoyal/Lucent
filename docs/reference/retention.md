@@ -1,9 +1,12 @@
 ---
+type: reference
 title: 数据保留与账户删除
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 数据保留与账户删除级联。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Data Retention — 数据保留与账户删除语义

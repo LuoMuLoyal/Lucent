@@ -8,12 +8,13 @@
 // Modes:
 // - Report (default / --report): doc freshness advisory, never blocks.
 // - Verify (--verify): check migration-log plan/spec references, single-H1
-//   structure, front-matter metadata (missing / stale `updated` /
-//   `status: stale`), a `title` on every published page (the site names its
-//   sidebar from it), stale active docs, module README coverage, and the
-//   migration-log append-only guard (a staged log-file diff deleting more
-//   than 5 lines is a problem). `status: frozen` docs are exempt from the
-//   freshness checks. exit(1) on problems.
+//   structure, OKF front-matter metadata (missing `type` / `status` /
+//   `generated`, stale concept, `status: deprecated` not archived), a `title`
+//   on every published page (the site names its sidebar from it), stale active
+//   docs, module README coverage, and the migration-log append-only guard (a
+//   staged log-file diff deleting more than 5 lines is a problem).
+//   `status: deprecated` docs are exempt from the freshness checks. exit(1) on
+//   problems.
 
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -220,14 +221,14 @@ async function runVerify(repoRoot: string): Promise<void> {
   problems.push(
     ...findDocsMissingFrontMatter(activeDocs, contentByPath).map(
       (p) =>
-        `${p}: missing/incomplete front-matter (need status / owner / quadrant / updated)`,
+        `${p}: missing/incomplete front-matter (need type / status / generated.by / generated.at)`,
     ),
     ...getStaleByFrontMatter(activeDocs, contentByPath, today).map(
       (p) =>
-        `${p}: stale (front-matter updated >${STALE_DOC_THRESHOLD_DAYS}d — review or archive)`,
+        `${p}: stale (\`stale_after\` passed, or >${STALE_DOC_THRESHOLD_DAYS}d since \`generated.at\` — review or archive)`,
     ),
     ...findStaleStatusDocs(activeDocs, contentByPath).map(
-      (p) => `${p}: status=stale but not archived — move to docs/archive/`,
+      (p) => `${p}: status=deprecated but not archived — move to docs/archive/`,
     ),
   );
   // Sidebar names: a page with no `title` in front-matter falls back to its
@@ -249,8 +250,8 @@ async function runVerify(repoRoot: string): Promise<void> {
         `${p}: missing front-matter title — the site sidebar would fall back to the first H1`,
     ),
   );
-  // Frozen docs are exempt from freshness checks; everything else is judged
-  // by both front-matter `updated` and last git modification.
+  // Deprecated docs are exempt from freshness checks; everything else is
+  // judged by both front-matter metadata and last git modification.
   const unfrozenActiveDocs = withoutFrozenDocs(activeDocs, contentByPath);
   problems.push(
     ...getStaleDocs(unfrozenActiveDocs, lastModified, today).map(
@@ -348,10 +349,11 @@ Options:
                       Default without flags.
   --warning-only      Alias of --report.
   --verify            Verify migration-log plan/spec references, H1 structure,
-                      front-matter metadata, stale active docs, module README
-                      coverage, and the migration-log append-only guard. Docs
-                      marked 'status: frozen' are exempt from the freshness
-                      checks; exit(1) on problems.
+                      OKF front-matter metadata (type / status / generated),
+                      freshness (\`stale_after\`, else 90-day \`generated.at\`
+                      age), module README coverage, and the migration-log
+                      append-only guard. Docs marked 'status: deprecated' are
+                      exempt from the freshness checks; exit(1) on problems.
   --help              Show this help text.
 `;
 

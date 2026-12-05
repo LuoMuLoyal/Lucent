@@ -1,9 +1,12 @@
 ---
+type: reference
 title: 部署模型
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-02
+description: 三机 compose 部署模型。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-02T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Lucent Deployment

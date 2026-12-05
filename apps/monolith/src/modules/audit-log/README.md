@@ -1,10 +1,14 @@
 ---
-id: mod-audit-log
 type: module-design
 title: 安全审计落点
-parent: lucent-architecture
-status: active
-owner: backend
+description: 为全应用提供安全敏感操作(改密码、身份绑定、数据导出、管理员写入等)的统一 审计落点。作为 `@Global` 模块,任何 feature m…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-audit-log
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # audit-log

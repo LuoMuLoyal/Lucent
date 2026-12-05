@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 部署 Lucent
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-12-02
+description: 三机 compose 的上线顺序、健康检查与回滚。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-02T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # How-To: 部署 Lucent

@@ -1,12 +1,14 @@
 ---
-id: adr-0009
 type: architecture-design
 title: ADR-0009 跨模块数据访问治理
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定跨模块数据访问的治理方式。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0009
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0009: 跨模块数据访问治理

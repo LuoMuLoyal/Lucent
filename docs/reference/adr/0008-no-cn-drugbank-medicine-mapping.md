@@ -1,12 +1,14 @@
 ---
-id: adr-0008
 type: architecture-design
 title: ADR-0008 No CN ↔ DrugBank Medicine Cross-Source Mapping
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定不做中国药品与 DrugBank 的跨源映射。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0008
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0008: No CN ↔ DrugBank Medicine Cross-Source Mapping

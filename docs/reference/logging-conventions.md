@@ -1,9 +1,12 @@
 ---
+type: reference
 title: 日志约定
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-10-27
+description: 日志字段名与分级约定。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-10-27T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Logging Conventions

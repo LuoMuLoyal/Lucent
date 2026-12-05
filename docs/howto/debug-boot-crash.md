@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 排查应用启动崩溃
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-10-25
+description: 启动即崩且无输出的分层排查路径。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-10-25T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # 排查应用启动崩溃（`export:openapi` / `start:dev` 零输出 exit 1）

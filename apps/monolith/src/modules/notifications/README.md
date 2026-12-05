@@ -1,10 +1,14 @@
 ---
-id: mod-notifications
 type: module-design
 title: 站内通知与推送
-parent: lucent-architecture
-status: active
-owner: backend
+description: 站内通知与推送的统一出口:站内信的创建/分页/已读,以及经极光(JPush)按 用户 alias 的移动端推送。以 `INotificatio…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-notifications
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # notifications

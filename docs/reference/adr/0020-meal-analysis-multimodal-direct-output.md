@@ -1,12 +1,14 @@
 ---
-id: adr-0020
 type: architecture-design
 title: ADR-0020 餐食分析改为一次多模态直出（区间 + 排序结论 + facets）
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定餐食分析改为一次多模态直出。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0020
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0020: 餐食分析改为一次多模态直出（区间 + 排序结论 + facets）

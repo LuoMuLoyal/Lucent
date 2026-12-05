@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 可观测性后端部署与切换
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-12-02
+description: 把 logs / traces / metrics 在 Victoria 栈与 OpenObserve 之间切换。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-02T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # How-To: 可观测性后端部署与切换

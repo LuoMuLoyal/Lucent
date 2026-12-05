@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 运行药品数据导入
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-11-25
+description: 从 `DrugDataBase/` 数据集导入药品知识的完整步骤。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-11-25T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # How-To: 运行药品数据导入

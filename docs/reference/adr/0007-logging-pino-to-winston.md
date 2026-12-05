@@ -1,12 +1,14 @@
 ---
-id: adr-0007
 type: architecture-design
 title: ADR-0007 Logging Framework — Pino (via `nestjs-pino`)
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定日志框架由 Pino 迁到 Winston。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0007
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0007: Logging Framework — Pino (via `nestjs-pino`)

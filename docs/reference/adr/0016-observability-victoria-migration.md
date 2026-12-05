@@ -1,12 +1,14 @@
 ---
-id: adr-0016
 type: architecture-design
 title: ADR-0016 Observability Stack Migration — VictoriaMetrics + VictoriaLogs + Grafana 保留 + 生产 Trace 后端可选
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定观测栈迁到 VictoriaMetrics + VictoriaLogs，Grafana 保留。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0016
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0016: Observability Stack Migration — VictoriaMetrics + VictoriaLogs + Grafana 保留 + 生产 Trace 后端可选

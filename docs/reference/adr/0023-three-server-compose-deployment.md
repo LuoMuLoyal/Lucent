@@ -1,12 +1,14 @@
 ---
-id: adr-0023
 type: architecture-design
 title: ADR-0023 三机 Compose 部署模型
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-02
+description: 决定采用三机 Compose 部署模型。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-02T00:00:00Z'
+x-lucent-id: adr-0023
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0023: 三机 Compose 部署模型

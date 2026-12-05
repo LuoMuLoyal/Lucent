@@ -1,10 +1,14 @@
 ---
-id: mod-app-info
 type: module-design
 title: 客户端运行时元数据
-parent: lucent-architecture
-status: active
-owner: backend
+description: 面向客户端「关于/更新检查」的服务端运行时元数据，公开只读。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-app-info
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # app-info

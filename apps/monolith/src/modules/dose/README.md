@@ -1,10 +1,14 @@
 ---
-id: mod-dose
 type: module-design
 title: 服药日志写模型
-parent: lucent-architecture
-status: active
-owner: backend
+description: 服药剂量日志(标记/更新/查询)的写模型,并经 reader port 向建议、分析、 报告模块提供只读访问。与 reminder(提醒计划)…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-dose
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # dose

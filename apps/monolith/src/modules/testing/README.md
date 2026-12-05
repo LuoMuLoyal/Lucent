@@ -1,10 +1,14 @@
 ---
-id: mod-testing
 type: module-design
 title: 测试运行时后门
-parent: lucent-architecture
-status: active
-owner: backend
+description: 仅在测试运行时注册的后门模块(`app.module` 的 `isTestRuntime` 条件挂载), 为 E2E/全栈测试准备确定性数据,…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-testing
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # testing

@@ -1,9 +1,12 @@
 ---
+type: reference
 title: Lucent TODO
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-11-25
+description: 延后项与缺口跟踪；完成即删行。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-11-25T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Lucent TODO

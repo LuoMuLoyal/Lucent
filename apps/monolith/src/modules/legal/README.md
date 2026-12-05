@@ -1,10 +1,14 @@
 ---
-id: mod-legal
 type: module-design
 title: 法定文档服务
-parent: lucent-architecture
-status: active
-owner: backend
+description: 面向客户端的法定文档服务:公开只读当前生效文档,并由受权限保护的管理服务维护版本内容。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-legal
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # legal

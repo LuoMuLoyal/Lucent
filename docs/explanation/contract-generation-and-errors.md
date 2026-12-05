@@ -1,12 +1,14 @@
 ---
-id: lucent-contract-generation
 type: architecture-design
 title: 合同生成与错误回落
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: explanation
-updated: 2026-12-01
+description: 合同生成、补登记、错误码与回落。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: lucent-contract-generation
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # Contract Generation and Error Fallback

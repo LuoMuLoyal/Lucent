@@ -11,6 +11,10 @@ export interface Report {
   navCopied: number
   /** Error code pages generated from the problem catalog, index excluded. */
   errorCodes: number
+  /** Markdown files copied verbatim into `public/okf/` as the raw bundle. */
+  rawBundleFiles: number
+  /** Routes listed in `public/llms.txt`. */
+  llmsEntries: number
 }
 
 export function createReport(): Report {
@@ -21,6 +25,8 @@ export function createReport(): Report {
     warnings: [],
     navCopied: 0,
     errorCodes: 0,
+    rawBundleFiles: 0,
+    llmsEntries: 0,
   }
 }
 
@@ -37,6 +43,7 @@ export function printReport(report: Report): void {
   if (report.errorCodes > 0) {
     console.log(`  error codes ${report.errorCodes} pages + index`)
   }
+  console.log(`  agent surface: llms.txt ${report.llmsEntries} routes · raw bundle ${report.rawBundleFiles} files`)
 
   if (report.warnings.length > 0) {
     console.log(`\nWarnings (${report.warnings.length}):`)

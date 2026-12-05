@@ -1,10 +1,14 @@
 ---
-id: mod-suggestion
 type: module-design
 title: 主动建议引擎
-parent: lucent-architecture
-status: active
-owner: backend
+description: 主动建议引擎:从日报、用药、健康事件、用户档案收集信号,经规则引擎生成 候选,再抑制/仲裁/生命周期管理后物化为建议卡片,必要时升级为推送通知…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-suggestion
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # suggestion

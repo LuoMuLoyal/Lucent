@@ -1,10 +1,14 @@
 ---
-id: mod-export
 type: module-design
 title: 报告 PDF 导出
-parent: lucent-architecture
-status: active
-owner: backend
+description: 报告 PDF 导出请求生命周期管理。注意命名边界：尽管叫 export，本模块 **不导出原始用户数据**，而是创建 `DataExportR…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-export
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # export

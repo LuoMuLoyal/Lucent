@@ -1,13 +1,15 @@
 ---
-id: lucent-context-map
 type: architecture-design
 title: 限界上下文与集成契约
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-depends-on: adr-0024
-updated: 2026-12-01
+description: 限界上下文清单与集成契约。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: lucent-context-map
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
+x-lucent-depends-on: adr-0024
 ---
 
 # 限界上下文与上下文映射

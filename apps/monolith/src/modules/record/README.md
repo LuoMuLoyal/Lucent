@@ -1,10 +1,14 @@
 ---
-id: mod-record
 type: module-design
 title: 日报写模型
-parent: lucent-architecture
-status: active
-owner: backend
+description: 用户每日健康记录的核心写模型：记录 CRUD 与"照片/文本 → AI 候选 → 餐食分析"的异步管线。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-record
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # record

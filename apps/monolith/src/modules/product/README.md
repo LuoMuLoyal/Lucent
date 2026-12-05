@@ -1,10 +1,14 @@
 ---
-id: mod-product
 type: module-design
 title: 产品埋点
-parent: lucent-architecture
-status: active
-owner: backend
+description: 产品埋点与业务指标的事实源:客户端批量上报事件(按 clientEventId 去重)、 服务端业务代码记录关键动作,并为管理员提供漏斗(fu…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-product
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # product

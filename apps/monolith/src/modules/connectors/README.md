@@ -1,9 +1,13 @@
 ---
-id: mod-connectors
 type: module-design
 title: 外部 MCP 连接器与 Skills
-parent: lucent-architecture
-status: active
+description: 用户自己安装的外部 MCP 连接器，以及纯文本 Skills。两者分开存：连接器带网络和凭据，skill 不带。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-connectors
+x-lucent-parent: /explanation/architecture.md
 ---
 
 # connectors

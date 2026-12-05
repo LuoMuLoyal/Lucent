@@ -1,10 +1,14 @@
 ---
-id: mod-retention
 type: module-design
 title: 数据保留清理
-parent: lucent-architecture
-status: active
-owner: backend
+description: 防止数据库无限膨胀的定时清理器:每日 3:00 AM UTC(经 BullMQ Repeatable Job) 批量删除过期会话、旧已读通知、…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-retention
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # retention

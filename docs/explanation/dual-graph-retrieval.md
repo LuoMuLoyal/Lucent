@@ -1,12 +1,14 @@
 ---
-id: lucent-dual-graph
 type: architecture-design
 title: 双图谱检索与溯源
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: explanation
-updated: 2026-12-01
+description: 双图谱、检索编排、确定性入图与溯源。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: lucent-dual-graph
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # Dual-Graph Retrieval and Reasoning

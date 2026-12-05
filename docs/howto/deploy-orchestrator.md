@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 上线与灰度：队列编排器
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-11-29
+description: 队列编排器的上线与灰度。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-11-29T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # 上线与灰度：队列编排器

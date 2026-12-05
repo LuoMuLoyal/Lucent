@@ -1,10 +1,14 @@
 ---
-id: mod-admin
 type: module-design
 title: 管理端身份与权限
-parent: lucent-architecture
-status: active
-owner: backend
+description: 管理端共享身份、角色权限判定与管理员 API。管理员是已认证的 `User` 加一条 `AdminUser` 记录；认证沿用 Lucent J…
+status: stable
+generated:
+  by: "team:backend"
+  at: "2026-12-04T00:00:00Z"
+x-lucent-id: mod-admin
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # admin

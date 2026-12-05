@@ -1,10 +1,14 @@
 ---
-id: mod-environment
 type: module-design
 title: 环境快照参考数据
-parent: lucent-architecture
-status: active
-owner: backend
+description: 环境快照参考数据（花粉/紫外线/空气质量/温湿度），供 Today/Mine 等上下文 表面消费。当前 Luminous 端尚未接入，前端接线…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-environment
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # environment

@@ -1,10 +1,14 @@
 ---
-id: mod-reports
 type: module-design
 title: 报告聚合与 AI 摘要
-parent: lucent-architecture
-status: active
-owner: backend
+description: 报告聚合与 AI 摘要模块：仪表盘（dashboard）、AI 周期摘要（report summary）、 门诊摘要（clinic-summa…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-reports
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # reports
@@ -99,10 +103,10 @@ clinic-summary/shares/:shareId`（撤销，204）/ `POST clinic-summary/export/a
 
 | 数据                         | 来源                                                          |
 | ---------------------------- | ------------------------------------------------------------- |
-| 日报                         | `record` 的 `DailyRecordReaderPort`                    |
-| 剂量日志                     | `dose` 的 `MedicineDoseLogReaderPort`           |
-| 用户设置                     | `settings` 的 `IUserSettingsPort`                        |
-| 过敏/病史/当前用药/生日/性别 | `context` 的 `IUserHealthContextReader`           |
+| 日报                         | `record` 的 `DailyRecordReaderPort`                           |
+| 剂量日志                     | `dose` 的 `MedicineDoseLogReaderPort`                         |
+| 用户设置                     | `settings` 的 `IUserSettingsPort`                             |
+| 过敏/病史/当前用药/生日/性别 | `context` 的 `IUserHealthContextReader`                       |
 | 静态风险红旗                 | `medicines` 的 `MedicineRiskCheckService`（读失败降级空列表） |
 | 昵称                         | 本模块 `ClinicSummarySources`（`user` 表自有列，经端口）      |
 

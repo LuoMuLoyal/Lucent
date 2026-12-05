@@ -1,9 +1,12 @@
 ---
+type: architecture-design
 title: 运行时配置生命周期
-status: active
-owner: backend
-quadrant: explanation
-updated: 2026-10-20
+description: 运行时配置的解析、热更新与失效路径。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-10-20T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Runtime config lifecycle

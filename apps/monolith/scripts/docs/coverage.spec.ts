@@ -192,9 +192,9 @@ describe('findDocsMissingTitle', () => {
         'docs/reference/adr/README.md',
       ],
       {
-        'docs/howto/deploy.md': '---\nstatus: active\n---\n\n# Deploy\n',
-        'docs/howto/ok.md': '---\ntitle: 部署\nstatus: active\n---\n',
-        'docs/reference/adr/README.md': '---\nstatus: active\n---\n',
+        'docs/howto/deploy.md': '---\ntype: how-to\n---\n\n# Deploy\n',
+        'docs/howto/ok.md': '---\ntype: how-to\ntitle: 部署\n---\n',
+        'docs/reference/adr/README.md': '---\ntype: reference\n---\n',
       },
     );
     expect(found).toEqual(['docs/howto/deploy.md']);
@@ -204,20 +204,33 @@ describe('findDocsMissingTitle', () => {
 describe('parseFrontMatter', () => {
   it('parses a leading front-matter block', () => {
     const content = `---
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-08-02
+type: how-to
+title: 部署
+status: stable
+x-lucent-owner: backend
 ---
 
 # Title
 `;
-    expect(parseFrontMatter(content)).toEqual({
-      status: 'active',
-      owner: 'backend',
-      quadrant: 'reference',
-      updated: '2026-08-02',
+    expect(parseFrontMatter(content)).toMatchObject({
+      type: 'how-to',
+      title: '部署',
+      status: 'stable',
+      'x-lucent-owner': 'backend',
     });
+  });
+  it('flattens the generated family to generated.by / generated.at', () => {
+    const content = `---
+type: reference
+generated:
+  by: "team:backend"
+  at: "2026-12-01T00:00:00Z"
+---
+`;
+    expect(parseFrontMatter(content)['generated.by']).toBe('"team:backend"');
+    expect(parseFrontMatter(content)['generated.at']).toBe(
+      '"2026-12-01T00:00:00Z"',
+    );
   });
   it('returns empty object when no front-matter', () => {
     expect(parseFrontMatter('# Title\n')).toEqual({});
@@ -225,31 +238,27 @@ updated: 2026-08-02
 });
 
 describe('findDocsMissingFrontMatter', () => {
-  it('flags required docs without a full front-matter block', () => {
-    const contents: Record<string, string> = {
-      'docs/reference/a.md': '# A',
-      'docs/reference/b.md': `---
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-08-02
+  it('flags required docs without a full OKF front-matter block', () => {
+    const full = `---
+type: reference
+status: stable
+generated:
+  by: "team:backend"
+  at: "2026-08-02T00:00:00Z"
 ---
 
-# B`,
+# B`;
+    const contents: Record<string, string> = {
+      'docs/reference/a.md': '# A',
+      'docs/reference/b.md': full,
       'docs/reference/c.md': `---
-status: active
+type: reference
+status: stable
 ---
 
 # C`,
       'docs/reference/adr/0001-x.md': '# ADR',
-      'docs/reference/adr/0002-y.md': `---
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-08-02
----
-
-# ADR-0002`,
+      'docs/reference/adr/0002-y.md': full,
     };
     expect(
       findDocsMissingFrontMatter(
@@ -271,19 +280,22 @@ updated: 2026-08-02
 });
 
 describe('getStaleByFrontMatter', () => {
-  it('flags active docs whose updated is older than threshold', () => {
+  it('flags concepts whose generated.at is older than the threshold', () => {
     const contents: Record<string, string> = {
       'docs/reference/a.md': `---
-status: active
-updated: 2026-01-01
+status: stable
+generated:
+  at: "2026-01-01T00:00:00Z"
 ---`,
       'docs/reference/b.md': `---
-status: active
-updated: 2026-07-30
+status: stable
+generated:
+  at: "2026-07-30T00:00:00Z"
 ---`,
       'docs/reference/c.md': `---
-status: stale
-updated: 2026-01-01
+status: deprecated
+generated:
+  at: "2026-01-01T00:00:00Z"
 ---`,
     };
     expect(
@@ -295,7 +307,47 @@ updated: 2026-01-01
       ),
     ).toEqual(['docs/reference/a.md']);
   });
-  it('skips docs without front-matter or updated', () => {
+  it('honours an explicit stale_after over the generated.at age', () => {
+    const contents: Record<string, string> = {
+      'docs/reference/a.md': `---
+status: stable
+stale_after: "2026-12-31T00:00:00Z"
+generated:
+  at: "2020-01-01T00:00:00Z"
+---`,
+      'docs/reference/b.md': `---
+status: stable
+stale_after: "2026-07-01T00:00:00Z"
+generated:
+  at: "2026-07-30T00:00:00Z"
+---`,
+    };
+    expect(
+      getStaleByFrontMatter(
+        ['docs/reference/a.md', 'docs/reference/b.md'],
+        contents,
+        '2026-08-01',
+        90,
+      ),
+    ).toEqual(['docs/reference/b.md']);
+  });
+  it('does not age-check a draft', () => {
+    expect(
+      getStaleByFrontMatter(
+        ['docs/reference/d.md'],
+        {
+          'docs/reference/d.md': `---
+status: draft
+generated:
+  at: "2020-01-01T00:00:00Z"
+---`,
+        },
+        '2026-08-01',
+        90,
+      ),
+    ).toEqual([]);
+  });
+  it('skips docs without front-matter or generated.at', () => {
     expect(
       getStaleByFrontMatter(
         ['docs/reference/d.md'],
@@ -308,18 +360,26 @@ updated: 2026-01-01
 });
 
 describe('findStaleStatusDocs', () => {
-  it('flags docs explicitly marked stale but not archived', () => {
+  it('flags deprecated concepts but leaves superseded ADRs in place', () => {
     const contents: Record<string, string> = {
       'docs/reference/a.md': `---
-status: stale
+status: deprecated
 ---`,
       'docs/reference/b.md': `---
-status: active
+status: stable
+---`,
+      'docs/reference/adr/0003-x.md': `---
+status: deprecated
+superseded_by: /reference/adr/0012-y.md
 ---`,
     };
     expect(
       findStaleStatusDocs(
-        ['docs/reference/a.md', 'docs/reference/b.md'],
+        [
+          'docs/reference/a.md',
+          'docs/reference/b.md',
+          'docs/reference/adr/0003-x.md',
+        ],
         contents,
       ),
     ).toEqual(['docs/reference/a.md']);
@@ -369,26 +429,26 @@ describe('findModulesMissingReadme', () => {
 });
 
 describe('isFrozenDoc', () => {
-  it('recognizes status: frozen only', () => {
-    expect(isFrozenDoc('---\nstatus: frozen\n---\n# F')).toBe(true);
-    expect(isFrozenDoc('---\nstatus: active\n---\n# A')).toBe(false);
-    expect(isFrozenDoc('---\nstatus: stale\n---\n# S')).toBe(false);
+  it('recognizes status: deprecated only', () => {
+    expect(isFrozenDoc('---\nstatus: deprecated\n---\n# F')).toBe(true);
+    expect(isFrozenDoc('---\nstatus: stable\n---\n# A')).toBe(false);
+    expect(isFrozenDoc('---\nstatus: draft\n---\n# D')).toBe(false);
     expect(isFrozenDoc(undefined)).toBe(false);
     expect(isFrozenDoc('# No front-matter')).toBe(false);
   });
 });
 
 describe('withoutFrozenDocs', () => {
-  it('drops paths marked status: frozen, keeps the rest', () => {
+  it('drops paths marked status: deprecated, keeps the rest', () => {
     const contents: Record<string, string> = {
       'docs/reference/f.md': `---
-status: frozen
+status: deprecated
 ---`,
       'docs/reference/a.md': `---
-status: active
+status: stable
 ---`,
       'docs/reference/s.md': `---
-status: stale
+status: draft
 ---`,
       'docs/reference/n.md': '# No front-matter',
     };
@@ -415,16 +475,18 @@ status: stale
   });
 });
 
-describe('getStaleByFrontMatter (frozen)', () => {
-  it('does not flag status: frozen docs', () => {
+describe('getStaleByFrontMatter (deprecated)', () => {
+  it('does not flag status: deprecated docs', () => {
     const contents: Record<string, string> = {
       'docs/reference/f.md': `---
-status: frozen
-updated: 2026-01-01
+status: deprecated
+generated:
+  at: "2026-01-01T00:00:00Z"
 ---`,
       'docs/reference/a.md': `---
-status: active
-updated: 2026-01-01
+status: stable
+generated:
+  at: "2026-01-01T00:00:00Z"
 ---`,
     };
     expect(

@@ -1,9 +1,12 @@
 ---
+type: reference
 title: 环境变量
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-03
+description: 环境变量与本地基线。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-03T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Environment Variables

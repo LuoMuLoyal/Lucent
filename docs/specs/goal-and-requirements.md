@@ -1,9 +1,13 @@
 ---
-id: lucent-goal
 type: goal-and-requirements
 title: Lucent 后端的目标与需求
+description: Lucent 后端的目标、能力、非目标与原则。
 status: draft
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
 tags: [backend, product-goal]
+x-lucent-id: lucent-goal
 ---
 
 # Lucent 后端的目标与需求

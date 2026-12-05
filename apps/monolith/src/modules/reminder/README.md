@@ -1,10 +1,14 @@
 ---
-id: mod-reminder
 type: module-design
 title: 用药提醒调度
-parent: lucent-architecture
-status: active
-owner: backend
+description: 用药提醒的调度定义与投递审计。schedule-only：只存「什么药、几点、哪几天、 起止窗口」，不存库存/补货/推送运行时状态。通知偏好端…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-reminder
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # reminder

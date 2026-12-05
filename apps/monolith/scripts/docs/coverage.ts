@@ -33,14 +33,14 @@ export function isActiveDoc(path: string): boolean {
 
 // --- YAML front-matter -------------------------------------------------
 /**
- * Content docs that MUST carry front-matter (status / owner / quadrant /
- * updated). `reference/` and `howto/` require it; `explanation/` is gate-free
- * (freshness still applies via git last-modified).
+ * Content docs that MUST carry OKF front-matter (`type` / `status` /
+ * `generated`). `reference/` and `howto/` require it; `explanation/` is
+ * gate-free (freshness still applies via git last-modified).
  *
  * ADRs are ordinary edited documents: a decision that no longer matches the
  * code is corrected in place, and one that a later ADR replaces is marked
- * `status: frozen` so the freshness check leaves it alone. Neither is exempt
- * from carrying front-matter.
+ * `status: deprecated` + `superseded_by` so the freshness check leaves it
+ * alone. Neither is exempt from carrying front-matter.
  */
 export const FRONT_MATTER_REQUIRED_PATTERNS: string[] = [
   'docs/reference/*.md',
@@ -51,6 +51,7 @@ export const FRONT_MATTER_REQUIRED_PATTERNS: string[] = [
 /** Index pages that carry no dated content of their own. */
 export const FRONT_MATTER_EXEMPT_PATHS: string[] = [
   'docs/reference/adr/README.md',
+  'docs/index.md',
 ];
 
 export function isFrontMatterRequired(path: string): boolean {
@@ -60,27 +61,45 @@ export function isFrontMatterRequired(path: string): boolean {
 }
 
 export interface DocFrontMatter {
-  id?: string;
-  title?: string;
-  status?: string;
-  owner?: string;
-  quadrant?: string;
-  updated?: string;
+  [key: string]: string | undefined;
 }
 
-/** Parse a leading `---` YAML front-matter block (Obsidian-compatible). */
+/**
+ * Parse a leading `---` YAML front-matter block (Obsidian-compatible).
+ *
+ * One level of nesting is flattened to `parent.child`, because the OKF trust
+ * and lifecycle families are mappings of their own: `generated.by`,
+ * `generated.at`. Deeper nesting is not needed by any rule here.
+ */
 export function parseFrontMatter(content: string): DocFrontMatter {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
   if (!match) return {};
   const fm: DocFrontMatter = {};
+  let nestedParent: string | null = null;
   for (const line of match[1].split(/\r?\n/)) {
-    const kv = /^([a-zA-Z][\w-]*):\s*(.*)$/.exec(line.trim());
-    if (kv) (fm as Record<string, string>)[kv[1]] = kv[2].trim();
+    if (line.trim() === '') continue;
+    const indented = /^[ \t]/.test(line);
+    const kv = /^\s*([a-zA-Z][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv) continue;
+    const [, key, value] = kv;
+    if (!indented) {
+      nestedParent = value.trim() === '' ? key : null;
+      fm[key] = value.trim();
+      continue;
+    }
+    if (nestedParent) fm[`${nestedParent}.${key}`] = value.trim();
   }
   return fm;
 }
 
-/** Docs that should carry front-matter but do not (or have an empty block). */
+/**
+ * The OKF lifecycle vocabulary (§5.4). A status outside this list is not
+ * current knowledge: consumers exclude it when they filter, so a doc carrying
+ * one is reported rather than silently skipped.
+ */
+export const OKF_STATUSES = ['draft', 'stable', 'deprecated'];
+
+/** Docs that should carry OKF front-matter but do not (or have an empty block). */
 export function findDocsMissingFrontMatter(
   activeDocs: string[],
   contentByPath: Record<string, string>,
@@ -90,7 +109,7 @@ export function findDocsMissingFrontMatter(
     const content = contentByPath[path];
     if (content === undefined) return false;
     const fm = parseFrontMatter(content);
-    return !(fm.status && fm.owner && fm.quadrant && fm.updated);
+    return !(fm.type && fm.status && fm['generated.by'] && fm['generated.at']);
   });
 }
 
@@ -153,7 +172,14 @@ export function findDocsMissingTitle(
   });
 }
 
-/** Active docs whose front-matter `updated` is older than thresholdDays. */
+/**
+ * Active docs that need a re-read: `stale_after` has passed, or — when the
+ * concept declares none — `generated.at` is older than thresholdDays.
+ *
+ * OKF §5.5 makes `stale_after` the normative freshness signal and says not to
+ * invent one when no review date is known, so the age rule is the fallback
+ * rather than a replacement.
+ */
 export function getStaleByFrontMatter(
   activeDocs: string[],
   contentByPath: Record<string, string>,
@@ -165,14 +191,36 @@ export function getStaleByFrontMatter(
     const content = contentByPath[path];
     if (content === undefined) return false;
     const fm = parseFrontMatter(content);
-    if (fm.status !== 'active' || !fm.updated) return false;
-    const ms = Date.parse(fm.updated);
-    if (Number.isNaN(ms)) return false;
-    return todayMs - ms > thresholdDays * 86_400_000;
+    // A draft is knowingly incomplete; anything outside the vocabulary is not
+    // current knowledge.
+    if (fm.status && fm.status !== 'stable') return false;
+    const staleAfter = parseInstant(fm.stale_after);
+    if (staleAfter !== null) return todayMs >= staleAfter;
+    const generated = parseInstant(fm['generated.at']);
+    if (generated === null) return false;
+    return todayMs - generated > thresholdDays * 86_400_000;
   });
 }
 
-/** Active docs explicitly marked `status: stale` but not yet archived. */
+/**
+ * Parses an OKF timestamp (§5): a full RFC 3339 date-time, or a date whose
+ * meaning is the start of that day in UTC.
+ *
+ * The value reaches here still quoted — producers are told to quote anything
+ * that looks like a number or a boolean, and every timestamp field is one —
+ * so the quotes are removed before parsing. Without this, `Date.parse` sees a
+ * string starting with `"`, returns NaN, and every freshness comparison
+ * silently reports "fresh".
+ */
+export function parseInstant(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const value = raw.replace(/^['"]|['"]$/g, '').trim();
+  if (value === '') return null;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/** Docs explicitly marked `status: deprecated` but still on the active tree. */
 export function findStaleStatusDocs(
   activeDocs: string[],
   contentByPath: Record<string, string>,
@@ -180,19 +228,22 @@ export function findStaleStatusDocs(
   return activeDocs.filter((path) => {
     const content = contentByPath[path];
     if (content === undefined) return false;
-    return parseFrontMatter(content).status === 'stale';
+    // A superseded ADR stays at its path on purpose (OKF §5.4 keeps retired
+    // concepts in place for links and history); everywhere else a deprecated
+    // concept is content that should have moved to docs/archive/.
+    if (path.replace(/\\/g, '/').startsWith('docs/reference/adr/'))
+      return false;
+    return parseFrontMatter(content).status === 'deprecated';
   });
 }
 
 /**
- * Docs intentionally frozen (`status: frozen`): exempt from the freshness
- * checks (both front-matter `updated` and git last-modified), but still must
- * carry valid front-matter. Distinct from `status: stale`, which means the
- * doc should be archived.
+ * Docs marked `status: deprecated`: exempt from the git last-modified
+ * freshness check, but still must carry valid front-matter.
  */
 export function isFrozenDoc(content: string | undefined): boolean {
   if (content === undefined) return false;
-  return parseFrontMatter(content).status === 'frozen';
+  return parseFrontMatter(content).status === 'deprecated';
 }
 
 /**

@@ -1,9 +1,12 @@
 ---
+type: reference
 title: AI 医疗红线
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-09-20
+description: AI 医疗红线。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-09-20T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Assistant Safety

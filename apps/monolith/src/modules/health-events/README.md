@@ -1,10 +1,14 @@
 ---
-id: mod-health-events
 type: module-design
 title: 健康事件与每日签到
-parent: lucent-architecture
-status: active
-owner: backend
+description: 健康事件(症状/不适)与每日签到的写模型:事件创建/结束/分页查询与签到 upsert。 导出跨模块所有权 façade,让建议、报告、用药剂…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-health-events
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # health-events

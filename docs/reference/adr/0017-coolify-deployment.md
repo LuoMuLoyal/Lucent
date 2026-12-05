@@ -1,9 +1,13 @@
 ---
+type: architecture-design
 title: ADR-0017 Coolify 部署模型(仓库 compose + Docker Hub 镜像)
-status: frozen
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定用 Coolify 部署（已由 ADR-0023 取代）。
+status: deprecated
+superseded_by: /reference/adr/0023-three-server-compose-deployment.md
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # ADR-0017: Coolify 部署模型(仓库 compose + Docker Hub 镜像)

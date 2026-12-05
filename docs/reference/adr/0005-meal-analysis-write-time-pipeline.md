@@ -1,12 +1,14 @@
 ---
-id: adr-0005
 type: architecture-design
 title: ADR-0005 Write-Time Meal Analysis With Imported Food Composition Data
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定餐食分析走写时管道并复用已导入的食物成分数据。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0005
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0005: Write-Time Meal Analysis With Imported Food Composition Data

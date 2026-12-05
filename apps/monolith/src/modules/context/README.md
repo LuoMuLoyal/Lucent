@@ -1,10 +1,14 @@
 ---
-id: mod-context
 type: module-design
 title: 用户健康上下文
-parent: lucent-architecture
-status: active
-owner: backend
+description: 用户健康上下文聚合：健康档案（profile）、过敏史（allergies）、病史 （conditions）、在服药品（current-med…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-context
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # context

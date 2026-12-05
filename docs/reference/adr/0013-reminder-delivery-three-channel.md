@@ -1,12 +1,14 @@
 ---
-id: adr-0013
 type: architecture-design
 title: ADR-0013 提醒投递记录三通道落库（in_app / local / push）
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定提醒投递记录按 in_app / local / push 三通道落库。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0013
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0013: 提醒投递记录三通道落库（in_app / local / push）

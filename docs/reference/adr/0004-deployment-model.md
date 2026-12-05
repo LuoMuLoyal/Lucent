@@ -1,12 +1,14 @@
 ---
-id: adr-0004
 type: architecture-design
 title: ADR-0004 GitHub Actions + Tencent TCR Deployment Model
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定用 GitHub Actions + 腾讯云 TCR 部署。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0004
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0004: GitHub Actions + Tencent TCR Deployment Model

@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 构建与发布文档站
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-12-04
+description: 构建 docs 站（TanStack Start 静态 SPA）并发布到 GitHub Pages。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # 构建与发布文档站

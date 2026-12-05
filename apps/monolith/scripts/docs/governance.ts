@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { parseFrontMatter } from './coverage.ts';
+import { parseFrontMatter, parseInstant } from './coverage.ts';
 
 // --- CODEOWNERS ---------------------------------------------------------
 /**
@@ -133,13 +133,17 @@ export function findAdrIndexProblems(
 
 // --- depends-on staleness propagation ------------------------------------
 /**
- * A doc's own `updated` says when it was last touched, not whether the thing it
- * explains changed since. `depends-on` closes that gap: a doc that names
- * dependencies is reported when one of them was updated later than itself.
+ * A doc's own `generated.at` says when it was last touched, not whether the
+ * thing it explains changed since. `depends-on` closes that gap: a doc that
+ * names dependencies is reported when one of them was generated later than
+ * itself.
  *
- * A dependency may be written as a document path (`docs/reference/x.md`) or as
- * the spec-graph id of that document (`lucent-context-map`); both resolve to the
- * same file, so a spec node can name what it depends on without spelling a path
+ * The key is a producer extension (`x-lucent-depends-on`): OKF has no notion of
+ * "this concept is downstream of that one", and inventing an unprefixed key
+ * would collide with whatever the spec defines next. A dependency may be
+ * written as a document path (`docs/reference/x.md`) or as the spec-node id of
+ * that document (`x-lucent-id: lucent-context-map`); both resolve to the same
+ * file, so a spec node can name what it depends on without spelling a path
  * that moves.
  *
  * Deliberately advisory: an upstream edit does not always invalidate downstream
@@ -147,8 +151,8 @@ export function findAdrIndexProblems(
  */
 export function parseDependsOn(content: string | undefined): string[] {
   if (content === undefined) return [];
-  const raw = parseFrontMatter(content) as Record<string, string>;
-  const value = raw['depends-on'];
+  const raw = parseFrontMatter(content);
+  const value = raw['x-lucent-depends-on'];
   if (!value) return [];
   return value
     .split(/[,\s]+/)
@@ -162,16 +166,15 @@ export function findStaleDependents(
   const advisories: string[] = [];
   const pathById = new Map<string, string>();
   for (const [path, content] of Object.entries(contentByPath)) {
-    const id = parseFrontMatter(content).id;
+    const id = parseFrontMatter(content)['x-lucent-id'];
     if (id) pathById.set(id, path);
   }
   for (const [path, content] of Object.entries(contentByPath)) {
     const deps = parseDependsOn(content);
     if (deps.length === 0) continue;
-    const own = parseFrontMatter(content).updated;
-    if (!own) continue;
-    const ownMs = Date.parse(own);
-    if (Number.isNaN(ownMs)) continue;
+    const own = parseFrontMatter(content)['generated.at'];
+    const ownMs = parseInstant(own);
+    if (ownMs === null) continue;
     for (const dep of deps) {
       const depContent =
         contentByPath[dep] ?? contentByPath[pathById.get(dep) ?? ''];
@@ -179,13 +182,12 @@ export function findStaleDependents(
         advisories.push(`${path}: depends-on target not found: ${dep}`);
         continue;
       }
-      const depUpdated = parseFrontMatter(depContent).updated;
-      if (!depUpdated) continue;
-      const depMs = Date.parse(depUpdated);
-      if (Number.isNaN(depMs)) continue;
+      const depUpdated = parseFrontMatter(depContent)['generated.at'];
+      const depMs = parseInstant(depUpdated);
+      if (depMs === null) continue;
       if (depMs > ownMs) {
         advisories.push(
-          `${path}: re-read — dependency ${dep} was updated ${depUpdated} (this doc: ${own})`,
+          `${path}: re-read — dependency ${dep} changed ${depUpdated} (this doc: ${own})`,
         );
       }
     }

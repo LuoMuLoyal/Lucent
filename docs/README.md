@@ -1,8 +1,11 @@
 ---
-status: active
-owner: backend
-quadrant: index
-updated: 2026-12-01
+type: reference
+description: 文档目录：唯一索引与放置规则。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # Lucent Docs
@@ -67,5 +70,5 @@ updated: 2026-12-01
 ## 生成物与归档
 
 `docs/reference/generated/` 由 `pnpm export:openapi` / `pnpm docs:compodoc` 产出,禁止手改。
-ADR 是可改写的决策文档:决策仍成立但表述过时就地改正,被后来的 ADR 取代则置 `status: frozen`。`archive/` 只进不出,不参与链接与新鲜度校验;迁移日志按当月
+ADR 是可改写的决策文档:决策仍成立但表述过时就地改正,被后来的 ADR 取代则置 `status: deprecated` + `superseded_by`。`archive/` 只进不出,不参与链接与新鲜度校验;迁移日志按当月
 归入 `archive/<YYYY-MM>/`,文件名不变。

@@ -1,10 +1,14 @@
 ---
-id: mod-auth
 type: module-design
 title: 认证与会话
-parent: lucent-architecture
-status: active
-owner: backend
+description: 认证与安全基础设施:注册/登录/会话/OAuth/密码重置/邮箱验证全流程。 Lucent 自持身份层(accounts 表存本地凭据与 OA…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-auth
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # auth

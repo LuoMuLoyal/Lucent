@@ -110,10 +110,11 @@ describe('findAdrIndexProblems', () => {
 describe('parseDependsOn', () => {
   it('reads a comma list out of front-matter', () => {
     const content = `---
-status: active
+status: stable
 owner: backend
-depends-on: docs/a.md, docs/b.md
-updated: 2026-01-01
+x-lucent-depends-on: docs/a.md, docs/b.md
+generated:
+  at: "2026-01-01T00:00:00Z"
 ---
 `;
     expect(parseDependsOn(content)).toEqual(['docs/a.md', 'docs/b.md']);
@@ -121,7 +122,9 @@ updated: 2026-01-01
 
   it('returns nothing when the key is absent', () => {
     expect(
-      parseDependsOn('---\nstatus: active\nupdated: 2026-01-01\n---\n'),
+      parseDependsOn(
+        '---\nstatus: stable\ngenerated:\n  at: "2026-01-01T00:00:00Z"\n---\n',
+      ),
     ).toEqual([]);
   });
 });
@@ -130,14 +133,16 @@ describe('findStaleDependents', () => {
   it('reports a doc whose dependency is newer than itself', () => {
     const advisories = findStaleDependents({
       'docs/a.md': `---
-status: active
-depends-on: docs/b.md
-updated: 2026-01-01
+status: stable
+x-lucent-depends-on: docs/b.md
+generated:
+  at: "2026-01-01T00:00:00Z"
 ---
 `,
       'docs/b.md': `---
-status: active
-updated: 2026-03-01
+status: stable
+generated:
+  at: "2026-03-01T00:00:00Z"
 ---
 `,
     });
@@ -149,23 +154,28 @@ updated: 2026-03-01
   it('stays quiet when the dependent is newer', () => {
     expect(
       findStaleDependents({
-        'docs/a.md': `---\nstatus: active\ndepends-on: docs/b.md\nupdated: 2026-05-01\n---\n`,
-        'docs/b.md': `---\nstatus: active\nupdated: 2026-03-01\n---\n`,
+        'docs/a.md': `---\nstatus: stable\nx-lucent-depends-on: docs/b.md\ngenerated:
+  at: "2026-05-01T00:00:00Z"\n---\n`,
+        'docs/b.md': `---\nstatus: stable\ngenerated:
+  at: "2026-03-01T00:00:00Z"\n---\n`,
       }),
     ).toEqual([]);
   });
 
   it('reports a depends-on target that does not exist', () => {
     const advisories = findStaleDependents({
-      'docs/a.md': `---\nstatus: active\ndepends-on: docs/gone.md\nupdated: 2026-01-01\n---\n`,
+      'docs/a.md': `---\nstatus: stable\nx-lucent-depends-on: docs/gone.md\ngenerated:
+  at: "2026-01-01T00:00:00Z"\n---\n`,
     });
     expect(advisories[0]).toContain('depends-on target not found');
   });
 
   it('resolves a dependency written as a spec id', () => {
     const advisories = findStaleDependents({
-      'docs/a.md': `---\nid: spec-a\nstatus: active\ndepends-on: spec-b\nupdated: 2026-01-01\n---\n`,
-      'docs/b.md': `---\nid: spec-b\nstatus: active\nupdated: 2026-03-01\n---\n`,
+      'docs/a.md': `---\nx-lucent-id: spec-a\nstatus: stable\nx-lucent-depends-on: spec-b\ngenerated:
+  at: "2026-01-01T00:00:00Z"\n---\n`,
+      'docs/b.md': `---\nx-lucent-id: spec-b\nstatus: stable\ngenerated:
+  at: "2026-03-01T00:00:00Z"\n---\n`,
     });
     expect(advisories).toHaveLength(1);
     expect(advisories[0]).toContain('docs/a.md: re-read');
@@ -174,9 +184,12 @@ updated: 2026-03-01
 
   it('reads an inline list of spec ids', () => {
     const advisories = findStaleDependents({
-      'docs/a.md': `---\nid: spec-a\nstatus: active\ndepends-on: [spec-b, spec-c]\nupdated: 2026-01-01\n---\n`,
-      'docs/b.md': `---\nid: spec-b\nstatus: active\nupdated: 2026-03-01\n---\n`,
-      'docs/c.md': `---\nid: spec-c\nstatus: active\nupdated: 2026-02-01\n---\n`,
+      'docs/a.md': `---\nx-lucent-id: spec-a\nstatus: stable\nx-lucent-depends-on: [spec-b, spec-c]\ngenerated:
+  at: "2026-01-01T00:00:00Z"\n---\n`,
+      'docs/b.md': `---\nx-lucent-id: spec-b\nstatus: stable\ngenerated:
+  at: "2026-03-01T00:00:00Z"\n---\n`,
+      'docs/c.md': `---\nx-lucent-id: spec-c\nstatus: stable\ngenerated:
+  at: "2026-02-01T00:00:00Z"\n---\n`,
     });
     expect(advisories).toHaveLength(2);
     expect(advisories.join('\n')).not.toContain('not found');

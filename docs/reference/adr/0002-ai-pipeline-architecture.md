@@ -1,12 +1,14 @@
 ---
-id: adr-0002
 type: architecture-design
 title: ADR-0002 AI Pipeline Three-Layer Architecture
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定 AI 管道采用三层架构。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0002
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0002: AI Pipeline Three-Layer Architecture

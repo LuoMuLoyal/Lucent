@@ -1,9 +1,13 @@
 ---
+type: architecture-design
 title: ADR-0015 .env → .env + YAML Configuration Coexistence
-status: frozen
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定 .env 与 YAML 配置并存（已由 ADR-0018 取代）。
+status: deprecated
+superseded_by: /reference/adr/0018-config-env-only.md
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # ADR-0015: .env → .env + YAML Configuration Coexistence

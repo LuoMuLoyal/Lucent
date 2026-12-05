@@ -1,10 +1,14 @@
 ---
-id: mod-analysis
 type: module-design
 title: 今日分析引擎
-parent: lucent-architecture
-status: active
-owner: backend
+description: "今日分析"引擎:监听数据变更领域事件,异步重算并物化当日的 AI 健康分析 (LLM 结构化输出),支持版本化 materializatio…
+status: stable
+generated:
+  by: "team:backend"
+  at: "2026-12-04T00:00:00Z"
+x-lucent-id: mod-analysis
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # analysis

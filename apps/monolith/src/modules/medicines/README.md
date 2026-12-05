@@ -1,10 +1,14 @@
 ---
-id: mod-medicines
 type: module-design
 title: 药品知识目录
-parent: lucent-architecture
-status: active
-owner: backend
+description: 药品知识库查询（中/英双源分离）、AI 药盒图片识别、用药风险检查。 数据事实源是导入后的 PostgreSQL 持久表；导入策略变更须同步更…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-medicines
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # medicines

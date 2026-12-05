@@ -1,9 +1,13 @@
 ---
-id: mod-layouts
 type: module-design
 title: 表面布局存储
-parent: lucent-architecture
-status: active
+description: 界面布局的后端权威副本。客户端（`Luminous`）让用户决定「每个 tab 挂哪些组件、什么顺序、 多大尺寸」，本模块只负责把那份文档存下…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-layouts
+x-lucent-parent: /explanation/architecture.md
 ---
 
 # layouts — user interface layout storage

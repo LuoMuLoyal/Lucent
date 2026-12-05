@@ -1,11 +1,14 @@
 ---
-id: mod-assistant
 type: module-design
 title: AI 助手
-parent: lucent-architecture
-status: active
-owner: backend
-updated: 2026-12-03
+description: 基于 LangGraph 的多意图路由 AI 助手：SSE 流式对话、健康数据读取、药品知识 检索（RAG）、日报/设置写入提案（HITL 确…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-03T00:00:00Z'
+x-lucent-id: mod-assistant
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # assistant

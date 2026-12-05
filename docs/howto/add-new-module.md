@@ -1,9 +1,12 @@
 ---
+type: how-to
 title: 新增 NestJS 模块
-status: active
-owner: backend
-quadrant: howto
-updated: 2026-12-01
+description: 新增 NestJS 模块的目录、分层与登记步骤。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # How-To: 新增 NestJS 模块

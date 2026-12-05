@@ -1,12 +1,14 @@
 ---
-id: adr-0010
 type: architecture-design
 title: ADR-0010 Full-Stack Tracing — OpenTelemetry + Jaeger, Retire requestId
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定全链路追踪用 OpenTelemetry + Jaeger，停用 requestId。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0010
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0010: Full-Stack Tracing — OpenTelemetry + Jaeger, Retire requestId

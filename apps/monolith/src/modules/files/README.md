@@ -1,10 +1,14 @@
 ---
-id: mod-files
 type: module-design
 title: 文件直传入口
-parent: lucent-architecture
-status: active
-owner: backend
+description: 客户端文件直传的最小入口:校验 MIME 类型与大小上限后,向对象存储后端请求 presigned 上传 URL,客户端绕过服务器直接上传。本…
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-04T00:00:00Z'
+x-lucent-id: mod-files
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # files

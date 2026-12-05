@@ -1,13 +1,16 @@
 ---
-id: lucent-architecture
 type: architecture-design
 title: Lucent 架构（跨模块心智模型）
-parent: lucent-goal
-status: active
-owner: backend
-quadrant: explanation
-updated: 2026-12-01
-depends-on: [lucent-contract-generation, lucent-dual-graph, lucent-context-map]
+description: 跨模块心智模型：分层、依赖方向与请求生命周期。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: lucent-architecture
+x-lucent-parent: /specs/goal-and-requirements.md
+x-lucent-owner: backend
+x-lucent-depends-on:
+  [lucent-contract-generation, lucent-dual-graph, lucent-context-map]
 ---
 
 # Lucent Architecture

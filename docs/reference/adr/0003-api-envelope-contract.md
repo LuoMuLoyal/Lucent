@@ -1,9 +1,13 @@
 ---
+type: architecture-design
 title: ADR-0003 API Envelope Contract
-status: frozen
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定响应包封（已由 ADR-0012 取代）。
+status: deprecated
+superseded_by: /reference/adr/0012-error-contract-and-result-boundary.md
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-owner: backend
 ---
 
 # ADR-0003: API Envelope Contract

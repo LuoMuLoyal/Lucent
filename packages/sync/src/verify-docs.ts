@@ -12,7 +12,12 @@
  *   2. every hand-written page under `content/nav/` exists on the site —
  *      navigation pages are the only files that do not come from a sync;
  *   3. no source contributes zero pages, which would otherwise pass 1 and 2
- *      while silently publishing nothing.
+ *      while silently publishing nothing;
+ *   4. the agent surface is present and consistent: `public/llms.txt` exists,
+ *      lists every page that reached the site, and every link it advertises
+ *      resolves back to a page (a wrong origin or prefix would otherwise ship
+ *      dead URLs that no human notices), and each source's raw OKF bundle has
+ *      its `index.md`.
  *
  * A source that is missing entirely is an error from `createContext`, not an
  * empty section.
@@ -20,11 +25,12 @@
  * Exit code 0 passes, 1 fails.
  */
 import { existsSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 import { createContext, moduleDir } from './context.ts'
 import type { SyncContext } from './context.ts'
+import { deploymentPrefix } from './llms.ts'
 import { isPublished, toSitePath } from './paths.ts'
 import { buildSources, discover } from './sources.ts'
 import { walk } from './walk.ts'
@@ -84,6 +90,35 @@ async function expectedNavPages(context: SyncContext): Promise<string[]> {
     .map((file) => relative(navRoot, file).split('\\').join('/'))
 }
 
+/** The `/docs/...` or `/okf/...` path of every link in an `llms.txt` body. */
+function parseLlmsLinks(body: string, prefix: string): string[] {
+  return [...body.matchAll(/^- \[[^\]]*\]\((https?:\/\/[^)]+)\)/gm)]
+    .map((match) => new URL(match[1]).pathname)
+    .map((path) => (path.startsWith(prefix) ? path.slice(prefix.length) : path))
+}
+
+/**
+ * Routes that have no file in `content/docs`.
+ *
+ * `api/**` is compiled from the OpenAPI document at build time
+ * (`openapi.staticSource({ baseDir: 'api' })` in `src/lib/source.ts`), so it is
+ * invisible to a filesystem walk. Listing it is still correct — it is the one
+ * section an agent most wants to find — so the link check has to know about it.
+ */
+const virtualRoutePrefixes = ['/docs/api']
+
+/** `docs/<rest>` files a route could map to, both extension and index forms. */
+function routeCandidates(route: string): string[] {
+  const rel = route.replace(/^\/?docs\/?/, '')
+  if (rel === '') return ['index.md', 'index.mdx']
+  return [
+    `${rel}.md`,
+    `${rel}.mdx`,
+    `${rel}/index.md`,
+    `${rel}/index.mdx`,
+  ]
+}
+
 const failures: string[] = []
 const rows: string[] = []
 
@@ -123,6 +158,48 @@ if (missingNav > 0) {
 rows.push(
   `  ${missingNav === 0 ? 'ok  ' : 'FAIL'} ${'navigation'.padEnd(10)} ${String(navPages.length - missingNav).padStart(4)}/${navPages.length} pages present`,
 )
+
+// 4. The agent surface: llms.txt and the raw bundle roots.
+const llmsPath = join(ctx.appRoot, 'public', 'llms.txt')
+if (!existsSync(llmsPath)) {
+  failures.push('public/llms.txt is missing — run `pnpm sync:docs` to regenerate it')
+  rows.push(`  FAIL ${'llms.txt'.padEnd(10)} not generated`)
+} else {
+  const listed = parseLlmsLinks(await readFile(llmsPath, 'utf8'), await deploymentPrefix(ctx))
+  const broken = listed.filter((path) => {
+    // `/okf/...` is a file in `public/`, not a page.
+    if (path.startsWith('/okf/')) return !existsSync(join(ctx.appRoot, 'public', path))
+    if (virtualRoutePrefixes.some((prefix) => path.startsWith(prefix))) return false
+    return !routeCandidates(path).some((rel) => existsSync(join(ctx.contentDir, rel)))
+  })
+  if (broken.length > 0) {
+    failures.push(
+      `public/llms.txt advertises ${broken.length} link(s) with no page behind them, ` +
+        `e.g. ${broken[0]} — a wrong origin or deployment prefix produces dead URLs`,
+    )
+  }
+  // Every published page must be listed: an entry that is missing is invisible
+  // to an agent that only reads llms.txt, which is the silent half of the bug.
+  const published = (await walk(ctx.contentDir, true)).filter((file) => /\.mdx?$/.test(file)).length
+  if (listed.length < published) {
+    failures.push(
+      `public/llms.txt lists ${listed.length} routes but ${published} pages were published — regenerate the sync`,
+    )
+  }
+  rows.push(
+    `  ${broken.length === 0 ? 'ok  ' : 'FAIL'} ${'llms.txt'.padEnd(10)} ${String(listed.length).padStart(4)} routes, ${broken.length} broken`,
+  )
+}
+
+const rawMissing = buildSources(ctx).filter(
+  (source) => !existsSync(join(ctx.appRoot, 'public', 'okf', source.name, 'index.md')),
+)
+if (rawMissing.length > 0) {
+  failures.push(
+    `raw OKF bundle root missing for ${rawMissing.map((s) => s.name).join(', ')} — ` +
+      'each docs/ source needs an index.md declaring okf_version',
+  )
+}
 
 console.log('Documentation gate\n')
 for (const row of rows) console.log(row)

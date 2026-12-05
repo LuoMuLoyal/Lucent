@@ -1,12 +1,14 @@
 ---
-id: adr-0025
 type: architecture-design
 title: ADR-0025 领域事件与任务投递的分界
-parent: lucent-architecture
-status: active
-owner: backend
-quadrant: reference
-updated: 2026-12-01
+description: 决定领域事件与任务投递的分界。
+status: stable
+generated:
+  by: 'team:backend'
+  at: '2026-12-01T00:00:00Z'
+x-lucent-id: adr-0025
+x-lucent-parent: /explanation/architecture.md
+x-lucent-owner: backend
 ---
 
 # ADR-0025: 领域事件与任务投递的分界
