@@ -12,4 +12,4 @@ name = "lucent-python"
 #
 # Explicit list rather than `apps/*` on purpose — a glob would make uv scan every
 # TypeScript app for a pyproject.toml that will never exist there.
-members = ["apps/ontology"]
+members = ["apps/hypergraph", "apps/ontology"]
