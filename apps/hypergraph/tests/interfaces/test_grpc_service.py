@@ -1,0 +1,115 @@
+"""The gRPC surface, exercised over a real channel.
+
+An in-process server on an ephemeral port is used rather than a mocked stub: the
+things worth pinning here are the ones mocks cannot show — that ``Health`` is
+reachable without a token, that ``Query`` is not, and that a refusal arrives as an
+``ErrorKind`` rather than as a status code the caller has to interpret.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import grpc
+import pytest
+
+from knowledge_hypergraph.application.exceptions import StoreUnavailableError
+from knowledge_hypergraph.application.use_cases import CheckHealth, RunQuery
+from knowledge_hypergraph.domain.value_objects import HealthStatus
+from knowledge_hypergraph.interfaces.grpc.auth import BearerTokenInterceptor
+from knowledge_hypergraph.interfaces.grpc.servicer import KnowledgeHypergraphServicer
+from knowledge_hypergraph.v1 import knowledge_hypergraph_pb2 as pb
+from knowledge_hypergraph.v1 import knowledge_hypergraph_pb2_grpc as pb_grpc
+from tests.fakes.fake_hypergraph_port import FakeHypergraphPort, rows
+
+pytestmark = pytest.mark.anyio
+
+TOKEN = "test-token"  # noqa: S105 - a test fixture token, not a credential
+AUTH = (("authorization", f"Bearer {TOKEN}"),)
+
+
+@asynccontextmanager
+async def served(port: FakeHypergraphPort, *, token: str = TOKEN) -> AsyncIterator[pb_grpc.KnowledgeHypergraphStub]:
+    """Start the servicer on an ephemeral port and yield a stub for it."""
+    servicer = KnowledgeHypergraphServicer(
+        run_query=RunQuery(port=port),
+        check_health=CheckHealth(port=port),
+    )
+    server = grpc.aio.server(interceptors=[BearerTokenInterceptor(token)])
+    pb_grpc.add_KnowledgeHypergraphServicer_to_server(servicer, server)
+    bound = server.add_insecure_port("127.0.0.1:0")
+    await server.start()
+    channel = grpc.aio.insecure_channel(f"127.0.0.1:{bound}")
+    try:
+        yield pb_grpc.KnowledgeHypergraphStub(channel)
+    finally:
+        await channel.close()
+        await server.stop(grace=0)
+
+
+async def test_health_is_reachable_without_a_token() -> None:
+    port = FakeHypergraphPort(
+        status=HealthStatus(available=True, database="knowledge_hypergraph", server_version="3.15.0")
+    )
+
+    async with served(port) as stub:
+        reply = await stub.Health(pb.HealthRequest())
+
+    assert reply.available is True
+    assert reply.database == "knowledge_hypergraph"
+    assert reply.server_version == "3.15.0"
+
+
+async def test_query_without_a_token_is_unauthenticated() -> None:
+    async with served(FakeHypergraphPort()) as stub:
+        with pytest.raises(grpc.aio.AioRpcError) as raised:
+            await stub.Query(pb.QueryRequest(typeql="match $x isa drug;"))
+
+    assert raised.value.code() is grpc.StatusCode.UNAUTHENTICATED
+
+
+async def test_query_with_a_token_returns_rows_and_columns() -> None:
+    port = FakeHypergraphPort(result=rows({"name": "Warfarin", "prov": "lucent:edge/1"}))
+
+    async with served(port) as stub:
+        reply = await stub.Query(
+            pb.QueryRequest(typeql="match $d isa drug, has name $n; $n == ?drug;", params={"drug": "Warfarin"}),
+            metadata=AUTH,
+        )
+
+    assert list(reply.columns) == ["name", "prov"]
+    assert reply.rows[0]["name"] == "Warfarin"
+    assert reply.error.kind == pb.ERROR_KIND_UNSPECIFIED
+    assert port.executed[0][0].endswith('$n == "Warfarin"')
+
+
+async def test_a_write_is_refused_as_a_kind_not_a_status() -> None:
+    port = FakeHypergraphPort()
+
+    async with served(port) as stub:
+        reply = await stub.Query(pb.QueryRequest(typeql="insert $x isa drug;"), metadata=AUTH)
+
+    assert reply.error.kind == pb.ERROR_KIND_NOT_READ_ONLY
+    assert "insert" in reply.error.message
+    assert list(reply.rows) == []
+    assert port.executed == []
+
+
+async def test_an_unreachable_store_is_reported_as_internal() -> None:
+    port = FakeHypergraphPort(error=StoreUnavailableError("driver missing"))
+
+    async with served(port) as stub:
+        reply = await stub.Query(pb.QueryRequest(typeql="match $x isa drug;"), metadata=AUTH)
+
+    assert reply.error.kind == pb.ERROR_KIND_INTERNAL
+    assert "driver missing" in reply.error.message
+
+
+async def test_a_limit_of_zero_falls_back_to_the_default() -> None:
+    port = FakeHypergraphPort()
+
+    async with served(port) as stub:
+        await stub.Query(pb.QueryRequest(typeql="match $x isa drug;", limit=0), metadata=AUTH)
+
+    assert port.executed[0][1] == 100

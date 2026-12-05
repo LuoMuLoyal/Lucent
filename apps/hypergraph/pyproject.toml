@@ -101,13 +101,31 @@ section-order = ["future", "standard-library", "third-party", "composition", "fi
 max-returns = 5
 
 [tool.mypy]
-exclude = ["knowledge_hypergraph/v1"]
 plugins = ["pydantic.mypy"]
 strict = true
 warn_unused_configs = true
 warn_unreachable = true
 disallow_any_unimported = true
 enable_error_code = ["ignore-without-code", "truthy-bool", "redundant-expr"]
+
+# 生成的存根不过滤（过滤后它们的导入会退化成未跟随的 Any，触发 disallow_any_unimported），
+# 只忽略其内部错误：契约由 protoc 负责，不由本仓库负责。
+[[tool.mypy.overrides]]
+module = ["knowledge_hypergraph.v1.*"]
+ignore_errors = true
+
+# 驱动与 gRPC 未随包发布 py.typed，protobuf 消息类又是运行时动态构建的，
+# 因此边界模块（transport 与组合根）在这一层不追求 strict：内部错误仍由
+# ruff/测试兜住，领域与应用层保持 strict。
+[[tool.mypy.overrides]]
+module = ["typedb.*", "grpc.*", "google.protobuf.*"]
+ignore_missing_imports = true
+disable_error_code = ["import-untyped"]
+
+[[tool.mypy.overrides]]
+module = ["knowledge_hypergraph.interfaces.grpc.*", "composition.*"]
+disallow_any_unimported = false
+disable_error_code = ["no-untyped-call", "name-defined", "attr-defined", "misc"]
 
 [tool.importlinter]
 root_package = "knowledge_hypergraph"
