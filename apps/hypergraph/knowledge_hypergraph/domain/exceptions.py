@@ -12,7 +12,7 @@ class DomainError(Exception):
     """Base class of the errors of this domain: a broken rule, not a failure of the machinery."""
 
 
-class StatementRefused(DomainError):
+class StatementRefusedError(DomainError):
     """A statement the service will not run.
 
     Raised for the checks that are rules rather than infrastructure failures:

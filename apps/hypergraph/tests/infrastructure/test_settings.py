@@ -7,6 +7,7 @@ names the variable, because that is the state a first deployment lands in.
 from __future__ import annotations
 
 import pytest
+
 from knowledge_hypergraph.application.exceptions import StoreUnavailableError
 from knowledge_hypergraph.domain.value_objects import QueryResult
 from knowledge_hypergraph.infrastructure import TypeDbHypergraph, TypeDbSettings

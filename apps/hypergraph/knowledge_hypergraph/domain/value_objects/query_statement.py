@@ -22,8 +22,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from ..constants.error_kind import ErrorKind
-from ..exceptions import StatementRefused
+from knowledge_hypergraph.domain.constants.error_kind import ErrorKind
+from knowledge_hypergraph.domain.exceptions import StatementRefusedError
 
 #: A placeholder is a ``?`` followed by an identifier.
 _PLACEHOLDER = re.compile(r"\?([A-Za-z_][A-Za-z0-9_]*)")
@@ -60,24 +60,24 @@ class QueryStatement:
         """Validate ``raw`` as a single read-only statement.
 
         Raises:
-            StatementRefused: with ``SYNTAX`` when the text is empty or cannot be
+            StatementRefusedError: with ``SYNTAX`` when the text is empty or cannot be
                 read, ``MULTIPLE_STATEMENTS`` when it carries a second statement,
                 and ``NOT_READ_ONLY`` when it opens with anything but ``match``.
         """
         text = raw.strip()
         if not text:
-            raise StatementRefused(ErrorKind.SYNTAX, "The statement is empty.")
+            raise StatementRefusedError(ErrorKind.SYNTAX, "The statement is empty.")
 
         text = _drop_trailing_semicolon(text)
         clauses = _split_clauses(text)
         opener = _first_word(clauses[0]) if clauses else ""
         if opener in _WRITE_OPENERS:
-            raise StatementRefused(
+            raise StatementRefusedError(
                 ErrorKind.NOT_READ_ONLY,
                 f"'{opener}' is not read-only; this service only runs 'match' pipelines.",
             )
         if opener not in _READ_OPENERS:
-            raise StatementRefused(
+            raise StatementRefusedError(
                 ErrorKind.SYNTAX,
                 f"A TypeQL statement must open with 'match', got '{opener or text[:20]}'.",
             )
@@ -93,18 +93,18 @@ class QueryStatement:
         such as ``has year ?year`` keeps meaning a number rather than a string.
 
         Raises:
-            StatementRefused: with ``SYNTAX`` when a placeholder has no value or a
+            StatementRefusedError: with ``SYNTAX`` when a placeholder has no value or a
                 value is supplied for a placeholder the statement does not carry.
         """
         unknown = set(values) - set(self.placeholders)
         if unknown:
-            raise StatementRefused(
+            raise StatementRefusedError(
                 ErrorKind.SYNTAX,
                 f"No placeholder named {sorted(unknown)} in the statement.",
             )
         missing = [name for name in self.placeholders if name not in values]
         if missing:
-            raise StatementRefused(ErrorKind.SYNTAX, f"Missing values for {missing}.")
+            raise StatementRefusedError(ErrorKind.SYNTAX, f"Missing values for {missing}.")
 
         def _substitute(match: re.Match[str]) -> str:
             return _literal(values[match.group(1)])
@@ -160,12 +160,12 @@ def _refuse_a_second_statement(clauses: list[str]) -> None:
     for clause in clauses[1:]:
         opener = _first_word(clause)
         if opener in _WRITE_OPENERS:
-            raise StatementRefused(
+            raise StatementRefusedError(
                 ErrorKind.NOT_READ_ONLY,
                 f"'{opener}' is not read-only; this service only runs 'match' pipelines.",
             )
         if opener in _STATEMENT_OPENERS:
-            raise StatementRefused(
+            raise StatementRefusedError(
                 ErrorKind.MULTIPLE_STATEMENTS,
                 "The request carries more than one statement; send one per call.",
             )
