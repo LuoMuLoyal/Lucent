@@ -56,6 +56,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: LuoMuLoyal/Luminous
+          # 钉住 develop：不给 ref 会拉默认分支，而默认分支落后于文档工作——
+          # OKF bundle 根（docs/index.md）与这段时间新增的页面都不在，verify:docs
+          # 会在站点开始构建之前就失败。
+          #
+          # 站点发布的是两个仓库正在进行的内容，不是任何一个已发布的快照。将来
+          # 若真需要 Luminous 的发布快照，这里改成 workflow 输入；不要回退成默认
+          # 分支——它产生的失败看起来像内容问题，而不是检出过期。
+          ref: develop
           path: Luminous
           # Only the parts the sync reads. The Flutter tree is not needed to
           # copy Markdown out of docs/, plans/ and lib/features/.
@@ -65,6 +73,12 @@ jobs:
             lib/features
             pubspec.yaml
           sparse-checkout-cone-mode: false
+
+      # Records what the site was built from. When a doc page goes missing the
+      # first question is which Luminous commit was used, and the sync output
+      # alone cannot answer it.
+      - name: Record Luminous revision
+        run: git -C Luminous log -1 --pretty="%h %s (%ci)"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
