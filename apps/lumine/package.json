@@ -16,6 +16,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "pretypecheck": "node scripts/generate-route-tree.ts",
     "typecheck": "tsc --noEmit",
     "start": "vite preview",
     "tauri": "tauri",
