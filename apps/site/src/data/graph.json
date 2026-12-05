@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T10:27:38.519Z",
+  "generatedAt": "2026-12-05T11:19:08.084Z",
   "nodes": [
     {
       "id": "lucent/archive/00-current/Active_Product_Loop",
@@ -9117,588 +9117,588 @@
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "lucent/archive/2026-08/2026-08-13",
       "type": "keyword",
-      "weight": 0.37433722223892096
+      "weight": 0.3747143861235811
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|lucent/archive/2026-08/2026-08-11",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "lucent/archive/2026-08/2026-08-11",
       "type": "keyword",
-      "weight": 0.34552152479298076
+      "weight": 0.34605685974049416
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|luminous/archive/2026-08/2026-08-11",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "luminous/archive/2026-08/2026-08-11",
       "type": "keyword",
-      "weight": 0.25894597836870664
+      "weight": 0.2590175887862535
     },
     {
       "id": "lucent/archive/2026-08/2026-08-09|luminous/archive/2026-08/2026-08-09",
       "source": "lucent/archive/2026-08/2026-08-09",
       "target": "luminous/archive/2026-08/2026-08-09",
       "type": "keyword",
-      "weight": 0.44056661473464975
+      "weight": 0.44075063240692225
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|lucent/archive/2026-08/2026-08-09",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "lucent/archive/2026-08/2026-08-09",
       "type": "keyword",
-      "weight": 0.24408700814195378
+      "weight": 0.24429304883496875
     },
     {
       "id": "lucent/archive/2026-08/2026-08-09|lucent/archive/2026-08/2026-08-10",
       "source": "lucent/archive/2026-08/2026-08-09",
       "target": "lucent/archive/2026-08/2026-08-10",
       "type": "keyword",
-      "weight": 0.23197393100422667
+      "weight": 0.23227260534078725
     },
     {
       "id": "lucent/archive/2026-08/2026-08-10|lucent/archive/2026-08/2026-08-11",
       "source": "lucent/archive/2026-08/2026-08-10",
       "target": "lucent/archive/2026-08/2026-08-11",
       "type": "keyword",
-      "weight": 0.2617473180605633
+      "weight": 0.2621409722845968
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|lucent/archive/2026-08/2026-08-10",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "lucent/archive/2026-08/2026-08-10",
       "type": "keyword",
-      "weight": 0.23635993547911785
+      "weight": 0.23641870888610156
     },
     {
       "id": "lucent/archive/2026-08/2026-08-11|luminous/archive/2026-08/2026-08-11",
       "source": "lucent/archive/2026-08/2026-08-11",
       "target": "luminous/archive/2026-08/2026-08-11",
       "type": "keyword",
-      "weight": 0.4082575582013679
+      "weight": 0.4086728496371926
     },
     {
       "id": "lucent/archive/2026-08/2026-08-13|lucent/archive/2026-08/2026-08-14",
       "source": "lucent/archive/2026-08/2026-08-13",
       "target": "lucent/archive/2026-08/2026-08-14",
       "type": "keyword",
-      "weight": 0.24757855254757324
+      "weight": 0.24724096905752535
     },
     {
       "id": "lucent/archive/2026-08/2026-08-13|luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "source": "lucent/archive/2026-08/2026-08-13",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "type": "keyword",
-      "weight": 0.19366497109217395
+      "weight": 0.19378240313453945
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|lucent/archive/2026-08/2026-08-14",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "lucent/archive/2026-08/2026-08-14",
       "type": "keyword",
-      "weight": 0.2557677142052316
+      "weight": 0.25551253538516383
     },
     {
       "id": "lucent/archive/2026-08/2026-08-14|luminous/archive/2026-08/2026-08-14",
       "source": "lucent/archive/2026-08/2026-08-14",
       "target": "luminous/archive/2026-08/2026-08-14",
       "type": "keyword",
-      "weight": 0.25216156971302084
+      "weight": 0.2519978051169084
     },
     {
       "id": "lucent/archive/2026-08/2026-08-15|luminous/archive/2026-08/2026-08-15",
       "source": "lucent/archive/2026-08/2026-08-15",
       "target": "luminous/archive/2026-08/2026-08-15",
       "type": "keyword",
-      "weight": 0.1962091048316692
+      "weight": 0.19561587443259143
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|lucent/archive/2026-08/2026-08-15",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "lucent/archive/2026-08/2026-08-15",
       "type": "keyword",
-      "weight": 0.1531827147507028
+      "weight": 0.15325423348870412
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report|luminous/archive/2026-08/2026-08-13",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "target": "luminous/archive/2026-08/2026-08-13",
       "type": "keyword",
-      "weight": 0.4967688135710146
+      "weight": 0.4970800559017483
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report|luminous/archive/2026-08/2026-08-14",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "target": "luminous/archive/2026-08/2026-08-14",
       "type": "keyword",
-      "weight": 0.26479349021081977
+      "weight": 0.26499107428487423
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report|luminous/archive/2026-08/2026-08-18",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "target": "luminous/archive/2026-08/2026-08-18",
       "type": "keyword",
-      "weight": 0.21121893120175977
+      "weight": 0.21132512544466758
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot|luminous/archive/2026-08/2026-08-11",
       "source": "luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "target": "luminous/archive/2026-08/2026-08-11",
       "type": "keyword",
-      "weight": 0.24614113482475325
+      "weight": 0.24635170411746282
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine|luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "target": "luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "type": "keyword",
-      "weight": 0.18825981959676893
+      "weight": 0.187422918365225
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "type": "keyword",
-      "weight": 0.18515952135591343
+      "weight": 0.18536300780852633
     },
     {
       "id": "lucent/archive/2026-08/2026-08-10|luminous/archive/2026-08/2026-08-09",
       "source": "lucent/archive/2026-08/2026-08-10",
       "target": "luminous/archive/2026-08/2026-08-09",
       "type": "keyword",
-      "weight": 0.23019039729005786
+      "weight": 0.2302390749536714
     },
     {
       "id": "lucent/archive/00-current/Active_Product_Loop|luminous/archive/2026-08/2026-08-09",
       "source": "lucent/archive/00-current/Active_Product_Loop",
       "target": "luminous/archive/2026-08/2026-08-09",
       "type": "keyword",
-      "weight": 0.19299465838214389
+      "weight": 0.19292537970280044
     },
     {
       "id": "lucent/archive/2026-08/2026-08-10|luminous/archive/2026-08/2026-08-10",
       "source": "lucent/archive/2026-08/2026-08-10",
       "target": "luminous/archive/2026-08/2026-08-10",
       "type": "keyword",
-      "weight": 0.2064334214165366
+      "weight": 0.20654282597178017
     },
     {
       "id": "luminous/archive/2026-08/2026-08-10|luminous/archive/2026-08/2026-08-11",
       "source": "luminous/archive/2026-08/2026-08-10",
       "target": "luminous/archive/2026-08/2026-08-11",
       "type": "keyword",
-      "weight": 0.16762005891622378
+      "weight": 0.16764125338585215
     },
     {
       "id": "lucent/archive/2026-08/2026-08-11|luminous/archive/2026-08/2026-08-10",
       "source": "lucent/archive/2026-08/2026-08-11",
       "target": "luminous/archive/2026-08/2026-08-10",
       "type": "keyword",
-      "weight": 0.15536003143720412
+      "weight": 0.1555219486324977
     },
     {
       "id": "luminous/archive/2026-08/2026-08-14|luminous/product/product-safety-privacy",
       "source": "luminous/archive/2026-08/2026-08-14",
       "target": "luminous/product/product-safety-privacy",
       "type": "keyword",
-      "weight": 0.19813316482693105
+      "weight": 0.19833534832764194
     },
     {
       "id": "lucent/archive/00-current/Notification_Preferences|lucent/archive/01-reference/contracts/reminder-contract",
       "source": "lucent/archive/00-current/Notification_Preferences",
       "target": "lucent/archive/01-reference/contracts/reminder-contract",
       "type": "keyword",
-      "weight": 0.25948229267129613
+      "weight": 0.259507436505702
     },
     {
       "id": "lucent/archive/00-current/Notification_Preferences|luminous/reference/openapi-client",
       "source": "lucent/archive/00-current/Notification_Preferences",
       "target": "luminous/reference/openapi-client",
       "type": "keyword",
-      "weight": 0.19447228896756075
+      "weight": 0.19459470162733294
     },
     {
       "id": "lucent/archive/00-current/Notification_Preferences|lucent/archive/01-reference/contracts/data-export-contract",
       "source": "lucent/archive/00-current/Notification_Preferences",
       "target": "lucent/archive/01-reference/contracts/data-export-contract",
       "type": "keyword",
-      "weight": 0.17221135941393506
+      "weight": 0.17221711271176354
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-export-contract|lucent/archive/01-reference/contracts/reminder-contract",
       "source": "lucent/archive/01-reference/contracts/data-export-contract",
       "target": "lucent/archive/01-reference/contracts/reminder-contract",
       "type": "keyword",
-      "weight": 0.22459724651848167
+      "weight": 0.22462651414298365
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-export-contract|lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "source": "lucent/archive/01-reference/contracts/data-export-contract",
       "target": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "type": "keyword",
-      "weight": 0.20028792778882804
+      "weight": 0.20034894462726333
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-export-contract|luminous/reference/openapi-client",
       "source": "lucent/archive/01-reference/contracts/data-export-contract",
       "target": "luminous/reference/openapi-client",
       "type": "keyword",
-      "weight": 0.1992941157731214
+      "weight": 0.19942622586239508
     },
     {
       "id": "lucent/archive/01-reference/contracts/mine-settings-contract|lucent/archive/01-reference/contracts/reminder-contract",
       "source": "lucent/archive/01-reference/contracts/mine-settings-contract",
       "target": "lucent/archive/01-reference/contracts/reminder-contract",
       "type": "keyword",
-      "weight": 0.2600301498863197
+      "weight": 0.260029506433216
     },
     {
       "id": "lucent/archive/01-reference/contracts/mine-settings-contract|luminous/reference/openapi-client",
       "source": "lucent/archive/01-reference/contracts/mine-settings-contract",
       "target": "luminous/reference/openapi-client",
       "type": "keyword",
-      "weight": 0.25244347502978004
+      "weight": 0.2526129850390204
     },
     {
       "id": "lucent/archive/01-reference/contracts/mine-settings-contract|lucent/archive/01-reference/environment",
       "source": "lucent/archive/01-reference/contracts/mine-settings-contract",
       "target": "lucent/archive/01-reference/environment",
       "type": "keyword",
-      "weight": 0.21598779081888272
+      "weight": 0.21598695383214533
     },
     {
       "id": "lucent/archive/01-reference/contracts/reminder-contract|luminous/reference/openapi-client",
       "source": "lucent/archive/01-reference/contracts/reminder-contract",
       "target": "luminous/reference/openapi-client",
       "type": "keyword",
-      "weight": 0.24558119716323376
+      "weight": 0.2456621080097463
     },
     {
       "id": "lucent/reference/adr/0003-api-envelope-contract|luminous/reference/adr/0005-result-type-and-error-handling",
       "source": "lucent/reference/adr/0003-api-envelope-contract",
       "target": "luminous/reference/adr/0005-result-type-and-error-handling",
       "type": "keyword",
-      "weight": 0.20043634152136128
+      "weight": 0.20044366844426245
     },
     {
       "id": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design|lucent/reference/adr/0003-api-envelope-contract",
       "source": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "target": "lucent/reference/adr/0003-api-envelope-contract",
       "type": "keyword",
-      "weight": 0.18552875192157278
+      "weight": 0.18557907255073283
     },
     {
       "id": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design|luminous/reference/openapi-client",
       "source": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "target": "luminous/reference/openapi-client",
       "type": "keyword",
-      "weight": 0.2397455000610211
+      "weight": 0.23996147709838953
     },
     {
       "id": "lucent/archive/01-reference/code-quality|lucent/archive/CHANGELOG",
       "source": "lucent/archive/01-reference/code-quality",
       "target": "lucent/archive/CHANGELOG",
       "type": "keyword",
-      "weight": 0.20541928678469773
+      "weight": 0.20546904785587494
     },
     {
       "id": "lucent/archive/01-reference/code-quality|lucent/archive/01-reference/toolchain",
       "source": "lucent/archive/01-reference/code-quality",
       "target": "lucent/archive/01-reference/toolchain",
       "type": "keyword",
-      "weight": 0.1993195043498882
+      "weight": 0.19942311861135542
     },
     {
       "id": "lucent/archive/01-reference/code-quality|lucent/archive/2026-07/2026-07-03",
       "source": "lucent/archive/01-reference/code-quality",
       "target": "lucent/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.19776067073661882
+      "weight": 0.19780006627992988
     },
     {
       "id": "lucent/archive/01-reference/environment|lucent/archive/CHANGELOG",
       "source": "lucent/archive/01-reference/environment",
       "target": "lucent/archive/CHANGELOG",
       "type": "keyword",
-      "weight": 0.24707636635505384
+      "weight": 0.24699917215478112
     },
     {
       "id": "lucent/archive/01-reference/environment|luminous/archive/2026-06/2026-06-02",
       "source": "lucent/archive/01-reference/environment",
       "target": "luminous/archive/2026-06/2026-06-02",
       "type": "keyword",
-      "weight": 0.20271441485971442
+      "weight": 0.20270357455646906
     },
     {
       "id": "lucent/archive/01-reference/environment|lucent/archive/01-reference/toolchain",
       "source": "lucent/archive/01-reference/environment",
       "target": "lucent/archive/01-reference/toolchain",
       "type": "keyword",
-      "weight": 0.18234836011974
+      "weight": 0.18240186063894506
     },
     {
       "id": "lucent/archive/01-reference/contracts/reminder-contract|lucent/archive/01-reference/toolchain",
       "source": "lucent/archive/01-reference/contracts/reminder-contract",
       "target": "lucent/archive/01-reference/toolchain",
       "type": "keyword",
-      "weight": 0.1777124359812987
+      "weight": 0.17775811000644165
     },
     {
       "id": "lucent/archive/2026-07/2026-07-03|lucent/archive/CHANGELOG",
       "source": "lucent/archive/2026-07/2026-07-03",
       "target": "lucent/archive/CHANGELOG",
       "type": "keyword",
-      "weight": 0.2694943847322415
+      "weight": 0.26945004287462215
     },
     {
       "id": "lucent/archive/03-archive/current-state/Meal_Analysis|lucent/archive/2026-07/2026-07-03",
       "source": "lucent/archive/03-archive/current-state/Meal_Analysis",
       "target": "lucent/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.25551260379796925
+      "weight": 0.2555250263693183
     },
     {
       "id": "lucent/archive/2026-07/2026-07-03|luminous/archive/2026-07/2026-07-03",
       "source": "lucent/archive/2026-07/2026-07-03",
       "target": "luminous/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.2395427479257708
+      "weight": 0.23952645872773667
     },
     {
       "id": "lucent/archive/2026-08/2026-08-16|lucent/reference/adr/0013-reminder-delivery-three-channel",
       "source": "lucent/archive/2026-08/2026-08-16",
       "target": "lucent/reference/adr/0013-reminder-delivery-three-channel",
       "type": "keyword",
-      "weight": 0.2019508450103683
+      "weight": 0.2012648532082936
     },
     {
       "id": "lucent/archive/2026-08/2026-08-16|luminous/archive/2026-08/2026-08-16",
       "source": "lucent/archive/2026-08/2026-08-16",
       "target": "luminous/archive/2026-08/2026-08-16",
       "type": "keyword",
-      "weight": 0.19746645290507894
+      "weight": 0.19612655455053352
     },
     {
       "id": "lucent/archive/01-reference/code-quality|lucent/archive/2026-08/2026-08-16",
       "source": "lucent/archive/01-reference/code-quality",
       "target": "lucent/archive/2026-08/2026-08-16",
       "type": "keyword",
-      "weight": 0.1659296505057478
+      "weight": 0.16437263521417125
     },
     {
       "id": "lucent/archive/2026-08/2026-08-25|lucent/reference/adr/0016-observability-victoria-migration",
       "source": "lucent/archive/2026-08/2026-08-25",
       "target": "lucent/reference/adr/0016-observability-victoria-migration",
       "type": "keyword",
-      "weight": 0.21831547446176788
+      "weight": 0.21723159046395707
     },
     {
       "id": "lucent/archive/2026-08/2026-08-23|lucent/archive/2026-08/2026-08-25",
       "source": "lucent/archive/2026-08/2026-08-23",
       "target": "lucent/archive/2026-08/2026-08-25",
       "type": "keyword",
-      "weight": 0.1793414589566923
+      "weight": 0.17894188963317179
     },
     {
       "id": "lucent/archive/2026-08/2026-08-25|lucent/archive/2026-08/2026-08-26",
       "source": "lucent/archive/2026-08/2026-08-25",
       "target": "lucent/archive/2026-08/2026-08-26",
       "type": "keyword",
-      "weight": 0.17759080966477428
+      "weight": 0.17562993380283498
     },
     {
       "id": "lucent/archive/CHANGELOG|lucent/archive/ROADMAP",
       "source": "lucent/archive/CHANGELOG",
       "target": "lucent/archive/ROADMAP",
       "type": "keyword",
-      "weight": 0.2821685178219815
+      "weight": 0.2822217957865782
     },
     {
       "id": "lucent/archive/2026-07/2026-07-01|lucent/archive/CHANGELOG",
       "source": "lucent/archive/2026-07/2026-07-01",
       "target": "lucent/archive/CHANGELOG",
       "type": "keyword",
-      "weight": 0.25144811126043526
+      "weight": 0.25145252152388164
     },
     {
       "id": "lucent/archive/superpowers/plans/2026-08-22-error-contract-closeout-plan|lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "source": "lucent/archive/superpowers/plans/2026-08-22-error-contract-closeout-plan",
       "target": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "type": "keyword",
-      "weight": 0.4044493321398639
+      "weight": 0.40453433948207335
     },
     {
       "id": "lucent/archive/superpowers/plans/2026-08-22-error-contract-closeout-plan|lucent/reference/adr/0012-error-contract-and-result-boundary",
       "source": "lucent/archive/superpowers/plans/2026-08-22-error-contract-closeout-plan",
       "target": "lucent/reference/adr/0012-error-contract-and-result-boundary",
       "type": "keyword",
-      "weight": 0.2500869908424418
+      "weight": 0.2501072334966357
     },
     {
       "id": "lucent/archive/superpowers/plans/2026-08-22-error-contract-closeout-plan|lucent/archive/superpowers/specs/2026-08-22-domain-failure-result-boundary-design",
       "source": "lucent/archive/superpowers/plans/2026-08-22-error-contract-closeout-plan",
       "target": "lucent/archive/superpowers/specs/2026-08-22-domain-failure-result-boundary-design",
       "type": "keyword",
-      "weight": 0.23395301162677096
+      "weight": 0.23393590511852894
     },
     {
       "id": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design|lucent/reference/adr/0012-error-contract-and-result-boundary",
       "source": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "target": "lucent/reference/adr/0012-error-contract-and-result-boundary",
       "type": "keyword",
-      "weight": 0.3434894694237789
+      "weight": 0.3435502618719345
     },
     {
       "id": "lucent/archive/superpowers/specs/2026-08-22-domain-failure-result-boundary-design|lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "source": "lucent/archive/superpowers/specs/2026-08-22-domain-failure-result-boundary-design",
       "target": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "type": "keyword",
-      "weight": 0.2670972017774167
+      "weight": 0.2671460007978231
     },
     {
       "id": "lucent/reference/adr/0012-error-contract-and-result-boundary|luminous/reference/adr/0005-result-type-and-error-handling",
       "source": "lucent/reference/adr/0012-error-contract-and-result-boundary",
       "target": "luminous/reference/adr/0005-result-type-and-error-handling",
       "type": "keyword",
-      "weight": 0.35193570338851593
+      "weight": 0.3519217484624599
     },
     {
       "id": "lucent/reference/adr/0012-error-contract-and-result-boundary|luminous/reference/data-layer",
       "source": "lucent/reference/adr/0012-error-contract-and-result-boundary",
       "target": "luminous/reference/data-layer",
       "type": "keyword",
-      "weight": 0.23065448437142663
+      "weight": 0.23067840157849145
     },
     {
       "id": "lucent/archive/01-reference/contracts/app-info-contract|lucent/archive/01-reference/contracts/environment-contract",
       "source": "lucent/archive/01-reference/contracts/app-info-contract",
       "target": "lucent/archive/01-reference/contracts/environment-contract",
       "type": "keyword",
-      "weight": 0.18553761822036827
+      "weight": 0.18555885977201608
     },
     {
       "id": "lucent/archive/01-reference/contracts/environment-contract|lucent/archive/2026-06/2026-06-06",
       "source": "lucent/archive/01-reference/contracts/environment-contract",
       "target": "lucent/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.23023407749664912
+      "weight": 0.23025866573833206
     },
     {
       "id": "lucent/archive/01-reference/contracts/environment-contract|luminous/archive/2026-06/2026-06-06",
       "source": "lucent/archive/01-reference/contracts/environment-contract",
       "target": "luminous/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.2258738361774198
+      "weight": 0.22588967723318693
     },
     {
       "id": "lucent/archive/01-reference/contracts/environment-contract|lucent/archive/01-reference/contracts/mine-settings-contract",
       "source": "lucent/archive/01-reference/contracts/environment-contract",
       "target": "lucent/archive/01-reference/contracts/mine-settings-contract",
       "type": "keyword",
-      "weight": 0.2008513524377278
+      "weight": 0.20085978618065048
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-capabilities|lucent/reference/assistant-safety",
       "source": "lucent/archive/01-reference/contracts/assistant-capabilities",
       "target": "lucent/reference/assistant-safety",
       "type": "keyword",
-      "weight": 0.25049911344100634
+      "weight": 0.2505233819679812
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-capabilities|lucent/archive/03-archive/current-state/Medicine_Data_RAG",
       "source": "lucent/archive/01-reference/contracts/assistant-capabilities",
       "target": "lucent/archive/03-archive/current-state/Medicine_Data_RAG",
       "type": "keyword",
-      "weight": 0.24681869051413682
+      "weight": 0.2468912557664927
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-capabilities|lucent/archive/01-reference/contracts/data-sources-cn-products",
       "source": "lucent/archive/01-reference/contracts/assistant-capabilities",
       "target": "lucent/archive/01-reference/contracts/data-sources-cn-products",
       "type": "keyword",
-      "weight": 0.23154372929334915
+      "weight": 0.23160170924788043
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-contract|lucent/archive/01-reference/contracts/assistant-rollout",
       "source": "lucent/archive/01-reference/contracts/assistant-contract",
       "target": "lucent/archive/01-reference/contracts/assistant-rollout",
       "type": "keyword",
-      "weight": 0.16794152446508964
+      "weight": 0.16795271906800366
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-capabilities|lucent/archive/01-reference/contracts/assistant-rollout",
       "source": "lucent/archive/01-reference/contracts/assistant-capabilities",
       "target": "lucent/archive/01-reference/contracts/assistant-rollout",
       "type": "keyword",
-      "weight": 0.15350180687430331
+      "weight": 0.1535064664701283
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources|lucent/archive/01-reference/contracts/data-sources-cn-products",
       "source": "lucent/archive/01-reference/contracts/data-sources",
       "target": "lucent/archive/01-reference/contracts/data-sources-cn-products",
       "type": "keyword",
-      "weight": 0.3554744598037195
+      "weight": 0.3552512036783502
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources|lucent/archive/01-reference/contracts/data-sources-drugbank",
       "source": "lucent/archive/01-reference/contracts/data-sources",
       "target": "lucent/archive/01-reference/contracts/data-sources-drugbank",
       "type": "keyword",
-      "weight": 0.28381539067940426
+      "weight": 0.28367517760944705
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources|lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "source": "lucent/archive/01-reference/contracts/data-sources",
       "target": "lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "type": "keyword",
-      "weight": 0.24608201977910743
+      "weight": 0.2461517522044382
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-cn-products|lucent/archive/01-reference/contracts/data-sources-drugbank",
       "source": "lucent/archive/01-reference/contracts/data-sources-cn-products",
       "target": "lucent/archive/01-reference/contracts/data-sources-drugbank",
       "type": "keyword",
-      "weight": 0.2388978639693635
+      "weight": 0.23869323063000783
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-drugbank|lucent/archive/03-archive/current-state/Medicine_Data_RAG",
       "source": "lucent/archive/01-reference/contracts/data-sources-drugbank",
       "target": "lucent/archive/03-archive/current-state/Medicine_Data_RAG",
       "type": "keyword",
-      "weight": 0.21589467004063398
+      "weight": 0.21600367847638216
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-capabilities|lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "source": "lucent/archive/01-reference/contracts/assistant-capabilities",
       "target": "lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "type": "keyword",
-      "weight": 0.22971626799082318
+      "weight": 0.2297340745935989
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-drugbank|lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "source": "lucent/archive/01-reference/contracts/data-sources-drugbank",
       "target": "lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "type": "keyword",
-      "weight": 0.19906686807306131
+      "weight": 0.19912427550048292
     },
     {
       "id": "lucent/archive/01-reference/contracts/assistant-capabilities|lucent/archive/03-archive/current-state/Assistant_Runtime",
       "source": "lucent/archive/01-reference/contracts/assistant-capabilities",
       "target": "lucent/archive/03-archive/current-state/Assistant_Runtime",
       "type": "keyword",
-      "weight": 0.2137624956835466
+      "weight": 0.21378253332984168
     },
     {
       "id": "lucent/archive/03-archive/current-state/Assistant_Runtime|lucent/archive/2026-07/2026-07-02",
       "source": "lucent/archive/03-archive/current-state/Assistant_Runtime",
       "target": "lucent/archive/2026-07/2026-07-02",
       "type": "keyword",
-      "weight": 0.20654939606313502
+      "weight": 0.20656248729912163
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-cn-products|lucent/archive/03-archive/current-state/Assistant_Runtime",
       "source": "lucent/archive/01-reference/contracts/data-sources-cn-products",
       "target": "lucent/archive/03-archive/current-state/Assistant_Runtime",
       "type": "keyword",
-      "weight": 0.1909753837702351
+      "weight": 0.1910295135795558
     },
     {
       "id": "lucent/archive/03-archive/current-state/Meal_Analysis|lucent/reference/adr/0005-meal-analysis-write-time-pipeline",
@@ -9712,154 +9712,154 @@
       "source": "lucent/archive/03-archive/current-state/Meal_Analysis",
       "target": "lucent/archive/2026-07/2026-07-01",
       "type": "keyword",
-      "weight": 0.33023936079529637
+      "weight": 0.3302864046694122
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources|lucent/archive/03-archive/current-state/Medicine_Data_RAG",
       "source": "lucent/archive/01-reference/contracts/data-sources",
       "target": "lucent/archive/03-archive/current-state/Medicine_Data_RAG",
       "type": "keyword",
-      "weight": 0.22714398933333715
+      "weight": 0.22711486955040705
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-medical-qa|lucent/reference/assistant-safety",
       "source": "lucent/archive/01-reference/contracts/data-sources-medical-qa",
       "target": "lucent/reference/assistant-safety",
       "type": "keyword",
-      "weight": 0.18869017579615166
+      "weight": 0.18872179845192913
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources|lucent/reference/assistant-safety",
       "source": "lucent/archive/01-reference/contracts/data-sources",
       "target": "lucent/reference/assistant-safety",
       "type": "keyword",
-      "weight": 0.17717588866681233
+      "weight": 0.17705819566496125
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/archive/2026-07/2026-07-02",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/archive/2026-07/2026-07-02",
       "type": "keyword",
-      "weight": 0.2866990535240601
+      "weight": 0.2867034588637623
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/archive/2026-06/2026-06-09",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/archive/2026-06/2026-06-09",
       "type": "keyword",
-      "weight": 0.27246721191396484
+      "weight": 0.2724970515104798
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/archive/2026-06/2026-06-08",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/archive/2026-06/2026-06-08",
       "type": "keyword",
-      "weight": 0.27043671059098484
+      "weight": 0.2704471563569774
     },
     {
       "id": "lucent/archive/2026-06/2026-06-06|luminous/archive/2026-06/2026-06-06",
       "source": "lucent/archive/2026-06/2026-06-06",
       "target": "luminous/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.3128918020845397
+      "weight": 0.3128731832766928
     },
     {
       "id": "luminous/archive/2026-06/2026-06-02|luminous/archive/2026-06/2026-06-06",
       "source": "luminous/archive/2026-06/2026-06-02",
       "target": "luminous/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.28975566695313504
+      "weight": 0.2897690188925968
     },
     {
       "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/2026-06/2026-06-11",
       "source": "luminous/archive/2026-06/2026-06-06",
       "target": "luminous/archive/2026-06/2026-06-11",
       "type": "keyword",
-      "weight": 0.27262095961901667
+      "weight": 0.27261723401590277
     },
     {
       "id": "luminous/archive/2026-06/2026-06-10|luminous/archive/2026-06/2026-06-11",
       "source": "luminous/archive/2026-06/2026-06-10",
       "target": "luminous/archive/2026-06/2026-06-11",
       "type": "keyword",
-      "weight": 0.24977667372319165
+      "weight": 0.2497670080959152
     },
     {
       "id": "luminous/archive/2026-06/2026-06-08|luminous/archive/2026-06/2026-06-10",
       "source": "luminous/archive/2026-06/2026-06-08",
       "target": "luminous/archive/2026-06/2026-06-10",
       "type": "keyword",
-      "weight": 0.24502760941063165
+      "weight": 0.2450169943685064
     },
     {
-      "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/2026-06/2026-06-10",
-      "source": "luminous/archive/2026-06/2026-06-06",
+      "id": "lucent/archive/01-reference/contracts/reminder-contract|luminous/archive/2026-06/2026-06-10",
+      "source": "lucent/archive/01-reference/contracts/reminder-contract",
       "target": "luminous/archive/2026-06/2026-06-10",
       "type": "keyword",
-      "weight": 0.22270608711798454
+      "weight": 0.22271860741489302
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/2026-07/2026-07-02",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/2026-07/2026-07-02",
       "type": "keyword",
-      "weight": 0.26585985397161493
+      "weight": 0.26586824621678024
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "type": "keyword",
-      "weight": 0.25807914101994284
+      "weight": 0.2581149008059007
     },
     {
       "id": "luminous/archive/2026-07/2026-07-02|luminous/archive/2026-07/2026-07-03",
       "source": "luminous/archive/2026-07/2026-07-02",
       "target": "luminous/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.3529383796465044
+      "weight": 0.35299129725124434
     },
     {
       "id": "luminous/archive/2026-07/2026-07-02|luminous/archive/2026-08-31-doc-governance/Auth_Forui_Migration_Pattern",
       "source": "luminous/archive/2026-07/2026-07-02",
       "target": "luminous/archive/2026-08-31-doc-governance/Auth_Forui_Migration_Pattern",
       "type": "keyword",
-      "weight": 0.3171318605235736
+      "weight": 0.3171400796998105
     },
     {
       "id": "lucent/archive/2026-07/2026-07-01|luminous/archive/2026-07/2026-07-01",
       "source": "lucent/archive/2026-07/2026-07-01",
       "target": "luminous/archive/2026-07/2026-07-01",
       "type": "keyword",
-      "weight": 0.23296782164340277
+      "weight": 0.2330179756876838
     },
     {
       "id": "luminous/archive/2026-06/2026-06-08|luminous/archive/2026-07/2026-07-03",
       "source": "luminous/archive/2026-06/2026-06-08",
       "target": "luminous/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.259504207054762
+      "weight": 0.2595228464554672
     },
     {
       "id": "luminous/archive/2026-06/2026-06-25|luminous/archive/2026-07/2026-07-03",
       "source": "luminous/archive/2026-06/2026-06-25",
       "target": "luminous/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.2550231759516358
+      "weight": 0.25482550688128197
     },
     {
       "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "source": "luminous/archive/2026-06/2026-06-06",
       "target": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "type": "keyword",
-      "weight": 0.2270465825479719
+      "weight": 0.22707330734359926
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails|luminous/reference/openapi-client",
       "source": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "target": "luminous/reference/openapi-client",
       "type": "keyword",
-      "weight": 0.21995131530625822
+      "weight": 0.22009763999368642
     },
     {
       "id": "lucent/archive/03-archive/current-state/Meal_Analysis|lucent/archive/2026-07/2026-07-02",
@@ -9873,56 +9873,56 @@
       "source": "lucent/archive/2026-07/2026-07-01",
       "target": "lucent/archive/2026-07/2026-07-02",
       "type": "keyword",
-      "weight": 0.2298916988503175
+      "weight": 0.22992444781190383
     },
     {
       "id": "lucent/archive/2026-07/2026-07-02|lucent/archive/2026-07/2026-07-03",
       "source": "lucent/archive/2026-07/2026-07-02",
       "target": "lucent/archive/2026-07/2026-07-03",
       "type": "keyword",
-      "weight": 0.2090071076806903
+      "weight": 0.2090172692369855
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-food-composition|lucent/archive/03-archive/current-state/_MOC",
       "source": "lucent/archive/01-reference/contracts/data-sources-food-composition",
       "target": "lucent/archive/03-archive/current-state/_MOC",
       "type": "keyword",
-      "weight": 0.18587583538556252
+      "weight": 0.18594267326481212
     },
     {
       "id": "lucent/archive/01-reference/contracts/data-sources-food-composition|lucent/archive/2026-08-31-doc-governance-audit",
       "source": "lucent/archive/01-reference/contracts/data-sources-food-composition",
       "target": "lucent/archive/2026-08-31-doc-governance-audit",
       "type": "keyword",
-      "weight": 0.16150208915039227
+      "weight": 0.16154840770358622
     },
     {
       "id": "lucent/archive/03-archive/current-state/Current_State|lucent/archive/03-archive/current-state/_MOC",
       "source": "lucent/archive/03-archive/current-state/Current_State",
       "target": "lucent/archive/03-archive/current-state/_MOC",
       "type": "keyword",
-      "weight": 0.3109948934175933
+      "weight": 0.3107349380605991
     },
     {
       "id": "lucent/archive/03-archive/current-state/_MOC|luminous/archive/2026-08-31-doc-governance/_MOC",
       "source": "lucent/archive/03-archive/current-state/_MOC",
       "target": "luminous/archive/2026-08-31-doc-governance/_MOC",
       "type": "keyword",
-      "weight": 0.21136424717905122
+      "weight": 0.2112762353474033
     },
     {
       "id": "lucent/archive/2026-08-31-doc-governance-audit|lucent/archive/2026-08/2026-08-31",
       "source": "lucent/archive/2026-08-31-doc-governance-audit",
       "target": "lucent/archive/2026-08/2026-08-31",
       "type": "keyword",
-      "weight": 0.2948157681038527
+      "weight": 0.29492118752853086
     },
     {
       "id": "lucent/archive/2026-08-31-doc-governance-audit|lucent/index",
       "source": "lucent/archive/2026-08-31-doc-governance-audit",
       "target": "lucent/index",
       "type": "keyword",
-      "weight": 0.2390170484383746
+      "weight": 0.23926189469332151
     },
     {
       "id": "lucent/archive/01-reference/contracts/README|lucent/archive/01-reference/contracts/environment-contract",
@@ -9936,217 +9936,217 @@
       "source": "lucent/archive/01-reference/contracts/reminder-contract",
       "target": "lucent/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.1698427087641562
+      "weight": 0.1698773069227057
     },
     {
       "id": "lucent/archive/superpowers/specs/2026-08-22-domain-failure-result-boundary-design|lucent/reference/adr/0012-error-contract-and-result-boundary",
       "source": "lucent/archive/superpowers/specs/2026-08-22-domain-failure-result-boundary-design",
       "target": "lucent/reference/adr/0012-error-contract-and-result-boundary",
       "type": "keyword",
-      "weight": 0.27834792543389963
+      "weight": 0.2783816082547133
     },
     {
       "id": "luminous/archive/2026-06/2026-06-02|luminous/archive/2026-06/2026-06-05",
       "source": "luminous/archive/2026-06/2026-06-02",
       "target": "luminous/archive/2026-06/2026-06-05",
       "type": "keyword",
-      "weight": 0.26431825199672543
+      "weight": 0.26431106164130785
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/archive/2026-06/2026-06-02",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/archive/2026-06/2026-06-02",
       "type": "keyword",
-      "weight": 0.2582547193723865
+      "weight": 0.25827156793250966
     },
     {
       "id": "luminous/archive/2026-06/2026-06-05|luminous/archive/2026-06/2026-06-06",
       "source": "luminous/archive/2026-06/2026-06-05",
       "target": "luminous/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.2583507458167396
+      "weight": 0.25837237253140155
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/archive/2026-06/2026-06-05",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/archive/2026-06/2026-06-05",
       "type": "keyword",
-      "weight": 0.22477202197223523
+      "weight": 0.22477736967269665
     },
     {
       "id": "luminous/archive/2026-06/2026-06-07|luminous/archive/2026-06/2026-06-08",
       "source": "luminous/archive/2026-06/2026-06-07",
       "target": "luminous/archive/2026-06/2026-06-08",
       "type": "keyword",
-      "weight": 0.34025606625632565
+      "weight": 0.3402411024845132
     },
     {
       "id": "luminous/archive/2026-06/2026-06-07|luminous/archive/2026-06/2026-06-12",
       "source": "luminous/archive/2026-06/2026-06-07",
       "target": "luminous/archive/2026-06/2026-06-12",
       "type": "keyword",
-      "weight": 0.2799100967328898
+      "weight": 0.279938599793631
     },
     {
       "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/2026-06/2026-06-07",
       "source": "luminous/archive/2026-06/2026-06-06",
       "target": "luminous/archive/2026-06/2026-06-07",
       "type": "keyword",
-      "weight": 0.2645209712586943
+      "weight": 0.26449887640729275
     },
     {
       "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/2026-06/2026-06-12",
       "source": "luminous/archive/2026-06/2026-06-06",
       "target": "luminous/archive/2026-06/2026-06-12",
       "type": "keyword",
-      "weight": 0.2695014702780336
+      "weight": 0.26953893985305566
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/2026-06/2026-06-12",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/2026-06/2026-06-12",
       "type": "keyword",
-      "weight": 0.23875496775029237
+      "weight": 0.23877772404062728
     },
     {
       "id": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design|luminous/reference/adr/0005-result-type-and-error-handling",
       "source": "lucent/archive/superpowers/specs/2026-08-22-error-contract-closeout-design",
       "target": "luminous/reference/adr/0005-result-type-and-error-handling",
       "type": "keyword",
-      "weight": 0.23881321322627444
+      "weight": 0.2388369047138395
     },
     {
       "id": "lucent/archive/01-reference/contracts/reminder-contract|lucent/archive/01-reference/event-catalog",
       "source": "lucent/archive/01-reference/contracts/reminder-contract",
       "target": "lucent/archive/01-reference/event-catalog",
       "type": "keyword",
-      "weight": 0.2280406504889494
+      "weight": 0.22805648189837574
     },
     {
       "id": "lucent/archive/01-reference/environment|lucent/reference/adr/0004-deployment-model",
       "source": "lucent/archive/01-reference/environment",
       "target": "lucent/reference/adr/0004-deployment-model",
       "type": "keyword",
-      "weight": 0.20085720912657512
+      "weight": 0.20079812843616562
     },
     {
       "id": "lucent/archive/2026-06/2026-06-14|lucent/reference/adr/0004-deployment-model",
       "source": "lucent/archive/2026-06/2026-06-14",
       "target": "lucent/reference/adr/0004-deployment-model",
       "type": "keyword",
-      "weight": 0.186404536071767
+      "weight": 0.18632442515874026
     },
     {
       "id": "lucent/archive/01-reference/contracts/reminder-contract|lucent/reference/adr/0004-deployment-model",
       "source": "lucent/archive/01-reference/contracts/reminder-contract",
       "target": "lucent/reference/adr/0004-deployment-model",
       "type": "keyword",
-      "weight": 0.15411467180851474
+      "weight": 0.15410088831581423
     },
     {
       "id": "luminous/archive/2026-06/2026-06-08|luminous/archive/2026-06/2026-06-09",
       "source": "luminous/archive/2026-06/2026-06-08",
       "target": "luminous/archive/2026-06/2026-06-09",
       "type": "keyword",
-      "weight": 0.342185676589602
+      "weight": 0.3422293788678574
     },
     {
       "id": "luminous/archive/2026-06/2026-06-07|luminous/archive/2026-06/2026-06-09",
       "source": "luminous/archive/2026-06/2026-06-07",
       "target": "luminous/archive/2026-06/2026-06-09",
       "type": "keyword",
-      "weight": 0.2616471560464363
+      "weight": 0.26168175514743314
     },
     {
       "id": "luminous/archive/2026-06/2026-06-14|luminous/archive/product/MVP_Demo_Script",
       "source": "luminous/archive/2026-06/2026-06-14",
       "target": "luminous/archive/product/MVP_Demo_Script",
       "type": "keyword",
-      "weight": 0.24770260391526328
+      "weight": 0.2477073152569543
     },
     {
       "id": "luminous/archive/2026-06/2026-06-14|luminous/archive/2026-06/2026-06-15",
       "source": "luminous/archive/2026-06/2026-06-14",
       "target": "luminous/archive/2026-06/2026-06-15",
       "type": "keyword",
-      "weight": 0.23810851130711722
+      "weight": 0.23813946821778784
     },
     {
       "id": "luminous/archive/2026-06/2026-06-12|luminous/archive/2026-06/2026-06-14",
       "source": "luminous/archive/2026-06/2026-06-12",
       "target": "luminous/archive/2026-06/2026-06-14",
       "type": "keyword",
-      "weight": 0.2312856892933972
+      "weight": 0.23130162389788514
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "type": "keyword",
-      "weight": 0.23599560330257846
+      "weight": 0.23600378456053286
     },
     {
       "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "source": "luminous/archive/2026-06/2026-06-06",
       "target": "luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "type": "keyword",
-      "weight": 0.23026001369855467
+      "weight": 0.23027806261478218
     },
     {
       "id": "luminous/archive/2026-06/2026-06-08|luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "source": "luminous/archive/2026-06/2026-06-08",
       "target": "luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "type": "keyword",
-      "weight": 0.2052622565741274
+      "weight": 0.20526978218763028
     },
     {
       "id": "lucent/archive/2026-06/2026-06-01|lucent/archive/2026-06/2026-06-14",
       "source": "lucent/archive/2026-06/2026-06-01",
       "target": "lucent/archive/2026-06/2026-06-14",
       "type": "keyword",
-      "weight": 0.20224203108246624
+      "weight": 0.202263624613412
     },
     {
       "id": "lucent/archive/2026-06/2026-06-14|lucent/archive/CHANGELOG",
       "source": "lucent/archive/2026-06/2026-06-14",
       "target": "lucent/archive/CHANGELOG",
       "type": "keyword",
-      "weight": 0.16785197875994043
+      "weight": 0.16787991075163025
     },
     {
       "id": "lucent/archive/01-reference/environment|lucent/archive/ROADMAP",
       "source": "lucent/archive/01-reference/environment",
       "target": "lucent/archive/ROADMAP",
       "type": "keyword",
-      "weight": 0.1806992225681405
+      "weight": 0.18074069797878073
     },
     {
       "id": "lucent/archive/2026-07/2026-07-12|lucent/archive/ROADMAP",
       "source": "lucent/archive/2026-07/2026-07-12",
       "target": "lucent/archive/ROADMAP",
       "type": "keyword",
-      "weight": 0.16374701467905606
+      "weight": 0.1632565042203784
     },
     {
       "id": "lucent/archive/01-reference/environment|lucent/explanation/runtime-config-lifecycle",
       "source": "lucent/archive/01-reference/environment",
       "target": "lucent/explanation/runtime-config-lifecycle",
       "type": "keyword",
-      "weight": 0.1906161617046906
+      "weight": 0.19060097765575418
     },
     {
       "id": "lucent/explanation/runtime-config-lifecycle|luminous/archive/2026-06/2026-06-11",
       "source": "lucent/explanation/runtime-config-lifecycle",
       "target": "luminous/archive/2026-06/2026-06-11",
       "type": "keyword",
-      "weight": 0.181217158884517
+      "weight": 0.18116646644732834
     },
     {
       "id": "lucent/explanation/runtime-config-lifecycle|luminous/reference/data-layer",
       "source": "lucent/explanation/runtime-config-lifecycle",
       "target": "luminous/reference/data-layer",
       "type": "keyword",
-      "weight": 0.17923045767036871
+      "weight": 0.17921282436817884
     },
     {
       "id": "lucent/archive/01-reference/how-to/README|luminous/archive/2026-08-31-doc-governance/how-to_README",
@@ -10160,175 +10160,175 @@
       "source": "lucent/archive/01-reference/how-to/README",
       "target": "lucent/archive/2026-09-08-deploy-simplification/restore-database-backup",
       "type": "keyword",
-      "weight": 0.24534582194868007
+      "weight": 0.24233233826938014
     },
     {
       "id": "lucent/archive/01-reference/how-to/README|lucent/index",
       "source": "lucent/archive/01-reference/how-to/README",
       "target": "lucent/index",
       "type": "keyword",
-      "weight": 0.19914171368068806
+      "weight": 0.19928855645694799
     },
     {
       "id": "lucent/archive/2026-07/2026-07-17|lucent/archive/2026-09-08-deploy-simplification/restore-database-backup",
       "source": "lucent/archive/2026-07/2026-07-17",
       "target": "lucent/archive/2026-09-08-deploy-simplification/restore-database-backup",
       "type": "keyword",
-      "weight": 0.15155603175799012
+      "weight": 0.163281379595973
     },
     {
       "id": "lucent/README|lucent/index",
       "source": "lucent/README",
       "target": "lucent/index",
       "type": "keyword",
-      "weight": 0.6126544690218505
+      "weight": 0.6124350215628787
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/how-to_README|luminous/index",
       "source": "luminous/archive/2026-08-31-doc-governance/how-to_README",
       "target": "luminous/index",
       "type": "keyword",
-      "weight": 0.19411642720202152
+      "weight": 0.19421365016005332
     },
     {
       "id": "luminous/README|luminous/archive/2026-08-31-doc-governance/how-to_README",
       "source": "luminous/README",
       "target": "luminous/archive/2026-08-31-doc-governance/how-to_README",
       "type": "keyword",
-      "weight": 0.15306569235998452
+      "weight": 0.15322811894468757
     },
     {
       "id": "lucent/archive/2026-08/2026-08-03|lucent/reference/adr/0011-reminder-delivery-at-least-once",
       "source": "lucent/archive/2026-08/2026-08-03",
       "target": "lucent/reference/adr/0011-reminder-delivery-at-least-once",
       "type": "keyword",
-      "weight": 0.1596562331959791
+      "weight": 0.15963406825621293
     },
     {
       "id": "lucent/archive/01-reference/toolchain|lucent/archive/2026-08/2026-08-03",
       "source": "lucent/archive/01-reference/toolchain",
       "target": "lucent/archive/2026-08/2026-08-03",
       "type": "keyword",
-      "weight": 0.15905973630093007
+      "weight": 0.15896070747474894
     },
     {
       "id": "lucent/archive/2026-07/2026-07-03|lucent/reference/adr/0005-meal-analysis-write-time-pipeline",
       "source": "lucent/archive/2026-07/2026-07-03",
       "target": "lucent/reference/adr/0005-meal-analysis-write-time-pipeline",
       "type": "keyword",
-      "weight": 0.23588946677759612
+      "weight": 0.23590093530669395
     },
     {
       "id": "lucent/archive/2026-07/2026-07-01|lucent/reference/adr/0005-meal-analysis-write-time-pipeline",
       "source": "lucent/archive/2026-07/2026-07-01",
       "target": "lucent/reference/adr/0005-meal-analysis-write-time-pipeline",
       "type": "keyword",
-      "weight": 0.22190718221302957
+      "weight": 0.22193879374934153
     },
     {
       "id": "lucent/archive/03-archive/architecture-upgrade-analysis|luminous/archive/2026-08-31-doc-governance/architecture-upgrade-analysis",
       "source": "lucent/archive/03-archive/architecture-upgrade-analysis",
       "target": "luminous/archive/2026-08-31-doc-governance/architecture-upgrade-analysis",
       "type": "keyword",
-      "weight": 0.3516277386829588
+      "weight": 0.35214004831534085
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Current_State|luminous/archive/2026-08-31-doc-governance/_MOC",
       "source": "luminous/archive/2026-08-31-doc-governance/Current_State",
       "target": "luminous/archive/2026-08-31-doc-governance/_MOC",
       "type": "keyword",
-      "weight": 0.4154962455150384
+      "weight": 0.41549427028692637
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/_MOC|luminous/archive/product/Product_Brainstorm_2026-07-07",
       "source": "luminous/archive/2026-08-31-doc-governance/_MOC",
       "target": "luminous/archive/product/Product_Brainstorm_2026-07-07",
       "type": "keyword",
-      "weight": 0.17272402896300612
+      "weight": 0.1727901489181888
     },
     {
       "id": "lucent/archive/2026-08/2026-08-01|lucent/archive/2026-08/2026-08-17",
       "source": "lucent/archive/2026-08/2026-08-01",
       "target": "lucent/archive/2026-08/2026-08-17",
       "type": "keyword",
-      "weight": 0.21087599290549036
+      "weight": 0.2103350045369139
     },
     {
       "id": "lucent/archive/03-archive/current-state/Assistant_Runtime|lucent/archive/2026-08/2026-08-01",
       "source": "lucent/archive/03-archive/current-state/Assistant_Runtime",
       "target": "lucent/archive/2026-08/2026-08-01",
       "type": "keyword",
-      "weight": 0.18605914653785074
+      "weight": 0.18614106254765303
     },
     {
       "id": "lucent/archive/2026-08/2026-08-01|lucent/archive/2026-08/2026-08-23",
       "source": "lucent/archive/2026-08/2026-08-01",
       "target": "lucent/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.15136101048753028
+      "weight": 0.15135828908993476
     },
     {
       "id": "lucent/archive/03-archive/current-state/Auth_Security_PIN|lucent/archive/CHANGELOG",
       "source": "lucent/archive/03-archive/current-state/Auth_Security_PIN",
       "target": "lucent/archive/CHANGELOG",
       "type": "keyword",
-      "weight": 0.21569111598267446
+      "weight": 0.21568256929374272
     },
     {
       "id": "luminous/archive/2026-06/2026-06-14|luminous/archive/2026-07/2026-07-01",
       "source": "luminous/archive/2026-06/2026-06-14",
       "target": "luminous/archive/2026-07/2026-07-01",
       "type": "keyword",
-      "weight": 0.19359458375702393
+      "weight": 0.19360868110161394
     },
     {
       "id": "luminous/archive/2026-06/2026-06-22|luminous/archive/2026-07/2026-07-01",
       "source": "luminous/archive/2026-06/2026-06-22",
       "target": "luminous/archive/2026-07/2026-07-01",
       "type": "keyword",
-      "weight": 0.1797253191621876
+      "weight": 0.17973080603163608
     },
     {
       "id": "lucent/archive/03-archive/current-state/Today_Suggestion_Engine|lucent/archive/2026-07/2026-07-09",
       "source": "lucent/archive/03-archive/current-state/Today_Suggestion_Engine",
       "target": "lucent/archive/2026-07/2026-07-09",
       "type": "keyword",
-      "weight": 0.32493941668113974
+      "weight": 0.3240717769387691
     },
     {
       "id": "lucent/archive/03-archive/current-state/Today_Suggestion_Engine|lucent/archive/2026-07/2026-07-22",
       "source": "lucent/archive/03-archive/current-state/Today_Suggestion_Engine",
       "target": "lucent/archive/2026-07/2026-07-22",
       "type": "keyword",
-      "weight": 0.21486093666391715
+      "weight": 0.21502993511126098
     },
     {
       "id": "lucent/archive/03-archive/current-state/Today_Suggestion_Engine|luminous/archive/2026-07/2026-07-09",
       "source": "lucent/archive/03-archive/current-state/Today_Suggestion_Engine",
       "target": "luminous/archive/2026-07/2026-07-09",
       "type": "keyword",
-      "weight": 0.16064421052135033
+      "weight": 0.1607202534649615
     },
     {
       "id": "lucent/archive/2026-07/2026-07-09|luminous/archive/2026-07/2026-07-09",
       "source": "lucent/archive/2026-07/2026-07-09",
       "target": "luminous/archive/2026-07/2026-07-09",
       "type": "keyword",
-      "weight": 0.2132242782951872
+      "weight": 0.21276036370983104
     },
     {
       "id": "lucent/archive/2026-07/2026-07-09|lucent/archive/2026-07/2026-07-29",
       "source": "lucent/archive/2026-07/2026-07-09",
       "target": "lucent/archive/2026-07/2026-07-29",
       "type": "keyword",
-      "weight": 0.18959945238383236
+      "weight": 0.18916480804021657
     },
     {
       "id": "luminous/archive/2026-07/2026-07-07|luminous/archive/2026-07/2026-07-09",
       "source": "luminous/archive/2026-07/2026-07-07",
       "target": "luminous/archive/2026-07/2026-07-09",
       "type": "keyword",
-      "weight": 0.16082281840585083
+      "weight": 0.16080651000172694
     },
     {
       "id": "lucent/archive/2026-05/2026-05-27|lucent/archive/2026-05/2026-05-30",
@@ -10342,77 +10342,77 @@
       "source": "lucent/archive/2026-06/2026-06-04",
       "target": "luminous/archive/2026-06/2026-06-04",
       "type": "keyword",
-      "weight": 0.3022087250377088
+      "weight": 0.3022187785471377
     },
     {
       "id": "luminous/archive/2026-06/2026-06-03|luminous/archive/2026-06/2026-06-04",
       "source": "luminous/archive/2026-06/2026-06-03",
       "target": "luminous/archive/2026-06/2026-06-04",
       "type": "keyword",
-      "weight": 0.3032689614144339
+      "weight": 0.30327905019450696
     },
     {
       "id": "luminous/archive/2026-06/2026-06-04|luminous/archive/2026-06/2026-06-06",
       "source": "luminous/archive/2026-06/2026-06-04",
       "target": "luminous/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.19274611525680532
+      "weight": 0.19273805171425276
     },
     {
       "id": "lucent/archive/2026-06/2026-06-12|lucent/reference/adr/0002-ai-pipeline-architecture",
       "source": "lucent/archive/2026-06/2026-06-12",
       "target": "lucent/reference/adr/0002-ai-pipeline-architecture",
       "type": "keyword",
-      "weight": 0.1677498345674652
+      "weight": 0.16776760176536232
     },
     {
       "id": "lucent/archive/2026-06/2026-06-12|luminous/archive/2026-06/2026-06-12",
       "source": "lucent/archive/2026-06/2026-06-12",
       "target": "luminous/archive/2026-06/2026-06-12",
       "type": "keyword",
-      "weight": 0.16415351999992514
+      "weight": 0.16412342981914374
     },
     {
       "id": "lucent/reference/adr/0001-nestjs-prisma-stack|lucent/reference/adr/0002-ai-pipeline-architecture",
       "source": "lucent/reference/adr/0001-nestjs-prisma-stack",
       "target": "lucent/reference/adr/0002-ai-pipeline-architecture",
       "type": "keyword",
-      "weight": 0.18970759858536695
+      "weight": 0.18971674558512305
     },
     {
       "id": "lucent/reference/adr/0002-ai-pipeline-architecture|luminous/reference/adr/0001-riverpod-state-management",
       "source": "lucent/reference/adr/0002-ai-pipeline-architecture",
       "target": "luminous/reference/adr/0001-riverpod-state-management",
       "type": "keyword",
-      "weight": 0.18718747320150583
+      "weight": 0.1871964986901235
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/archive/2026-06/2026-06-25",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/archive/2026-06/2026-06-25",
       "type": "keyword",
-      "weight": 0.2343653130887991
+      "weight": 0.23442258913769395
     },
     {
       "id": "luminous/archive/2026-06/2026-06-07|luminous/archive/2026-06/2026-06-25",
       "source": "luminous/archive/2026-06/2026-06-07",
       "target": "luminous/archive/2026-06/2026-06-25",
       "type": "keyword",
-      "weight": 0.2296334139645756
+      "weight": 0.22966112075164366
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/2026-06/2026-06-13",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/2026-06/2026-06-13",
       "type": "keyword",
-      "weight": 0.21775744598013
+      "weight": 0.21776319798580626
     },
     {
       "id": "luminous/archive/2026-06/2026-06-13|luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "source": "luminous/archive/2026-06/2026-06-13",
       "target": "luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "type": "keyword",
-      "weight": 0.20458985824838907
+      "weight": 0.20459154653169162
     },
     {
       "id": "luminous/archive/2026-06/2026-06-13|luminous/archive/2026-06/2026-06-14",
@@ -10426,1120 +10426,1134 @@
       "source": "lucent/archive/2026-07/2026-07-08",
       "target": "luminous/archive/2026-07/2026-07-08",
       "type": "keyword",
-      "weight": 0.21276465390200627
+      "weight": 0.21283685467554647
     },
     {
       "id": "luminous/archive/2026-07/2026-07-07|luminous/archive/2026-07/2026-07-08",
       "source": "luminous/archive/2026-07/2026-07-07",
       "target": "luminous/archive/2026-07/2026-07-08",
       "type": "keyword",
-      "weight": 0.20963486023765032
+      "weight": 0.2094387502795061
     },
     {
       "id": "luminous/archive/2026-07/2026-07-08|luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "source": "luminous/archive/2026-07/2026-07-08",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "type": "keyword",
-      "weight": 0.18680525553993949
+      "weight": 0.18691283157980007
     },
     {
       "id": "lucent/archive/2026-07/2026-07-10|lucent/archive/2026-08/2026-08-23",
       "source": "lucent/archive/2026-07/2026-07-10",
       "target": "lucent/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.19727131722132452
+      "weight": 0.19742160083657997
     },
     {
       "id": "lucent/archive/2026-07/2026-07-10|lucent/archive/2026-07/2026-07-11",
       "source": "lucent/archive/2026-07/2026-07-10",
       "target": "lucent/archive/2026-07/2026-07-11",
       "type": "keyword",
-      "weight": 0.19004598283294538
+      "weight": 0.1894579794984948
     },
     {
       "id": "lucent/archive/2026-07/2026-07-09|lucent/archive/2026-07/2026-07-10",
       "source": "lucent/archive/2026-07/2026-07-09",
       "target": "lucent/archive/2026-07/2026-07-10",
       "type": "keyword",
-      "weight": 0.1822825657601296
+      "weight": 0.18129359002731646
     },
     {
       "id": "lucent/archive/2026-07/2026-07-12|luminous/archive/2026-07/2026-07-12",
       "source": "lucent/archive/2026-07/2026-07-12",
       "target": "luminous/archive/2026-07/2026-07-12",
       "type": "keyword",
-      "weight": 0.3068848333279277
+      "weight": 0.305997572866158
     },
     {
       "id": "lucent/archive/2026-07/2026-07-09|lucent/archive/2026-07/2026-07-12",
       "source": "lucent/archive/2026-07/2026-07-09",
       "target": "lucent/archive/2026-07/2026-07-12",
       "type": "keyword",
-      "weight": 0.1683812350049606
+      "weight": 0.16725235375446043
     },
     {
       "id": "lucent/archive/2026-07/2026-07-09|lucent/reference/adr/0006-observability-strategy",
       "source": "lucent/archive/2026-07/2026-07-09",
       "target": "lucent/reference/adr/0006-observability-strategy",
       "type": "keyword",
-      "weight": 0.18894567834210266
+      "weight": 0.18823096493694422
     },
     {
       "id": "lucent/archive/2026-07/2026-07-11|luminous/archive/2026-07/2026-07-11",
       "source": "lucent/archive/2026-07/2026-07-11",
       "target": "luminous/archive/2026-07/2026-07-11",
       "type": "keyword",
-      "weight": 0.18937511336093898
+      "weight": 0.18952764148747533
     },
     {
       "id": "lucent/archive/2026-07/2026-07-11|lucent/archive/2026-07/2026-07-14",
       "source": "lucent/archive/2026-07/2026-07-11",
       "target": "lucent/archive/2026-07/2026-07-14",
       "type": "keyword",
-      "weight": 0.1541796425410833
+      "weight": 0.15317328314409712
     },
     {
       "id": "lucent/archive/2026-08/2026-08-17|luminous/archive/2026-08/2026-08-17",
       "source": "lucent/archive/2026-08/2026-08-17",
       "target": "luminous/archive/2026-08/2026-08-17",
       "type": "keyword",
-      "weight": 0.27012456024159154
+      "weight": 0.26979553999725925
     },
     {
       "id": "lucent/archive/2026-08/2026-08-17|lucent/archive/2026-08/2026-08-23",
       "source": "lucent/archive/2026-08/2026-08-17",
       "target": "lucent/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.16127414763367023
+      "weight": 0.16076951965982345
     },
     {
       "id": "lucent/archive/2026-08/2026-08-23|lucent/archive/2026-08/2026-08-24",
       "source": "lucent/archive/2026-08/2026-08-23",
       "target": "lucent/archive/2026-08/2026-08-24",
       "type": "keyword",
-      "weight": 0.2260659898527931
+      "weight": 0.22601465018215694
     },
     {
       "id": "lucent/archive/2026-08/2026-08-23|lucent/archive/2026-09/2026-09-03",
       "source": "lucent/archive/2026-08/2026-08-23",
       "target": "lucent/archive/2026-09/2026-09-03",
       "type": "keyword",
-      "weight": 0.18709614697336804
+      "weight": 0.18675427738814873
     },
     {
       "id": "lucent/archive/2026-09/2026-09-03|luminous/archive/2026-09/2026-09-03",
       "source": "lucent/archive/2026-09/2026-09-03",
       "target": "luminous/archive/2026-09/2026-09-03",
       "type": "keyword",
-      "weight": 0.23318430090078884
+      "weight": 0.23263253571763992
     },
     {
       "id": "lucent/archive/2026-09/2026-09-02|lucent/archive/2026-09/2026-09-03",
       "source": "lucent/archive/2026-09/2026-09-02",
       "target": "lucent/archive/2026-09/2026-09-03",
       "type": "keyword",
-      "weight": 0.18550625260283335
+      "weight": 0.18487935111887083
     },
     {
       "id": "luminous/archive/2026-07/2026-07-11|luminous/archive/2026-07/2026-07-14",
       "source": "luminous/archive/2026-07/2026-07-11",
       "target": "luminous/archive/2026-07/2026-07-14",
       "type": "keyword",
-      "weight": 0.2174370660898934
+      "weight": 0.2176208790219449
     },
     {
       "id": "luminous/archive/2026-07/2026-07-11|luminous/archive/2026-07/2026-07-12",
       "source": "luminous/archive/2026-07/2026-07-11",
       "target": "luminous/archive/2026-07/2026-07-12",
       "type": "keyword",
-      "weight": 0.211422251492683
+      "weight": 0.21161605201042288
     },
     {
       "id": "luminous/archive/2026-07/2026-07-10|luminous/archive/2026-07/2026-07-11",
       "source": "luminous/archive/2026-07/2026-07-10",
       "target": "luminous/archive/2026-07/2026-07-11",
       "type": "keyword",
-      "weight": 0.19914343218458805
+      "weight": 0.1992104995788266
     },
     {
       "id": "luminous/archive/2026-07/2026-07-12|luminous/archive/2026-07/2026-07-14",
       "source": "luminous/archive/2026-07/2026-07-12",
       "target": "luminous/archive/2026-07/2026-07-14",
       "type": "keyword",
-      "weight": 0.17951223286845147
+      "weight": 0.17883326410385034
     },
     {
       "id": "lucent/archive/2026-07/2026-07-17|lucent/archive/2026-08/2026-08-23",
       "source": "lucent/archive/2026-07/2026-07-17",
       "target": "lucent/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.15416568508751544
+      "weight": 0.1536541906579755
     },
     {
       "id": "lucent/archive/2026-07/2026-07-27|luminous/archive/2026-07/2026-07-27",
       "source": "lucent/archive/2026-07/2026-07-27",
       "target": "luminous/archive/2026-07/2026-07-27",
       "type": "keyword",
-      "weight": 0.1843691196412876
+      "weight": 0.1843083578282909
     },
     {
       "id": "luminous/archive/2026-07/2026-07-27|luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "source": "luminous/archive/2026-07/2026-07-27",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "type": "keyword",
-      "weight": 0.2148106624494733
+      "weight": 0.21474589619444334
     },
     {
       "id": "luminous/archive/2026-07/2026-07-27|luminous/archive/2026-07/2026-07-28",
       "source": "luminous/archive/2026-07/2026-07-27",
       "target": "luminous/archive/2026-07/2026-07-28",
       "type": "keyword",
-      "weight": 0.16556275166870185
+      "weight": 0.16555302704568658
     },
     {
       "id": "lucent/archive/2026-07/2026-07-30|luminous/archive/2026-07/2026-07-30",
       "source": "lucent/archive/2026-07/2026-07-30",
       "target": "luminous/archive/2026-07/2026-07-30",
       "type": "keyword",
-      "weight": 0.1684547845174
+      "weight": 0.16838100562298292
     },
     {
       "id": "lucent/archive/2026-07/2026-07-31|luminous/archive/2026-07/2026-07-31",
       "source": "lucent/archive/2026-07/2026-07-31",
       "target": "luminous/archive/2026-07/2026-07-31",
       "type": "keyword",
-      "weight": 0.35037572325463767
+      "weight": 0.34998034309190024
     },
     {
       "id": "lucent/archive/2026-08/2026-08-31|luminous/archive/2026-08/2026-08-31",
       "source": "lucent/archive/2026-08/2026-08-31",
       "target": "luminous/archive/2026-08/2026-08-31",
       "type": "keyword",
-      "weight": 0.261175796101561
+      "weight": 0.26124726516481117
     },
     {
       "id": "lucent/archive/2026-08/2026-08-31|lucent/archive/2026-09/2026-09-01",
       "source": "lucent/archive/2026-08/2026-08-31",
       "target": "lucent/archive/2026-09/2026-09-01",
       "type": "keyword",
-      "weight": 0.16028646257075457
+      "weight": 0.16021624088842612
     },
     {
       "id": "luminous/archive/2026-08/2026-08-30|luminous/archive/2026-08/2026-08-31",
       "source": "luminous/archive/2026-08/2026-08-30",
       "target": "luminous/archive/2026-08/2026-08-31",
       "type": "keyword",
-      "weight": 0.23277551861008716
+      "weight": 0.23279821745408033
     },
     {
       "id": "lucent/archive/2026-09/2026-09-01|luminous/archive/2026-08/2026-08-31",
       "source": "lucent/archive/2026-09/2026-09-01",
       "target": "luminous/archive/2026-08/2026-08-31",
       "type": "keyword",
-      "weight": 0.18116244911815993
+      "weight": 0.18123132298397032
     },
     {
       "id": "lucent/archive/2026-08/2026-08-02|luminous/archive/2026-08/2026-08-02",
       "source": "lucent/archive/2026-08/2026-08-02",
       "target": "luminous/archive/2026-08/2026-08-02",
       "type": "keyword",
-      "weight": 0.18400972792204393
+      "weight": 0.1840991506130442
     },
     {
       "id": "luminous/archive/2026-08/2026-08-01|luminous/archive/2026-08/2026-08-02",
       "source": "luminous/archive/2026-08/2026-08-01",
       "target": "luminous/archive/2026-08/2026-08-02",
       "type": "keyword",
-      "weight": 0.15108860874543611
+      "weight": 0.15107151574093008
     },
     {
       "id": "lucent/archive/2026-08/2026-08-05|lucent/archive/2026-08/2026-08-06",
       "source": "lucent/archive/2026-08/2026-08-05",
       "target": "lucent/archive/2026-08/2026-08-06",
       "type": "keyword",
-      "weight": 0.18710562474330042
+      "weight": 0.18746500053934181
     },
     {
       "id": "lucent/archive/2026-08/2026-08-13|luminous/archive/2026-08/2026-08-13",
       "source": "lucent/archive/2026-08/2026-08-13",
       "target": "luminous/archive/2026-08/2026-08-13",
       "type": "keyword",
-      "weight": 0.18449872031159392
+      "weight": 0.1846782246285922
     },
     {
       "id": "luminous/archive/2026-08/2026-08-13|luminous/archive/2026-08/2026-08-14",
       "source": "luminous/archive/2026-08/2026-08-13",
       "target": "luminous/archive/2026-08/2026-08-14",
       "type": "keyword",
-      "weight": 0.1731832754555514
+      "weight": 0.1733908673625144
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/archive/2026-10/2026-10-25",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/archive/2026-10/2026-10-25",
       "type": "keyword",
-      "weight": 0.288108010586157
+      "weight": 0.2870030122086831
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/reference/adr/0025-domain-events-vs-queues",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/reference/adr/0025-domain-events-vs-queues",
       "type": "keyword",
-      "weight": 0.27403356396532186
+      "weight": 0.2738145000408059
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/archive/2026-10/2026-10-26",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/archive/2026-10/2026-10-26",
       "type": "keyword",
-      "weight": 0.24941417274487
+      "weight": 0.24821904905460027
     },
     {
       "id": "lucent/archive/2026-08/2026-08-14|lucent/reference/retention",
       "source": "lucent/archive/2026-08/2026-08-14",
       "target": "lucent/reference/retention",
       "type": "keyword",
-      "weight": 0.1911484561273749
+      "weight": 0.19117031421963082
     },
     {
       "id": "luminous/archive/product/Product_Brainstorm_2026-07-07|luminous/product/product-safety-privacy",
       "source": "luminous/archive/product/Product_Brainstorm_2026-07-07",
       "target": "luminous/product/product-safety-privacy",
       "type": "keyword",
-      "weight": 0.22961792065609224
+      "weight": 0.2297657549816725
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine|luminous/archive/2026-08/2026-08-16",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "target": "luminous/archive/2026-08/2026-08-16",
       "type": "keyword",
-      "weight": 0.29550151273083775
+      "weight": 0.2951821405538312
     },
     {
       "id": "luminous/archive/2026-08/2026-08-16|luminous/archive/2026-08/2026-08-20",
       "source": "luminous/archive/2026-08/2026-08-16",
       "target": "luminous/archive/2026-08/2026-08-20",
       "type": "keyword",
-      "weight": 0.18767478582374783
+      "weight": 0.18777156680314316
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today|luminous/archive/2026-08/2026-08-17",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "target": "luminous/archive/2026-08/2026-08-17",
       "type": "keyword",
-      "weight": 0.2769592404530011
+      "weight": 0.2770436228950193
     },
     {
       "id": "luminous/archive/2026-08/2026-08-16|luminous/archive/2026-08/2026-08-17",
       "source": "luminous/archive/2026-08/2026-08-16",
       "target": "luminous/archive/2026-08/2026-08-17",
       "type": "keyword",
-      "weight": 0.17454734013443396
+      "weight": 0.17462596866431326
     },
     {
       "id": "lucent/archive/2026-08/2026-08-18|luminous/archive/2026-08/2026-08-18",
       "source": "lucent/archive/2026-08/2026-08-18",
       "target": "luminous/archive/2026-08/2026-08-18",
       "type": "keyword",
-      "weight": 0.18766527699824154
+      "weight": 0.1867270078283789
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record|luminous/archive/2026-08/2026-08-18",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "target": "luminous/archive/2026-08/2026-08-18",
       "type": "keyword",
-      "weight": 0.22331696298515352
+      "weight": 0.22354501895966625
     },
     {
       "id": "lucent/archive/2026-08/2026-08-20|lucent/reference/adr/0014-object-storage-provider-abstraction",
       "source": "lucent/archive/2026-08/2026-08-20",
       "target": "lucent/reference/adr/0014-object-storage-provider-abstraction",
       "type": "keyword",
-      "weight": 0.17443478911545046
+      "weight": 0.1745789210974352
+    },
+    {
+      "id": "lucent/archive/2026-08/2026-08-20|lucent/reference/adr/0019-aliyun-oss-integration",
+      "source": "lucent/archive/2026-08/2026-08-20",
+      "target": "lucent/reference/adr/0019-aliyun-oss-integration",
+      "type": "keyword",
+      "weight": 0.15008447159669505
     },
     {
       "id": "lucent/reference/adr/0014-object-storage-provider-abstraction|lucent/reference/adr/0019-aliyun-oss-integration",
       "source": "lucent/reference/adr/0014-object-storage-provider-abstraction",
       "target": "lucent/reference/adr/0019-aliyun-oss-integration",
       "type": "keyword",
-      "weight": 0.30636100720133563
+      "weight": 0.3062085121310007
     },
     {
       "id": "lucent/archive/2026-08/2026-08-22|luminous/archive/2026-08/2026-08-22",
       "source": "lucent/archive/2026-08/2026-08-22",
       "target": "luminous/archive/2026-08/2026-08-22",
       "type": "keyword",
-      "weight": 0.26821616156107747
+      "weight": 0.2662234891553711
     },
     {
       "id": "lucent/archive/2026-08/2026-08-22|luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "source": "lucent/archive/2026-08/2026-08-22",
       "target": "luminous/archive/2026-08-31-doc-governance/Lucent_Contract_Snapshot",
       "type": "keyword",
-      "weight": 0.16516090770385036
+      "weight": 0.16382312990827197
     },
     {
       "id": "lucent/archive/2026-08/2026-08-22|lucent/archive/2026-08/2026-08-23",
       "source": "lucent/archive/2026-08/2026-08-22",
       "target": "lucent/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.16032832913759068
+      "weight": 0.16062328775153273
     },
     {
       "id": "luminous/archive/2026-08/2026-08-21|luminous/archive/2026-08/2026-08-22",
       "source": "luminous/archive/2026-08/2026-08-21",
       "target": "luminous/archive/2026-08/2026-08-22",
       "type": "keyword",
-      "weight": 0.1560272957733911
+      "weight": 0.1564470718274546
     },
     {
       "id": "lucent/archive/2026-08/2026-08-24|luminous/archive/2026-08/2026-08-24",
       "source": "lucent/archive/2026-08/2026-08-24",
       "target": "luminous/archive/2026-08/2026-08-24",
       "type": "keyword",
-      "weight": 0.23987416569069553
+      "weight": 0.23986801433289665
     },
     {
       "id": "luminous/archive/2026-08/2026-08-23|luminous/archive/2026-09/2026-09-03",
       "source": "luminous/archive/2026-08/2026-08-23",
       "target": "luminous/archive/2026-09/2026-09-03",
       "type": "keyword",
-      "weight": 0.1768688955603566
+      "weight": 0.17615477356591683
     },
     {
       "id": "luminous/archive/2026-07/2026-07-11|luminous/archive/2026-08/2026-08-23",
       "source": "luminous/archive/2026-07/2026-07-11",
       "target": "luminous/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.174342404747416
+      "weight": 0.17393464389932034
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot|luminous/archive/2026-08/2026-08-23",
       "source": "luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "target": "luminous/archive/2026-08/2026-08-23",
       "type": "keyword",
-      "weight": 0.16817394339122022
+      "weight": 0.1682199464159377
     },
     {
       "id": "lucent/archive/2026-08/2026-08-26|lucent/archive/2026-08/2026-08-27",
       "source": "lucent/archive/2026-08/2026-08-26",
       "target": "lucent/archive/2026-08/2026-08-27",
       "type": "keyword",
-      "weight": 0.2657274259644384
+      "weight": 0.26657436356789155
     },
     {
       "id": "lucent/archive/2026-08/2026-08-29|luminous/archive/2026-08/2026-08-29",
       "source": "lucent/archive/2026-08/2026-08-29",
       "target": "luminous/archive/2026-08/2026-08-29",
       "type": "keyword",
-      "weight": 0.32020001122054365
+      "weight": 0.3202940476072028
     },
     {
       "id": "luminous/archive/2026-08/2026-08-28|luminous/archive/2026-08/2026-08-29",
       "source": "luminous/archive/2026-08/2026-08-28",
       "target": "luminous/archive/2026-08/2026-08-29",
       "type": "keyword",
-      "weight": 0.15185260824356134
+      "weight": 0.15194101634852888
     },
     {
       "id": "lucent/archive/2026-09/2026-09-01|luminous/archive/2026-09/2026-09-01",
       "source": "lucent/archive/2026-09/2026-09-01",
       "target": "luminous/archive/2026-09/2026-09-01",
       "type": "keyword",
-      "weight": 0.3495434158109316
+      "weight": 0.3503059174498376
     },
     {
       "id": "luminous/archive/2026-09/2026-09-03|luminous/archive/2026-09/2026-09-05",
       "source": "luminous/archive/2026-09/2026-09-03",
       "target": "luminous/archive/2026-09/2026-09-05",
       "type": "keyword",
-      "weight": 0.21648987850647786
+      "weight": 0.21561537564713523
     },
     {
       "id": "lucent/archive/2026-09/2026-09-06|lucent/archive/2026-09/2026-09-07",
       "source": "lucent/archive/2026-09/2026-09-06",
       "target": "lucent/archive/2026-09/2026-09-07",
       "type": "keyword",
-      "weight": 0.15865105773503116
+      "weight": 0.1588076644185368
     },
     {
       "id": "lucent/archive/2026-09/2026-09-08|lucent/archive/2026-09/2026-09-09",
       "source": "lucent/archive/2026-09/2026-09-08",
       "target": "lucent/archive/2026-09/2026-09-09",
       "type": "keyword",
-      "weight": 0.1672598776352766
+      "weight": 0.16747041920807423
     },
     {
       "id": "lucent/archive/2026-09/2026-09-15|luminous/archive/2026-09/2026-09-15",
       "source": "lucent/archive/2026-09/2026-09-15",
       "target": "luminous/archive/2026-09/2026-09-15",
       "type": "keyword",
-      "weight": 0.1965760468053055
+      "weight": 0.19622988209390752
     },
     {
       "id": "lucent/archive/2026-09/2026-09-15|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-09/2026-09-15",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.16997701597544565
+      "weight": 0.16963973523018333
     },
     {
       "id": "lucent/archive/2026-09/2026-09-16|luminous/archive/2026-09/2026-09-16",
       "source": "lucent/archive/2026-09/2026-09-16",
       "target": "luminous/archive/2026-09/2026-09-16",
       "type": "keyword",
-      "weight": 0.22099457190501237
+      "weight": 0.21971739921505754
     },
     {
       "id": "lucent/archive/2026-09/2026-09-16|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-09/2026-09-16",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.19335227913315128
+      "weight": 0.1917659883952409
     },
     {
       "id": "lucent/archive/2026-09/2026-09-16|luminous/archive/2026-09/2026-09-15",
       "source": "lucent/archive/2026-09/2026-09-16",
       "target": "luminous/archive/2026-09/2026-09-15",
       "type": "keyword",
-      "weight": 0.1634560416744801
+      "weight": 0.16233801567507847
     },
     {
       "id": "lucent/reference/adr/0020-meal-analysis-multimodal-direct-output|lucent/reference/glossary",
       "source": "lucent/reference/adr/0020-meal-analysis-multimodal-direct-output",
       "target": "lucent/reference/glossary",
       "type": "keyword",
-      "weight": 0.1545328665516765
+      "weight": 0.1546330568906027
     },
     {
       "id": "luminous/archive/2026-09/2026-09-15|luminous/archive/2026-09/2026-09-16",
       "source": "luminous/archive/2026-09/2026-09-15",
       "target": "luminous/archive/2026-09/2026-09-16",
       "type": "keyword",
-      "weight": 0.18520411643506637
+      "weight": 0.18439908313750772
     },
     {
       "id": "lucent/archive/2026-10/2026-10-25|lucent/archive/2026-10/2026-10-26",
       "source": "lucent/archive/2026-10/2026-10-25",
       "target": "lucent/archive/2026-10/2026-10-26",
       "type": "keyword",
-      "weight": 0.2903272687628244
-    },
-    {
-      "id": "lucent/archive/2026-10/2026-10-25|lucent/archive/2026-11/2026-11-29",
-      "source": "lucent/archive/2026-10/2026-10-25",
-      "target": "lucent/archive/2026-11/2026-11-29",
-      "type": "keyword",
-      "weight": 0.1970817926225409
+      "weight": 0.28868221879605505
     },
     {
       "id": "lucent/archive/2026-10/2026-10-26|lucent/archive/2026-11/2026-11-29",
       "source": "lucent/archive/2026-10/2026-10-26",
       "target": "lucent/archive/2026-11/2026-11-29",
       "type": "keyword",
-      "weight": 0.19738715196918952
+      "weight": 0.1955650085502118
     },
     {
       "id": "lucent/archive/2026-10/2026-10-27|lucent/reference/adr/0007-logging-pino-to-winston",
       "source": "lucent/archive/2026-10/2026-10-27",
       "target": "lucent/reference/adr/0007-logging-pino-to-winston",
       "type": "keyword",
-      "weight": 0.3273361138779712
+      "weight": 0.3234064398549798
     },
     {
       "id": "lucent/archive/2026-10/2026-10-27|lucent/reference/logging-conventions",
       "source": "lucent/archive/2026-10/2026-10-27",
       "target": "lucent/reference/logging-conventions",
       "type": "keyword",
-      "weight": 0.1683188701191282
+      "weight": 0.16572132291311806
     },
     {
       "id": "lucent/archive/2026-09/2026-09-26|lucent/archive/2026-10/2026-10-27",
       "source": "lucent/archive/2026-09/2026-09-26",
       "target": "lucent/archive/2026-10/2026-10-27",
       "type": "keyword",
-      "weight": 0.15897359373447714
+      "weight": 0.15679228986356616
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/archive/2026-11/2026-11-29",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/archive/2026-11/2026-11-29",
       "type": "keyword",
-      "weight": 0.24393660608921175
+      "weight": 0.24281873352127184
+    },
+    {
+      "id": "lucent/archive/2026-09/2026-09-19|lucent/logs/migration-log/2026-12-05",
+      "source": "lucent/archive/2026-09/2026-09-19",
+      "target": "lucent/logs/migration-log/2026-12-05",
+      "type": "keyword",
+      "weight": 0.18513486192907322
+    },
+    {
+      "id": "lucent/archive/2026-10/2026-10-24|lucent/logs/migration-log/2026-12-05",
+      "source": "lucent/archive/2026-10/2026-10-24",
+      "target": "lucent/logs/migration-log/2026-12-05",
+      "type": "keyword",
+      "weight": 0.18196583909883282
+    },
+    {
+      "id": "lucent/archive/2026-09/2026-09-20|lucent/logs/migration-log/2026-12-05",
+      "source": "lucent/archive/2026-09/2026-09-20",
+      "target": "lucent/logs/migration-log/2026-12-05",
+      "type": "keyword",
+      "weight": 0.16666599591138714
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|luminous/archive/2026-09/2026-09-16",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "luminous/archive/2026-09/2026-09-16",
       "type": "keyword",
-      "weight": 0.1626781408312899
+      "weight": 0.16218963748292073
     },
     {
       "id": "luminous/archive/2026-10/2026-10-04|luminous/archive/2026-11/2026-11-01",
       "source": "luminous/archive/2026-10/2026-10-04",
       "target": "luminous/archive/2026-11/2026-11-01",
       "type": "keyword",
-      "weight": 0.22212721029926877
+      "weight": 0.22215975013862982
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|luminous/archive/2026-11/2026-11-01",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "luminous/archive/2026-11/2026-11-01",
       "type": "keyword",
-      "weight": 0.20447880366379126
+      "weight": 0.2034040918302117
     },
     {
       "id": "luminous/archive/2026-11/2026-11-01|luminous/reference/design-system",
       "source": "luminous/archive/2026-11/2026-11-01",
       "target": "luminous/reference/design-system",
       "type": "keyword",
-      "weight": 0.19274831721364813
+      "weight": 0.19293115938282687
     },
     {
       "id": "lucent/archive/2026-09/2026-09-18|luminous/archive/2026-09/2026-09-18",
       "source": "lucent/archive/2026-09/2026-09-18",
       "target": "luminous/archive/2026-09/2026-09-18",
       "type": "keyword",
-      "weight": 0.20965502429034552
+      "weight": 0.20908425718679835
     },
     {
       "id": "luminous/archive/2026-09/2026-09-18|luminous/archive/2026-10/2026-10-04",
       "source": "luminous/archive/2026-09/2026-09-18",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.18919737742639922
+      "weight": 0.18916657935532297
     },
     {
       "id": "lucent/archive/2026-09/2026-09-19|lucent/archive/2026-09/2026-09-20",
       "source": "lucent/archive/2026-09/2026-09-19",
       "target": "lucent/archive/2026-09/2026-09-20",
       "type": "keyword",
-      "weight": 0.20459083832682506
+      "weight": 0.2026948368204865
     },
     {
       "id": "lucent/archive/2026-09/2026-09-19|lucent/archive/2026-10/2026-10-01",
       "source": "lucent/archive/2026-09/2026-09-19",
       "target": "lucent/archive/2026-10/2026-10-01",
       "type": "keyword",
-      "weight": 0.19519833776216167
+      "weight": 0.19433620063484153
     },
     {
       "id": "lucent/archive/2026-09/2026-09-20|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-09/2026-09-20",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.19556091023497774
+      "weight": 0.19468436151983357
     },
     {
       "id": "lucent/archive/2026-09/2026-09-20|lucent/archive/2026-10/2026-10-01",
       "source": "lucent/archive/2026-09/2026-09-20",
       "target": "lucent/archive/2026-10/2026-10-01",
       "type": "keyword",
-      "weight": 0.17597513306501888
+      "weight": 0.17613741134030358
     },
     {
       "id": "lucent/archive/2026-09/2026-09-30|lucent/archive/2026-10/2026-10-01",
       "source": "lucent/archive/2026-09/2026-09-30",
       "target": "lucent/archive/2026-10/2026-10-01",
       "type": "keyword",
-      "weight": 0.18326735757674112
+      "weight": 0.18345929217288723
     },
     {
       "id": "lucent/archive/2026-09/2026-09-30|lucent/reference/adr/0022-graph-backend-neo4j",
       "source": "lucent/archive/2026-09/2026-09-30",
       "target": "lucent/reference/adr/0022-graph-backend-neo4j",
       "type": "keyword",
-      "weight": 0.16463570830342386
+      "weight": 0.16402558227442463
     },
     {
       "id": "lucent/archive/2026-09/2026-09-19|lucent/archive/2026-09/2026-09-30",
       "source": "lucent/archive/2026-09/2026-09-19",
       "target": "lucent/archive/2026-09/2026-09-30",
       "type": "keyword",
-      "weight": 0.16148886536724413
+      "weight": 0.1613065805107586
     },
     {
       "id": "lucent/archive/2026-10/2026-10-01|lucent/archive/2026-11/2026-11-29",
       "source": "lucent/archive/2026-10/2026-10-01",
       "target": "lucent/archive/2026-11/2026-11-29",
       "type": "keyword",
-      "weight": 0.1993796300336231
+      "weight": 0.19891678470354457
     },
     {
       "id": "lucent/archive/2026-10/2026-10-01|lucent/reference/deployment",
       "source": "lucent/archive/2026-10/2026-10-01",
       "target": "lucent/reference/deployment",
       "type": "keyword",
-      "weight": 0.19812889305332898
+      "weight": 0.19822117017657642
     },
     {
       "id": "lucent/archive/2026-11/2026-11-17|lucent/archive/2026-11/2026-11-18",
       "source": "lucent/archive/2026-11/2026-11-17",
       "target": "lucent/archive/2026-11/2026-11-18",
       "type": "keyword",
-      "weight": 0.2108991831136727
+      "weight": 0.20966625746722187
     },
     {
       "id": "lucent/archive/2026-11/2026-11-17|lucent/archive/2026-11/2026-11-22",
       "source": "lucent/archive/2026-11/2026-11-17",
       "target": "lucent/archive/2026-11/2026-11-22",
       "type": "keyword",
-      "weight": 0.18253989005077112
+      "weight": 0.1810930296835154
     },
     {
       "id": "lucent/archive/2026-09/2026-09-20|lucent/reference/adr/0021-semantica-english-side-oag",
       "source": "lucent/archive/2026-09/2026-09-20",
       "target": "lucent/reference/adr/0021-semantica-english-side-oag",
       "type": "keyword",
-      "weight": 0.1518243965627147
+      "weight": 0.1505916325547105
     },
     {
       "id": "lucent/archive/2026-09/2026-09-21|lucent/archive/2026-10/2026-10-02",
       "source": "lucent/archive/2026-09/2026-09-21",
       "target": "lucent/archive/2026-10/2026-10-02",
       "type": "keyword",
-      "weight": 0.17731523353204795
+      "weight": 0.1764391829728815
     },
     {
       "id": "lucent/archive/2026-09/2026-09-21|lucent/archive/2026-09/2026-09-26",
       "source": "lucent/archive/2026-09/2026-09-21",
       "target": "lucent/archive/2026-09/2026-09-26",
       "type": "keyword",
-      "weight": 0.16389960380265073
+      "weight": 0.1629832331536752
     },
     {
       "id": "lucent/archive/2026-09/2026-09-21|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-09/2026-09-21",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.1604881852647138
+      "weight": 0.16007111410888766
     },
     {
       "id": "lucent/archive/2026-09/2026-09-26|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-09/2026-09-26",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.1649545109659052
+      "weight": 0.16366606516145754
     },
     {
       "id": "lucent/archive/2026-09/2026-09-29|lucent/archive/2026-10/2026-10-01",
       "source": "lucent/archive/2026-09/2026-09-29",
       "target": "lucent/archive/2026-10/2026-10-01",
       "type": "keyword",
-      "weight": 0.15274170491740077
+      "weight": 0.15183493119878044
     },
     {
       "id": "lucent/archive/2026-11/2026-11-28|lucent/archive/2026-11/2026-11-29",
       "source": "lucent/archive/2026-11/2026-11-28",
       "target": "lucent/archive/2026-11/2026-11-29",
       "type": "keyword",
-      "weight": 0.19309587714798288
+      "weight": 0.1928791021498831
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/archive/2026-11/2026-11-28",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/archive/2026-11/2026-11-28",
       "type": "keyword",
-      "weight": 0.17945842933788478
+      "weight": 0.17908466171745302
     },
     {
       "id": "lucent/archive/2026-10/2026-10-12|lucent/reference/adr/0023-three-server-compose-deployment",
       "source": "lucent/archive/2026-10/2026-10-12",
       "target": "lucent/reference/adr/0023-three-server-compose-deployment",
       "type": "keyword",
-      "weight": 0.31604566969276465
+      "weight": 0.3160900102229832
     },
     {
       "id": "lucent/archive/2026-10/2026-10-03|luminous/archive/2026-10/2026-10-03",
       "source": "lucent/archive/2026-10/2026-10-03",
       "target": "luminous/archive/2026-10/2026-10-03",
       "type": "keyword",
-      "weight": 0.20202104699760154
+      "weight": 0.20100904250470483
     },
     {
       "id": "lucent/archive/2026-10/2026-10-03|lucent/reference/adr/0023-three-server-compose-deployment",
       "source": "lucent/archive/2026-10/2026-10-03",
       "target": "lucent/reference/adr/0023-three-server-compose-deployment",
       "type": "keyword",
-      "weight": 0.1517774383545571
+      "weight": 0.15095445708190472
     },
     {
       "id": "luminous/archive/2026-10/2026-10-03|luminous/archive/2026-10/2026-10-04",
       "source": "luminous/archive/2026-10/2026-10-03",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.19018083388723322
+      "weight": 0.19005957314158842
     },
     {
       "id": "lucent/archive/2026-10/2026-10-04|luminous/archive/2026-10/2026-10-04",
       "source": "lucent/archive/2026-10/2026-10-04",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.23377654014173313
+      "weight": 0.23355232282349306
     },
     {
       "id": "lucent/archive/2026-10/2026-10-04|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-10/2026-10-04",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.16824565395215973
+      "weight": 0.16761148427027184
     },
     {
       "id": "lucent/archive/2026-10/2026-10-07|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-10/2026-10-07",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.155421508652151
+      "weight": 0.15451346156703907
     },
     {
       "id": "lucent/archive/2026-10/2026-10-07|lucent/archive/2026-11/2026-11-17",
       "source": "lucent/archive/2026-10/2026-10-07",
       "target": "lucent/archive/2026-11/2026-11-17",
       "type": "keyword",
-      "weight": 0.1522691687145923
+      "weight": 0.15129832736509102
     },
     {
       "id": "lucent/archive/2026-10/2026-10-21|luminous/archive/2026-10/2026-10-21",
       "source": "lucent/archive/2026-10/2026-10-21",
       "target": "luminous/archive/2026-10/2026-10-21",
       "type": "keyword",
-      "weight": 0.23746767252018702
+      "weight": 0.2380595452503691
     },
     {
       "id": "luminous/archive/2026-10/2026-10-20|luminous/archive/2026-10/2026-10-21",
       "source": "luminous/archive/2026-10/2026-10-20",
       "target": "luminous/archive/2026-10/2026-10-21",
       "type": "keyword",
-      "weight": 0.17326968121528377
+      "weight": 0.17270355850036884
     },
     {
       "id": "lucent/archive/2026-10/2026-10-22|luminous/archive/2026-10/2026-10-22",
       "source": "lucent/archive/2026-10/2026-10-22",
       "target": "luminous/archive/2026-10/2026-10-22",
       "type": "keyword",
-      "weight": 0.24831990476391935
+      "weight": 0.24885578261944102
     },
     {
       "id": "lucent/archive/2026-10/2026-10-22|lucent/archive/2026-10/2026-10-24",
       "source": "lucent/archive/2026-10/2026-10-22",
       "target": "lucent/archive/2026-10/2026-10-24",
       "type": "keyword",
-      "weight": 0.16249936069038268
+      "weight": 0.16209453629292198
+    },
+    {
+      "id": "lucent/archive/2026-10/2026-10-25|lucent/archive/2026-11/2026-11-29",
+      "source": "lucent/archive/2026-10/2026-10-25",
+      "target": "lucent/archive/2026-11/2026-11-29",
+      "type": "keyword",
+      "weight": 0.19586325995544446
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/archive/2026-11/2026-11-23",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/archive/2026-11/2026-11-23",
       "type": "keyword",
-      "weight": 0.17879563346860258
+      "weight": 0.17842761035077984
     },
     {
       "id": "lucent/archive/2026-11/2026-11-22|lucent/archive/2026-11/2026-11-23",
       "source": "lucent/archive/2026-11/2026-11-22",
       "target": "lucent/archive/2026-11/2026-11-23",
       "type": "keyword",
-      "weight": 0.16825305520544
+      "weight": 0.16684718111951471
     },
     {
       "id": "lucent/archive/2026-10/2026-10-25|lucent/archive/2026-11/2026-11-23",
       "source": "lucent/archive/2026-10/2026-10-25",
       "target": "lucent/archive/2026-11/2026-11-23",
       "type": "keyword",
-      "weight": 0.15839376680043893
+      "weight": 0.15762800083589376
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/archive/2026-11/2026-11-25",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/archive/2026-11/2026-11-25",
       "type": "keyword",
-      "weight": 0.1869264150690897
+      "weight": 0.1861012302034332
     },
     {
       "id": "lucent/archive/2026-11/2026-11-25|luminous/archive/2026-11/2026-11-25",
       "source": "lucent/archive/2026-11/2026-11-25",
       "target": "luminous/archive/2026-11/2026-11-25",
       "type": "keyword",
-      "weight": 0.17390451450199101
+      "weight": 0.1739090096386128
     },
     {
       "id": "lucent/archive/2026-11/2026-11-25|lucent/archive/2026-11/2026-11-29",
       "source": "lucent/archive/2026-11/2026-11-25",
       "target": "lucent/archive/2026-11/2026-11-29",
       "type": "keyword",
-      "weight": 0.16275765197815675
+      "weight": 0.16174403401203216
     },
     {
       "id": "lucent/archive/2026-11/2026-11-30|lucent/howto/observability-deploy",
       "source": "lucent/archive/2026-11/2026-11-30",
       "target": "lucent/howto/observability-deploy",
       "type": "keyword",
-      "weight": 0.24527311407032817
+      "weight": 0.2452468132680963
     },
     {
       "id": "lucent/archive/2026-11/2026-11-29|lucent/archive/2026-11/2026-11-30",
       "source": "lucent/archive/2026-11/2026-11-29",
       "target": "lucent/archive/2026-11/2026-11-30",
       "type": "keyword",
-      "weight": 0.17280805894230364
+      "weight": 0.17267581294913908
     },
     {
       "id": "lucent/archive/2026-11/2026-11-16|lucent/reference/adr/0025-domain-events-vs-queues",
       "source": "lucent/archive/2026-11/2026-11-16",
       "target": "lucent/reference/adr/0025-domain-events-vs-queues",
       "type": "keyword",
-      "weight": 0.20399429011753586
+      "weight": 0.20459407504464153
     },
     {
       "id": "lucent/archive/2026-11/2026-11-29|lucent/reference/adr/0025-domain-events-vs-queues",
       "source": "lucent/archive/2026-11/2026-11-29",
       "target": "lucent/reference/adr/0025-domain-events-vs-queues",
       "type": "keyword",
-      "weight": 0.15132498919876064
+      "weight": 0.15032479551034844
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|lucent/reference/database-conventions",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "lucent/reference/database-conventions",
       "type": "keyword",
-      "weight": 0.1589169240670339
+      "weight": 0.15876663380888947
     },
     {
       "id": "lucent/TODO|lucent/reference/environment-variables",
       "source": "lucent/TODO",
       "target": "lucent/reference/environment-variables",
       "type": "keyword",
-      "weight": 0.18891738594483082
+      "weight": 0.18772489461834674
     },
     {
       "id": "luminous/archive/2026-10/2026-10-04|luminous/archive/2026-10/2026-10-16",
       "source": "luminous/archive/2026-10/2026-10-04",
       "target": "luminous/archive/2026-10/2026-10-16",
       "type": "keyword",
-      "weight": 0.16243071352297977
+      "weight": 0.16212147762777077
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|luminous/archive/2026-10/2026-10-16",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "luminous/archive/2026-10/2026-10-16",
       "type": "keyword",
-      "weight": 0.15725458541673037
-    },
-    {
-      "id": "lucent/archive/2026-10/2026-10-24|luminous/archive/2026-10/2026-10-17",
-      "source": "lucent/archive/2026-10/2026-10-24",
-      "target": "luminous/archive/2026-10/2026-10-17",
-      "type": "keyword",
-      "weight": 0.15022822548552514
+      "weight": 0.15677124141449253
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|luminous/archive/2026-10/2026-10-29",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "luminous/archive/2026-10/2026-10-29",
       "type": "keyword",
-      "weight": 0.15283607450182157
+      "weight": 0.15217356742584126
     },
     {
       "id": "lucent/archive/2026-10/2026-10-31|luminous/archive/2026-10/2026-10-31",
       "source": "lucent/archive/2026-10/2026-10-31",
       "target": "luminous/archive/2026-10/2026-10-31",
       "type": "keyword",
-      "weight": 0.18355985006566233
+      "weight": 0.1826388144915013
     },
     {
       "id": "luminous/archive/2026-10/2026-10-31|luminous/archive/2026-11/2026-11-16",
       "source": "luminous/archive/2026-10/2026-10-31",
       "target": "luminous/archive/2026-11/2026-11-16",
       "type": "keyword",
-      "weight": 0.17996287774646796
+      "weight": 0.17782494703797772
     },
     {
       "id": "luminous/archive/2026-10/2026-10-31|luminous/archive/2026-11/2026-11-01",
       "source": "luminous/archive/2026-10/2026-10-31",
       "target": "luminous/archive/2026-11/2026-11-01",
       "type": "keyword",
-      "weight": 0.16218421127009178
+      "weight": 0.1604884770631757
     },
     {
       "id": "luminous/archive/2026-11/2026-11-26|luminous/archive/2026-11/2026-11-27",
       "source": "luminous/archive/2026-11/2026-11-26",
       "target": "luminous/archive/2026-11/2026-11-27",
       "type": "keyword",
-      "weight": 0.20717764194812718
+      "weight": 0.20627440398549338
     },
     {
       "id": "lucent/archive/2026-10/2026-10-24|luminous/archive/2026-11/2026-11-26",
       "source": "lucent/archive/2026-10/2026-10-24",
       "target": "luminous/archive/2026-11/2026-11-26",
       "type": "keyword",
-      "weight": 0.16858918274336782
+      "weight": 0.16773503693337447
     },
     {
       "id": "luminous/archive/2026-11/2026-11-01|luminous/archive/2026-11/2026-11-26",
       "source": "luminous/archive/2026-11/2026-11-01",
       "target": "luminous/archive/2026-11/2026-11-26",
       "type": "keyword",
-      "weight": 0.16639364123305384
+      "weight": 0.16557787298875312
     },
     {
       "id": "lucent/reference/adr/0009-cross-module-data-access|lucent/reference/adr/0024-ddd-bounded-contexts-and-aggregates",
       "source": "lucent/reference/adr/0009-cross-module-data-access",
       "target": "lucent/reference/adr/0024-ddd-bounded-contexts-and-aggregates",
       "type": "keyword",
-      "weight": 0.1657647355945783
-    },
-    {
-      "id": "lucent/reference/adr/0007-logging-pino-to-winston|lucent/reference/adr/0016-observability-victoria-migration",
-      "source": "lucent/reference/adr/0007-logging-pino-to-winston",
-      "target": "lucent/reference/adr/0016-observability-victoria-migration",
-      "type": "keyword",
-      "weight": 0.15084394244046234
+      "weight": 0.16586111474125445
     },
     {
       "id": "lucent/archive/2026-10/2026-10-31|luminous/explanation/composable-surfaces",
       "source": "lucent/archive/2026-10/2026-10-31",
       "target": "luminous/explanation/composable-surfaces",
       "type": "keyword",
-      "weight": 0.18677768306858103
+      "weight": 0.18727371618394148
     },
     {
       "id": "luminous/archive/2026-11/2026-11-01|luminous/explanation/composable-surfaces",
       "source": "luminous/archive/2026-11/2026-11-01",
       "target": "luminous/explanation/composable-surfaces",
       "type": "keyword",
-      "weight": 0.15079385997344832
+      "weight": 0.15081493724138853
     },
     {
       "id": "lucent/archive/2026-11/2026-11-09|luminous/archive/2026-11/2026-11-09",
       "source": "lucent/archive/2026-11/2026-11-09",
       "target": "luminous/archive/2026-11/2026-11-09",
       "type": "keyword",
-      "weight": 0.23210248380796816
+      "weight": 0.23307600647592522
     },
     {
       "id": "lucent/archive/2026-11/2026-11-18|lucent/archive/2026-11/2026-11-22",
       "source": "lucent/archive/2026-11/2026-11-18",
       "target": "lucent/archive/2026-11/2026-11-22",
       "type": "keyword",
-      "weight": 0.23034477684880192
+      "weight": 0.22985928589027096
     },
     {
       "id": "lucent/logs/migration-log/2026-12-01|luminous/logs/migration-log/2026-12-01",
       "source": "lucent/logs/migration-log/2026-12-01",
       "target": "luminous/logs/migration-log/2026-12-01",
       "type": "keyword",
-      "weight": 0.17334063240688846
+      "weight": 0.1733349109457829
     },
     {
       "id": "lucent/archive/2026-11/2026-11-30|lucent/logs/migration-log/2026-12-01",
       "source": "lucent/archive/2026-11/2026-11-30",
       "target": "lucent/logs/migration-log/2026-12-01",
       "type": "keyword",
-      "weight": 0.1723462932899141
+      "weight": 0.17238502829834615
     },
     {
       "id": "lucent/explanation/architecture|lucent/reference/adr/README",
       "source": "lucent/explanation/architecture",
       "target": "lucent/reference/adr/README",
       "type": "keyword",
-      "weight": 0.1901274483786736
+      "weight": 0.1901159639733399
     },
     {
       "id": "lucent/reference/adr/README|luminous/reference/adr/README",
       "source": "lucent/reference/adr/README",
       "target": "luminous/reference/adr/README",
       "type": "keyword",
-      "weight": 0.4796274004165185
+      "weight": 0.4797980900395787
     },
     {
       "id": "lucent/specs/goal-and-requirements|luminous/product/product-vision",
       "source": "lucent/specs/goal-and-requirements",
       "target": "luminous/product/product-vision",
       "type": "keyword",
-      "weight": 0.3038650367230314
+      "weight": 0.30214836433882586
     },
     {
       "id": "lucent/specs/goal-and-requirements|luminous/product/product-mvp-scope",
       "source": "lucent/specs/goal-and-requirements",
       "target": "luminous/product/product-mvp-scope",
       "type": "keyword",
-      "weight": 0.22014618044384215
+      "weight": 0.21881959585023913
     },
     {
       "id": "lucent/specs/goal-and-requirements|luminous/product/product-differentiation",
       "source": "lucent/specs/goal-and-requirements",
       "target": "luminous/product/product-differentiation",
       "type": "keyword",
-      "weight": 0.19776196794058898
+      "weight": 0.1966380236306294
     },
     {
       "id": "lucent/explanation/dual-graph-retrieval|luminous/explanation/retrieval-and-knowledge-bases",
       "source": "lucent/explanation/dual-graph-retrieval",
       "target": "luminous/explanation/retrieval-and-knowledge-bases",
       "type": "keyword",
-      "weight": 0.6468721480928759
+      "weight": 0.646219709716978
     },
     {
       "id": "lucent/explanation/dual-graph-retrieval|luminous/product/product-differentiation",
       "source": "lucent/explanation/dual-graph-retrieval",
       "target": "luminous/product/product-differentiation",
       "type": "keyword",
-      "weight": 0.34433848830987934
+      "weight": 0.34279051405162136
     },
     {
       "id": "lucent/howto/add-new-module|luminous/howto/add-new-feature",
       "source": "lucent/howto/add-new-module",
       "target": "luminous/howto/add-new-feature",
       "type": "keyword",
-      "weight": 0.19209613110172055
+      "weight": 0.19270528778323492
     },
     {
       "id": "luminous/howto/add-localization|luminous/howto/add-new-feature",
       "source": "luminous/howto/add-localization",
       "target": "luminous/howto/add-new-feature",
       "type": "keyword",
-      "weight": 0.21165196755190252
+      "weight": 0.2115384096012787
     },
     {
       "id": "lucent/howto/sync-openapi-client|luminous/howto/regenerate-api-client",
       "source": "lucent/howto/sync-openapi-client",
       "target": "luminous/howto/regenerate-api-client",
       "type": "keyword",
-      "weight": 0.1819592141122634
+      "weight": 0.18264364249357767
     },
     {
       "id": "luminous/howto/add-localization|luminous/howto/regenerate-api-client",
       "source": "luminous/howto/add-localization",
       "target": "luminous/howto/regenerate-api-client",
       "type": "keyword",
-      "weight": 0.2097665655839173
+      "weight": 0.21043157686314226
     },
     {
       "id": "lucent/index|lucent/specs/README",
       "source": "lucent/index",
       "target": "lucent/specs/README",
       "type": "keyword",
-      "weight": 0.162683780448167
+      "weight": 0.16237850742448637
     },
     {
       "id": "luminous/README|luminous/index",
       "source": "luminous/README",
       "target": "luminous/index",
       "type": "keyword",
-      "weight": 0.717412983580522
+      "weight": 0.7177678039551066
     },
     {
       "id": "luminous/index|luminous/logs/migration-log/2026-12-01",
       "source": "luminous/index",
       "target": "luminous/logs/migration-log/2026-12-01",
       "type": "keyword",
-      "weight": 0.20466917966544024
+      "weight": 0.20437349214230294
     },
     {
       "id": "lucent/logs/migration-log/2026-12-05|luminous/logs/migration-log/2026-12-05",
       "source": "lucent/logs/migration-log/2026-12-05",
       "target": "luminous/logs/migration-log/2026-12-05",
       "type": "keyword",
-      "weight": 0.23833764282874023
+      "weight": 0.15692134658841997
     },
     {
       "id": "lucent/reference/adr/0001-nestjs-prisma-stack|luminous/reference/adr/0001-riverpod-state-management",
@@ -11567,42 +11581,42 @@
       "source": "lucent/reference/adr/0008-no-cn-drugbank-medicine-mapping",
       "target": "luminous/reference/adr/0004-network-layer-separation",
       "type": "keyword",
-      "weight": 0.15490563346441066
+      "weight": 0.15522111906460836
     },
     {
       "id": "luminous/reference/adr/0003-riverpod-generator-and-auth-guard|luminous/reference/adr/0004-network-layer-separation",
       "source": "luminous/reference/adr/0003-riverpod-generator-and-auth-guard",
       "target": "luminous/reference/adr/0004-network-layer-separation",
       "type": "keyword",
-      "weight": 0.15192466767681223
+      "weight": 0.15217912052665125
     },
     {
       "id": "lucent/reference/adr/0015-config-yaml-coexistence|lucent/reference/adr/0016-observability-victoria-migration",
       "source": "lucent/reference/adr/0015-config-yaml-coexistence",
       "target": "lucent/reference/adr/0016-observability-victoria-migration",
       "type": "keyword",
-      "weight": 0.1600432378977114
+      "weight": 0.16039935166662908
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Product_Tab_Component_Blueprint|luminous/product/product-information-architecture",
       "source": "luminous/archive/2026-08-31-doc-governance/Product_Tab_Component_Blueprint",
       "target": "luminous/product/product-information-architecture",
       "type": "keyword",
-      "weight": 0.3472335482173261
+      "weight": 0.34681196919537766
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Product_Tab_Component_Blueprint|luminous/product/product-mvp-scope",
       "source": "luminous/archive/2026-08-31-doc-governance/Product_Tab_Component_Blueprint",
       "target": "luminous/product/product-mvp-scope",
       "type": "keyword",
-      "weight": 0.29144320712631827
+      "weight": 0.2917166996677287
     },
     {
       "id": "luminous/archive/2026-05/2026-05-30|luminous/archive/2026-05/2026-05-31",
       "source": "luminous/archive/2026-05/2026-05-30",
       "target": "luminous/archive/2026-05/2026-05-31",
       "type": "keyword",
-      "weight": 0.22914693130601144
+      "weight": 0.22914927184107067
     },
     {
       "id": "luminous/archive/2026-05/2026-05-30|luminous/archive/2026-06/2026-06-03",
@@ -11616,21 +11630,21 @@
       "source": "luminous/archive/2026-06/2026-06-03",
       "target": "luminous/archive/2026-06/2026-06-06",
       "type": "keyword",
-      "weight": 0.21693795294924428
+      "weight": 0.21695316731080486
     },
     {
       "id": "luminous/archive/2026-06/2026-06-03|luminous/archive/2026-06/2026-06-08",
       "source": "luminous/archive/2026-06/2026-06-03",
       "target": "luminous/archive/2026-06/2026-06-08",
       "type": "keyword",
-      "weight": 0.20265159966248034
+      "weight": 0.20265735722417774
     },
     {
       "id": "luminous/archive/2026-06/2026-06-12|luminous/archive/2026-06/2026-06-19",
       "source": "luminous/archive/2026-06/2026-06-12",
       "target": "luminous/archive/2026-06/2026-06-19",
       "type": "keyword",
-      "weight": 0.17461466255218566
+      "weight": 0.1746266927629353
     },
     {
       "id": "luminous/archive/2026-06/2026-06-13|luminous/archive/2026-06/2026-06-19",
@@ -11644,84 +11658,84 @@
       "source": "luminous/archive/2026-06/2026-06-19",
       "target": "luminous/archive/2026-06/2026-06-22",
       "type": "keyword",
-      "weight": 0.15882708870345338
+      "weight": 0.15884385930299114
     },
     {
       "id": "luminous/archive/2026-06/2026-06-06|luminous/archive/2026-06/2026-06-22",
       "source": "luminous/archive/2026-06/2026-06-06",
       "target": "luminous/archive/2026-06/2026-06-22",
       "type": "keyword",
-      "weight": 0.19005064287925097
+      "weight": 0.19008404048271524
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/2026-06/2026-06-22",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/2026-06/2026-06-22",
       "type": "keyword",
-      "weight": 0.18864395077633955
+      "weight": 0.18866885325372257
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Auth_Forui_Migration_Pattern|luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "source": "luminous/archive/2026-08-31-doc-governance/Auth_Forui_Migration_Pattern",
       "target": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "type": "keyword",
-      "weight": 0.2050175341058378
+      "weight": 0.2050447832956117
     },
     {
       "id": "luminous/archive/2026-07/2026-07-03|luminous/archive/2026-08-31-doc-governance/Auth_Forui_Migration_Pattern",
       "source": "luminous/archive/2026-07/2026-07-03",
       "target": "luminous/archive/2026-08-31-doc-governance/Auth_Forui_Migration_Pattern",
       "type": "keyword",
-      "weight": 0.20000696755800498
+      "weight": 0.20004007884577035
     },
     {
       "id": "luminous/archive/2026-07/2026-07-03|luminous/archive/current-state-archive",
       "source": "luminous/archive/2026-07/2026-07-03",
       "target": "luminous/archive/current-state-archive",
       "type": "keyword",
-      "weight": 0.2536004501419804
+      "weight": 0.25362865756731406
     },
     {
       "id": "luminous/archive/2026-07/2026-07-02|luminous/archive/current-state-archive",
       "source": "luminous/archive/2026-07/2026-07-02",
       "target": "luminous/archive/current-state-archive",
       "type": "keyword",
-      "weight": 0.24740896800654089
+      "weight": 0.24743358285408878
     },
     {
       "id": "luminous/archive/current-state-archive|luminous/reference/routing",
       "source": "luminous/archive/current-state-archive",
       "target": "luminous/reference/routing",
       "type": "keyword",
-      "weight": 0.2030185006392758
+      "weight": 0.20303765309700172
     },
     {
       "id": "luminous/archive/2026-07/2026-07-02|luminous/reference/architecture",
       "source": "luminous/archive/2026-07/2026-07-02",
       "target": "luminous/reference/architecture",
       "type": "keyword",
-      "weight": 0.2015595841524167
+      "weight": 0.20157385222084637
     },
     {
       "id": "luminous/archive/2026-05/2026-05-31|luminous/reference/architecture",
       "source": "luminous/archive/2026-05/2026-05-31",
       "target": "luminous/reference/architecture",
       "type": "keyword",
-      "weight": 0.1983669809091092
+      "weight": 0.19838202729140325
     },
     {
       "id": "luminous/archive/specs/2026-07-28-record-quick-entry-ux-design|luminous/reference/routing",
       "source": "luminous/archive/specs/2026-07-28-record-quick-entry-ux-design",
       "target": "luminous/reference/routing",
       "type": "keyword",
-      "weight": 0.15913689061858244
+      "weight": 0.15913820382226496
     },
     {
       "id": "luminous/archive/2026-06/2026-06-07|luminous/archive/2026-06/2026-06-20",
       "source": "luminous/archive/2026-06/2026-06-07",
       "target": "luminous/archive/2026-06/2026-06-20",
       "type": "keyword",
-      "weight": 0.17513704731091279
+      "weight": 0.17514281480285454
     },
     {
       "id": "luminous/archive/2026-06/2026-06-13|luminous/archive/2026-06/2026-06-20",
@@ -11735,728 +11749,728 @@
       "source": "luminous/archive/2026-06/2026-06-08",
       "target": "luminous/archive/2026-06/2026-06-20",
       "type": "keyword",
-      "weight": 0.1632033296128951
+      "weight": 0.16320796640451693
     },
     {
       "id": "luminous/archive/2026-06/2026-06-15|luminous/archive/product/MVP_Demo_Baseline",
       "source": "luminous/archive/2026-06/2026-06-15",
       "target": "luminous/archive/product/MVP_Demo_Baseline",
       "type": "keyword",
-      "weight": 0.18998483330648605
+      "weight": 0.1899532584077483
     },
     {
       "id": "luminous/archive/2026-06/2026-06-15|luminous/archive/product/MVP_Demo_Script",
       "source": "luminous/archive/2026-06/2026-06-15",
       "target": "luminous/archive/product/MVP_Demo_Script",
       "type": "keyword",
-      "weight": 0.18984405312657954
+      "weight": 0.18987234642187206
     },
     {
       "id": "luminous/archive/product/MVP_Demo_Baseline|luminous/archive/product/MVP_Demo_Script",
       "source": "luminous/archive/product/MVP_Demo_Baseline",
       "target": "luminous/archive/product/MVP_Demo_Script",
       "type": "keyword",
-      "weight": 0.3289372201201994
+      "weight": 0.3289222724264956
     },
     {
       "id": "luminous/archive/2026-06/2026-06-11|luminous/archive/product/MVP_Demo_Baseline",
       "source": "luminous/archive/2026-06/2026-06-11",
       "target": "luminous/archive/product/MVP_Demo_Baseline",
       "type": "keyword",
-      "weight": 0.1669809870677757
+      "weight": 0.1669947291151409
     },
     {
       "id": "luminous/archive/2026-06/2026-06-17|luminous/archive/2026-06/2026-06-18",
       "source": "luminous/archive/2026-06/2026-06-17",
       "target": "luminous/archive/2026-06/2026-06-18",
       "type": "keyword",
-      "weight": 0.15795520861454568
+      "weight": 0.15770161430424223
     },
     {
       "id": "luminous/archive/2026-06/2026-06-26|luminous/archive/2026-07/2026-07-04",
       "source": "luminous/archive/2026-06/2026-06-26",
       "target": "luminous/archive/2026-07/2026-07-04",
       "type": "keyword",
-      "weight": 0.17888727625792078
+      "weight": 0.17900582106223586
     },
     {
       "id": "luminous/archive/2026-06/2026-06-26|luminous/archive/2026-06/2026-06-28",
       "source": "luminous/archive/2026-06/2026-06-26",
       "target": "luminous/archive/2026-06/2026-06-28",
       "type": "keyword",
-      "weight": 0.1511827151751293
+      "weight": 0.15147709504867604
     },
     {
       "id": "luminous/archive/2026-07/2026-07-04|luminous/archive/2026-07/2026-07-06",
       "source": "luminous/archive/2026-07/2026-07-04",
       "target": "luminous/archive/2026-07/2026-07-06",
       "type": "keyword",
-      "weight": 0.18942327150822372
+      "weight": 0.18951233485036903
     },
     {
       "id": "luminous/archive/2026-07/2026-07-04|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-07/2026-07-04",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.18549611152445816
+      "weight": 0.1855517075311829
     },
     {
       "id": "luminous/archive/2026-07/2026-07-04|luminous/archive/2026-07/2026-07-25",
       "source": "luminous/archive/2026-07/2026-07-04",
       "target": "luminous/archive/2026-07/2026-07-25",
       "type": "keyword",
-      "weight": 0.18273437457697866
+      "weight": 0.18270547800993564
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Design_System_Migration|luminous/archive/2026-08/2026-08-27",
       "source": "luminous/archive/2026-08-31-doc-governance/Design_System_Migration",
       "target": "luminous/archive/2026-08/2026-08-27",
       "type": "keyword",
-      "weight": 0.21323018561531354
+      "weight": 0.21309843689207658
     },
     {
       "id": "luminous/archive/2026-07/2026-07-02|luminous/archive/2026-08-31-doc-governance/Design_System_Migration",
       "source": "luminous/archive/2026-07/2026-07-02",
       "target": "luminous/archive/2026-08-31-doc-governance/Design_System_Migration",
       "type": "keyword",
-      "weight": 0.17711406191176027
+      "weight": 0.17716434674702003
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Design_System_Components|luminous/archive/2026-08-31-doc-governance/Design_System_Migration",
       "source": "luminous/archive/2026-08-31-doc-governance/Design_System_Components",
       "target": "luminous/archive/2026-08-31-doc-governance/Design_System_Migration",
       "type": "keyword",
-      "weight": 0.1538635262100254
+      "weight": 0.153872763775471
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails|luminous/reference/state-management",
       "source": "luminous/archive/2026-08-31-doc-governance/Project_Guardrails",
       "target": "luminous/reference/state-management",
       "type": "keyword",
-      "weight": 0.1888232485314681
+      "weight": 0.18883484795900246
     },
     {
       "id": "luminous/archive/2026-07/2026-07-06|luminous/archive/2026-07/2026-07-07",
       "source": "luminous/archive/2026-07/2026-07-06",
       "target": "luminous/archive/2026-07/2026-07-07",
       "type": "keyword",
-      "weight": 0.18935257960905463
+      "weight": 0.18928269246470003
     },
     {
       "id": "luminous/archive/2026-07/2026-07-06|luminous/archive/2026-07/2026-07-08",
       "source": "luminous/archive/2026-07/2026-07-06",
       "target": "luminous/archive/2026-07/2026-07-08",
       "type": "keyword",
-      "weight": 0.1650663220892428
+      "weight": 0.16488879512345544
     },
     {
       "id": "luminous/archive/2026-07/2026-07-07|luminous/archive/product/Product_Brainstorm_2026-07-07",
       "source": "luminous/archive/2026-07/2026-07-07",
       "target": "luminous/archive/product/Product_Brainstorm_2026-07-07",
       "type": "keyword",
-      "weight": 0.21600044353513584
+      "weight": 0.21593498601411465
     },
     {
       "id": "luminous/archive/2026-07/2026-07-07|luminous/archive/2026-07/2026-07-19",
       "source": "luminous/archive/2026-07/2026-07-07",
       "target": "luminous/archive/2026-07/2026-07-19",
       "type": "keyword",
-      "weight": 0.20048043831741225
+      "weight": 0.20049435600747564
     },
     {
       "id": "luminous/archive/2026-07/2026-07-19|luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "source": "luminous/archive/2026-07/2026-07-19",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "type": "keyword",
-      "weight": 0.386489318404715
+      "weight": 0.3866625183891574
     },
     {
       "id": "luminous/archive/2026-07/2026-07-18|luminous/archive/2026-07/2026-07-19",
       "source": "luminous/archive/2026-07/2026-07-18",
       "target": "luminous/archive/2026-07/2026-07-19",
       "type": "keyword",
-      "weight": 0.2329719951542639
+      "weight": 0.2324088174240657
     },
     {
       "id": "luminous/archive/2026-07/2026-07-19|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-07/2026-07-19",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.23019752377356778
+      "weight": 0.22980834549487406
     },
     {
       "id": "luminous/archive/2026-07/2026-07-21|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-07/2026-07-21",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.16105376274775088
+      "weight": 0.16108995689680924
     },
     {
       "id": "luminous/archive/2026-07/2026-07-07|luminous/archive/2026-07/2026-07-21",
       "source": "luminous/archive/2026-07/2026-07-07",
       "target": "luminous/archive/2026-07/2026-07-21",
       "type": "keyword",
-      "weight": 0.1574753718649049
+      "weight": 0.15761506171204437
     },
     {
       "id": "luminous/archive/2026-07/2026-07-19|luminous/archive/2026-07/2026-07-21",
       "source": "luminous/archive/2026-07/2026-07-19",
       "target": "luminous/archive/2026-07/2026-07-21",
       "type": "keyword",
-      "weight": 0.15698786329414532
+      "weight": 0.15635490481477524
     },
     {
       "id": "luminous/archive/2026-07/2026-07-24|luminous/archive/2026-08-31-doc-governance/Desktop_UI",
       "source": "luminous/archive/2026-07/2026-07-24",
       "target": "luminous/archive/2026-08-31-doc-governance/Desktop_UI",
       "type": "keyword",
-      "weight": 0.42382917590865343
+      "weight": 0.42405833526610426
     },
     {
       "id": "luminous/archive/2026-07/2026-07-24|luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "source": "luminous/archive/2026-07/2026-07-24",
       "target": "luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "type": "keyword",
-      "weight": 0.30312830367980614
+      "weight": 0.3032888222432914
     },
     {
       "id": "luminous/archive/2026-07/2026-07-24|luminous/archive/2026-07/2026-07-25",
       "source": "luminous/archive/2026-07/2026-07-24",
       "target": "luminous/archive/2026-07/2026-07-25",
       "type": "keyword",
-      "weight": 0.19671983589239464
+      "weight": 0.19678859585336134
     },
     {
       "id": "luminous/archive/2026-07/2026-07-25|luminous/reference/design-system",
       "source": "luminous/archive/2026-07/2026-07-25",
       "target": "luminous/reference/design-system",
       "type": "keyword",
-      "weight": 0.23020857992571148
+      "weight": 0.23025126176632188
     },
     {
       "id": "luminous/archive/2026-07/2026-07-25|luminous/archive/2026-08-31-doc-governance/Desktop_UI",
       "source": "luminous/archive/2026-07/2026-07-25",
       "target": "luminous/archive/2026-08-31-doc-governance/Desktop_UI",
       "type": "keyword",
-      "weight": 0.20138289827312517
+      "weight": 0.20144145652216022
     },
     {
       "id": "luminous/archive/2026-07/2026-07-04|luminous/archive/2026-07/2026-07-26",
       "source": "luminous/archive/2026-07/2026-07-04",
       "target": "luminous/archive/2026-07/2026-07-26",
       "type": "keyword",
-      "weight": 0.17342940416006647
+      "weight": 0.17364027089593342
     },
     {
       "id": "luminous/archive/2026-07/2026-07-25|luminous/archive/2026-07/2026-07-26",
       "source": "luminous/archive/2026-07/2026-07-25",
       "target": "luminous/archive/2026-07/2026-07-26",
       "type": "keyword",
-      "weight": 0.1647034194332906
+      "weight": 0.164924726198618
     },
     {
       "id": "luminous/archive/2026-07/2026-07-26|luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "source": "luminous/archive/2026-07/2026-07-26",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "type": "keyword",
-      "weight": 0.16082913200642723
+      "weight": 0.1599628383486252
     },
     {
       "id": "luminous/archive/2026-07/2026-07-28|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-07/2026-07-28",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.2418270637956272
+      "weight": 0.24191893550292903
     },
     {
       "id": "luminous/archive/2026-07/2026-07-28|luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "source": "luminous/archive/2026-07/2026-07-28",
       "target": "luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "type": "keyword",
-      "weight": 0.23152456467667615
+      "weight": 0.23157474034980732
     },
     {
       "id": "luminous/archive/2026-07/2026-07-28|luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "source": "luminous/archive/2026-07/2026-07-28",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "type": "keyword",
-      "weight": 0.1699388581510251
+      "weight": 0.17001969348048485
     },
     {
       "id": "luminous/archive/2026-07/2026-07-20|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-07/2026-07-20",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.24137331325193911
+      "weight": 0.2414004550529324
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Design_System_Components|luminous/reference/design-system",
       "source": "luminous/archive/2026-08-31-doc-governance/Design_System_Components",
       "target": "luminous/reference/design-system",
       "type": "keyword",
-      "weight": 0.31256575461150865
+      "weight": 0.31264510820862007
     },
     {
       "id": "luminous/archive/2026-07/2026-07-18|luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "source": "luminous/archive/2026-07/2026-07-18",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "type": "keyword",
-      "weight": 0.2699608336183612
+      "weight": 0.2699488303328223
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings|luminous/archive/2026-08/2026-08-20",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "target": "luminous/archive/2026-08/2026-08-20",
       "type": "keyword",
-      "weight": 0.22758033904517588
+      "weight": 0.2276222900435173
     },
     {
       "id": "luminous/archive/2026-07/2026-07-18|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-07/2026-07-18",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.20022162029898738
+      "weight": 0.2003459423744695
     },
     {
       "id": "luminous/archive/2026-07/2026-07-19|luminous/archive/2026-07/2026-07-20",
       "source": "luminous/archive/2026-07/2026-07-19",
       "target": "luminous/archive/2026-07/2026-07-20",
       "type": "keyword",
-      "weight": 0.22662239997846953
+      "weight": 0.2265675290470162
     },
     {
       "id": "luminous/archive/2026-07/2026-07-20|luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "source": "luminous/archive/2026-07/2026-07-20",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Mine_Settings",
       "type": "keyword",
-      "weight": 0.2256071850231526
+      "weight": 0.22551578331012498
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today|luminous/archive/2026-08/2026-08-21",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "target": "luminous/archive/2026-08/2026-08-21",
       "type": "keyword",
-      "weight": 0.22229125008254594
+      "weight": 0.2222563484636499
     },
     {
       "id": "luminous/archive/2026-07/2026-07-19|luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "source": "luminous/archive/2026-07/2026-07-19",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "type": "keyword",
-      "weight": 0.1988794235542337
+      "weight": 0.199003986288151
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Product_Tab_Component_Blueprint|luminous/archive/product/Product_Insights",
       "source": "luminous/archive/2026-08-31-doc-governance/Product_Tab_Component_Blueprint",
       "target": "luminous/archive/product/Product_Insights",
       "type": "keyword",
-      "weight": 0.23434921765663605
+      "weight": 0.2340217211751467
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Desktop_UI|luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "source": "luminous/archive/2026-08-31-doc-governance/Desktop_UI",
       "target": "luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "type": "keyword",
-      "weight": 0.3296970031935959
+      "weight": 0.32982589615424673
     },
     {
       "id": "luminous/archive/product/Product_Brainstorm_2026-07-07|luminous/archive/product/Product_Insights",
       "source": "luminous/archive/product/Product_Brainstorm_2026-07-07",
       "target": "luminous/archive/product/Product_Insights",
       "type": "keyword",
-      "weight": 0.2509816692261351
+      "weight": 0.2510901905038148
     },
     {
       "id": "luminous/archive/product/Product_Brainstorm_2026-07-07|luminous/product/product-mvp-scope",
       "source": "luminous/archive/product/Product_Brainstorm_2026-07-07",
       "target": "luminous/product/product-mvp-scope",
       "type": "keyword",
-      "weight": 0.2354391601840098
+      "weight": 0.2353674036889945
     },
     {
       "id": "luminous/archive/2026-07/2026-07-10|luminous/reference/adr/0006-local-persistence-drift",
       "source": "luminous/archive/2026-07/2026-07-10",
       "target": "luminous/reference/adr/0006-local-persistence-drift",
       "type": "keyword",
-      "weight": 0.1982019606468071
+      "weight": 0.1982257447697844
     },
     {
       "id": "luminous/archive/2026-07/2026-07-10|luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "source": "luminous/archive/2026-07/2026-07-10",
       "target": "luminous/archive/2026-08-31-doc-governance/Runtime_Snapshot",
       "type": "keyword",
-      "weight": 0.19138256088986685
+      "weight": 0.19139425058789092
     },
     {
       "id": "luminous/archive/2026-07/2026-07-10|luminous/archive/2026-07/2026-07-17",
       "source": "luminous/archive/2026-07/2026-07-10",
       "target": "luminous/archive/2026-07/2026-07-17",
       "type": "keyword",
-      "weight": 0.1831409899887677
+      "weight": 0.18321312353197694
     },
     {
       "id": "luminous/archive/2026-09/2026-09-10|luminous/reference/adr/0003-riverpod-generator-and-auth-guard",
       "source": "luminous/archive/2026-09/2026-09-10",
       "target": "luminous/reference/adr/0003-riverpod-generator-and-auth-guard",
       "type": "keyword",
-      "weight": 0.20179039911535304
+      "weight": 0.20211179299211474
     },
     {
       "id": "luminous/archive/2026-07/2026-07-10|luminous/reference/adr/0003-riverpod-generator-and-auth-guard",
       "source": "luminous/archive/2026-07/2026-07-10",
       "target": "luminous/reference/adr/0003-riverpod-generator-and-auth-guard",
       "type": "keyword",
-      "weight": 0.18341213503138878
+      "weight": 0.1837295817377852
     },
     {
       "id": "luminous/archive/2026-10/2026-10-28|luminous/reference/adr/0006-local-persistence-drift",
       "source": "luminous/archive/2026-10/2026-10-28",
       "target": "luminous/reference/adr/0006-local-persistence-drift",
       "type": "keyword",
-      "weight": 0.17632571890484683
+      "weight": 0.1746771089763877
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine|luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Medicine",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "type": "keyword",
-      "weight": 0.218679911474012
+      "weight": 0.2188487570060371
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Next_Plan|luminous/archive/2026-08-31-doc-governance/Work_Phase_Guide",
       "source": "luminous/archive/2026-08-31-doc-governance/Next_Plan",
       "target": "luminous/archive/2026-08-31-doc-governance/Work_Phase_Guide",
       "type": "keyword",
-      "weight": 0.27917345422201156
+      "weight": 0.27925624809236976
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Work_Phase_Guide|luminous/explanation/project-governance",
       "source": "luminous/archive/2026-08-31-doc-governance/Work_Phase_Guide",
       "target": "luminous/explanation/project-governance",
       "type": "keyword",
-      "weight": 0.26521787070998987
+      "weight": 0.26495636062341243
     },
     {
       "id": "luminous/archive/2026-07/2026-07-18|luminous/archive/2026-08-31-doc-governance/Work_Phase_Guide",
       "source": "luminous/archive/2026-07/2026-07-18",
       "target": "luminous/archive/2026-08-31-doc-governance/Work_Phase_Guide",
       "type": "keyword",
-      "weight": 0.18307997447565097
+      "weight": 0.18300771262936508
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record|luminous/archive/2026-08/2026-08-01",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "target": "luminous/archive/2026-08/2026-08-01",
       "type": "keyword",
-      "weight": 0.21229619500965827
+      "weight": 0.21236965667424118
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today|luminous/archive/2026-08/2026-08-01",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Today",
       "target": "luminous/archive/2026-08/2026-08-01",
       "type": "keyword",
-      "weight": 0.17242983806305412
+      "weight": 0.17248808237884472
     },
     {
       "id": "luminous/archive/2026-07/2026-07-19|luminous/archive/2026-08/2026-08-01",
       "source": "luminous/archive/2026-07/2026-07-19",
       "target": "luminous/archive/2026-08/2026-08-01",
       "type": "keyword",
-      "weight": 0.15637917706578144
+      "weight": 0.15634326359502715
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Desktop_UI|luminous/reference/design-system",
       "source": "luminous/archive/2026-08-31-doc-governance/Desktop_UI",
       "target": "luminous/reference/design-system",
       "type": "keyword",
-      "weight": 0.20425601893734074
+      "weight": 0.20429639369372718
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI|luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI",
       "target": "luminous/archive/2026-08-31-doc-governance/Active_UI_Report",
       "type": "keyword",
-      "weight": 0.17530796765380602
+      "weight": 0.17533798373235013
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI|luminous/archive/2026-08/2026-08-13",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI",
       "target": "luminous/archive/2026-08/2026-08-13",
       "type": "keyword",
-      "weight": 0.17122213032547495
+      "weight": 0.17138933413627747
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI|luminous/archive/2026-08-31-doc-governance/_MOC",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI",
       "target": "luminous/archive/2026-08-31-doc-governance/_MOC",
       "type": "keyword",
-      "weight": 0.16335887518143288
+      "weight": 0.16338860168194508
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI|luminous/archive/2026-08-31-doc-governance/Current_State",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_Mobile_UI",
       "target": "luminous/archive/2026-08-31-doc-governance/Current_State",
       "type": "keyword",
-      "weight": 0.15854098543305006
+      "weight": 0.15857546853436433
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record|luminous/archive/2026-08/2026-08-04",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "target": "luminous/archive/2026-08/2026-08-04",
       "type": "keyword",
-      "weight": 0.197620008068955
+      "weight": 0.19764195810062482
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record|luminous/archive/2026-08/2026-08-06",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "target": "luminous/archive/2026-08/2026-08-06",
       "type": "keyword",
-      "weight": 0.20297659961979755
+      "weight": 0.20232703195695256
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record|luminous/archive/2026-09/2026-09-14",
       "source": "luminous/archive/2026-08-31-doc-governance/Active_UI_Record",
       "target": "luminous/archive/2026-09/2026-09-14",
       "type": "keyword",
-      "weight": 0.18913756655491348
+      "weight": 0.18870237893566533
     },
     {
       "id": "luminous/archive/2026-09/2026-09-14|luminous/archive/2026-10/2026-10-04",
       "source": "luminous/archive/2026-09/2026-09-14",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.16147095963317595
+      "weight": 0.1607489572632775
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Design_System_Components|luminous/reference/forui-reference",
       "source": "luminous/archive/2026-08-31-doc-governance/Design_System_Components",
       "target": "luminous/reference/forui-reference",
       "type": "keyword",
-      "weight": 0.2042630189367223
+      "weight": 0.20427551592962517
     },
     {
       "id": "luminous/reference/design-system|luminous/reference/forui-reference",
       "source": "luminous/reference/design-system",
       "target": "luminous/reference/forui-reference",
       "type": "keyword",
-      "weight": 0.16660172029050488
+      "weight": 0.16659527453640327
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Mock_Or_Deferred|luminous/archive/2026-08/2026-08-16",
       "source": "luminous/archive/2026-08-31-doc-governance/Mock_Or_Deferred",
       "target": "luminous/archive/2026-08/2026-08-16",
       "type": "keyword",
-      "weight": 0.15339996360218683
+      "weight": 0.1534703160644779
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Next_Plan|luminous/archive/Removed_From_Active_Scope",
       "source": "luminous/archive/2026-08-31-doc-governance/Next_Plan",
       "target": "luminous/archive/Removed_From_Active_Scope",
       "type": "keyword",
-      "weight": 0.22382673673348677
+      "weight": 0.22386909628627158
     },
     {
       "id": "luminous/TODO|luminous/archive/2026-08-31-doc-governance/Next_Plan",
       "source": "luminous/TODO",
       "target": "luminous/archive/2026-08-31-doc-governance/Next_Plan",
       "type": "keyword",
-      "weight": 0.16500908332974668
+      "weight": 0.16508779859818226
     },
     {
       "id": "luminous/archive/2026-08-31-doc-governance/Product_AI_Design|luminous/product/product-mvp-scope",
       "source": "luminous/archive/2026-08-31-doc-governance/Product_AI_Design",
       "target": "luminous/product/product-mvp-scope",
       "type": "keyword",
-      "weight": 0.1956968320137829
+      "weight": 0.1957890491208386
     },
     {
       "id": "luminous/archive/product/Product_Insights|luminous/product/product-mvp-scope",
       "source": "luminous/archive/product/Product_Insights",
       "target": "luminous/product/product-mvp-scope",
       "type": "keyword",
-      "weight": 0.2372935281186142
+      "weight": 0.23758071981554307
     },
     {
       "id": "luminous/product/product-information-architecture|luminous/reference/adr/0007-event-led-sparse-record-product-loop",
       "source": "luminous/product/product-information-architecture",
       "target": "luminous/reference/adr/0007-event-led-sparse-record-product-loop",
       "type": "keyword",
-      "weight": 0.2048068851007118
+      "weight": 0.20501637219727006
     },
     {
       "id": "luminous/product/product-mvp-scope|luminous/reference/adr/0007-event-led-sparse-record-product-loop",
       "source": "luminous/product/product-mvp-scope",
       "target": "luminous/reference/adr/0007-event-led-sparse-record-product-loop",
       "type": "keyword",
-      "weight": 0.19745828073659763
+      "weight": 0.1975541900875357
     },
     {
       "id": "luminous/archive/2026-09/2026-09-07|luminous/archive/2026-09/2026-09-08",
       "source": "luminous/archive/2026-09/2026-09-07",
       "target": "luminous/archive/2026-09/2026-09-08",
       "type": "keyword",
-      "weight": 0.21165136510839427
+      "weight": 0.21172303516805954
     },
     {
       "id": "luminous/archive/2026-08/2026-08-18|luminous/archive/2026-09/2026-09-07",
       "source": "luminous/archive/2026-08/2026-08-18",
       "target": "luminous/archive/2026-09/2026-09-07",
       "type": "keyword",
-      "weight": 0.16135409446053225
+      "weight": 0.1614625287481753
     },
     {
       "id": "luminous/archive/2026-09/2026-09-04|luminous/archive/2026-09/2026-09-05",
       "source": "luminous/archive/2026-09/2026-09-04",
       "target": "luminous/archive/2026-09/2026-09-05",
       "type": "keyword",
-      "weight": 0.17519247140330774
+      "weight": 0.17534567262468778
     },
     {
       "id": "luminous/archive/2026-08/2026-08-23|luminous/archive/2026-09/2026-09-05",
       "source": "luminous/archive/2026-08/2026-08-23",
       "target": "luminous/archive/2026-09/2026-09-05",
       "type": "keyword",
-      "weight": 0.1655084718720194
+      "weight": 0.16477779571950332
     },
     {
       "id": "luminous/archive/2026-09/2026-09-10|luminous/archive/2026-10/2026-10-06",
       "source": "luminous/archive/2026-09/2026-09-10",
       "target": "luminous/archive/2026-10/2026-10-06",
       "type": "keyword",
-      "weight": 0.22337469185685277
+      "weight": 0.22319841937202134
     },
     {
       "id": "luminous/archive/2026-10/2026-10-06|luminous/logs/migration-log/2026-12-03",
       "source": "luminous/archive/2026-10/2026-10-06",
       "target": "luminous/logs/migration-log/2026-12-03",
       "type": "keyword",
-      "weight": 0.17065093415846586
+      "weight": 0.17076845758972264
     },
     {
       "id": "luminous/archive/2026-09/2026-09-11|luminous/archive/2026-11/2026-11-01",
       "source": "luminous/archive/2026-09/2026-09-11",
       "target": "luminous/archive/2026-11/2026-11-01",
       "type": "keyword",
-      "weight": 0.16447582690535253
+      "weight": 0.16437240581929816
     },
     {
       "id": "luminous/archive/2026-09/2026-09-11|luminous/archive/2026-10/2026-10-04",
       "source": "luminous/archive/2026-09/2026-09-11",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.1573461970900482
+      "weight": 0.15718229646308157
     },
     {
       "id": "luminous/archive/2026-09/2026-09-12|luminous/archive/2026-10/2026-10-04",
       "source": "luminous/archive/2026-09/2026-09-12",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.17223625320137592
+      "weight": 0.1721736556076059
     },
     {
       "id": "luminous/archive/2026-09/2026-09-12|luminous/reference/design-system",
       "source": "luminous/archive/2026-09/2026-09-12",
       "target": "luminous/reference/design-system",
       "type": "keyword",
-      "weight": 0.1530134337319452
+      "weight": 0.15298073062741754
     },
     {
       "id": "luminous/archive/2026-09/2026-09-13|luminous/archive/2026-10/2026-10-04",
       "source": "luminous/archive/2026-09/2026-09-13",
       "target": "luminous/archive/2026-10/2026-10-04",
       "type": "keyword",
-      "weight": 0.1565923244352087
+      "weight": 0.15641912317891177
     },
     {
       "id": "luminous/archive/2026-10/2026-10-01|luminous/archive/2026-10/2026-10-25",
       "source": "luminous/archive/2026-10/2026-10-01",
       "target": "luminous/archive/2026-10/2026-10-25",
       "type": "keyword",
-      "weight": 0.28044084712899014
+      "weight": 0.28053415545635035
     },
     {
       "id": "luminous/archive/2026-10/2026-10-12|luminous/archive/2026-10/2026-10-13",
       "source": "luminous/archive/2026-10/2026-10-12",
       "target": "luminous/archive/2026-10/2026-10-13",
       "type": "keyword",
-      "weight": 0.2517698243128395
+      "weight": 0.2517896193739184
     },
     {
       "id": "luminous/archive/2026-10/2026-10-04|luminous/archive/2026-10/2026-10-12",
       "source": "luminous/archive/2026-10/2026-10-04",
       "target": "luminous/archive/2026-10/2026-10-12",
       "type": "keyword",
-      "weight": 0.1519705220907627
+      "weight": 0.15176204358352435
     },
     {
       "id": "luminous/archive/2026-10/2026-10-13|luminous/reference/design-system",
       "source": "luminous/archive/2026-10/2026-10-13",
       "target": "luminous/reference/design-system",
       "type": "keyword",
-      "weight": 0.1924246736398951
+      "weight": 0.19233042468783912
     },
     {
       "id": "luminous/archive/2026-10/2026-10-04|luminous/archive/2026-10/2026-10-13",
       "source": "luminous/archive/2026-10/2026-10-04",
       "target": "luminous/archive/2026-10/2026-10-13",
       "type": "keyword",
-      "weight": 0.18837640341195458
+      "weight": 0.18822102588298587
     },
     {
       "id": "luminous/archive/2026-10/2026-10-23|luminous/howto/build-release-artifacts",
       "source": "luminous/archive/2026-10/2026-10-23",
       "target": "luminous/howto/build-release-artifacts",
       "type": "keyword",
-      "weight": 0.20982949099190681
+      "weight": 0.20721087391712556
     },
     {
       "id": "luminous/archive/2026-10/2026-10-23|luminous/archive/2026-11/2026-11-03",
       "source": "luminous/archive/2026-10/2026-10-23",
       "target": "luminous/archive/2026-11/2026-11-03",
       "type": "keyword",
-      "weight": 0.16054722233381705
+      "weight": 0.1584922634039833
     },
     {
       "id": "luminous/archive/2026-10/2026-10-30|luminous/archive/2026-11/2026-11-01",
       "source": "luminous/archive/2026-10/2026-10-30",
       "target": "luminous/archive/2026-11/2026-11-01",
       "type": "keyword",
-      "weight": 0.17756185711494127
+      "weight": 0.1776952540821238
     },
     {
       "id": "luminous/archive/2026-11/2026-11-01|luminous/archive/2026-11/2026-11-05",
       "source": "luminous/archive/2026-11/2026-11-01",
       "target": "luminous/archive/2026-11/2026-11-05",
       "type": "keyword",
-      "weight": 0.15605239233796908
+      "weight": 0.15615219041332784
     },
     {
       "id": "luminous/product/product-differentiation|luminous/reference/Glossary",
       "source": "luminous/product/product-differentiation",
       "target": "luminous/reference/Glossary",
       "type": "keyword",
-      "weight": 0.20156842048768742
+      "weight": 0.2017142952019296
     },
     {
       "id": "luminous/reference/generated/design-tokens|luminous/reference/generated/routes",
       "source": "luminous/reference/generated/design-tokens",
       "target": "luminous/reference/generated/routes",
       "type": "keyword",
-      "weight": 0.21729121164072754
+      "weight": 0.21726348694357694
     },
     {
       "id": "luminous/reference/generated/design-tokens|luminous/reference/generated/features",
       "source": "luminous/reference/generated/design-tokens",
       "target": "luminous/reference/generated/features",
       "type": "keyword",
-      "weight": 0.19078698829103632
+      "weight": 0.19083015890692384
     },
     {
       "id": "luminous/reference/generated/features|luminous/reference/generated/routes",
       "source": "luminous/reference/generated/features",
       "target": "luminous/reference/generated/routes",
       "type": "keyword",
-      "weight": 0.5548950524226168
+      "weight": 0.5549953838457705
     }
   ]
 }
