@@ -11,5 +11,8 @@
   "scripts": {},
   "engines": {
     "node": ">=26 <27"
+  },
+  "devDependencies": {
+    "@node-rs/jieba": "^2.0.4"
   }
 }
