@@ -532,6 +532,20 @@ def read_chain_head(dsn: str, table: str) -> tuple[int, str | None]:
     return int(row[0]), str(row[1])
 
 
+def read_chain_expectation(dsn: str, table: str) -> tuple[int, str | None]:
+    """``(chained_entries, head_checksum)`` — what the chain must still hold.
+
+    Counting only sequenced rows matches what ``verify_chain`` counts: a row
+    written without a sequence number sits outside the chain and would make an
+    honest store look short.
+    """
+    with psycopg2.connect(dsn) as conn, conn.cursor() as cur:
+        cur.execute(f"SELECT count(*) FROM {table} WHERE sequence_id IS NOT NULL")
+        row = cur.fetchone()
+    count = int(row[0]) if row else 0
+    return count, read_chain_head(dsn, table)[1]
+
+
 def build_entries(
     pending: list[ProvRow], meta: ImportMeta, head: tuple[int, str | None]
 ) -> list[Any]:
@@ -547,6 +561,7 @@ def build_entries(
     written here is checked, not trusted.
     """
     from semantica.provenance import ProvenanceEntry, compute_checksum
+    from semantica.provenance.integrity import CHECKSUM_VERSION
     from semantica.utils.helpers import utc_now_iso
 
     entries: list[Any] = []
@@ -573,6 +588,11 @@ def build_entries(
         sequence += 1
         entry.sequence_id = sequence
         entry.previous_checksum = previous
+        # Stamp the checksum encoding version the same way
+        # ``ProvenanceManager._save_entry`` does. Without it the row carries a
+        # v2 digest with no version recorded, and verification has to fall back
+        # to "try v2, then v1" instead of reading which encoder produced it.
+        entry.checksum_version = CHECKSUM_VERSION
         entry.checksum = compute_checksum(entry)
         previous = entry.checksum
         entries.append(entry)
@@ -777,10 +797,16 @@ def run_verify(
     print(f"  unexplained extra ids: {len(extra)}")
 
     print("== verify: hash chain ==")
-    chain = manager.verify_chain()
+    expected_count, expected_head = read_chain_expectation(dsn, table)
+    chain = manager.verify_chain(expected_count=expected_count, expected_head=expected_head)
     report["chain"] = {
         "valid": chain.get("valid"),
         "total_entries": chain.get("total_entries"),
+        "expected_count": expected_count,
+        "count_matches": chain.get("count_matches"),
+        "head": chain.get("head"),
+        "head_matches": chain.get("head_matches"),
+        "unsequenced_records": chain.get("unsequenced_records"),
         "broken_links": len(chain.get("broken_links") or []),
     }
     print(f"  {report['chain']}")
@@ -836,7 +862,7 @@ def main() -> None:
     # wherever bolt was unreachable, which is the deployment case: the audit
     # store is in Lucent's database on one host, the graph on another.
     needs_graph = run_graph or run_checks
-    with (pool.borrow() if needs_graph else nullcontext(None)) as store:
+    with pool.borrow() if needs_graph else nullcontext(None) as store:
         if run_graph:
             run_graph_pass(store)
 
