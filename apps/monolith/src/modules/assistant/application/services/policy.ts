@@ -8,6 +8,7 @@ import type {
 } from '../ports/assistant.js';
 import {
   CONTEXT_SOURCES,
+  HYPERGRAPH_TOOL_NAME_SET,
   OAG_TOOL_NAME_SET,
   RETRIEVAL_TOOL_NAME_SET,
   TOOL_NAMES,
@@ -72,11 +73,14 @@ export class AssistantPolicyService {
       !RETRIEVAL_TOOL_NAME_SET.has(toolName) || foundation.retrievalAvailable;
     const oagReady =
       !OAG_TOOL_NAME_SET.has(toolName) || foundation.oagAvailable;
+    const hypergraphReady =
+      !HYPERGRAPH_TOOL_NAME_SET.has(toolName) || foundation.hypergraphAvailable;
     const enabled =
       permittedByUser &&
       implemented &&
       retrievalReady &&
       oagReady &&
+      hypergraphReady &&
       foundation.chatModelConfigured;
 
     return {
@@ -93,6 +97,7 @@ export class AssistantPolicyService {
             implemented,
             retrievalReady,
             oagReady,
+            hypergraphReady,
             chatModelConfigured: foundation.chatModelConfigured,
           }),
     };
@@ -104,6 +109,7 @@ export class AssistantPolicyService {
     implemented: boolean;
     retrievalReady: boolean;
     oagReady: boolean;
+    hypergraphReady: boolean;
     chatModelConfigured: boolean;
   }): ToolDisabledReason {
     if (!input.assistantEnabled) {
@@ -114,9 +120,9 @@ export class AssistantPolicyService {
     }
     // sidecar 不可用排在 model_not_configured 之前：这两条同时成立时，
     // "sidecar 没配好"是更具体、更可操作的原因，而模型未配置是全局的。
-    // 两个 sidecar 共用同一个原因值：客户端渲染的都是"该来源暂不可用"，
+    // 三个 sidecar 共用同一个原因值：客户端渲染的都是"该来源暂不可用"，
     // 而具体是哪一个由工具的 envelope 说清楚。
-    if (!input.retrievalReady || !input.oagReady) {
+    if (!input.retrievalReady || !input.oagReady || !input.hypergraphReady) {
       return 'retrieval_unavailable';
     }
     if (!input.chatModelConfigured) {

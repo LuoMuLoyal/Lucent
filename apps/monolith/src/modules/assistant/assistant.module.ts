@@ -51,6 +51,9 @@ import {
   ASSISTANT_LIGHTRAG,
   ASSISTANT_SEMANTICA,
 } from './application/ports/retrieval.js';
+import { ASSISTANT_HYPERGRAPH } from './application/ports/hypergraph.js';
+import { HypergraphClient } from './infrastructure/retrieval/hypergraph-client.js';
+import { AssistantToolHypergraphQueryService } from './adapters/acl/tools/hypergraph/hypergraph-query.service.js';
 import { LightragClientService } from './infrastructure/retrieval/lightrag-client.js';
 
 import { AssistantToolKnowledgeRetrievalService } from './adapters/acl/tools/retrieval/knowledge.service.js';
@@ -132,6 +135,9 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     OntologyCypherGeneratorService,
     AssistantToolOntologyReasoningService,
     AssistantToolRuleReasoningService,
+    HypergraphClient,
+    { provide: ASSISTANT_HYPERGRAPH, useExisting: HypergraphClient },
+    AssistantToolHypergraphQueryService,
     AssistantToolMedicineLookupService,
     AssistantDrugbankLookupService,
     AssistantToolOnsidesService,

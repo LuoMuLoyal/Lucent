@@ -84,6 +84,7 @@ export const TOOL_NAMES = [
   'search_adverse_reactions',
   'reason_ontology',
   'reason_rules',
+  'query_hypergraph',
   'create_record_draft',
   'update_record_draft',
   'delete_record_draft',
@@ -115,6 +116,7 @@ export const READ_TOOL_NAMES = [
   'search_adverse_reactions',
   'reason_ontology',
   'reason_rules',
+  'query_hypergraph',
 ] as const satisfies readonly ToolName[];
 
 /** Tools whose execution depends on the LightRAG sidecar (Chinese prose). */
@@ -135,12 +137,28 @@ export const OAG_TOOL_NAMES = [
   'reason_rules',
 ] as const satisfies readonly ToolName[];
 
+/**
+ * Tools that answer from the knowledge hypergraph (TypeDB + TypeQL).
+ *
+ * 与 {@link OAG_TOOL_NAMES} 分开的第三个分组，理由与当初把 OAG 从检索里拆出来
+ * 相同：超图服务会独立地起、停、挂。把两者合成一组，任何一侧不可用都会把另一侧
+ * 的工具也标成不可用——于是模型看不到一条本来能用的链路，而用户读到的是
+ * "这个能力不存在"。
+ */
+export const HYPERGRAPH_TOOL_NAMES = [
+  'query_hypergraph',
+] as const satisfies readonly ToolName[];
+
 /** Membership sets — the arrays above are the single source of truth. */
 export const RETRIEVAL_TOOL_NAME_SET: ReadonlySet<ToolName> = new Set(
   RETRIEVAL_TOOL_NAMES,
 );
 
 export const OAG_TOOL_NAME_SET: ReadonlySet<ToolName> = new Set(OAG_TOOL_NAMES);
+
+export const HYPERGRAPH_TOOL_NAME_SET: ReadonlySet<ToolName> = new Set(
+  HYPERGRAPH_TOOL_NAMES,
+);
 
 /**
  * Which personal data sources each tool needs.
@@ -171,6 +189,7 @@ export const TOOL_REQUIRED_SOURCES = {
   search_adverse_reactions: [],
   reason_ontology: [],
   reason_rules: [],
+  query_hypergraph: [],
   create_record_draft: [],
   update_record_draft: ['daily_records'],
   delete_record_draft: ['daily_records'],
@@ -277,6 +296,10 @@ export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
     'Read typed drug–target–enzyme edges from the DrugBank graph for multi-hop questions: shared targets, same enzyme, whether two drugs interact. Returns the executed query with its rows. Use reason_rules when the answer must be derived rather than read; use search_drugbank for narrative evidence. Zero rows means the graph holds no such edge, not that none exists.',
   reason_rules:
     'Derive new facts from the DrugBank graph under a stated rule, for questions no single edge answers: indirect interaction through a shared enzyme, potential interactions. Returns derived conclusions, each naming its rule — not asserted edges. Requires an explicit scope (drug_names or atc_prefixes). Use reason_ontology to read direct edges instead.',
+
+  // ── Knowledge hypergraph (TypeDB + TypeQL) ────────────────────────
+  query_hypergraph:
+    'Run one read-only TypeQL statement against the drug knowledge hypergraph, whose relations carry several named roles at once (drug × target × action × organism, pathway × N drugs, dose × route × form). Returns the executed statement with its rows. Use reason_ontology for plain two-node drug–target or interaction questions; this one is for questions a pair of nodes cannot hold, and for evidence rows that name the source article.',
 
   // ── Write proposals (HITL) ─────────────────────────────────────────
   create_record_draft:

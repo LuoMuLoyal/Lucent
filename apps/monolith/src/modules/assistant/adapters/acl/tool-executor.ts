@@ -29,6 +29,7 @@ import {
   type ExternalMcpPort,
 } from '../../application/ports/external-mcp.js';
 import {
+  HYPERGRAPH_TOOL_EXECUTION_TIMEOUT_MS,
   ONTOLOGY_TOOL_EXECUTION_TIMEOUT_MS,
   RETRIEVAL_TOOL_EXECUTION_TIMEOUT_MS,
   TOOL_EXECUTION_TIMEOUT_MS,
@@ -41,6 +42,7 @@ import {
 import { AssistantToolDrugbankSearchService } from './tools/drugbank/search.service.js';
 import { AssistantToolMedicineLookupService } from './tools/medicine/lookup.service.js';
 import { AssistantToolOnsidesService } from './tools/medicine/onsides.service.js';
+import { AssistantToolHypergraphQueryService } from './tools/hypergraph/hypergraph-query.service.js';
 import { AssistantToolOntologyReasoningService } from './tools/ontology/ontology-reasoning.service.js';
 import { AssistantToolRuleReasoningService } from './tools/ontology/rule-reasoning.service.js';
 import { AssistantToolProposalService } from './tools/proposal/proposal.service.js';
@@ -63,6 +65,7 @@ const KNOWLEDGE_TOOL_NAMES = new Set<ToolName>([
   'search_adverse_reactions',
   'reason_ontology',
   'reason_rules',
+  'query_hypergraph',
 ]);
 
 /** TTL for tool-level retrieval caches (ms). */
@@ -86,6 +89,7 @@ const READ_TOOL_NAME_SET = new Set<ToolName>(READ_TOOL_NAMES);
 type ToolTimeoutKey =
   | typeof EnvKey.ASSISTANT_TOOL_TIMEOUT_MS
   | typeof EnvKey.ASSISTANT_ONTOLOGY_TOOL_TIMEOUT_MS
+  | typeof EnvKey.ASSISTANT_HYPERGRAPH_TOOL_TIMEOUT_MS
   | typeof EnvKey.ASSISTANT_RETRIEVAL_TOOL_TIMEOUT_MS;
 
 const TOOL_TIMEOUT_OVERRIDES: Partial<
@@ -108,6 +112,13 @@ const TOOL_TIMEOUT_OVERRIDES: Partial<
     key: EnvKey.ASSISTANT_RETRIEVAL_TOOL_TIMEOUT_MS,
     fallback: RETRIEVAL_TOOL_EXECUTION_TIMEOUT_MS,
   },
+  // 超图是**宽模式**：语句由模型写、只跑一次，没有生成重试。预算按"客户端超时
+  // （默认 25s）+ 余量"定；用通用 20s 会让工具层先于客户端判死，而客户端还
+  // 没来得及把它说成 `timeout` 类别的信封。
+  query_hypergraph: {
+    key: EnvKey.ASSISTANT_HYPERGRAPH_TOOL_TIMEOUT_MS,
+    fallback: HYPERGRAPH_TOOL_EXECUTION_TIMEOUT_MS,
+  },
 };
 
 @Injectable()
@@ -123,6 +134,7 @@ export class AssistantToolService {
     private readonly onsidesService: AssistantToolOnsidesService,
     private readonly ontologyReasoningService: AssistantToolOntologyReasoningService,
     private readonly ruleReasoningService: AssistantToolRuleReasoningService,
+    private readonly hypergraphQueryService: AssistantToolHypergraphQueryService,
     private readonly proposalService: AssistantToolProposalService,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
     private readonly metricsService: MetricsService,
@@ -710,6 +722,11 @@ export class AssistantToolService {
         return {
           name: toolName,
           data: await this.ruleReasoningService.reasonOverRules(context),
+        };
+      case 'query_hypergraph':
+        return {
+          name: toolName,
+          data: await this.hypergraphQueryService.queryHypergraph(context),
         };
       case 'create_record_draft':
         return this.proposalService.buildCreateDailyRecordProposal(

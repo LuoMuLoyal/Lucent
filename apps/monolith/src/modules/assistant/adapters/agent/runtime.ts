@@ -48,6 +48,8 @@ import {
   ASSISTANT_LIGHTRAG,
   ASSISTANT_SEMANTICA,
 } from '../../application/ports/retrieval.js';
+import { ASSISTANT_HYPERGRAPH } from '../../application/ports/hypergraph.js';
+import type { HypergraphAvailability } from '../../application/ports/hypergraph.js';
 import { ASSISTANT_CHECKPOINTER } from '../../application/ports/agent-runtime.js';
 import type { SemanticaAvailability } from '../../application/ports/retrieval.js';
 import { toDomainFailure } from '../../application/services/provider-failures.js';
@@ -165,6 +167,8 @@ export class AssistantRuntimeService {
     private readonly lightragClient: LightragAvailability,
     @Inject(ASSISTANT_SEMANTICA)
     private readonly semanticaClient: SemanticaAvailability,
+    @Inject(ASSISTANT_HYPERGRAPH)
+    private readonly hypergraphClient: HypergraphAvailability,
     private readonly metricsService: MetricsService,
     private readonly circuitBreaker: LlmCircuitBreakerService,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
@@ -216,6 +220,9 @@ export class AssistantRuntimeService {
       semanticaReasonMaxLimit:
         values?.[EnvKey.SEMANTICA_REASON_MAX_LIMIT] ??
         CODE_TOOL_LIMIT_BUDGETS.semanticaReasonMaxLimit,
+      hypergraphMaxLimit:
+        values?.[EnvKey.HYPERGRAPH_MAX_LIMIT] ??
+        CODE_TOOL_LIMIT_BUDGETS.hypergraphMaxLimit,
     };
   }
 
@@ -1035,6 +1042,8 @@ export class AssistantRuntimeService {
     // 英文侧 OAG 与中文侧检索各自独立判定：一个 sidecar 挂掉不该把另一个的
     // 工具也标成不可用（计划 §2 的语言边界，在可用性判定上同样成立）。
     const oagAvailable = this.semanticaClient.isEnabled();
+    // 超图是第三个独立 sidecar：它的开关不影响本体图谱那侧，反之亦然。
+    const hypergraphAvailable = this.hypergraphClient.isEnabled();
     return {
       phase: 'foundation',
       chatModelConfigured,
@@ -1043,6 +1052,7 @@ export class AssistantRuntimeService {
       ragEnabled: chatModelConfigured && retrievalAvailable,
       retrievalAvailable,
       oagAvailable,
+      hypergraphAvailable,
       graphNodeNames: ASSISTANT_RUNTIME_NODE_NAMES,
       toolNames: TOOL_NAMES,
       implementedToolNames: TOOL_NAMES,

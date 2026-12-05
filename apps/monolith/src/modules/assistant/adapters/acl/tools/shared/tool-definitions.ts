@@ -34,6 +34,10 @@ import {
   SEMANTICA_REASON_DEFAULT_LIMIT,
   SEMANTICA_REASON_MAX_LIMIT,
 } from '../../../../application/ports/semantica.types.js';
+import {
+  HYPERGRAPH_DEFAULT_LIMIT,
+  HYPERGRAPH_MAX_LIMIT,
+} from '../../../../application/ports/hypergraph.js';
 
 interface ToolDefinition {
   type: 'function';
@@ -56,6 +60,7 @@ export interface ToolLimitBudgets {
   readonly lightragMaxLimit: number;
   readonly semanticaMaxLimit: number;
   readonly semanticaReasonMaxLimit: number;
+  readonly hypergraphMaxLimit: number;
 }
 
 /** Code baselines; mirrored by the runtime schema, used when no snapshot exists. */
@@ -63,6 +68,7 @@ export const CODE_TOOL_LIMIT_BUDGETS: ToolLimitBudgets = {
   lightragMaxLimit: LIGHTRAG_MAX_LIMIT,
   semanticaMaxLimit: SEMANTICA_MAX_LIMIT,
   semanticaReasonMaxLimit: SEMANTICA_REASON_MAX_LIMIT,
+  hypergraphMaxLimit: HYPERGRAPH_MAX_LIMIT,
 };
 
 const noParams = {
@@ -301,6 +307,42 @@ const ADVERSE_REACTION_PARAMETERS = {
 } as const;
 
 /**
+ * 知识超图谱工具的参数。
+ *
+ * 宽模式（计划 §4.3）：模型**直接写 TypeQL**，服务端只做只读 / 单语句 / 超时
+ * 三道闸门与结构化错误回喂。因此这里没有 `question`：意图由模型自己翻译成语句，
+ * 服务端不猜。
+ *
+ * `params` 是开放式字符串映射而不是内联字面量：TypeQL 没有 Cypher 那样的参数
+ * 绑定，值只能内联，让模型自己拼就要靠它正确转义——而药名里有撇号。服务端按
+ * 占位符类型替换，模型不碰引号。
+ */
+const buildHypergraphQueryParameters = (budgets: ToolLimitBudgets) => ({
+  type: 'object',
+  properties: {
+    typeql: {
+      type: 'string',
+      description:
+        'One read-only TypeQL statement: a `match` pipeline, optionally followed by `reduce`/`fetch`/`sort`/`limit`, ending in `;`. Write literal values as `?name` placeholders and pass the values in `params`; never inline a string literal yourself.',
+    },
+    params: {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+      description:
+        'Values for the `?name` placeholders in `typeql`, one entry per placeholder. Numbers and booleans are recognised by shape; everything else is quoted as a string literal by the server.',
+    },
+    limit: {
+      type: 'integer',
+      minimum: 1,
+      maximum: budgets.hypergraphMaxLimit,
+      description: `Maximum number of rows to return (1-${String(budgets.hypergraphMaxLimit)}). Defaults to ${String(HYPERGRAPH_DEFAULT_LIMIT)}.`,
+    },
+  },
+  required: ['typeql'],
+  additionalProperties: false,
+});
+
+/**
  * Parameter schemas for the tools that take arguments.
  *
  * Built per call rather than once at module load: the advertised maxima are
@@ -318,6 +360,7 @@ function buildToolParameters(
     search_adverse_reactions: ADVERSE_REACTION_PARAMETERS,
     reason_ontology: buildOntologyReasoningParameters(budgets),
     reason_rules: buildRuleReasoningParameters(budgets),
+    query_hypergraph: buildHypergraphQueryParameters(budgets),
   };
 }
 

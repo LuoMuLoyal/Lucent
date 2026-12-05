@@ -200,6 +200,8 @@ describe('AssistantToolService', () => {
     // OAG 工具桩：本用例只关心 dispatch 与缓存键，不跑真实的生成 + sidecar 往返。
     const ontologyReasoningService = { reasonOverOntology: vi.fn() };
     const ruleReasoningService = { reasonOverRules: vi.fn() };
+    // 超图工具桩：同 OAG，宽模式的语句由模型写，此处只验证 dispatch 与超时。
+    const hypergraphQueryService = { queryHypergraph: vi.fn() };
     // OnSIDES 工具桩：同上，只验证 dispatch。
     const onsidesService = { search: vi.fn() };
     const service = new AssistantToolService(
@@ -211,6 +213,7 @@ describe('AssistantToolService', () => {
       onsidesService as never,
       ontologyReasoningService as never,
       ruleReasoningService as never,
+      hypergraphQueryService as never,
       proposalService,
       cache as never,
       metricsService as never,

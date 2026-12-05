@@ -23,6 +23,14 @@ export interface AssistantRuntimeCapabilities {
    * `reason_ontology` reports `retrieval_unavailable` when this is false.
    */
   oagAvailable: boolean;
+  /**
+   * Whether the knowledge hypergraph (TypeDB + TypeQL) is enabled.
+   *
+   * 与前两个同一条规则，但**独立判定**：三个 sidecar 各自起停，一个不可用不许
+   * 把另一个的工具标成不可用。为 false 时 `query_hypergraph` 报
+   * `retrieval_unavailable`，而不是回一个空信封。
+   */
+  hypergraphAvailable: boolean;
   graphNodeNames: readonly string[];
   toolNames: readonly ToolName[];
   implementedToolNames: readonly ToolName[];

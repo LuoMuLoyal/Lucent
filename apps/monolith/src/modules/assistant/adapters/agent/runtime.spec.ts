@@ -4,7 +4,7 @@ import { MemorySaver } from '@langchain/langgraph';
 import { FakeListChatModel } from '@langchain/core/utils/testing';
 import type { LlmRuntimeService } from '../../../../llm-runtime/index.js';
 import { LlmCircuitBreakerService } from '../../../../common/llm/safety/llm-circuit-breaker.service.js';
-import { okAsync } from '../../../../common/result/index.js';
+import { errAsync, okAsync } from '../../../../common/result/index.js';
 import { AssistantRuntimeService } from './runtime.js';
 import { AssistantStreamService } from '../../application/services/stream.js';
 import { buildAssistantSystemPrompt } from '../../application/services/prompts.js';
@@ -69,6 +69,31 @@ function buildSemanticaClient(enabled = false) {
   };
 }
 
+/**
+ * 超图客户端的桩。
+ *
+ * `isEnabled()` 决定 `describeFoundation().hypergraphAvailable`，也就是
+ * `query_hypergraph` 是否进本轮候选集；`query()` 不在这些用例的路径上，但仍给出
+ * 一个 `Result` 形状的返回值，免得某个用例意外调用时抛的是 TypeError 而不是断言。
+ */
+function buildHypergraphClient(enabled = false) {
+  return {
+    isEnabled: vi.fn().mockReturnValue(enabled),
+    query: vi.fn().mockReturnValue(errAsync(disabledHypergraphFailure())),
+    health: vi.fn().mockReturnValue(errAsync(disabledHypergraphFailure())),
+  };
+}
+
+function disabledHypergraphFailure() {
+  return {
+    kind: 'disabled' as const,
+    reason: 'Knowledge hypergraph is not configured on this deployment.',
+    code: null,
+    errorKind: null,
+    detail: null,
+  };
+}
+
 function buildStreamService(
   llmRuntimeService: unknown,
   metricsService: unknown,
@@ -96,6 +121,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       lightragClient as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       metricsService as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -113,6 +139,7 @@ describe('AssistantRuntimeService', () => {
       ragEnabled: false,
       retrievalAvailable: false,
       oagAvailable: false,
+      hypergraphAvailable: false,
       graphNodeNames: ['prepare_context', 'agent', 'tools', 'respond'],
       toolNames: [
         'get_today_records',
@@ -136,6 +163,7 @@ describe('AssistantRuntimeService', () => {
         'search_adverse_reactions',
         'reason_ontology',
         'reason_rules',
+        'query_hypergraph',
         'create_record_draft',
         'update_record_draft',
         'delete_record_draft',
@@ -163,6 +191,7 @@ describe('AssistantRuntimeService', () => {
         'search_adverse_reactions',
         'reason_ontology',
         'reason_rules',
+        'query_hypergraph',
         'create_record_draft',
         'update_record_draft',
         'delete_record_draft',
@@ -198,6 +227,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       lightragClient as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       metricsService as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -241,6 +271,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       lightragClient as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       metricsService as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -301,6 +332,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       cacheService as never,
@@ -331,6 +363,7 @@ describe('AssistantRuntimeService', () => {
           'search_adverse_reactions',
           'reason_ontology',
           'reason_rules',
+          'query_hypergraph',
           'create_record_draft',
           'update_record_draft',
           'delete_record_draft',
@@ -373,6 +406,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -405,6 +439,7 @@ describe('AssistantRuntimeService', () => {
           'search_adverse_reactions',
           'reason_ontology',
           'reason_rules',
+          'query_hypergraph',
           'create_record_draft',
           'update_record_draft',
           'delete_record_draft',
@@ -443,6 +478,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -474,6 +510,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -503,6 +540,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -547,6 +585,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -579,6 +618,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -634,6 +674,7 @@ describe('AssistantRuntimeService', () => {
       llmRuntimeService,
       buildLightragClient() as never,
       buildSemanticaClient() as never,
+      buildHypergraphClient() as never,
       buildMetricsService() as never,
       new LlmCircuitBreakerService(),
       buildCacheService() as never,
@@ -708,6 +749,7 @@ describe('AssistantRuntimeService', () => {
         llmRuntimeService,
         buildLightragClient() as never,
         buildSemanticaClient() as never,
+        buildHypergraphClient() as never,
         buildMetricsService() as never,
         new LlmCircuitBreakerService(),
         buildCacheService() as never,
@@ -739,6 +781,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -844,6 +887,7 @@ describe('AssistantRuntimeService', () => {
         llmRuntimeService,
         buildLightragClient() as never,
         buildSemanticaClient() as never,
+        buildHypergraphClient() as never,
         buildMetricsService() as never,
         new LlmCircuitBreakerService(),
         buildCacheService() as never,
@@ -914,6 +958,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -966,6 +1011,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -1019,6 +1065,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -1069,6 +1116,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -1122,6 +1170,7 @@ describe('AssistantRuntimeService', () => {
             'search_adverse_reactions',
             'reason_ontology',
             'reason_rules',
+            'query_hypergraph',
             'create_record_draft',
             'update_record_draft',
             'delete_record_draft',
@@ -1221,6 +1270,7 @@ describe('AssistantRuntimeService', () => {
         llmRuntimeService,
         buildLightragClient() as never,
         buildSemanticaClient() as never,
+        buildHypergraphClient() as never,
         buildMetricsService() as never,
         new LlmCircuitBreakerService(),
         buildCacheService() as never,

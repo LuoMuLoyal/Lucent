@@ -138,6 +138,7 @@ describe('AssistantRuntimeGraph', () => {
       'search_adverse_reactions',
       'reason_ontology',
       'reason_rules',
+      'query_hypergraph',
       'create_record_draft',
       'update_settings_draft',
     ]);

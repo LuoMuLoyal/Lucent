@@ -84,6 +84,16 @@ export const TOOL_EXECUTION_TIMEOUT_MS = 20_000;
 export const ONTOLOGY_TOOL_EXECUTION_TIMEOUT_MS = 45_000;
 
 /**
+ * `query_hypergraph` 的执行超时。
+ *
+ * 这条链路**没有**生成重试回路：语句由模型自己写（宽模式），一次调用只有一次
+ * gRPC 往返。预算只需大于客户端的 `HYPERGRAPH_TIMEOUT_MS`（默认 25s），否则
+ * 工具层会先判死，而客户端还没来得及把它翻译成 `timeout` 类别的信封——那正是
+ * `search_cn_knowledge` 上踩过的同一个坑。
+ */
+export const HYPERGRAPH_TOOL_EXECUTION_TIMEOUT_MS = 30_000;
+
+/**
  * `search_cn_knowledge` 的执行超时。
  *
  * 通用 20s 预算按 `naive`（纯向量检索，实测 352ms）定的；图模式
@@ -168,6 +178,20 @@ export const ONTOLOGY_LIMIT_CAP_MESSAGE = (
   requestedLimit === null
     ? `The ontology query returns at most ${String(maxLimit)} rows per call.`
     : `Requested ${String(requestedLimit)} rows, but the ontology query returns at most ${String(maxLimit)} rows.`;
+
+/**
+ * `query_hypergraph` 的行数上限被夹紧时的说明。
+ *
+ * 与 [ONTOLOGY_LIMIT_CAP_MESSAGE] 同构：`requestedLimit` 为 null 表示模型没传
+ * `limit`（或传了不可用的值），此时只是按默认值读取，不能说成「你请求了 N 行」。
+ */
+export const HYPERGRAPH_LIMIT_CAP_MESSAGE = (
+  requestedLimit: number | null,
+  maxLimit: number,
+) =>
+  requestedLimit === null
+    ? `The hypergraph query returns at most ${String(maxLimit)} rows per call.`
+    : `Requested ${String(requestedLimit)} rows, but the hypergraph query returns at most ${String(maxLimit)} rows.`;
 
 // ---------------------------------------------------------------------------
 // Shared domain types
