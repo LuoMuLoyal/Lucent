@@ -67,7 +67,7 @@ def test_values_are_quoted_and_escaped() -> None:
 
     rendered = statement.render({"drug": 'O\'Brien "the" one\nnext'})
 
-    assert rendered.endswith('$n == "O\'Brien \\"the\\" one\nnext"')
+    assert '$n == "O\'Brien \\"the\\" one\nnext";' in rendered
 
 
 @pytest.mark.parametrize(
@@ -77,13 +77,13 @@ def test_values_are_quoted_and_escaped() -> None:
 def test_numbers_and_booleans_are_inlined_bare(value: str, literal: str) -> None:
     statement = QueryStatement.parse("match $x isa drug, has year $y; $y == ?year;")
 
-    assert statement.render({"year": value}).endswith(f"$y == {literal}")
+    assert f"$y == {literal};" in statement.render({"year": value})
 
 
 def test_numeric_looking_text_that_is_not_a_number_is_quoted() -> None:
     statement = QueryStatement.parse("match $x isa drug, has name $n; $n == ?name;")
 
-    assert statement.render({"name": "12a"}).endswith('$n == "12a"')
+    assert '$n == "12a";' in statement.render({"name": "12a"})
 
 
 def test_a_value_for_an_absent_placeholder_is_refused() -> None:

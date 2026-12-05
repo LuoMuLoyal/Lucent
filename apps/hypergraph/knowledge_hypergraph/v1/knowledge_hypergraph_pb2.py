@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2knowledge_hypergraph/v1/knowledge_hypergraph.proto\x12\x17knowledge_hypergraph.v1\x1a\x1cgoogle/protobuf/struct.proto\"O\n\nQueryError\x12\x30\n\x04kind\x18\x01 \x01(\x0e\x32\".knowledge_hypergraph.v1.ErrorKind\x12\x0f\n\x07message\x18\x02 \x01(\t\"\x0f\n\rHealthRequest\"Y\n\x0bHealthReply\x12\x11\n\tavailable\x18\x01 \x01(\x08\x12\x10\n\x08\x64\x61tabase\x18\x02 \x01(\t\x12\x16\n\x0eserver_version\x18\x03 \x01(\t\x12\r\n\x05\x65rror\x18\x04 \x01(\t\"\x9f\x01\n\x0cQueryRequest\x12\x0e\n\x06typeql\x18\x01 \x01(\t\x12\x41\n\x06params\x18\x02 \x03(\x0b\x32\x31.knowledge_hypergraph.v1.QueryRequest.ParamsEntry\x12\r\n\x05limit\x18\x03 \x01(\x05\x1a-\n\x0bParamsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xca\x01\n\nQueryReply\x12\x0f\n\x07\x63olumns\x18\x01 \x03(\t\x12%\n\x04rows\x18\x02 \x03(\x0b\x32\x17.google.protobuf.Struct\x12\x11\n\ttruncated\x18\x03 \x01(\x08\x12\x12\n\nelapsed_ms\x18\x04 \x01(\x05\x12)\n\x08\x65vidence\x18\x05 \x03(\x0b\x32\x17.google.protobuf.Struct\x12\x32\n\x05\x65rror\x18\x06 \x01(\x0b\x32#.knowledge_hypergraph.v1.QueryError*\xd5\x01\n\tErrorKind\x12\x1a\n\x16\x45RROR_KIND_UNSPECIFIED\x10\x00\x12\x1c\n\x18\x45RROR_KIND_NOT_READ_ONLY\x10\x01\x12\"\n\x1e\x45RROR_KIND_MULTIPLE_STATEMENTS\x10\x02\x12\x15\n\x11\x45RROR_KIND_SYNTAX\x10\x03\x12\"\n\x1e\x45RROR_KIND_UNSUPPORTED_FEATURE\x10\x04\x12\x16\n\x12\x45RROR_KIND_TIMEOUT\x10\x05\x12\x17\n\x13\x45RROR_KIND_INTERNAL\x10\x06\x32\xc2\x01\n\x13KnowledgeHypergraph\x12V\n\x06Health\x12&.knowledge_hypergraph.v1.HealthRequest\x1a$.knowledge_hypergraph.v1.HealthReply\x12S\n\x05Query\x12%.knowledge_hypergraph.v1.QueryRequest\x1a#.knowledge_hypergraph.v1.QueryReplyB3Z1github.com/lucent/contracts/knowledgehypergraphv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2knowledge_hypergraph/v1/knowledge_hypergraph.proto\x12\x17knowledge_hypergraph.v1\x1a\x1cgoogle/protobuf/struct.proto\"\x0f\n\rHealthRequest\"Y\n\x0bHealthReply\x12\x11\n\tavailable\x18\x01 \x01(\x08\x12\x10\n\x08\x64\x61tabase\x18\x02 \x01(\t\x12\x16\n\x0eserver_version\x18\x03 \x01(\t\x12\r\n\x05\x65rror\x18\x04 \x01(\t\"\x9f\x01\n\x0cQueryRequest\x12\x0e\n\x06typeql\x18\x01 \x01(\t\x12\x41\n\x06params\x18\x02 \x03(\x0b\x32\x31.knowledge_hypergraph.v1.QueryRequest.ParamsEntry\x12\r\n\x05limit\x18\x03 \x01(\x05\x1a-\n\x0bParamsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\x96\x01\n\nQueryReply\x12\x0f\n\x07\x63olumns\x18\x01 \x03(\t\x12%\n\x04rows\x18\x02 \x03(\x0b\x32\x17.google.protobuf.Struct\x12\x11\n\ttruncated\x18\x03 \x01(\x08\x12\x12\n\nelapsed_ms\x18\x04 \x01(\x05\x12)\n\x08\x65vidence\x18\x05 \x03(\x0b\x32\x17.google.protobuf.Struct2\xc2\x01\n\x13KnowledgeHypergraph\x12V\n\x06Health\x12&.knowledge_hypergraph.v1.HealthRequest\x1a$.knowledge_hypergraph.v1.HealthReply\x12S\n\x05Query\x12%.knowledge_hypergraph.v1.QueryRequest\x1a#.knowledge_hypergraph.v1.QueryReplyB3Z1github.com/lucent/contracts/knowledgehypergraphv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,20 +35,16 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'Z1github.com/lucent/contracts/knowledgehypergraphv1'
   _globals['_QUERYREQUEST_PARAMSENTRY']._loaded_options = None
   _globals['_QUERYREQUEST_PARAMSENTRY']._serialized_options = b'8\001'
-  _globals['_ERRORKIND']._serialized_start=666
-  _globals['_ERRORKIND']._serialized_end=879
-  _globals['_QUERYERROR']._serialized_start=109
-  _globals['_QUERYERROR']._serialized_end=188
-  _globals['_HEALTHREQUEST']._serialized_start=190
-  _globals['_HEALTHREQUEST']._serialized_end=205
-  _globals['_HEALTHREPLY']._serialized_start=207
-  _globals['_HEALTHREPLY']._serialized_end=296
-  _globals['_QUERYREQUEST']._serialized_start=299
-  _globals['_QUERYREQUEST']._serialized_end=458
-  _globals['_QUERYREQUEST_PARAMSENTRY']._serialized_start=413
-  _globals['_QUERYREQUEST_PARAMSENTRY']._serialized_end=458
-  _globals['_QUERYREPLY']._serialized_start=461
-  _globals['_QUERYREPLY']._serialized_end=663
-  _globals['_KNOWLEDGEHYPERGRAPH']._serialized_start=882
-  _globals['_KNOWLEDGEHYPERGRAPH']._serialized_end=1076
+  _globals['_HEALTHREQUEST']._serialized_start=109
+  _globals['_HEALTHREQUEST']._serialized_end=124
+  _globals['_HEALTHREPLY']._serialized_start=126
+  _globals['_HEALTHREPLY']._serialized_end=215
+  _globals['_QUERYREQUEST']._serialized_start=218
+  _globals['_QUERYREQUEST']._serialized_end=377
+  _globals['_QUERYREQUEST_PARAMSENTRY']._serialized_start=332
+  _globals['_QUERYREQUEST_PARAMSENTRY']._serialized_end=377
+  _globals['_QUERYREPLY']._serialized_start=380
+  _globals['_QUERYREPLY']._serialized_end=530
+  _globals['_KNOWLEDGEHYPERGRAPH']._serialized_start=533
+  _globals['_KNOWLEDGEHYPERGRAPH']._serialized_end=727
 # @@protoc_insertion_point(module_scope)

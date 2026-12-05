@@ -132,7 +132,8 @@ class TypeDbHypergraph(IHypergraphPort):
         try:
             driver = self._connection()
             with self._read_transaction(driver) as transaction:
-                answer = transaction.query(statement)
+                # 3.x 的 query() 返回 Promise，必须 resolve() 才拿到可迭代的答案。
+                answer = transaction.query(statement).resolve()
                 columns, rows, more = _consume(answer, limit)
         except StoreUnavailableError:
             raise

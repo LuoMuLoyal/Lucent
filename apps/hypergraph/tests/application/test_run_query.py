@@ -21,8 +21,8 @@ async def test_rendered_statement_and_default_limit_reach_the_port() -> None:
     result = await RunQuery(port=port)(RunQueryInput(statement=STATEMENT, params={"drug": "Warfarin"}))
 
     assert isinstance(result, QueryResultDto)
-    # render() keeps the statement's clauses; only the trailing terminator is dropped.
-    assert port.executed == [(STATEMENT.removesuffix(";").replace("?drug", '"Warfarin"'), 100)]
+    # 语句原样下发（TypeQL 要求末尾分号），只有占位符被替换。
+    assert port.executed == [(STATEMENT.replace("?drug", '"Warfarin"'), 100)]
 
 
 async def test_rows_and_evidence_are_carried_through() -> None:

@@ -43,17 +43,22 @@ def build() -> tuple[grpc.aio.Server, TypeDbHypergraph, int]:
 
 
 def main() -> int:
-    """Entrypoint for ``python -m composition`` and the container's CMD."""
+    """Entrypoint for ``python -m composition`` and the container's CMD.
+
+    The server is built **inside** the running loop: a ``grpc.aio`` server binds
+    its internal futures to the loop that was current when it was created, so
+    building it outside ``asyncio.run`` yields "attached to a different loop".
+    """
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    return asyncio.run(_serve())
+
+
+async def _serve() -> int:
+    """Build, bind, and run until cancelled — all on one loop."""
     server, port_adapter, bound_port = build()
     logger.info("knowledge_hypergraph listening on port %s", bound_port)
     try:
-        serve_sync(server)
+        await serve(server)
     finally:
         port_adapter.close()
     return 0
-
-
-def serve_sync(server: grpc.aio.Server) -> None:
-    """Run the async server from the synchronous entrypoint."""
-    asyncio.run(serve(server))

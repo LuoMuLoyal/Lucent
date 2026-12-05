@@ -11,6 +11,9 @@ dependencies = [
     # 对外接口：gRPC（契约见 packages/contracts/proto/knowledge_hypergraph/v1）。
     "grpcio>=1.70",
     "protobuf>=6.0",
+    # google.rpc.Status / ErrorInfo：gRPC 的标准错误细节（AIP-193），
+    # 不自造错误字段。
+    "googleapis-common-protos>=1.70",
     # 存储客户端；只在 infrastructure 层导入，其它层不得依赖它。
     "typedb-driver>=3.15",
 ]
@@ -87,6 +90,8 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]
+# 注释与文档字符串是中文：全角标点在中文里是正字，不是笔误。
+"**/*.py" = ["RUF001", "RUF002", "RUF003"]
 # 运维脚本以 stdout 为接口，且不是可导入的包。
 "scripts/**" = ["T201", "INP001"]
 "composition/**" = ["T201"]
@@ -118,7 +123,7 @@ ignore_errors = true
 # 因此边界模块（transport 与组合根）在这一层不追求 strict：内部错误仍由
 # ruff/测试兜住，领域与应用层保持 strict。
 [[tool.mypy.overrides]]
-module = ["typedb.*", "grpc.*", "google.protobuf.*"]
+module = ["typedb.*", "grpc.*", "google.protobuf.*", "google.rpc.*"]
 ignore_missing_imports = true
 disable_error_code = ["import-untyped"]
 

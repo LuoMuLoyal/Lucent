@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 
 import grpc
 import pytest
+from google.rpc import error_details_pb2, status_pb2
 
 from knowledge_hypergraph.application.exceptions import StoreUnavailableError
 from knowledge_hypergraph.application.use_cases import CheckHealth, RunQuery
@@ -80,30 +81,38 @@ async def test_query_with_a_token_returns_rows_and_columns() -> None:
 
     assert list(reply.columns) == ["name", "prov"]
     assert reply.rows[0]["name"] == "Warfarin"
-    assert reply.error.kind == pb.ERROR_KIND_UNSPECIFIED
-    assert port.executed[0][0].endswith('$n == "Warfarin"')
+    assert port.executed[0][0].endswith('$n == "Warfarin";')
 
 
-async def test_a_write_is_refused_as_a_kind_not_a_status() -> None:
+async def test_a_write_is_refused_with_a_canonical_status_and_reason() -> None:
+    """AIP-193: the code is the contract, the reason is the machine-readable detail."""
     port = FakeHypergraphPort()
 
     async with served(port) as stub:
-        reply = await stub.Query(pb.QueryRequest(typeql="insert $x isa drug;"), metadata=AUTH)
+        with pytest.raises(grpc.aio.AioRpcError) as raised:
+            await stub.Query(pb.QueryRequest(typeql="insert $x isa drug;"), metadata=AUTH)
 
-    assert reply.error.kind == pb.ERROR_KIND_NOT_READ_ONLY
-    assert "insert" in reply.error.message
-    assert list(reply.rows) == []
+    assert raised.value.code() is grpc.StatusCode.PERMISSION_DENIED
+    details = raised.value.trailing_metadata()
+    raw = dict(details).get("grpc-status-details-bin")
+    assert raw is not None
+    decoded = status_pb2.Status.FromString(raw)
+    info = error_details_pb2.ErrorInfo()
+    decoded.details[0].Unpack(info)
+    assert info.reason == "NOT_READ_ONLY"
+    assert info.domain == "lucent.knowledge-hypergraph"
     assert port.executed == []
 
 
-async def test_an_unreachable_store_is_reported_as_internal() -> None:
+async def test_an_unreachable_store_is_unavailable_not_internal() -> None:
     port = FakeHypergraphPort(error=StoreUnavailableError("driver missing"))
 
     async with served(port) as stub:
-        reply = await stub.Query(pb.QueryRequest(typeql="match $x isa drug;"), metadata=AUTH)
+        with pytest.raises(grpc.aio.AioRpcError) as raised:
+            await stub.Query(pb.QueryRequest(typeql="match $x isa drug;"), metadata=AUTH)
 
-    assert reply.error.kind == pb.ERROR_KIND_INTERNAL
-    assert "driver missing" in reply.error.message
+    assert raised.value.code() is grpc.StatusCode.UNAVAILABLE
+    assert "driver missing" in raised.value.details()
 
 
 async def test_a_limit_of_zero_falls_back_to_the_default() -> None:

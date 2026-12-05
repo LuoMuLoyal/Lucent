@@ -68,7 +68,8 @@ class QueryStatement:
         if not text:
             raise StatementRefusedError(ErrorKind.SYNTAX, "The statement is empty.")
 
-        text = _drop_trailing_semicolon(text)
+        # TypeQL 要求语句以 `;` 结束，所以这里**不剥**分号：校验只看子句，
+        # 语句本身按原样下发（render 也只替换占位符）。
         clauses = _split_clauses(text)
         opener = _first_word(clauses[0]) if clauses else ""
         if opener in _WRITE_OPENERS:
@@ -83,7 +84,7 @@ class QueryStatement:
             )
 
         _refuse_a_second_statement(clauses)
-        return cls(text=text, placeholders=tuple(_PLACEHOLDER.findall(text)))
+        return cls(text=_terminated(text), placeholders=tuple(_PLACEHOLDER.findall(text)))
 
     def render(self, values: Mapping[str, str]) -> str:
         """Inline ``values`` into the statement's placeholders.
@@ -112,9 +113,9 @@ class QueryStatement:
         return _PLACEHOLDER.sub(_substitute, self.text)
 
 
-def _drop_trailing_semicolon(text: str) -> str:
-    """Strip the one statement terminator TypeQL requires, if present."""
-    return text[:-1].rstrip() if text.endswith(";") else text
+def _terminated(text: str) -> str:
+    """Ensure the statement carries its terminator; TypeQL rejects one without it."""
+    return text if text.rstrip().endswith(";") else f"{text.rstrip()};"
 
 
 def _split_clauses(text: str) -> list[str]:

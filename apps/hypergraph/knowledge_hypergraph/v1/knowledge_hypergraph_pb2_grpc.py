@@ -50,14 +50,18 @@ class KnowledgeHypergraphServicer:
     """Missing associated documentation comment in .proto file."""
 
     def Health(self, request, context):
-        """只读探针：开一次 read 事务，报库名与库是否可用。
+        """只读探针：开一次 read 事务，报库名与可达性。
+
+        「不可达」是**正常的健康答案**，不是错误：这条 RPC 的语义就是汇报状态，
+        所以它用 available=false 回答，而不是 UNAVAILABLE 状态码 —— 后者会让
+        探针自己变成故障源。
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def Query(self, request, context):
-        """执行一条只读 TypeQL。语句里的 ?name 占位符由 params 替换。
+        """执行一条只读 TypeQL，语句里的 ?name 占位符由 params 替换。
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
