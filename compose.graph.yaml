@@ -41,3 +41,6 @@ include:
     project_directory: .
   - path: compose/graph/semantica.yaml
     project_directory: .
+  # 知识超图谱：TypeDB 3.x + 本仓的服务。与上面的本体图谱**并存**，两者互不替代。
+  - path: compose/graph/hypergraph.yaml
+    project_directory: .

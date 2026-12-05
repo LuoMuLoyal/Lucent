@@ -1,0 +1,57 @@
+services:
+  typedb:
+    image: typedb/typedb:3.15.0
+    restart: unless-stopped
+    environment:
+      # TypeDB 3.x 用口令初始化 admin 用户；值来自 env_file，不入库。
+      TYPEDB_SERVER_PASSWORD: ${TYPEDB_SERVER_PASSWORD:?TYPEDB_SERVER_PASSWORD is required}
+    command:
+      [
+        '--server.address=0.0.0.0:1729',
+        '--server.http.enabled=true',
+        '--server.http.address=0.0.0.0:8000',
+      ]
+    volumes:
+      - typedb-data:/opt/typedb/data
+    expose:
+      - '1729'
+      - '8000'
+    healthcheck:
+      # 起得来就能连；连不上时探针如实失败，服务端没有 http 健康端点可用。
+      test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/127.0.0.1/1729" || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+  hypergraph:
+    image: ${HYPERGRAPH_IMAGE:-lucent-hypergraph:latest}
+    restart: unless-stopped
+    env_file:
+      - infra/hypergraph/.env
+    environment:
+      # 同一 compose 网络 → 走服务名；gRPC 端口是 1729。
+      HYPERGRAPH_ADDRESS: typedb:1729
+      HYPERGRAPH_DATABASE: knowledge_hypergraph
+    expose:
+      - '1730'
+    ports:
+      # 与 semantica 同理：主站 app 在另一台机器上，容器网络到不了这里的 expose。
+      # 可达范围由安全组来源 IP 白名单决定；鉴权是 gRPC metadata 里的 bearer token。
+      - '1730:1730'
+    depends_on:
+      typedb:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+volumes:
+  typedb-data:
