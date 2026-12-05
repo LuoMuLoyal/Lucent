@@ -264,7 +264,14 @@ const GraphViewer = () => {
 
         <FocusOnNode node={autoFocusedNode} move={moveToSelectedNode} />
 
-        <div className="absolute top-2 left-2 flex items-start gap-2">
+        {/* LOCAL CHANGE (this fork, not upstream LightRAG): the overlay
+            positions below carry `max-sm:` variants. Upstream's layout is
+            desktop-only — a fixed `min-w-[280px]` label picker beside the
+            search box overflows a phone, and the vertical control column runs
+            off the bottom of the screen. The variants keep every control
+            reachable without changing the structure, so re-copying upstream
+            means re-applying these classes and nothing else. */}
+        <div className="absolute top-2 left-2 flex items-start gap-2 max-sm:right-2 max-sm:flex-wrap">
           <GraphLabels />
           {showNodeSearchBar && !isThemeSwitching && (
             <GraphSearch
@@ -275,7 +282,9 @@ const GraphViewer = () => {
           )}
         </div>
 
-        <div className="bg-background/60 absolute bottom-2 left-2 flex flex-col rounded-xl border-2 backdrop-blur-lg">
+        {/* LOCAL CHANGE: horizontal and centred on phones — a five-button
+            column plus the legend does not fit above the fold at 390px. */}
+        <div className="bg-background/60 absolute bottom-2 left-2 flex flex-col rounded-xl border-2 backdrop-blur-lg max-sm:left-1/2 max-sm:-translate-x-1/2 max-sm:flex-row">
           <LayoutsControl />
           <ZoomControl />
           <FullScreenControl />
@@ -285,14 +294,14 @@ const GraphViewer = () => {
         </div>
 
         {showPropertyPanel && (
-          <div className="absolute top-2 right-2 z-10">
+          <div className="absolute top-2 right-2 z-10 max-sm:left-2">
             <PropertiesView />
           </div>
         )}
 
         {showLegend && (
-          <div className="absolute right-2 bottom-10 z-0">
-            <Legend className="bg-background/60 backdrop-blur-lg" />
+          <div className="absolute right-2 bottom-10 z-0 max-sm:bottom-16">
+            <Legend className="bg-background/60 backdrop-blur-lg max-sm:max-h-40" />
           </div>
         )}
 

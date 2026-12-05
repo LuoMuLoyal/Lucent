@@ -257,10 +257,10 @@ const GraphLabels = () => {
       >
         <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
       </Button>
-      <div ref={selectContainerRef} className="w-full min-w-[280px] max-w-[500px]">
+      <div ref={selectContainerRef} className="w-full min-w-[280px] max-w-[500px] max-sm:min-w-0">
         <AsyncSelect<string>
           key={selectKey} // Force re-render when data changes
-          className="min-w-[300px]"
+          className="min-w-[300px] max-sm:min-w-0"
           triggerClassName="max-h-8 w-full overflow-hidden"
           searchInputClassName="max-h-8"
           triggerTooltip={t('graphPanel.graphLabels.selectTooltip')}

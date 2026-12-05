@@ -65,8 +65,11 @@ function GraphPage() {
  *
  * `100dvh` rather than `100vh`: on a phone the browser chrome collapses as you
  * scroll, and `vh` would leave the bottom of the graph permanently under it.
- * No offset for a header is subtracted because this layout renders none — the
- * docs shell puts the search box in the sidebar instead.
+ *
+ * Below `md` the docs shell adds a 56px header (`--fd-header-height` in the
+ * layout's mobile mode), so the height subtracts it. On desktop this layout
+ * renders no header — the search box lives in the sidebar — and the full
+ * viewport is correct.
  */
 function GraphCanvas() {
   const [Viewer, setViewer] = useState<ComponentType | null>(null)
@@ -102,8 +105,8 @@ function GraphCanvas() {
 
   return (
     <div
-      style={{ height: '100dvh', minHeight: 480 }}
-      className="overflow-hidden"
+      className="h-[100dvh] overflow-hidden max-md:h-[calc(100dvh-3.5rem)]"
+      style={{ minHeight: 480 }}
     >
       {err ? (
         <pre style={{ color: 'crimson', padding: 12, whiteSpace: 'pre-wrap' }}>{err}</pre>

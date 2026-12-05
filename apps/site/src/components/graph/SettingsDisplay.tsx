@@ -5,6 +5,11 @@ import { useTranslation } from 'react-i18next'
 /**
  * Component that displays current values of important graph settings
  * Positioned to the right of the toolbar at the bottom-left corner
+ *
+ * LOCAL CHANGE (this fork, not upstream LightRAG): below `sm` the toolbar turns
+ * horizontal and moves to the bottom centre, so these counts are lifted above it
+ * and pinned to the left edge. Without that the two overlap and the numbers are
+ * unreadable.
  */
 const SettingsDisplay = () => {
   const { t } = useTranslation()
@@ -16,7 +21,7 @@ const SettingsDisplay = () => {
   const graphEdgeCount = useGraphStore.use.graphEdgeCount()
 
   return (
-    <div className="absolute bottom-4 left-[calc(1rem+2.5rem)] flex items-center gap-2 text-xs text-gray-400">
+    <div className="absolute bottom-4 left-[calc(1rem+2.5rem)] flex items-center gap-2 text-xs text-gray-400 max-sm:bottom-16 max-sm:left-4">
       <div>{t('graphPanel.sideBar.settings.depth')}: {graphQueryMaxDepth}</div>
       <div>{t('graphPanel.sideBar.settings.node')}: {graphNodeCount}</div>
       <div>{t('graphPanel.sideBar.settings.edge')}: {graphEdgeCount}</div>
