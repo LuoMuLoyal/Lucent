@@ -20,7 +20,7 @@
 # 注入部署密钥，不能把 key COPY 进镜像。
 
 # ── Stage 1: 依赖 ────────────────────────────────────────────────────
-FROM python:3.13-slim AS deps
+FROM python:3.14-slim AS deps
 
 # git 是 git 依赖的必需项；curl 给 uv 安装脚本用。
 # --no-install-recommends + 清 apt 列表：最终镜像不带这些构建期工具。
@@ -53,7 +53,7 @@ COPY apps/ontology/pyproject.toml ./apps/ontology/
 RUN uv sync --project apps/ontology --frozen --no-dev --no-install-project
 
 # ── Stage 2: 运行时 ──────────────────────────────────────────────────
-FROM python:3.13-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 # 运行期只需 ca-certificates（HTTPS 出站）与 curl（healthcheck 用 python，
 # 这里不依赖 curl，但保留便于容器内排障时按需删）。
