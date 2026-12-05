@@ -46,7 +46,7 @@ COPY --from=deps --chown=hypergraph:hypergraph /app/.venv /app/.venv
 # 契约存根随源码一起进镜像（protoc 的产物已提交，镜像里不需要 protoc）。
 COPY --chown=hypergraph:hypergraph knowledge_hypergraph ./knowledge_hypergraph
 COPY --chown=hypergraph:hypergraph composition ./composition
-COPY --chown=hypergraph:hypergraph pyproject.toml README.md ./
+COPY --chown=hypergraph:hypergraph pyproject.toml ./
 RUN VIRTUAL_ENV=/app/.venv uv pip install --no-deps --no-build-isolation -e . \
     && find /app -name '__pycache__' -type d -prune -exec rm -rf {} +
 
