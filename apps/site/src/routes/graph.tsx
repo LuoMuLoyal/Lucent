@@ -28,9 +28,31 @@ function GraphPage() {
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
-    void import('@/features/GraphViewer')
-      .then((mod) => setViewer(() => mod.default))
-      .catch((e: unknown) => setErr(String(e)))
+    let cancelled = false
+    void (async () => {
+      try {
+        // The viewer's strings come from react-i18next; without this import
+        // every label falls back to its raw key (`graphPanel.search.placeholder`).
+        // The site's own entry does not load it — only LightRAG's `main.tsx`
+        // does — so the graph page initialises it itself.
+        await import('@/i18n')
+
+        // The viewer only fetches when a label is set: with an empty label it
+        // deliberately shows an empty state (`useLightragGraph`). `*` is the
+        // vendored convention for "the whole graph", so seeding it here is what
+        // makes the page open on the full corpus instead of a blank canvas.
+        const { useSettingsStore } = await import('@/stores/settings')
+        useSettingsStore.getState().setQueryLabel('*')
+
+        const mod = await import('@/features/GraphViewer')
+        if (!cancelled) setViewer(() => mod.default)
+      } catch (e: unknown) {
+        if (!cancelled) setErr(String(e))
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (

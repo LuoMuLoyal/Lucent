@@ -41,13 +41,9 @@ overrides:
   # @adminjs/fastify 的陈旧解析引入，该依赖已随 AdminJS 退役移除）。
   fastify: 5.12.5
 
-publicHoistPattern:
-  - '*radix*'
-
-# Radix 直接依赖在 Windows 上解析失败：pnpm 12 为 `apps/site` 生成的符号链接
-# 指向不带 peer 后缀的目录（`@radix-ui+react-slot@1.5.0`），而 .pnpm 里实际只有
-# 带后缀的那份（`...@1.5.0_@types+react@...`），链接悬空。`admin/` 同样直接依赖
-# 这些包却能解析，差别只在 lockfile 记录的 version 少了 peer 后缀。
-# 公共提升到根 node_modules 绕开这个链接，不去动 lockfile 的解析逻辑。
+# Radix 直接依赖在 Windows 上解析失败：pnpm 12 为 apps/site 生成的符号链接
+# 指向不带 peer 后缀的目录，而 .pnpm 里实际只有带后缀的那份，链接悬空。
+# admin/ 同样直接依赖这些包却能解析，差别只在 lockfile 记录的 version 少了
+# peer 后缀。公共提升到根 node_modules 绕开这个链接，不去动 lockfile 的解析逻辑。
 publicHoistPattern:
   - '*radix*'
