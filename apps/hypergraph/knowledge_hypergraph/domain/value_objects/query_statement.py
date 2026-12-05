@@ -25,8 +25,15 @@ from dataclasses import dataclass
 from knowledge_hypergraph.domain.constants.error_kind import ErrorKind
 from knowledge_hypergraph.domain.exceptions import StatementRefusedError
 
-#: A placeholder is a ``?`` followed by an identifier.
-_PLACEHOLDER = re.compile(r"\?([A-Za-z_][A-Za-z0-9_]*)")
+#: A placeholder is a ``?`` followed by an identifier — but **not** a regex group.
+#:
+#: TypeQL has no ``?`` syntax of its own; the placeholder layer is ours. That made
+#: ``(?i)`` — an inline regex flag, which a model writes routinely inside a ``like``
+#: pattern — indistinguishable from a placeholder named ``i``, and the request then
+#: failed with "Missing values for ['i']". A ``?`` directly after an opening paren is
+#: a group, never a slot: ``(substance: $d, target: $m)`` is the only place parens
+#: meet roles, and roles are named, not slotted.
+_PLACEHOLDER = re.compile(r"(?<!\()\?([A-Za-z_][A-Za-z0-9_]*)")
 
 #: Read pipelines open with ``match``; everything else in TypeQL writes or defines.
 _READ_OPENERS = frozenset({"match"})

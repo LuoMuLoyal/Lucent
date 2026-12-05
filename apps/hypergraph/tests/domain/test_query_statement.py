@@ -13,9 +13,7 @@ from knowledge_hypergraph.domain.value_objects import QueryStatement
 
 
 def test_a_match_pipeline_is_accepted_with_its_clauses() -> None:
-    statement = QueryStatement.parse(
-        "match $d isa drug, has name $n; $n == ?drug; reduce $count = count;"
-    )
+    statement = QueryStatement.parse("match $d isa drug, has name $n; $n == ?drug; reduce $count = count;")
 
     assert statement.placeholders == ("drug",)
 
@@ -25,6 +23,33 @@ def test_a_semicolon_inside_a_literal_is_not_a_separator() -> None:
 
     assert statement.placeholders == ()
     assert "a;b" in statement.text
+
+
+def test_an_inline_regex_flag_is_not_a_placeholder() -> None:
+    """``(?i)`` is a regex group, not a slot named ``i``.
+
+    A model writing a case-insensitive ``like`` pattern produces exactly this, and
+    reading the flag as a placeholder turned a runnable statement into
+    "Missing values for ['i']".
+    """
+    statement = QueryStatement.parse('match $d isa drug, has name $n; $n like "(?i)x";')
+
+    assert statement.placeholders == ()
+
+
+def test_a_whole_regex_is_passed_as_the_value_it_quotes() -> None:
+    """The pattern is a value, so the flag travels inside the parameter.
+
+    Rendering inlines a value as one string literal: a placeholder cannot live
+    *inside* a literal without producing ``"(?i)"Lepirudin""``. That is why the
+    statement says ``like ?pattern`` and the pattern — flag included — is the
+    parameter.
+    """
+    statement = QueryStatement.parse("match $d isa drug, has name $n; $n like ?pattern;")
+
+    assert statement.render({"pattern": "(?i)lepirudin"}) == (
+        'match $d isa drug, has name $n; $n like "(?i)lepirudin";'
+    )
 
 
 def test_an_empty_statement_is_a_syntax_error() -> None:
@@ -63,7 +88,7 @@ def test_an_unknown_leading_keyword_is_a_syntax_error() -> None:
 
 
 def test_values_are_quoted_and_escaped() -> None:
-    statement = QueryStatement.parse('match $d isa drug, has name $n; $n == ?drug;')
+    statement = QueryStatement.parse("match $d isa drug, has name $n; $n == ?drug;")
 
     rendered = statement.render({"drug": 'O\'Brien "the" one\nnext'})
 
