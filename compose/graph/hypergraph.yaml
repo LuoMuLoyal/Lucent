@@ -3,19 +3,25 @@ services:
     image: typedb/typedb:3.15.0
     restart: unless-stopped
     environment:
-      # TypeDB 3.x 用口令初始化 admin 用户；值来自 env_file，不入库。
-      TYPEDB_SERVER_PASSWORD: ${TYPEDB_SERVER_PASSWORD:?TYPEDB_SERVER_PASSWORD is required}
+      # TypeDB 3 CE 没有口令认证：用户与 TLS 走 admin 控制台，所以这里没有库口令项。
+      # 这一层的访问控制是网络边界 + 本服务的 bearer token。
+      TYPEDB_SERVER_ADMIN_ENABLED: 'true'
     command:
       [
-        '--server.address=0.0.0.0:1729',
+        '--server.listen-address=0.0.0.0:1729',
         '--server.http.enabled=true',
-        '--server.http.address=0.0.0.0:8000',
+        '--server.http.listen-address=0.0.0.0:8000',
       ]
     volumes:
       - typedb-data:/opt/typedb/data
     expose:
       - '1729'
       - '8000'
+    ports:
+      # 只绑回环：给本机排障与导入脚本用。应用侧走 compose 网络的服务名，
+      # 不需要对外发布；要跨机导入时改走 SSH 隧道，而不是绑 0.0.0.0。
+      - '127.0.0.1:1729:1729'
+      - '127.0.0.1:8000:8000'
     healthcheck:
       # 起得来就能连；连不上时探针如实失败，服务端没有 http 健康端点可用。
       test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/127.0.0.1/1729" || exit 1']
