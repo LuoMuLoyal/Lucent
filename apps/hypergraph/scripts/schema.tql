@@ -1,0 +1,63 @@
+# 知识超图谱的 schema（P0 最小集：drug / molecule / pathway + 三条关系）。
+#
+# 与本体图谱的区别写在这里，免得以后有人往回搬：
+#   * 不用 SHACL、不写 OWL/RDFS、不导出 Turtle —— 约束靠角色基数与类型；
+#   * 关系是一等公民，不把断言降级成节点（那是属性图的 reification）；
+#   * 观测值（organism / action）挂在关系上，实体只留稳定身份。
+
+define
+
+attribute drugbank-id, value string;
+attribute name, value string;
+attribute cas-number, value string;
+attribute groups, value string;
+attribute mass, value double;
+attribute molecule-id, value string;
+attribute smpdb-id, value string;
+attribute category, value string;
+attribute pubmed-id, value string;
+attribute citation, value string;
+attribute organism, value string;
+attribute action, value string;
+
+entity drug,
+    owns drugbank-id @key,
+    owns name @card(0..1),
+    owns cas-number @card(0..1),
+    owns groups @card(0..),
+    owns mass @card(0..1),
+    plays pathway-membership:member,
+    plays acts-on:substance;
+
+entity molecule,
+    owns molecule-id @key,
+    owns name @card(0..1),
+    plays acts-on:target;
+
+entity pathway,
+    owns smpdb-id @key,
+    owns name @card(0..1),
+    owns category @card(0..1),
+    plays pathway-membership:pathway;
+
+entity article,
+    owns pubmed-id @key,
+    owns citation @card(0..1),
+    plays supported-by:source;
+
+relation acts-on,
+    relates substance @card(1),
+    relates target @card(1),
+    # action 与 organism 是**这次观测**的属性，不是角色：它们不是图里的实体，
+    # 给它们建实体只会把属性图那套“边属性”搬回来。
+    owns action @card(1..),
+    owns organism @card(0..1),
+    plays supported-by:assertion;
+
+relation pathway-membership,
+    relates pathway @card(1),
+    relates member @card(1..);
+
+relation supported-by,
+    relates assertion,
+    relates source @card(1..);
