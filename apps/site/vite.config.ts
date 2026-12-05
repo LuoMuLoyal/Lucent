@@ -55,7 +55,27 @@ export default defineConfig({
   // `pnpm dev` in a monorepo runs both. Ports are declared here rather than in
   // the npm script so `vite dev` and `vite preview` agree.
   server: { port: 3300 },
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    tsconfigPaths: true,
+    /**
+     * Point the vendored UI's API module at the static implementation.
+     *
+     * The LightRAG components fetch the graph over HTTP. This site is a static
+     * bundle with no server, so `lib/lightrag-static.ts` re-exports that module
+     * unchanged and overrides only the endpoints that must not reach the
+     * network. Aliasing the module — rather than editing the components — keeps
+     * the vendored copies byte-identical to upstream, so a future upstream
+     * change can be re-applied by copying again.
+     *
+     * This must be an alias rather than an axios adapter: `api/lightrag.ts`
+     * builds its axios instance at module evaluation, so a later patch to
+     * `axios.defaults` never applies, and nothing guarantees evaluation order
+     * across the 37 modules that import it.
+     */
+    alias: {
+      '@/api/lightrag': fileURLToPath(new URL('./src/lib/lightrag-static.ts', import.meta.url)),
+    },
+  },
   plugins: [
     // fumadocsMdx must run before tanstackStart: it compiles the MDX under
     // content/ into virtual modules that the Start build pipeline has to see

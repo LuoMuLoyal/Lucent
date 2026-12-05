@@ -6,10 +6,16 @@
   "description": "Documentation sync and build gate for apps/site (Node 26 native TypeScript, no build step)",
   "exports": {
     "./sync-docs": "./src/sync-docs.ts",
-    "./verify-docs": "./src/verify-docs.ts"
+    "./verify-docs": "./src/verify-docs.ts",
+    "./build-graph": "./src/build-graph.ts"
   },
-  "scripts": {},
+  "scripts": {
+    "graph": "node src/build-graph.ts"
+  },
   "engines": {
     "node": ">=26 <27"
+  },
+  "devDependencies": {
+    "@node-rs/jieba": "^2.0.4"
   }
 }
