@@ -1,8 +1,14 @@
 # semantica-service —— 英文侧 OAG sidecar 的运行镜像
 #
-# 构建（在**有外网**的机器上；离线服务器无法构建本镜像）：
-#   docker build -t lucent-semantica:latest .
-#   docker buildx build --platform linux/arm64 -t lucent-semantica:arm64 . --load
+# 构建（在**有外网**的机器上；离线服务器无法构建本镜像）。**在仓库根执行**,
+# 因为依赖的事实源是工作区根的 `uv.lock`——`apps/ontology` 是 uv workspace
+# 成员，成员目录里没有自己的锁（uv 只为工作区根生成一份）：
+#   docker build -f apps/ontology/Dockerfile -t lucent-semantica:latest .
+#   docker buildx build -f apps/ontology/Dockerfile --platform linux/arm64 \
+#     -t lucent-semantica:arm64 . --load
+#
+# 构建上下文因此是仓库根，本目录下的 `.dockerignore` 不生效；成员范围的排除
+# 写在仓库根的 `.dockerignore` 里。
 #
 # 构建为什么必须有外网：依赖里 `semantica` 是 git 依赖，构建时要 clone
 # GitHub。离线服务器上构建必然失败 —— 所以本镜像**在有网机器构建后
@@ -36,10 +42,15 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 # 先只 COPY 依赖清单：改业务代码时这一层仍可命中缓存，
 # 不必重新 clone GitHub 与解析依赖。
+#
+# 工作区根的 pyproject.toml（带 `[tool.uv.workspace]`）必须在位，否则 uv 认
+# 不出 `apps/ontology` 是个成员；`--project` 让同步读取成员的依赖声明，
+# 而 venv 仍落在工作区根，也就是下面的 `/app/.venv`。
 COPY pyproject.toml uv.lock ./
+COPY apps/ontology/pyproject.toml ./apps/ontology/
 
 # 依赖按 lock 精确安装。git 依赖由 HTTPS 解析（公开 fork，无需凭据）。
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --project apps/ontology --frozen --no-dev --no-install-project
 
 # ── Stage 2: 运行时 ──────────────────────────────────────────────────
 FROM python:3.13-slim AS runtime
@@ -72,8 +83,8 @@ COPY --from=deps --chown=semantica:semantica /app/.venv /app/.venv
 # 用 `uv pip` 而不是 `python -m pip`：uv 建的 venv **不含 pip**
 # （实测 `/app/.venv/bin/python: No module named pip`）。
 # uv 装在 /usr/local/bin，运行时阶段可用（它是静态二进制，不依赖 venv）。
-COPY --chown=semantica:semantica src ./src
-COPY --chown=semantica:semantica pyproject.toml uv.lock README.md ./
+COPY --chown=semantica:semantica apps/ontology/src ./src
+COPY --chown=semantica:semantica apps/ontology/pyproject.toml apps/ontology/README.md ./
 RUN VIRTUAL_ENV=/app/.venv uv pip install --no-deps --no-build-isolation -e . \
     && find /app -name '__pycache__' -type d -prune -exec rm -rf {} +
 

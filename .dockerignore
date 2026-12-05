@@ -19,3 +19,23 @@ test-output.txt
 compodoc
 .claude
 .history
+
+# 本地虚拟环境与构建缓存：几亿字节，且在目标平台重建才有意义。
+.venv
+**/__pycache__
+**/*.egg-info
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+
+# 侧车镜像以仓库根为构建上下文（见 apps/ontology/Dockerfile）：工作区根的
+# uv.lock 是它唯一的依赖事实源，成员目录里没有自己的锁，因此成员自己的
+# .dockerignore 不参与构建，成员范围的排除写在这里。
+# 灌库数据（约 40 MB JSONL）与脚本输出不进镜像；测试也不进。
+apps/ontology/data
+apps/ontology/out_compare.json
+apps/ontology/out_compare_lucent.json
+apps/ontology/tests
+apps/ontology/.env
+# 运行期需要它：`readme = "README.md"` 被 editable 安装读取。
+!apps/ontology/README.md
