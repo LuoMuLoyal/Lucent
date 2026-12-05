@@ -1,8 +1,8 @@
-import { FC, useCallback, useEffect } from 'react'
+import { type FC, useCallback, useEffect } from 'react'
 import {
   EdgeById,
-  GraphSearchInputProps,
-  GraphSearchContextProviderProps
+  type GraphSearchInputProps,
+  type GraphSearchContextProviderProps
 } from '@react-sigma/graph-search'
 import { AsyncSearch } from '@/components/ui/AsyncSearch'
 import { searchResultLimit } from '@/lib/constants'

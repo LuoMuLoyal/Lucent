@@ -31,11 +31,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import {
   scanNewDocuments,
   getDocumentsPaginatedWithTimeout,
-  DocStatus,
-  DocStatusResponse,
-  DocumentsRequest,
-  PaginatedDocsResponse,
-  PaginationInfo
+  type DocStatus,
+  type DocStatusResponse,
+  type DocumentsRequest,
+  type PaginatedDocsResponse,
+  type PaginationInfo
 } from '@/api/lightrag'
 import { errorMessage } from '@/lib/utils'
 import { toast } from 'sonner'

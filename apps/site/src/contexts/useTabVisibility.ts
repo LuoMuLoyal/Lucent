@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { TabVisibilityContext } from './context';
-import { TabVisibilityContextType } from './types';
+import type { TabVisibilityContextType } from './types';
 
 /**
  * Custom hook to access the tab visibility context

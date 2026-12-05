@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { TabVisibilityContextType } from './types';
+import type { TabVisibilityContextType } from './types';
 
 // Default context value
 const defaultContext: TabVisibilityContextType = {

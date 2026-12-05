@@ -1,4 +1,5 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import Button from '@/components/ui/Button'
 import { ChatMessage } from '@/components/retrieval/ChatMessage'
 import type { MessageWithError } from '@/types/retrieval'

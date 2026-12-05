@@ -1,4 +1,4 @@
-import { ButtonVariantType } from '@/components/ui/Button'
+import { type ButtonVariantType } from '@/components/ui/Button'
 import { normalizeApiPrefix } from '@/lib/pathPrefix'
 import { getRuntimeApiPrefix } from '@/lib/runtimeConfig'
 

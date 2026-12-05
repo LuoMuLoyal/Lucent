@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 // import { MiniMap } from '@react-sigma/minimap'
 import { SigmaContainer, useRegisterEvents, useSigma } from '@react-sigma/core'
-import { Settings as SigmaSettings } from 'sigma/settings'
-import { GraphSearchOption, OptionItem } from '@react-sigma/graph-search'
+import type { Settings as SigmaSettings } from 'sigma/settings'
+import { type GraphSearchOption, type OptionItem } from '@react-sigma/graph-search'
 import {
   EdgeArrowProgram,
   EdgeLineProgram,

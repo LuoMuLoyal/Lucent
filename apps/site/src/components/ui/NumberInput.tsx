@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { forwardRef, useCallback, useState } from 'react'
-import { NumericFormat, NumericFormatProps } from 'react-number-format'
+import { NumericFormat, type NumericFormatProps } from 'react-number-format'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { cn } from '@/lib/utils'

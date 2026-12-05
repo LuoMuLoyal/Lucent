@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { TabVisibilityContext } from './context';
-import { TabVisibilityContextType } from './types';
+import type { TabVisibilityContextType } from './types';
 import { useSettingsStore } from '@/stores/settings';
 
 interface TabVisibilityProviderProps {

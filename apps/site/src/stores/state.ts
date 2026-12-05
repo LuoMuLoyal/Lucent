@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createSelectors } from '@/lib/utils'
-import { checkHealth, LightragStatus } from '@/api/lightrag'
+import { checkHealth, type LightragStatus } from '@/api/lightrag'
 import { useSettingsStore } from './settings'
 import { applyAiContentNoticeFlag } from './aiContentNotice'
 import { applyInitialDocumentTitle, applyServerDocumentTitle } from '@/lib/documentTitle'

@@ -1,10 +1,10 @@
 import { useRegisterEvents, useSetSettings, useSigma } from '@react-sigma/core'
-import { AbstractGraph } from 'graphology-types'
+import type { AbstractGraph } from 'graphology-types'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
 import FA2LayoutSupervisor from 'graphology-layout-forceatlas2/worker'
 import { useEffect, useRef } from 'react'
 
-import { EdgeType, NodeType } from '@/hooks/useLightragGraph'
+import { type EdgeType, type NodeType } from '@/hooks/useLightragGraph'
 import useIsDarkMode from '@/hooks/useIsDarkMode'
 import * as Constants from '@/lib/constants'
 

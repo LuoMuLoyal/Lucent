@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { useGraphStore, RawNodeType, RawEdgeType } from '@/stores/graph'
+import { useGraphStore } from '@/stores/graph'
+import type { RawNodeType, RawEdgeType } from '@/stores/graph'
 import { useBackendState } from '@/stores/state'
 import Text from '@/components/ui/Text'
 import Button from '@/components/ui/Button'
