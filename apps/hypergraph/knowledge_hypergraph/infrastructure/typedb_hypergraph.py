@@ -25,9 +25,6 @@ from knowledge_hypergraph.domain.value_objects import HealthStatus, QueryResult
 
 from .settings import TypeDbSettings
 
-_CREDENTIALS_ABSENT = (
-    "HYPERGRAPH_PASSWORD is not set; refusing to connect without credentials."
-)
 _UNREADABLE_ANSWER = "The statement produced an answer this port cannot read."
 
 
@@ -66,9 +63,14 @@ class TypeDbHypergraph(IHypergraphPort):
     # -- driver ---------------------------------------------------------
 
     def _connection(self) -> Any:  # noqa: ANN401 - driver object, unexported type
-        """Open the driver once, or explain precisely why it cannot be opened."""
-        if not self._settings.password:
-            raise StoreUnavailableError(_CREDENTIALS_ABSENT)
+        """Open the driver once.
+
+        TypeDB 3 CE has no password authentication: the driver is handed the
+        configured credentials and a server that does not require them ignores
+        them. Protection for this deployment comes from the network boundary and
+        this service's own bearer token, not from a database password, so an empty
+        password is a valid configuration rather than an error.
+        """
         with self._lock:
             if self._driver is None:
                 from typedb.driver import (  # noqa: PLC0415 - lazy, see the module docstring

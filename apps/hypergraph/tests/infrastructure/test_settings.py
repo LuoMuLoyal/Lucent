@@ -1,18 +1,16 @@
-"""Settings defaults, and the failure a missing credential produces.
+"""Settings defaults and the port's contract without a database.
 
-No driver is touched: a password-less configuration must fail with a message that
-names the variable, because that is the state a first deployment lands in.
+No driver is touched here: ``probe`` reports ``available=False`` when the server is
+absent, and the settings are asserted against their documented defaults. That is
+the state a first deployment lands in, so it is the state worth pinning.
 """
 
 from __future__ import annotations
 
-import pytest
-
-from knowledge_hypergraph.application.exceptions import StoreUnavailableError
 from knowledge_hypergraph.domain.value_objects import QueryResult
 from knowledge_hypergraph.infrastructure import TypeDbHypergraph, TypeDbSettings
 
-pytestmark = pytest.mark.anyio
+pytestmark = __import__("pytest").mark.anyio
 
 
 def test_defaults_target_a_local_server_and_the_dev_database() -> None:
@@ -25,30 +23,21 @@ def test_defaults_target_a_local_server_and_the_dev_database() -> None:
     assert settings.max_rows > 0
 
 
-def test_the_password_has_no_default() -> None:
+def test_the_password_is_optional() -> None:
+    """TypeDB 3 CE has no password auth; empty is a valid configuration."""
     assert TypeDbSettings(_env_file=None).password == ""
 
 
-async def test_execute_without_a_password_names_the_variable() -> None:
-    port = TypeDbHypergraph(TypeDbSettings(_env_file=None))
+async def test_probe_with_an_unreachable_server_reports_instead_of_raising() -> None:
+    settings = TypeDbSettings(_env_file=None, address="127.0.0.1:1", query_timeout_ms=200)
 
-    with pytest.raises(StoreUnavailableError) as raised:
-        await port.execute('match $x isa drug, has name "Warfarin";', 10)
-
-    assert "HYPERGRAPH_PASSWORD" in str(raised.value)
-
-
-async def test_probe_without_a_password_reports_instead_of_raising() -> None:
-    port = TypeDbHypergraph(TypeDbSettings(_env_file=None))
-
-    status = await port.probe()
+    status = await TypeDbHypergraph(settings).probe()
 
     assert status.available is False
-    assert "HYPERGRAPH_PASSWORD" in status.error
+    assert status.error
 
 
-def test_the_port_keeps_a_result_shape_when_it_answers() -> None:
-    """The port's contract is the domain value object, not a driver answer."""
+def test_the_port_keeps_the_domain_result_shape() -> None:
     result = QueryResult(columns=("name",), rows=({"name": "Warfarin"},), truncated=False, elapsed_ms=3)
 
     assert result.columns == ("name",)
