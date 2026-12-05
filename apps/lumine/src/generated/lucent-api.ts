@@ -891,6 +891,161 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List installed connectors */
+        get: operations["listConnectors"];
+        put?: never;
+        /** Install a connector from the catalog or a remote URL */
+        post: operations["createConnector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one connector */
+        delete: operations["deleteConnector"];
+        options?: never;
+        head?: never;
+        /** Update one connector */
+        patch: operations["updateConnector"];
+        trace?: never;
+    };
+    "/api/v1/connectors/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pull tools/list again */
+        post: operations["refreshConnector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{id}/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cached tools for one connector */
+        get: operations["listConnectorTools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in connectors the user can install */
+        get: operations["listConnectorCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a Claude-style mcpServers document */
+        post: operations["importConnectors"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browser landing path for connector OAuth */
+        get: operations["connectorOAuthCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/oauth/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange an authorization code the client pasted or received */
+        post: operations["completeConnectorOAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin an OAuth authorization for one connector */
+        post: operations["startConnectorOAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environment/snapshot": {
         parameters: {
             query?: never;
@@ -1455,6 +1610,42 @@ export type paths = {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List installed skills */
+        get: operations["listSkills"];
+        put?: never;
+        /** Install a skill */
+        post: operations["createSkill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a skill */
+        delete: operations["deleteSkill"];
+        options?: never;
+        head?: never;
+        /** Update a skill */
+        patch: operations["updateSkill"];
         trace?: never;
     };
     "/api/v1/user/analysis": {
@@ -3433,6 +3624,8 @@ export type components = {
             assistantMemoryEnabled: boolean;
             /** @description Whether the configured chat model role exists server-side. */
             chatModelConfigured: boolean;
+            /** @description Connectors attached for this user, including the builtin map server when configured. */
+            externalServers: components["schemas"]["AssistantCapabilitiesResponseExternalServers"][];
             /** @description Whether an actual end-user chat interaction route is ready to be exposed. */
             interactiveChatReady: boolean;
             /** @description Whether the LangGraph orchestration foundation is active. */
@@ -3446,6 +3639,8 @@ export type components = {
             phase: "foundation";
             /** @description Whether medicine-leaflet retrieval augmentation is currently enabled. */
             ragEnabled: boolean;
+            /** @description Skills installed for this user. */
+            skills: components["schemas"]["AssistantCapabilitiesResponseSkills"][];
             /** @description Whether the current backend intends to stream responses. */
             streamingSupported: boolean;
             /**
@@ -3469,12 +3664,29 @@ export type components = {
             /** @description Whether the assistant may read sleep records and summaries. */
             sleepRecords: boolean;
         };
+        AssistantCapabilitiesResponseExternalServers: {
+            displayName: string;
+            slug: string;
+            /** @enum {string} */
+            status: "ready" | "unreachable" | "auth_expired";
+            tools: components["schemas"]["AssistantCapabilitiesResponseExternalServersTools"][];
+        };
+        AssistantCapabilitiesResponseExternalServersTools: {
+            enabled: boolean;
+            name: string;
+        };
+        AssistantCapabilitiesResponseSkills: {
+            description: string;
+            enabled: boolean;
+            name: string;
+            slug: string;
+        };
         AssistantCapabilitiesResponseTools: {
             /**
              * @description Why the tool is currently disabled, or null when enabled.
              * @enum {string|null}
              */
-            disabledReason: "chat_disabled" | "context_disabled" | "model_not_configured" | "not_implemented" | "retrieval_unavailable" | null;
+            disabledReason: "chat_disabled" | "context_disabled" | "model_not_configured" | "not_implemented" | "retrieval_unavailable" | "connector_unavailable" | "connector_auth_expired" | null;
             /** @description Whether this tool is currently executable for this user. */
             enabled: boolean;
             /** @description Whether the server has already implemented this tool beyond planning/foundation wiring. */
@@ -3483,7 +3695,7 @@ export type components = {
              * @description Stable tool identifier exposed to the client.
              * @enum {string}
              */
-            name: "get_today_records" | "get_records_by_date" | "get_records_by_range" | "get_today_summary" | "get_report_summary" | "get_today_summaries" | "get_report_summaries" | "get_user_profile" | "get_user_settings" | "get_medicines" | "get_sleep_summary" | "get_meal_digest" | "search_cn_products" | "get_cn_product_detail" | "search_cn_knowledge" | "resolve_drugbank" | "get_drugbank_detail" | "search_drugbank" | "search_adverse_reactions" | "reason_ontology" | "reason_rules" | "create_record_draft" | "update_record_draft" | "delete_record_draft" | "update_settings_draft";
+            name: "get_today_records" | "get_records_by_date" | "get_records_by_range" | "get_today_summary" | "get_report_summary" | "get_today_summaries" | "get_report_summaries" | "get_user_profile" | "get_user_settings" | "get_medicines" | "get_sleep_summary" | "get_meal_digest" | "search_cn_products" | "get_cn_product_detail" | "search_cn_knowledge" | "resolve_drugbank" | "get_drugbank_detail" | "search_drugbank" | "search_adverse_reactions" | "reason_ontology" | "reason_rules" | "query_hypergraph" | "create_record_draft" | "update_record_draft" | "delete_record_draft" | "update_settings_draft";
             /** @description Whether the current user settings permit this tool in principle. */
             permittedByUser: boolean;
             /** @description Context sources this tool requires before it may run. Allowed values: health_profile, daily_records, sleep_records, current_medicines. */
@@ -3845,6 +4057,10 @@ export type components = {
             /** @description Event scope id */
             eventId: string | null;
         };
+        CompleteConnectorOAuthRequest: {
+            code: string;
+            state: string;
+        };
         ConfirmProposalRequest: {
             /**
              * @example approved
@@ -3860,6 +4076,156 @@ export type components = {
              *     ]
              */
             proposalIds: string[];
+        };
+        ConnectorCatalogResponse: {
+            items: components["schemas"]["ConnectorCatalogResponseItems"][];
+        };
+        ConnectorCatalogResponseItems: {
+            /**
+             * @example token
+             * @enum {string}
+             */
+            authMode: "none" | "token" | "oauth";
+            /** @example 地图、天气与路径规划 */
+            description: string;
+            /** @example 高德地图 */
+            displayName: string;
+            /** @example amap */
+            id: string;
+            /** @example amap */
+            slug: string;
+            /**
+             * @example query
+             * @enum {string}
+             */
+            tokenIn: "header" | "query";
+            /** @example key */
+            tokenName: string;
+            /**
+             * @example streamable-http
+             * @enum {string}
+             */
+            transport: "streamable-http" | "sse";
+            /** @example https://mcp.amap.com/mcp */
+            url: string;
+        };
+        ConnectorDeletedResponse: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+        };
+        ConnectorListResponse: {
+            items: components["schemas"]["ConnectorListResponseItems"][];
+        };
+        ConnectorListResponseItems: {
+            /**
+             * @example token
+             * @enum {string}
+             */
+            authMode: "none" | "token" | "oauth";
+            /** @example 2026-12-03T04:00:00.000Z */
+            createdAt: string;
+            /** @example Notes */
+            displayName: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            id: string;
+            /** @enum {string} */
+            kind: "mcp";
+            /** @example false */
+            requireConfirm: boolean;
+            /** @example notes */
+            slug: string;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            status: "ready" | "unreachable" | "auth_expired";
+            /**
+             * @example [
+             *       "create_note"
+             *     ]
+             */
+            toolAllowList: string[] | null;
+            /**
+             * @example streamable-http
+             * @enum {string}
+             */
+            transport: "streamable-http" | "sse";
+            /** @example 2026-12-03T04:00:00.000Z */
+            updatedAt: string;
+            /** @example https://mcp.example.com/mcp */
+            url: string;
+        };
+        ConnectorOAuthCompleteResponse: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            connected: true;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            connectorId: string;
+        };
+        ConnectorOAuthStartResponse: {
+            /** @example https://auth.example.com/authorize?response_type=code */
+            authorizationUrl: string;
+            /** @example tK3n0Vd8Yb2Qr4Xs7Lc1Aw9Ze6 */
+            state: string;
+        };
+        ConnectorResponse: {
+            /**
+             * @example token
+             * @enum {string}
+             */
+            authMode: "none" | "token" | "oauth";
+            /** @example 2026-12-03T04:00:00.000Z */
+            createdAt: string;
+            /** @example Notes */
+            displayName: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            id: string;
+            /** @enum {string} */
+            kind: "mcp";
+            /** @example false */
+            requireConfirm: boolean;
+            /** @example notes */
+            slug: string;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            status: "ready" | "unreachable" | "auth_expired";
+            /**
+             * @example [
+             *       "create_note"
+             *     ]
+             */
+            toolAllowList: string[] | null;
+            /**
+             * @example streamable-http
+             * @enum {string}
+             */
+            transport: "streamable-http" | "sse";
+            /** @example 2026-12-03T04:00:00.000Z */
+            updatedAt: string;
+            /** @example https://mcp.example.com/mcp */
+            url: string;
+        };
+        ConnectorToolsResponse: {
+            tools: components["schemas"]["ConnectorToolsResponseTools"][];
+        };
+        ConnectorToolsResponseTools: {
+            /** @example 查询指定城市的天气 */
+            description: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example maps_weather */
+            name: string;
         };
         ContextResponse: {
             allergies: components["schemas"]["ContextResponseAllergies"][];
@@ -4067,6 +4433,33 @@ export type components = {
              * @enum {string}
              */
             status?: "active" | "resolved" | "suspected";
+        };
+        CreateConnectorRequest: {
+            /** @enum {string} */
+            authMode?: "none" | "token" | "oauth";
+            catalogId?: string;
+            displayName?: string;
+            oauthAuthorizationUrl?: string;
+            oauthClientId?: string;
+            oauthClientSecret?: string;
+            oauthResource?: string;
+            oauthScopes?: string[];
+            oauthTokenUrl?: string;
+            requireConfirm?: boolean;
+            /** @description Tool-name prefix, unique per user. */
+            slug?: string;
+            /** @description Non-secret request headers. */
+            staticHeaders?: {
+                [key: string]: string;
+            };
+            token?: string;
+            /** @enum {string} */
+            tokenIn?: "header" | "query";
+            tokenName?: string;
+            toolAllowList?: string[] | null;
+            /** @enum {string} */
+            transport?: "streamable-http" | "sse";
+            url?: string;
         };
         CreateCurrentMedicineRequest: {
             /**
@@ -4370,6 +4763,14 @@ export type components = {
              * @enum {string}
              */
             range?: "last_7_days" | "last_30_days";
+        };
+        CreateSkillRequest: {
+            allowedTools?: string[] | null;
+            body: string;
+            description: string;
+            name: string;
+            /** @description Tool-name prefix, unique per user. */
+            slug: string;
         };
         /** @description Create a presigned file upload. */
         CreateUploadRequest: {
@@ -5658,6 +6059,19 @@ export type components = {
             };
             /** @enum {string} */
             status: "ok" | "error" | "degraded" | "shutting_down";
+        };
+        ImportConnectorsRequest: {
+            mcpServers: {
+                [key: string]: {
+                    /** @description Non-secret request headers. */
+                    headers?: {
+                        [key: string]: string;
+                    };
+                    /** @enum {string} */
+                    transport?: "streamable-http" | "sse";
+                    url: string;
+                };
+            };
         };
         IngredientReactionsResponse: {
             /** @description Label-stated adverse reactions for this ingredient, strongest evidence first. Empty when the ingredient exists but has no statements. */
@@ -7729,6 +8143,64 @@ export type components = {
             /** @description Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included. */
             selectedFields?: ("event_overview" | "symptom_changes" | "medication_slots" | "water" | "sleep" | "notes")[];
         };
+        SkillDeletedResponse: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+        };
+        SkillListResponse: {
+            items: components["schemas"]["SkillListResponseItems"][];
+        };
+        SkillListResponseItems: {
+            /**
+             * @example [
+             *       "get_user_profile"
+             *     ]
+             */
+            allowedTools: string[] | null;
+            /** @example 先问清主诉，再建议下一步。 */
+            body: string;
+            /** @example 2026-12-03T04:00:00.000Z */
+            createdAt: string;
+            /** @example 先问清主诉 */
+            description: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            id: string;
+            /** @example 分诊 */
+            name: string;
+            /** @example triage */
+            slug: string;
+            /** @example 2026-12-03T04:00:00.000Z */
+            updatedAt: string;
+        };
+        SkillResponse: {
+            /**
+             * @example [
+             *       "get_user_profile"
+             *     ]
+             */
+            allowedTools: string[] | null;
+            /** @example 先问清主诉，再建议下一步。 */
+            body: string;
+            /** @example 2026-12-03T04:00:00.000Z */
+            createdAt: string;
+            /** @example 先问清主诉 */
+            description: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            id: string;
+            /** @example 分诊 */
+            name: string;
+            /** @example triage */
+            slug: string;
+            /** @example 2026-12-03T04:00:00.000Z */
+            updatedAt: string;
+        };
         SseProblemDetailsDto: {
             /**
              * @description Stable machine-readable business code.
@@ -7774,6 +8246,11 @@ export type components = {
              * @example https://api.lumos.example/problems/resource-not-found
              */
             type: string;
+        };
+        StartConnectorOAuthRequest: {
+            callbackUri: string;
+            /** Format: uuid */
+            connectorId: string;
         };
         StreamMessagesRequest: {
             /**
@@ -8375,6 +8852,12 @@ export type components = {
              */
             status?: "active" | "resolved" | "suspected";
         };
+        UpdateConnectorRequest: {
+            displayName?: string;
+            enabled?: boolean;
+            requireConfirm?: boolean;
+            toolAllowList?: string[] | null;
+        };
         UpdateCurrentMedicineRequest: {
             /**
              * @description Display name shown to the user.
@@ -8601,6 +9084,13 @@ export type components = {
             records?: boolean;
             /** @description Allow the assistant to read sleep records and summaries. */
             sleepRecords?: boolean;
+        };
+        UpdateSkillRequest: {
+            allowedTools?: string[] | null;
+            body?: string;
+            description?: string;
+            enabled?: boolean;
+            name?: string;
         };
         UpdateUserContextProfileRequest: {
             /**
@@ -11262,6 +11752,249 @@ export interface operations {
             };
         };
     };
+    listConnectors: {
+        parameters: {
+            query?: {
+                /** @description Page size. Defaults to 50 and cannot exceed 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorListResponse"];
+                };
+            };
+        };
+    };
+    createConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConnectorRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorResponse"];
+                };
+            };
+        };
+    };
+    deleteConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDeletedResponse"];
+                };
+            };
+        };
+    };
+    updateConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConnectorRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorResponse"];
+                };
+            };
+        };
+    };
+    refreshConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorResponse"];
+                };
+            };
+        };
+    };
+    listConnectorTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorToolsResponse"];
+                };
+            };
+        };
+    };
+    listConnectorCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorCatalogResponse"];
+                };
+            };
+        };
+    };
+    importConnectors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportConnectorsRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorListResponse"];
+                };
+            };
+        };
+    };
+    connectorOAuthCallback: {
+        parameters: {
+            query: {
+                code: string;
+                state: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorOAuthCompleteResponse"];
+                };
+            };
+        };
+    };
+    completeConnectorOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteConnectorOAuthRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorOAuthCompleteResponse"];
+                };
+            };
+        };
+    };
+    startConnectorOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartConnectorOAuthRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorOAuthStartResponse"];
+                };
+            };
+        };
+    };
     getSnapshot: {
         parameters: {
             query?: {
@@ -12263,6 +12996,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppInfoResponse"];
+                };
+            };
+        };
+    };
+    listSkills: {
+        parameters: {
+            query?: {
+                /** @description Page size. Defaults to 50 and cannot exceed 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillListResponse"];
+                };
+            };
+        };
+    };
+    createSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSkillRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillResponse"];
+                };
+            };
+        };
+    };
+    deleteSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDeletedResponse"];
+                };
+            };
+        };
+    };
+    updateSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSkillRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillResponse"];
                 };
             };
         };
