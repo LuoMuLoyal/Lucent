@@ -384,20 +384,43 @@ sidecar 的部署与独立配置（`deploy/lightrag/`、`LIGHTRAG_*` 变量）�
   不进入任何自动建议（`reason_rules` 的每条结论带 `ruleId` 与前提引用，
   `derivedNote` 明确要求按"推导"而非"断言"陈述）。
 
+### 知识超图谱（TypeDB，`adapters/acl/tools/hypergraph/`）
+
+`query_hypergraph` 与上面两条 sidecar 不同：**语句由模型写**（宽模式），Lucent 不做
+NL→查询的生成，只做参数解析、只读/单语句的本地前置校验与 envelope 归一。
+
+- `HypergraphClient`（`infrastructure/retrieval/`，端口在
+  `application/ports/hypergraph.ts`）—— gRPC 客户端，proto 运行时加载
+  （`packages/contracts/proto/knowledge_hypergraph/v1/`）。**返回 `ResultAsync` 而不是抛
+  异常**：拒绝、超时、不可达都是常事，调用方必须逐一分派。两处传输细节在客户端边界处理，
+  不下渗到工具层：`google.protobuf.Struct` 摊平成普通对象；`grpc-status-details-bin`
+  里的 `ErrorInfo.reason` 解成 `SYNTAX_ERROR` / `NOT_READ_ONLY` 这类枚举。
+- `AssistantToolHypergraphQueryService` —— 参数 `typeql` / `params` / `limit`。
+  **失败分两类**：`rewritable=true`（语法错、多语句、写了、不支持的构造）是模型能改的，
+  信封里给出服务端原话并允许它重写；其余（连不上、超时、鉴权、5xx）是
+  `verifiability: 'unavailable'`，因为把前者说成后者会让模型放弃一条改一个词就能跑的语句。
+- 提示词（`application/services/hypergraph.prompt.ts`）只在工具被绑定的那一轮追加：
+  它含 5 条在真容器上跑通过的语句、`like` 的整值正则语义（整条正则作为**参数**传入，
+  不能把占位符写进字符串内部）、`sort`/`limit` 必须在 `fetch` 之前，以及与
+  `reason_ontology` 的分工（二元问题走 Cypher 那侧，n 元与聚合走这侧）。
+- 可用性独立：`hypergraphAvailable` 与 `retrievalAvailable` / `oagAvailable` 各自判定，
+  一个 sidecar 停掉不会把另两个的工具也标成不可用。
+
 ### 工具参数（模型定窗）
 
 工具调用参数经 `AssistantToolCall` 从 `agent` 节点一路带到执行层
 （`AssistantToolExecutionContext.toolArgs`），**不再**从 `userMessage` 文本猜
-参数。带参数的工具目前有六个（`adapters/acl/tools/shared/tool-definitions.ts` 的
-`TOOL_PARAMETERS`）：`get_meal_digest`（`days` / `limit`）、
+参数。带参数的工具目前有八个（`adapters/acl/tools/shared/tool-definitions.ts` 的
+`buildToolParameters`）：`get_meal_digest`（`days` / `limit`）、
 `search_cn_knowledge`（`query` / `source` / `mode` / `limit`）、
 `resolve_drugbank`（`query`，只给药品名而非整句）、
 `search_drugbank`（`query` + `drugbankId` / `drugName`）、
 `search_adverse_reactions`（`direction` + `drugbankId` / `rxnormCui` / `meddraId` /
 `limit`；一个工具三个方向，因为三个近乎同名的兄弟工具会让模型选错，而它们回答的
 是同一个问题）、
-`reason_ontology`（`question` / `limit`）与 `reason_rules`
-（`intent` / `query` / `drug_names` / `atc_prefixes` / `limit`）。以 `get_meal_digest` 为例：`days` / `limit`
+`reason_ontology`（`question` / `limit`）、`reason_rules`
+（`intent` / `query` / `drug_names` / `atc_prefixes` / `limit`）与
+`query_hypergraph`（`typeql` / `params` / `limit`）。以 `get_meal_digest` 为例：`days` / `limit`
 由模型给出，服务端封顶最近 `15` 天、最多 `20` 餐（封顶写进 envelope 的
 `ambiguities` + `coverage: partial`）；它读餐食投影列判定 `analyzed` 并取
 headline/区间，只为返回的 ≤`limit` 条回读 `payload.mealAnalysis` 取
