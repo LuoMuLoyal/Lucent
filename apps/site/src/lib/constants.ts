@@ -19,6 +19,18 @@ export const edgeColorSelected = '#F57F17'
 export const edgeColorHighlightedDarkTheme = '#F57F17'
 export const edgeColorHighlightedLightTheme = '#F57F17'
 
+/**
+ * Colour of an inferred (keyword-similarity) edge.
+ *
+ * LOCAL CHANGE (this fork, not upstream LightRAG): the documentation graph has
+ * two kinds of edge — relationships the corpus asserts (a link, a parent, a
+ * supersession) and relationships a similarity measure guessed. Only the first
+ * is a fact, so the second must not look identical to it. This colour is a
+ * neutral grey in both themes: present, clearly an edge, visibly not the same
+ * statement as a solid one.
+ */
+export const edgeColorInferred = '#C8C8C8'
+
 export const searchResultLimit = 50
 export const labelListLimit = 100
 

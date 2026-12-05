@@ -146,6 +146,12 @@ export type EdgeType = {
   size?: number
   color?: string
   hidden?: boolean
+  /**
+   * LOCAL CHANGE (this fork, not upstream LightRAG): true when the edge came
+   * from the similarity measure rather than from the corpus. The renderer uses
+   * it to draw a guessed relationship more lightly than a stated one.
+   */
+  inferred?: boolean
 }
 
 const fetchGraph = async (label: string, maxDepth: number, maxNodes: number) => {
@@ -306,9 +312,16 @@ const createSigmaGraph = async (rawGraph: RawGraph | null): Promise<UndirectedGr
     // `rawEdge.type` is the storage-level relationship type ("DIRECTED" for
     // every edge); the human-readable relation name is properties.keywords.
     // originalWeight feeds GraphControl's thickness scaling.
+    //
+    // LOCAL CHANGE (this fork, not upstream LightRAG): carry the edge's
+    // `inferred` flag onto the graph attribute so the renderer can draw an
+    // asserted relationship differently from one the similarity measure
+    // guessed. Upstream has no such distinction because every edge there comes
+    // from the same extraction pipeline. Missing flag reads as "asserted".
     const attributes = {
       label: (rawEdge.properties?.keywords as string | undefined) || undefined,
-      originalWeight: parseEdgeWeight(rawEdge.properties)
+      originalWeight: parseEdgeWeight(rawEdge.properties),
+      inferred: rawEdge.properties?.inferred === true,
     }
     const dynamicId = addUndirectedEdgeSafe(graph, rawEdge.source, rawEdge.target, attributes)
     if (dynamicId === null) {

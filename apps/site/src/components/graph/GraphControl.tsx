@@ -457,7 +457,19 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
       },
 
       edgeReducer: (edge, data) => {
-        const newData = { ...data, hidden: false, labelColor, color: edgeColor }
+        // LOCAL CHANGE (this fork, not upstream LightRAG): an edge the
+        // similarity measure inferred is drawn in a lighter, thinner stroke than
+        // one the corpus asserts, so a reader can tell a stated relationship
+        // from a guessed one at a glance. Upstream has no `inferred` attribute;
+        // when it is absent the edge renders exactly as it does there.
+        const inferred = graph.getEdgeAttribute(edge, 'inferred') === true
+        const baseColor = inferred ? Constants.edgeColorInferred : edgeColor
+
+        const newData = { ...data, hidden: false, labelColor, color: baseColor }
+
+        if (inferred && data.size !== undefined) {
+          newData.size = Math.max(0.5, data.size * 0.6)
+        }
 
         if (focusedNodeValid) {
           // No graph.extremities() here: it allocates an array per edge.
