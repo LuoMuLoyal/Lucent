@@ -1,9 +1,23 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EnvKey } from '../../../../config/env/env-keys.enum.js';
+import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';
+import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
+import { HYPERGRAPH_DEFAULT_TIMEOUT_MS } from '../../../../config/env/sidecar-defaults.js';
+import { errAsync, fromPromise } from '../../../../common/result/index.js';
+import type { ResultAsync } from '../../../../common/result/index.js';
+import {
+  HYPERGRAPH_ERROR_REASONS,
+  type HypergraphAvailability,
+  type HypergraphCallFailure,
+  type HypergraphErrorReason,
+  type HypergraphHealth,
+  type HypergraphQueryOutcome,
+} from '../../application/ports/hypergraph.js';
 
 /**
  * Lucent → knowledge-hypergraph（TypeDB 知识超图谱）的 gRPC 客户端。
@@ -15,56 +29,11 @@ import { fileURLToPath } from 'node:url';
  * 报文类型由 loader 的 Definition 给出 —— 这里**不手写**任何报文接口，避免与
  * proto 形成第二事实源。
  *
- * 错误按 gRPC 自己的模型传递（AIP-193）：失败时调用抛出 `ServiceError`，其中
- * `code` 是 canonical 状态码，`grpc-status-details-bin` 里是 `google.rpc.Status`
- * 及其 `ErrorInfo`（reason/domain/metadata）。本客户端只做两件事：把状态码与
- * reason 解出来，交给工具层判断「能否回喂模型重写」。
+ * 失败**不抛异常**：每次调用返回 `ResultAsync`，错误是带 `kind` 与
+ * `ErrorInfo.reason` 的值。理由见端口文件的说明——拒绝、超时、不可达都是
+ * 常事，调用方必须逐一分派；一个 `catch` 会把"语句写错了"抹成"服务挂了"。
+ * gRPC 回调层的异常由 `fromPromise` 收口，本类里没有 try/catch。
  */
-
-/** 与服务端 ErrorInfo.reason 同名的取值；domain 固定为服务名。 */
-export const HYPERGRAPH_ERROR_REASONS = [
-  'SYNTAX_ERROR',
-  'MULTIPLE_STATEMENTS',
-  'NOT_READ_ONLY',
-  'UNSUPPORTED_FEATURE',
-  'TIMEOUT',
-  'STORE_UNAVAILABLE',
-  'INTERNAL',
-] as const;
-export type HypergraphErrorReason = (typeof HYPERGRAPH_ERROR_REASONS)[number];
-
-/** `ErrorInfo.domain`：AIP-193 要求的全局唯一域。 */
-export const HYPERGRAPH_ERROR_DOMAIN = 'lucent.knowledge-hypergraph';
-
-export interface HypergraphQueryReply {
-  readonly columns: readonly string[];
-  readonly rows: readonly Record<string, unknown>[];
-  readonly evidence: readonly Record<string, unknown>[];
-  readonly truncated: boolean;
-  readonly elapsedMs: number;
-}
-
-/** 传输层失败：`code` 是 canonical 状态码，`reason` 来自 ErrorInfo（可能缺省）。 */
-export class HypergraphCallError extends Error {
-  constructor(
-    readonly code: grpc.status,
-    readonly reason: HypergraphErrorReason | null,
-    message: string,
-    readonly metadata: grpc.Metadata,
-  ) {
-    super(message);
-    this.name = 'HypergraphCallError';
-  }
-
-  /** 只有「请求本身可改写」的失败值得回喂模型；基础设施失败不算。 */
-  get retryable(): boolean {
-    return (
-      this.code === grpc.status.INVALID_ARGUMENT ||
-      this.code === grpc.status.PERMISSION_DENIED ||
-      this.code === grpc.status.UNIMPLEMENTED
-    );
-  }
-}
 
 interface LoadedQueryReply {
   columns?: readonly string[];
@@ -72,6 +41,13 @@ interface LoadedQueryReply {
   evidence?: readonly Record<string, unknown>[];
   truncated?: boolean;
   elapsed_ms?: number;
+}
+
+interface LoadedHealthReply {
+  available?: boolean;
+  database?: string;
+  server_version?: string;
+  error?: string;
 }
 
 type QueryCallback = (
@@ -90,8 +66,18 @@ interface LoadedClient {
     request: Record<string, never>,
     metadata: grpc.Metadata,
     options: grpc.CallOptions,
-    callback: (error: grpc.ServiceError | null, reply?: unknown) => void,
+    callback: (
+      error: grpc.ServiceError | null,
+      reply?: LoadedHealthReply,
+    ) => void,
   ): void;
+}
+
+/** 客户端设置，每次调用重读（缓存会忽略运行时推送）。 */
+interface HypergraphSettings {
+  readonly enabled: boolean;
+  readonly target: string;
+  readonly timeoutMs: number;
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -102,17 +88,54 @@ const CONTRACT_ROOT = resolve(
 );
 
 @Injectable()
-export class HypergraphClient {
+export class HypergraphClient implements HypergraphAvailability {
   private readonly logger = new Logger(HypergraphClient.name);
   private client: LoadedClient | null = null;
 
-  constructor(@Inject(ConfigService) private readonly config: ConfigService) {}
+  constructor(
+    @Inject(ConfigService) private readonly config: ConfigService,
+    @Optional()
+    @Inject(RuntimeConfigService)
+    private readonly runtimeConfig?: RuntimeConfigPort,
+  ) {}
 
-  private enabled(): boolean {
-    return this.config.get<string>('HYPERGRAPH_ENABLED') === 'true';
+  /**
+   * 当前设置，**每次调用重读**。
+   *
+   * 缓存进字段会忽略运行时推送——而推送的意义正是让它立刻生效。快照没有该键时
+   * 回落到环境变量（单测与未注入运行时配置的引导期就是这个形态）。
+   */
+  private readSettings(): HypergraphSettings {
+    const values = this.runtimeConfig?.getSnapshot().values;
+    return {
+      enabled:
+        values?.[EnvKey.HYPERGRAPH_ENABLED] ??
+        this.config.get<string>(EnvKey.HYPERGRAPH_ENABLED) === 'true',
+      target:
+        this.config.get<string>(EnvKey.HYPERGRAPH_GRPC_TARGET) ??
+        'hypergraph:1730',
+      timeoutMs:
+        values?.[EnvKey.HYPERGRAPH_TIMEOUT_MS] ??
+        this.config.get<number>(EnvKey.HYPERGRAPH_TIMEOUT_MS) ??
+        HYPERGRAPH_DEFAULT_TIMEOUT_MS,
+    };
   }
 
-  private ensureClient(): LoadedClient {
+  isEnabled(): boolean {
+    return this.readSettings().enabled;
+  }
+
+  buildDisabledFailure(): HypergraphCallFailure {
+    return {
+      kind: 'disabled',
+      reason: 'Knowledge hypergraph is not configured on this deployment.',
+      code: null,
+      errorKind: null,
+      detail: null,
+    };
+  }
+
+  private ensureClient(target: string): LoadedClient {
     if (this.client) return this.client;
     const definition = protoLoader.loadSync(
       resolve(
@@ -137,8 +160,6 @@ export class HypergraphClient {
         };
       };
     };
-    const target =
-      this.config.get<string>('HYPERGRAPH_GRPC_TARGET') ?? 'hypergraph:1730';
     this.client = new loaded.knowledge_hypergraph.v1.KnowledgeHypergraph(
       target,
       grpc.credentials.createInsecure(),
@@ -146,79 +167,233 @@ export class HypergraphClient {
     return this.client;
   }
 
-  /**
-   * 执行一条只读 TypeQL。成功返回报文；失败抛 `HypergraphCallError`，因为
-   * 「调用失败」本来就是异常路径 —— 用返回值表示失败只是在 REST 习惯里打转。
-   */
-  async query(input: {
-    typeql: string;
-    params?: Record<string, string>;
-    limit?: number;
-  }): Promise<HypergraphQueryReply> {
-    if (!this.enabled()) {
-      throw new HypergraphCallError(
-        grpc.status.UNAVAILABLE,
-        'STORE_UNAVAILABLE',
-        '知识超图谱未启用（HYPERGRAPH_ENABLED）',
-        new grpc.Metadata(),
-      );
-    }
-    const timeoutMs = this.config.get<number>('HYPERGRAPH_TIMEOUT_MS') ?? 25000;
+  /** bearer 头：契约里 `Query` 校验它，`Health` 免鉴权。 */
+  private metadata(includeToken: boolean): grpc.Metadata {
     const metadata = new grpc.Metadata();
-    const token = this.config.get<string>('HYPERGRAPH_API_TOKEN');
+    if (!includeToken) return metadata;
+    const token = this.config.get<string>(EnvKey.HYPERGRAPH_API_TOKEN);
     if (token) metadata.set('authorization', `Bearer ${token}`);
+    return metadata;
+  }
 
-    const reply = await new Promise<LoadedQueryReply>(
-      (resolveReply, reject) => {
-        this.ensureClient().Query(
-          {
-            typeql: input.typeql,
-            params: input.params ?? {},
-            limit: input.limit ?? 0,
-          },
-          metadata,
-          { deadline: Date.now() + timeoutMs },
-          (error, message) => {
-            if (error) {
-              reject(this.failure(error));
-              return;
-            }
-            resolveReply(message ?? {});
-          },
-        );
-      },
-    );
+  /**
+   * 执行一条只读 TypeQL。语句里的 `?name` 占位符由服务端按类型替换。
+   *
+   * `limit` 为 0 表示"用服务端配置值"——契约如此，所以这层不再猜一个数字。
+   */
+  query(input: {
+    typeql: string;
+    params?: Readonly<Record<string, string>>;
+    limit?: number;
+  }): ResultAsync<HypergraphQueryOutcome, HypergraphCallFailure> {
+    const settings = this.readSettings();
+    if (!settings.enabled) {
+      return errAsync(this.buildDisabledFailure());
+    }
 
-    return {
+    return fromPromise(
+      this.callQuery(settings, input),
+      (error): HypergraphCallFailure => this.classifyFailure(error, settings),
+    ).map((reply) => ({
       columns: reply.columns ?? [],
       rows: reply.rows ?? [],
       evidence: reply.evidence ?? [],
       truncated: reply.truncated ?? false,
       elapsedMs: reply.elapsed_ms ?? 0,
-    };
+    }));
   }
 
-  /** 把 gRPC 的失败翻译成带 reason 的异常；不改变状态码本身。 */
-  private failure(error: grpc.ServiceError): HypergraphCallError {
-    const details = error.metadata.get('grpc-status-details-bin');
-    const raw =
-      Array.isArray(details) && details.length > 0 ? details[0] : undefined;
-    const reason =
-      typeof raw === 'string'
-        ? decodeErrorInfoReason(Buffer.from(raw, 'base64'))
-        : null;
-    if (!reason) {
-      this.logger.warn(
-        `hypergraph call failed (${String(error.code)}): ${error.details}`,
-      );
+  /**
+   * 探活：开一次 read 事务，报库名与可达性。
+   *
+   * 不可达是**答案**而不是失败：探针抛错会让它自己变成故障源，调用方于是拿不到
+   * "服务没起来"与"服务起着但库是空的"这个区别。
+   */
+  health(): ResultAsync<HypergraphHealth, HypergraphCallFailure> {
+    const settings = this.readSettings();
+    if (!settings.enabled) {
+      return errAsync(this.buildDisabledFailure());
     }
-    return new HypergraphCallError(
-      error.code,
-      reason,
-      error.details,
-      error.metadata,
-    );
+
+    return fromPromise(
+      this.callHealth(settings),
+      (error): HypergraphCallFailure => this.classifyFailure(error, settings),
+    ).map((reply) => ({
+      available: reply.available === true,
+      database: reply.database ?? null,
+      serverVersion: reply.server_version ?? null,
+      error: reply.error ?? null,
+    }));
   }
+
+  private callQuery(
+    settings: HypergraphSettings,
+    input: {
+      typeql: string;
+      params?: Readonly<Record<string, string>>;
+      limit?: number;
+    },
+  ): Promise<LoadedQueryReply> {
+    return new Promise<LoadedQueryReply>((resolveReply, reject) => {
+      this.ensureClient(settings.target).Query(
+        {
+          typeql: input.typeql,
+          params: { ...(input.params ?? {}) },
+          limit: input.limit ?? 0,
+        },
+        this.metadata(true),
+        { deadline: Date.now() + settings.timeoutMs },
+        (error, message) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolveReply(message ?? {});
+        },
+      );
+    });
+  }
+
+  private callHealth(settings: HypergraphSettings): Promise<LoadedHealthReply> {
+    return new Promise<LoadedHealthReply>((resolveReply, reject) => {
+      this.ensureClient(settings.target).Health(
+        {},
+        this.metadata(false),
+        { deadline: Date.now() + settings.timeoutMs },
+        (error, message) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolveReply(message ?? {});
+        },
+      );
+    });
+  }
+
+  /**
+   * 把 gRPC 失败翻译成端口类别。
+   *
+   * 类别由**状态码**决定，`ErrorInfo.reason` 只用来区分"服务端因超时取消"与
+   * "客户端截止时间到了"：两者都值得说成 timeout，但只有前者意味着语句太贵。
+   */
+  private classifyFailure(
+    error: unknown,
+    settings: HypergraphSettings,
+  ): HypergraphCallFailure {
+    const serviceError = asServiceError(error);
+    if (serviceError == null) {
+      this.logger.warn(
+        `Hypergraph call failed before reaching the server: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return {
+        kind: 'unreachable',
+        reason: 'Knowledge hypergraph service is unreachable.',
+        code: null,
+        errorKind: null,
+        detail: error instanceof Error ? error.message : null,
+      };
+    }
+
+    const errorKind = readErrorInfoReason(serviceError);
+    const code = serviceError.code;
+    // 服务端没给原因时 details 是空串，换算成 null，好让信封说「没有细节」而不是空引号。
+    const rawDetail: unknown = serviceError.details;
+    const detail =
+      typeof rawDetail === 'string' && rawDetail.length > 0 ? rawDetail : null;
+
+    if (code === grpc.status.DEADLINE_EXCEEDED || errorKind === 'TIMEOUT') {
+      this.logger.warn(
+        `Hypergraph query timed out after ${String(settings.timeoutMs)}ms: ${detail ?? 'no detail'}`,
+      );
+      return {
+        kind: 'timeout',
+        reason: `Knowledge hypergraph query timed out after ${String(settings.timeoutMs)}ms.`,
+        code,
+        errorKind,
+        detail,
+      };
+    }
+    if (code === grpc.status.UNAVAILABLE) {
+      this.logger.warn(
+        `Hypergraph is unreachable (${settings.target}): ${detail ?? 'no detail'}`,
+      );
+      return {
+        kind: 'unreachable',
+        reason: 'Knowledge hypergraph service is unreachable.',
+        code,
+        errorKind,
+        detail,
+      };
+    }
+    if (
+      code === grpc.status.UNAUTHENTICATED ||
+      code === grpc.status.PERMISSION_DENIED
+    ) {
+      this.logger.warn(
+        `Hypergraph rejected the call (${String(code)}): ${detail ?? 'no detail'}`,
+      );
+      return {
+        // PERMISSION_DENIED 在契约里只用于 NOT_READ_ONLY（语句写了），那是**语句**
+        // 的问题而不是凭据的问题；缺/错 token 是 UNAUTHENTICATED。
+        kind: errorKind === 'NOT_READ_ONLY' ? 'rejected' : 'unauthorized',
+        reason:
+          errorKind === 'NOT_READ_ONLY'
+            ? (detail ?? 'The statement is not read-only.')
+            : 'Knowledge hypergraph rejected the request.',
+        code,
+        errorKind,
+        detail,
+      };
+    }
+    if (code === grpc.status.INVALID_ARGUMENT || errorKind === 'SYNTAX_ERROR') {
+      this.logger.warn(
+        `Hypergraph rejected the statement (${errorKind ?? String(code)}): ${detail ?? 'no detail'}`,
+      );
+      return {
+        kind: 'rejected',
+        reason: detail ?? 'Knowledge hypergraph rejected the statement.',
+        code,
+        errorKind,
+        detail,
+      };
+    }
+    if (code === grpc.status.UNIMPLEMENTED) {
+      this.logger.warn(
+        `Hypergraph does not support the statement: ${detail ?? 'no detail'}`,
+      );
+      return {
+        kind: 'rejected',
+        reason:
+          detail ??
+          'The statement uses a construct this service does not support.',
+        code,
+        errorKind,
+        detail,
+      };
+    }
+
+    this.logger.warn(
+      `Hypergraph call failed (${String(code)}): ${detail ?? 'no detail'}`,
+    );
+    return {
+      kind: 'server_error',
+      reason: 'Knowledge hypergraph service failed.',
+      code,
+      errorKind,
+      detail,
+    };
+  }
+}
+
+function asServiceError(error: unknown): grpc.ServiceError | null {
+  if (error == null || typeof error !== 'object') return null;
+  const candidate = error as { code?: unknown };
+  return typeof candidate.code === 'number'
+    ? (error as grpc.ServiceError)
+    : null;
 }
 
 /**
@@ -228,6 +403,19 @@ export class HypergraphClient {
  * `google/rpc/error_details.proto` 固定（reason = 1, domain = 2），只读一个
  * 字符串字段不值得多一个依赖；一旦要读 metadata/其他 detail，就换成生成代码。
  */
+function readErrorInfoReason(
+  error: grpc.ServiceError,
+): HypergraphErrorReason | null {
+  const raw = error.metadata.get('grpc-status-details-bin');
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const first = raw[0];
+  if (typeof first === 'string') {
+    return decodeErrorInfoReason(Buffer.from(first, 'base64'));
+  }
+  if (Buffer.isBuffer(first)) return decodeErrorInfoReason(first);
+  return null;
+}
+
 function decodeErrorInfoReason(buffer: Buffer): HypergraphErrorReason | null {
   const known = new Set<string>(HYPERGRAPH_ERROR_REASONS);
   for (const candidate of extractStrings(buffer)) {
