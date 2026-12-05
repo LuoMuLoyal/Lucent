@@ -194,10 +194,10 @@ export class HypergraphClient implements HypergraphAvailability {
     return fromPromise(
       this.callQuery(settings, input),
       (error): HypergraphCallFailure => this.classifyFailure(error, settings),
-    ).map((reply) => ({
+    ).map((reply): HypergraphQueryOutcome => ({
       columns: reply.columns ?? [],
-      rows: reply.rows ?? [],
-      evidence: reply.evidence ?? [],
+      rows: (reply.rows ?? []).map(structToRecord),
+      evidence: (reply.evidence ?? []).map(structToRecord),
       truncated: reply.truncated ?? false,
       elapsedMs: reply.elapsed_ms ?? 0,
     }));
@@ -386,6 +386,58 @@ export class HypergraphClient implements HypergraphAvailability {
       detail,
     };
   }
+}
+
+/**
+ * `google.protobuf.Struct` → 普通对象。
+ *
+ * proto-loader 不替我们把 Well-Known Type 摊平：一行回来是
+ * `{ fields: { drug: { kind: 'stringValue', stringValue: 'Lepirudin' } } }`，
+ * 而模型要的是 `{ drug: 'Lepirudin' }`。不摊平的话，每次查到的值都要模型自己
+ * 逐层剥 `fields/kind/xxxValue`——它会照做几次，然后在答案里把结构也抄进去。
+ *
+ * 放在客户端边界而不是工具层：这是**传输编码**的翻译，和"结果怎么呈现给模型"
+ * 是两件事；工具层不该知道 protobuf 长什么样。
+ */
+export function structToRecord(value: unknown): Record<string, unknown> {
+  if (value == null || typeof value !== 'object') return {};
+  const fields = (value as { fields?: unknown }).fields;
+  if (fields == null || typeof fields !== 'object' || Array.isArray(fields)) {
+    // 已经是摊平过的对象（`json: true` 生效时就是这种形态），原样返回。
+    return value as Record<string, unknown>;
+  }
+  const record: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(
+    fields as Record<string, unknown>,
+  )) {
+    record[key] = structValueToJson(entry);
+  }
+  return record;
+}
+
+/** 一个 `google.protobuf.Value` → 它的 JS 值。 */
+function structValueToJson(value: unknown): unknown {
+  if (value == null || typeof value !== 'object') return null;
+  const record = value as Record<string, unknown>;
+  if ('nullValue' in record) return null;
+  if (record['kind'] === 'numberValue' || 'numberValue' in record) {
+    const number = record['numberValue'];
+    return typeof number === 'number' ? number : Number(number);
+  }
+  if (record['kind'] === 'boolValue' || 'boolValue' in record) {
+    return record['boolValue'] === true || record['boolValue'] === 'true';
+  }
+  if (record['kind'] === 'stringValue' || 'stringValue' in record) {
+    const text = record['stringValue'];
+    return typeof text === 'string' ? text : String(text);
+  }
+  if (record['structValue'] != null)
+    return structToRecord(record['structValue']);
+  if (record['listValue'] != null) {
+    const values = (record['listValue'] as { values?: unknown }).values;
+    return Array.isArray(values) ? values.map(structValueToJson) : [];
+  }
+  return null;
 }
 
 function asServiceError(error: unknown): grpc.ServiceError | null {
