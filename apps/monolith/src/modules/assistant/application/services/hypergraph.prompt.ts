@@ -14,8 +14,9 @@
  * `QueryStatement` + `TypeDB 3.15` 的解析器）。这里的语句形状是在真容器上跑通的，
  * 不是照文档猜的。
  *
- * 检索语义：`like` 是**正则搜索**（`$n like "(?i)warfarin"` 也命中 `(R)-warfarin`
- * 与 `R,S-Warfarin alcohol`），`contains` 是**子串匹配**，两者都不需要 `.*`。
+ * 检索语义：`like` 是**正则搜索**（默认区分大小写，要 `(?i)` 才忽略；不锚定，
+ * `"irin"` 也命中 `Ribavirin`），`contains` 是**子串匹配且大小写不敏感**
+ * （Unicode case-folding，按字面量用即可，不要在 pattern 里写 `(?i)`）。
  * `fetch` 是终结阶段，`sort` / `limit` 必须写在它之前。
  */
 
@@ -34,13 +35,14 @@ const SCHEMA_BLOCK = [
 /**
  * 四条与"值"有关的规则。
  *
- * `like` 是正则搜索、`contains` 是子串匹配、两者都不需要 `.*`；`limit` 必须写在
- * `fetch` 之前（`fetch` 是终结阶段）；占位符不能写进字符串内部，因为渲染器替换的是
- * 一整段带引号的字面量。
+ * `like` 是正则搜索、默认区分大小写、不锚定；`contains` 是子串匹配且大小写不敏感；
+ * `limit` 必须写在 `fetch` 之前（`fetch` 是终结阶段）；占位符不能写进字符串内部，
+ * 因为渲染器替换的是一整段带引号的字面量。
  */
 const VALUE_RULES = [
   '- Literal values go through `params`, never inline: write `?drug` in the statement and pass `{"drug": "Warfarin"}`. The server renders each placeholder as one quoted TypeQL literal, so you never write quotes or escapes yourself.',
-  '- Search names with `like`, which is a REGEX SEARCH: `$n like ?pattern` with `{"pattern": "(?i)warfarin"}` also matches `(R)-warfarin` and `R,S-Warfarin alcohol`. `contains` exists too and is a plain substring match. Neither needs `.*` — adding it changes nothing but tells the server to scan more.',
+  '- `contains` is a substring match AND case-insensitive (unicode case-folding): `$n contains ?pattern` with `{"pattern": "warfarin"}` also matches `(R)-warfarin`. Do not put `(?i)` in a `contains` pattern — it is unnecessary and matches a literal `(?i)`.',
+  '- `like` is a REGEX SEARCH: unanchored, and case-SENSITIVE unless you write `(?i)`. `{"pattern": "irin"}` matches `Ribavirin` and `Cefapirin`; `{"pattern": "(?i)warfarin"}` also matches `(R)-warfarin` and `R,S-Warfarin alcohol`. No `.*` is needed — the pattern is not anchored.',
   '- Do not put a `?` placeholder inside a string literal. The renderer substitutes a whole quoted literal, so `"(?i)?drug"` becomes `"(?i)"Lepirudin""` and the statement fails to parse. The pattern is a value, not a fragment.',
   '- Order matters: `match` first, then `reduce` / `sort` / `limit`, and `fetch` LAST. `fetch` is a terminal stage, so `... fetch { ... }; limit 5;` is a parse error — and the error says `expected EOI or END`, not "fetch must be last". Put `limit` before `fetch`.',
 ].join('\n');
