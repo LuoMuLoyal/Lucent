@@ -11,6 +11,8 @@ import { EnvKey } from '../../env/env-keys.enum.js';
 import {
   AMAP_MCP_DEFAULT_TIMEOUT_MS,
   AMAP_MCP_DEFAULT_URL,
+  HYPERGRAPH_DEFAULT_MAX_LIMIT,
+  HYPERGRAPH_DEFAULT_TIMEOUT_MS,
   LIGHTRAG_DEFAULT_BASE_URL,
   LIGHTRAG_DEFAULT_GRAPH_SOURCES,
   LIGHTRAG_DEFAULT_TIMEOUT_MS,
@@ -103,6 +105,29 @@ export const retrievalRuntimeFields = {
     defaultValue: 20_000,
   }),
 
+  // ── Hypergraph sidecar (TypeDB knowledge hypergraph) ──────────────
+  // 与上面 Semantica 那条并存:那是本体图谱(Neo4j + Cypher),这是知识超图谱
+  // (TypeDB + TypeQL)。开关进快照,于是关掉它不必重启进程——策略层按快照
+  // 判定可用性,工具集与能力面板会同时跟着变。
+  [EnvKey.HYPERGRAPH_ENABLED]: booleanField({
+    family: 'retrieval',
+    defaultValue: false,
+  }),
+  [EnvKey.HYPERGRAPH_TIMEOUT_MS]: numberField({
+    family: 'retrieval',
+    min: MIN_REQUEST_BUDGET_MS,
+    max: MAX_REQUEST_BUDGET_MS,
+    defaultValue: HYPERGRAPH_DEFAULT_TIMEOUT_MS,
+  }),
+  // 广告给模型的上界与服务端夹紧口径读同一个键;服务端自己的硬上限是
+  // `MAX_ROW_LIMIT`(1000),所以这里的天花板与它对齐。
+  [EnvKey.HYPERGRAPH_MAX_LIMIT]: numberField({
+    family: 'retrieval',
+    min: 1,
+    max: 1_000,
+    defaultValue: HYPERGRAPH_DEFAULT_MAX_LIMIT,
+  }),
+
   // ── Assistant retrieval budgets ───────────────────────────────────
   [EnvKey.ASSISTANT_VECTOR_MAX_LIMIT]: numberField({
     family: 'retrieval',
@@ -121,6 +146,14 @@ export const retrievalRuntimeFields = {
     min: MIN_TOOL_BUDGET_MS,
     max: MAX_TOOL_BUDGET_MS,
     defaultValue: 45_000,
+  }),
+  // 一次 TypeQL 查询只有一次 sidecar 往返(生成在模型侧、由它直接写语句),
+  // 所以预算按「客户端超时 + 余量」定,不按重试回路定。
+  [EnvKey.ASSISTANT_HYPERGRAPH_TOOL_TIMEOUT_MS]: numberField({
+    family: 'retrieval',
+    min: MIN_TOOL_BUDGET_MS,
+    max: MAX_TOOL_BUDGET_MS,
+    defaultValue: 30_000,
   }),
   [EnvKey.ASSISTANT_RETRIEVAL_TOOL_TIMEOUT_MS]: numberField({
     family: 'retrieval',

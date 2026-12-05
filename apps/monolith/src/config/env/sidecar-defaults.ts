@@ -95,3 +95,12 @@ export const HYPERGRAPH_DEFAULT_GRPC_TARGET = 'hypergraph:1730';
 
 /** 超图查询超时;要大于服务端自己的 20s 事务超时。 */
 export const HYPERGRAPH_DEFAULT_TIMEOUT_MS = 25000;
+
+/**
+ * 超图工具返回给模型的行数上界。
+ *
+ * 与服务端 `MAX_ROW_LIMIT`（1000）同一个量级：这个键是**广告给模型的上界**
+ * 也是服务端夹紧的口径，两者读同一个快照值，否则模型会被要求一个随后被
+ * 静默裁掉的窗口。
+ */
+export const HYPERGRAPH_DEFAULT_MAX_LIMIT = 100;

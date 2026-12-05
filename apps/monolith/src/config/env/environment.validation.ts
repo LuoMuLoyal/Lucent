@@ -18,6 +18,7 @@ import {
   SEMANTICA_DEFAULT_BASE_URL,
   SEMANTICA_DEFAULT_TIMEOUT_MS,
   HYPERGRAPH_DEFAULT_GRPC_TARGET,
+  HYPERGRAPH_DEFAULT_MAX_LIMIT,
   HYPERGRAPH_DEFAULT_TIMEOUT_MS,
 } from './sidecar-defaults.js';
 
@@ -860,6 +861,13 @@ const envSchema = z.object({
     .max(120000)
     .default(HYPERGRAPH_DEFAULT_TIMEOUT_MS)
     .describe('超图查询超时（毫秒）'),
+  [EnvKey.HYPERGRAPH_MAX_LIMIT]: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(1000)
+    .default(HYPERGRAPH_DEFAULT_MAX_LIMIT)
+    .describe('单次超图查询返回给模型的行数上界'),
   [EnvKey.HYPERGRAPH_API_TOKEN]: optionalString.describe('超图服务接入令牌'),
 
   // ── Mem0 sidecar client (long-term memory) ──────────────────────
