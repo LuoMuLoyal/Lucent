@@ -46,6 +46,10 @@ SCHEMA = Path(__file__).resolve().parent / "schema.tql"
 #: Source rows per reported progress tick.
 PROGRESS_EVERY = 100
 
+#: 一个通路至少要有这么多成员，才值得写进超图。单成员的"成员关系"就是二元边，
+#: 属性图本来就能表达；写进去只会把 n 元形态藏在噪声里。
+MIN_PATHWAY_MEMBERS = 2
+
 _COLUMNS = ["drugbank_id", "name", "cas_number", "average_mass", "groups", "targets", "pathways"]
 
 
@@ -100,12 +104,16 @@ def quoted(value: Any) -> str:  # noqa: ANN401 - JSON scalar
     return f'"{text(value)}"'
 
 
-def statements_for(row: dict[str, Any]) -> list[str]:  # noqa: C901 - one row's shape, spelled out
-    """Build the insert statements for one DrugBank row.
+def statements_for(row: dict[str, Any]) -> list[str]:
+    """Build the insert statements for one DrugBank row: the drug, its targets, its assertions.
 
     Every statement that links instances starts with ``match``: in TypeQL a query
     is one pipeline, so a variable cannot travel between two calls. Matching the
     drug by its key is the only way to relate a newly-written molecule to it.
+
+    Pathways are **not** written here: one pathway is mentioned by every drug it
+    contains, so per-row emission would insert it hundreds of times. They are
+    merged across the batch by :func:`collect_pathways` and written once.
     """
     drugbank_id = row.get("drugbank_id")
     if not drugbank_id:
@@ -150,23 +158,75 @@ def statements_for(row: dict[str, Any]) -> list[str]:  # noqa: C901 - one row's 
             f"insert $a isa acts-on (substance: $d, target: $m){observations};"
         )
 
-    for pathway in as_list(decode(row.get("pathways")), "pathway"):
-        if not isinstance(pathway, dict) or not pathway.get("smpdb-id"):
-            continue
-        smpdb_id = text(pathway["smpdb-id"])
-        details = f"has smpdb-id {quoted(pathway['smpdb-id'])}"
-        if pathway.get("name"):
-            details += f", has name {quoted(pathway['name'])}"
-        if pathway.get("category"):
-            details += f", has category {quoted(pathway['category'])}"
-        statements.append(f"insert $p isa pathway, {details};")
-        statements.append(
-            f"match $d isa drug, has drugbank-id {quoted(drug_id)}; "
+    return statements
+
+
+def collect_pathways(
+    rows: list[dict[str, Any]],
+    known_drugs: set[str],
+) -> dict[str, dict[str, Any]]:
+    """Merge every pathway mention into one plan per pathway, keeping only real n-ary ones.
+
+    Two problems meet here, and both come from the shape of the source:
+
+    * A pathway is repeated in the ``pathways`` list of every drug it contains, so
+      inserting per row writes the same pathway tens of times (1000 rows mention
+      56k pathway entries for 48k distinct pathways).
+    * Most of those pathways list drugs outside this batch. Once the outsiders are
+      filtered out, the pathway has **one** member left — and a one-member
+      "membership" is a pair, which is exactly what the property graph already
+      had. Importing them buys nothing and hides the n-ary shape behind noise.
+
+    So a pathway is kept only when at least two of its members are in this batch.
+    On 1000 rows that is 2,399 pathways out of 48,529 — the ones where the
+    relation genuinely has several participants.
+    """
+    merged: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        for pathway in as_list(decode(row.get("pathways")), "pathway"):
+            if not isinstance(pathway, dict) or not pathway.get("smpdb-id"):
+                continue
+            smpdb_id = text(pathway["smpdb-id"])
+            plan = merged.setdefault(
+                smpdb_id,
+                {"name": None, "category": None, "members": set()},
+            )
+            if plan["name"] is None and pathway.get("name"):
+                plan["name"] = pathway["name"]
+            if plan["category"] is None and pathway.get("category"):
+                plan["category"] = pathway["category"]
+            for member in as_list((pathway.get("drugs") or {}), "drug"):
+                if not isinstance(member, dict):
+                    continue
+                member_id = member.get("drugbank-id")
+                if member_id and text(member_id) in known_drugs:
+                    plan["members"].add(text(member_id))
+
+    return {key: plan for key, plan in merged.items() if len(plan["members"]) >= MIN_PATHWAY_MEMBERS}
+
+
+def pathway_statements(pathways: dict[str, dict[str, Any]]) -> list[str]:
+    """One insert per pathway, then one membership per member.
+
+    成员来自 pathway 自己的 ``drugs`` 列表，**不是**"当前这行药"：只挂当前行会让
+    ``pathway-membership`` 退化成一条二元边，"通路 × N 个药"这个 n 元形态就不存在了
+    —— 而它正是超图相对属性图的正当理由。
+    """
+    out: list[str] = []
+    for smpdb_id, plan in pathways.items():
+        details = f"has smpdb-id {quoted(smpdb_id)}"
+        if plan["name"]:
+            details += f", has name {quoted(plan['name'])}"
+        if plan["category"]:
+            details += f", has category {quoted(plan['category'])}"
+        out.append(f"insert $p isa pathway, {details};")
+        out.extend(
+            f"match $d isa drug, has drugbank-id {quoted(member_id)}; "
             f"$p isa pathway, has smpdb-id {quoted(smpdb_id)}; "
             f"insert (pathway: $p, member: $d) isa pathway-membership;"
+            for member_id in sorted(plan["members"])
         )
-
-    return statements
+    return out
 
 
 def main() -> int:
@@ -212,9 +272,15 @@ def main() -> int:
 
         tally = Tally()
         started = time.perf_counter()
-        for row in rows(args.limit):
-            tally.rows += 1
-            for statement in statements_for(row):
+        selected = list(rows(args.limit))
+        # 通路先跨行合并：同一个通路在它每个成员的 `pathways` 里都出现一次，逐行写
+        # 会写几十遍；而过滤掉批次外的成员后只剩一个成员的通路，本质上就是二元边。
+        known_drugs = {text(row["drugbank_id"]) for row in selected if row.get("drugbank_id")}
+        pathways = collect_pathways(selected, known_drugs)
+        print(f"  {len(selected)} rows, {len(pathways)} pathways with >=2 members in batch")
+
+        def write(statements: list[str]) -> None:
+            for statement in statements:
                 try:
                     with driver.transaction(database, TransactionType.WRITE) as transaction:
                         transaction.query(statement)
@@ -222,9 +288,14 @@ def main() -> int:
                     tally.statements += 1
                 except Exception as error:  # noqa: BLE001 - a duplicate key is expected on a re-run
                     tally.skipped[type(error).__name__] += 1
+
+        for row in selected:
+            tally.rows += 1
+            write(statements_for(row))
             if tally.rows % PROGRESS_EVERY == 0:
                 elapsed = time.perf_counter() - started
                 print(f"  {tally.rows} rows, {tally.statements} statements ({tally.rows / elapsed:.1f} rows/s)")
+        write(pathway_statements(pathways))
         elapsed = time.perf_counter() - started
         print(
             f"loaded {tally.rows} rows as {tally.statements} statements in {elapsed:.1f}s; "
