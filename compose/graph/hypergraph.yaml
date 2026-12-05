@@ -13,7 +13,8 @@ services:
         '--server.http.listen-address=0.0.0.0:8000',
       ]
     volumes:
-      - typedb-data:/opt/typedb/data
+      # 镜像默认 --storage.data-directory=/var/lib/typedb/data；挂错路径会让数据落进匿名卷。
+      - typedb-data:/var/lib/typedb/data
     expose:
       - '1729'
       - '8000'
