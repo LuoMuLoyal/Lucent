@@ -43,11 +43,14 @@ APP_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = APP_ROOT.parents[2] / "DrugDataBase" / "derived" / "drugbank" / "drugbank_drugs.parquet"
 SCHEMA = Path(__file__).resolve().parent / "schema.tql"
 
-#: Source rows per reported progress tick.
-#: 一个写事务里放多少条语句。事务开销曾把 P0 的吞吐压到 ~16 行/秒，
-#: 批量之后 1000 行只需 206 秒；1 万行不批量则要跑一小时以上。
+#: 一个写事务里放多少条语句。
+#:
+#: TypeDB 的提交开销远大于单条查询的解析开销，逐条提交会把吞吐压到 ~16 行/秒；
+#: 一批一个事务是让上万行的导入在分钟级完成的前提。批量失败时退回逐条提交，
+#: 因为预期中的失败是重跑时的重复键——在批里它表现为"整批失败"，会掩盖跳过数。
 WRITE_BATCH_SIZE = 500
 
+#: Source rows per reported progress tick.
 PROGRESS_EVERY = 500
 
 #: 一个通路至少要有这么多成员，才值得写进超图。单成员的"成员关系"就是二元边，
@@ -174,16 +177,15 @@ def collect_pathways(
     Two problems meet here, and both come from the shape of the source:
 
     * A pathway is repeated in the ``pathways`` list of every drug it contains, so
-      inserting per row writes the same pathway tens of times (1000 rows mention
-      56k pathway entries for 48k distinct pathways).
+      inserting per row writes the same pathway once per member instead of once.
     * Most of those pathways list drugs outside this batch. Once the outsiders are
       filtered out, the pathway has **one** member left — and a one-member
       "membership" is a pair, which is exactly what the property graph already
       had. Importing them buys nothing and hides the n-ary shape behind noise.
 
-    So a pathway is kept only when at least two of its members are in this batch.
-    On 1000 rows that is 2,399 pathways out of 48,529 — the ones where the
-    relation genuinely has several participants.
+    So a pathway is kept only when at least two of its members are in this batch:
+    below that the relation has one participant and there is nothing n-ary left
+    to represent.
     """
     merged: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -241,9 +243,8 @@ def write_batched(
 ) -> None:
     """Write ``statements`` one transaction per batch.
 
-    One transaction per statement is what capped the P0 run at ~16 rows/s: the
-    commit cost dominated the query cost. Batching is the only way 10k rows is
-    practical.
+    TypeDB 的提交开销远大于单条查询的解析开销，所以一批一个事务是让上万行导入
+    停留在分钟级的前提。
 
     A batch that fails is retried statement by statement, because the expected
     read here is a duplicate key on a re-run: inside a batch that surfaces as one

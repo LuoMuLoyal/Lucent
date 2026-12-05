@@ -11,9 +11,12 @@
  * 不能反向依赖 ACL（ADR-0024 D1）。提示词是产品文案，不是某个适配器的实现细节。
  *
  * 每条硬规则都对应服务端真的会拒绝的一件事（`knowledge_hypergraph` 的
- * `QueryStatement` + `TypeDB 3.15` 的解析器）。写在这里的语句形状是**在真容器
- * 上跑通过的**，不是照文档猜的：`sort` / `limit` 必须在 `fetch` 之前，
- * `like` 是整值正则，`contains` 不存在——这三条都在实测里踩过。
+ * `QueryStatement` + `TypeDB 3.15` 的解析器）。这里的语句形状是在真容器上跑通的，
+ * 不是照文档猜的。
+ *
+ * 检索语义：`like` 是**正则搜索**（`$n like "(?i)warfarin"` 也命中 `(R)-warfarin`
+ * 与 `R,S-Warfarin alcohol`），`contains` 是**子串匹配**，两者都不需要 `.*`。
+ * `fetch` 是终结阶段，`sort` / `limit` 必须写在它之前。
  */
 
 /** 图上真实存在的标签与角色；模型只能从这里取名字。 */
@@ -29,17 +32,17 @@ const SCHEMA_BLOCK = [
 ].join('\n');
 
 /**
- * 三条与"值"有关的规则。
+ * 四条与"值"有关的规则。
  *
- * 都来自实测：`contains` 不存在；`like` 是整值匹配（`"(?i)warfarin"` 只命中
- * 名字恰为 Warfarin 的值，部分匹配要写 `.*`）；`limit` 写在 `fetch` 之后是
- * 解析错误，而写在之前才是"先裁剪再投影"。
+ * `like` 是正则搜索、`contains` 是子串匹配、两者都不需要 `.*`；`limit` 必须写在
+ * `fetch` 之前（`fetch` 是终结阶段）；占位符不能写进字符串内部，因为渲染器替换的是
+ * 一整段带引号的字面量。
  */
 const VALUE_RULES = [
   '- Literal values go through `params`, never inline: write `?drug` in the statement and pass `{"drug": "Warfarin"}`. The server renders each placeholder as one quoted TypeQL literal, so you never write quotes or escapes yourself.',
-  '- Match names with `like` and a regex, and pass the WHOLE pattern as the parameter: `$n like ?pattern` with `{"pattern": "(?i)lepirudin"}`. `like` matches the whole value, so a partial match needs `.*` — `{"pattern": "(?i).*irin.*"}`. There is no `contains` operator.',
+  '- Search names with `like`, which is a REGEX SEARCH: `$n like ?pattern` with `{"pattern": "(?i)warfarin"}` also matches `(R)-warfarin` and `R,S-Warfarin alcohol`. `contains` exists too and is a plain substring match. Neither needs `.*` — adding it changes nothing but tells the server to scan more.',
   '- Do not put a `?` placeholder inside a string literal. The renderer substitutes a whole quoted literal, so `"(?i)?drug"` becomes `"(?i)"Lepirudin""` and the statement fails to parse. The pattern is a value, not a fragment.',
-  '- Order matters: `match` first, then `reduce` / `sort` / `limit`, and `fetch` LAST. `... fetch { ... }; limit 5;` is a parse error; `... sort $n asc; limit 5; fetch { ... };` is not.',
+  '- Order matters: `match` first, then `reduce` / `sort` / `limit`, and `fetch` LAST. `fetch` is a terminal stage, so `... fetch { ... }; limit 5;` is a parse error — and the error says `expected EOI or END`, not "fetch must be last". Put `limit` before `fetch`.',
 ].join('\n');
 
 /**
