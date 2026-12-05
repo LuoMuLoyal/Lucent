@@ -17,6 +17,8 @@ import {
   MEM0_DEFAULT_TIMEOUT_MS,
   SEMANTICA_DEFAULT_BASE_URL,
   SEMANTICA_DEFAULT_TIMEOUT_MS,
+  HYPERGRAPH_DEFAULT_GRPC_TARGET,
+  HYPERGRAPH_DEFAULT_TIMEOUT_MS,
 } from './sidecar-defaults.js';
 
 /**
@@ -839,6 +841,26 @@ const envSchema = z.object({
   // 与 sidecar 的 API_TOKEN 是同一个值。和 LightRAG 一样属于"启用即必须能鉴权":
   // 没有默认密钥,所以只在 SEMANTICA_ENABLED=true 时强制(见下方 superRefine)。
   [EnvKey.SEMANTICA_API_KEY]: optionalString.describe('本体推理接入令牌'),
+
+  // ── Hypergraph sidecar client (TypeDB knowledge hypergraph) ─────
+  // 与上面那条并存:那是本体图谱,这是知识超图谱。默认关闭,关闭时
+  // query_hypergraph 返回"未配置"信封而不报错。
+  [EnvKey.HYPERGRAPH_ENABLED]: z
+    .enum(['true', 'false'])
+    .default('false')
+    .describe('是否启用知识超图谱侧车'),
+  [EnvKey.HYPERGRAPH_GRPC_TARGET]: z
+    .string()
+    .default(HYPERGRAPH_DEFAULT_GRPC_TARGET)
+    .describe('hypergraph 服务 gRPC 目标(host:port)'),
+  [EnvKey.HYPERGRAPH_TIMEOUT_MS]: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .max(120000)
+    .default(HYPERGRAPH_DEFAULT_TIMEOUT_MS)
+    .describe('超图查询超时（毫秒）'),
+  [EnvKey.HYPERGRAPH_API_TOKEN]: optionalString.describe('超图服务接入令牌'),
 
   // ── Mem0 sidecar client (long-term memory) ──────────────────────
   // 默认关闭:未开启时记忆块为空、检索工具返回"未配置"信封而不报错。

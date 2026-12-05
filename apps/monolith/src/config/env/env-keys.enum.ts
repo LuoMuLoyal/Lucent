@@ -222,6 +222,15 @@ export enum EnvKey {
   SEMANTICA_TIMEOUT_MS = 'SEMANTICA_TIMEOUT_MS',
   SEMANTICA_API_KEY = 'SEMANTICA_API_KEY',
 
+  // ── Hypergraph sidecar (TypeDB knowledge hypergraph) ────────────
+  // 与 SEMANTICA_* 并列但独立:那条链路是本体图谱(Neo4j + SHACL + Cypher),
+  // 这条是知识超图谱(TypeDB + 具名角色 + TypeQL)。两者并存,互不替代。
+  // GRPC_TARGET 是 host:port(默认 hypergraph:1730),不是 URL。
+  HYPERGRAPH_ENABLED = 'HYPERGRAPH_ENABLED',
+  HYPERGRAPH_GRPC_TARGET = 'HYPERGRAPH_GRPC_TARGET',
+  HYPERGRAPH_TIMEOUT_MS = 'HYPERGRAPH_TIMEOUT_MS',
+  HYPERGRAPH_API_TOKEN = 'HYPERGRAPH_API_TOKEN',
+
   // ── Neo4j 直连(业务只读查询)──────────────────────────────────
   // 与 semantica 的关系:semantica 仍负责 agent 生成 Cypher 与 /reason 规则推理;
   // 这里只给**业务只读查询**(用药关系、机理链)用,见

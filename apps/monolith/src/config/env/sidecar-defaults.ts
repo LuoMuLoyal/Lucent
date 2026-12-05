@@ -89,3 +89,9 @@ export const AMAP_MCP_DEFAULT_URL = 'https://mcp.amap.com/mcp';
  * route-planning call while staying below the assistant's per-tool budget.
  */
 export const AMAP_MCP_DEFAULT_TIMEOUT_MS = 10000;
+
+/** 知识超图谱 sidecar:gRPC 目标(host:port,不是 URL)。 */
+export const HYPERGRAPH_DEFAULT_GRPC_TARGET = 'hypergraph:1730';
+
+/** 超图查询超时;要大于服务端自己的 20s 事务超时。 */
+export const HYPERGRAPH_DEFAULT_TIMEOUT_MS = 25000;
