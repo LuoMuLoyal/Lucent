@@ -9,6 +9,7 @@
     "dev": "node scripts/build-prerender-pages.ts && vite dev",
     "prebuild": "node scripts/build-prerender-pages.ts",
     "build": "vite build && node scripts/build-search-index.ts && node scripts/finalize-export.ts",
+    "pretypecheck": "node scripts/build-prerender-pages.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "sync:docs": "node ../../packages/sync/src/sync-docs.ts",
