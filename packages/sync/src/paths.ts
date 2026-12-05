@@ -17,8 +17,7 @@
  * `index.md` is the Open Knowledge Format bundle root: it holds `okf_version`
  * and the progressive-disclosure listing an agent reads before opening a
  * concept. It is metadata for the corpus, not a page for readers, and it maps
- * to the same route as the section landing page. It reaches agents as a raw
- * file under `public/okf/` instead — see `llms.ts`.
+ * to the same route as the section landing page.
  */
 export function isPublished(rel: string): boolean {
   const base = rel.split('/').pop() ?? rel
