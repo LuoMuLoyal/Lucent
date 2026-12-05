@@ -31,5 +31,21 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "exclude": ["node_modules", "dist", "content", "scripts/generated"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "content",
+    "scripts/generated",
+
+    /* LightRAG's own test suite, vendored alongside the components it tests.
+     *
+     * Upstream runs these with Bun (`bun:test`, `spyOn`, `it.each`); this site
+     * has no Bun runtime and does not run them. They are kept byte-identical so
+     * an upstream change can be re-applied by copying, and excluding them here
+     * is the only thing that keeps that true — the alternative is rewriting the
+     * harness of a suite nobody runs. */
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/test/**"
+  ]
 }
