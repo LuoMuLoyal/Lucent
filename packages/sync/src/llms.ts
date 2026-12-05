@@ -1,21 +1,12 @@
 /**
- * Machine-readable entry points, generated after the site tree is complete.
+ * The machine-readable index of this documentation, generated after the site
+ * tree is complete.
  *
- * ## Why these exist next to the HTML
+ * `public/llms.txt` lists every page, grouped by section, with the one-line
+ * `description` from its front matter: the "what is here" answer an agent needs
+ * before it fetches anything.
  *
- * The pages are for people. An agent that wants this documentation should not
- * have to fetch HTML and strip the chrome: it wants a list of what exists, one
- * line each, and the raw Markdown when it decides to read something. Hence two
- * artifacts:
- *
- *   - `public/llms.txt` — every route, grouped by section, with the one-line
- *     `description` from its front matter. This is the "what is here" answer.
- *   - `public/okf/<source>/` — each repository's `docs/` tree copied verbatim.
- *     This is the Open Knowledge Format bundle as the repository stores it, so
- *     relative links between concepts still resolve and `index.md` still holds
- *     `okf_version`.
- *
- * ## Why llms.txt is built from the synced tree, not from the sources
+ * ## Why the list is built from the synced tree, not from the sources
  *
  * The list must describe what is actually published. Building it from the
  * source repositories would mean re-implementing the discovery rules, the
@@ -23,15 +14,18 @@
  * disagree with the sync while still looking plausible. Reading
  * `content/docs/**` after the sync makes disagreement impossible.
  *
- * ## Why the raw bundle is copied verbatim
+ * ## Why there is no second copy of the corpus
  *
- * Re-mapping paths to the site's layout would break every relative link
- * between concepts, and a bundle whose internal links do not resolve is not a
- * bundle. So this copy keeps the repository's own layout, including
- * `README.md`, `index.md` and `archive/`.
+ * Every page here is already compiled from its source document by fumadocs, and
+ * that compilation is the one that matters: MDX would otherwise choke on a
+ * generic (`Map<string>`) or a placeholder (`{id}`), so the synced tree is the
+ * escaped form, not something to hand to a reader as prose. The unescaped
+ * document lives in the source repository, which is where an agent that wants
+ * to edit should go. Shipping a third copy under `public/` would be a third
+ * thing to keep in step and a third thing to be wrong.
  */
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 
 import type { SyncContext } from './context.ts'
@@ -118,46 +112,6 @@ async function collectEntries(ctx: SyncContext): Promise<Entry[]> {
   return entries.sort((a, b) => a.route.localeCompare(b.route))
 }
 
-/**
- * Non-Markdown files that belong in the raw bundle anyway.
- *
- * The OpenAPI document is the API contract itself: the HTML pages under
- * `/docs/api` are a rendering of it, and an agent that wants to call or codegen
- * against the API needs the source, not the rendering. Everything else under
- * `docs/` that is not Markdown is generated, editor state, or an unlinked asset.
- */
-const BUNDLE_ASSETS = new Set(['reference/generated/openapi.json'])
-
-/**
- * Copy each source repository's `docs/` tree verbatim into `public/okf/<name>/`.
- *
- * Returns the number of files written, so the sync report can show it rather
- * than implying the bundle is there.
- */
-export async function writeRawBundles(ctx: SyncContext): Promise<number> {
-  const target = join(ctx.appRoot, 'public', 'okf')
-  await rm(target, { recursive: true, force: true })
-
-  let count = 0
-  for (const source of buildSources(ctx)) {
-    const docs = join(source.root, 'docs')
-    if (!existsSync(docs)) continue
-
-    for (const file of await walk(docs, true)) {
-      const rel = relative(docs, file)
-      const posix = rel.split('\\').join('/')
-      if (!file.endsWith('.md') && !BUNDLE_ASSETS.has(posix)) continue
-      if (rel.split(/[\\/]/).some((segment) => segment.startsWith('.'))) continue
-
-      const dest = join(target, source.name, rel)
-      await mkdir(dirname(dest), { recursive: true })
-      await copyFile(file, dest)
-      count++
-    }
-  }
-  return count
-}
-
 /** Write `public/llms.txt`; returns the number of routes listed. */
 export async function writeLlmsTxt(ctx: SyncContext): Promise<number> {
   const origin = `${SITE_ORIGIN}${await deploymentPrefix(ctx)}`
@@ -175,9 +129,9 @@ export async function writeLlmsTxt(ctx: SyncContext): Promise<number> {
     '> architecture decisions, reference material and operational how-tos. One concept per',
     '> Markdown file in an Open Knowledge Format v0.3 bundle.',
     '',
-    `Every entry below is an HTML page. The same corpus as plain Markdown is under`,
-    `\`${origin}/okf/\`, one directory per repository, starting at \`okf/lucent/index.md\``,
-    'and `okf/luminous/index.md`.',
+    'Every entry below is an HTML page. The Markdown it is compiled from lives in the',
+    'source repositories (`Lucent/docs/`, `Luminous/docs/`), which is where to go to read',
+    'or edit a concept as prose — the site tree holds the MDX-escaped form.',
   ]
 
   const order = [...sections.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
@@ -192,15 +146,14 @@ export async function writeLlmsTxt(ctx: SyncContext): Promise<number> {
 
   // The API reference is not in the content tree: it is compiled from the
   // OpenAPI document at build time, so there is no file to walk. It gets one
-  // entry per section instead of ~200 per operation, plus the contract itself.
+  // entry per section instead of ~200 per operation.
   const spec = join(ctx.repoRoot, 'docs', 'reference', 'generated', 'openapi.json')
   if (existsSync(spec)) {
     lines.push(
       '',
       '## api',
       '',
-      `- [API reference](${origin}${DOCS_ROUTE}/api): every endpoint, generated from the OpenAPI document`,
-      `- [OpenAPI document](${origin}/okf/lucent/reference/generated/openapi.json): the contract the reference is generated from`,
+      `- [API reference](${origin}${DOCS_ROUTE}/api): every endpoint, generated from the OpenAPI document in Lucent/docs/reference/generated/openapi.json`,
     )
   }
   lines.push('')

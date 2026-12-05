@@ -11,7 +11,7 @@ import { dirname, join, relative } from 'node:path'
 import type { SyncContext } from './context.ts'
 import { generateErrorCodes } from './error-codes.ts'
 import { escapeMdx } from './escape.ts'
-import { writeLlmsTxt, writeRawBundles } from './llms.ts'
+import { writeLlmsTxt } from './llms.ts'
 import { assertCopiesIgnored, copyNav } from './nav.ts'
 import { buildPage } from './page.ts'
 import { isPublished, toSitePath } from './paths.ts'
@@ -106,9 +106,8 @@ export async function sync(ctx: SyncContext): Promise<Report> {
   // them rather than appending to what the copy left behind.
   report.errorCodes = await generateErrorCodes(ctx)
 
-  // Agent-facing artifacts come last: both are built by reading the finished
-  // tree, so anything written later would be missing from them.
-  report.rawBundleFiles = await writeRawBundles(ctx)
+  // The agent-facing index comes last: it is built by reading the finished
+  // tree, so anything written after it would be missing from the list.
   report.llmsEntries = await writeLlmsTxt(ctx)
 
   // compodoc is not copied: `pnpm docs:compodoc` writes straight into

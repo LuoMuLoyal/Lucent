@@ -14,10 +14,10 @@
  *   3. no source contributes zero pages, which would otherwise pass 1 and 2
  *      while silently publishing nothing;
  *   4. the agent surface is present and consistent: `public/llms.txt` exists,
- *      lists every page that reached the site, and every link it advertises
+ *      lists every page that reached the site, every link it advertises
  *      resolves back to a page (a wrong origin or prefix would otherwise ship
- *      dead URLs that no human notices), and each source's raw OKF bundle has
- *      its `index.md`.
+ *      dead URLs that no human notices), and each source's `docs/index.md` —
+ *      the OKF bundle root — exists.
  *
  * A source that is missing entirely is an error from `createContext`, not an
  * empty section.
@@ -90,7 +90,7 @@ async function expectedNavPages(context: SyncContext): Promise<string[]> {
     .map((file) => relative(navRoot, file).split('\\').join('/'))
 }
 
-/** The `/docs/...` or `/okf/...` path of every link in an `llms.txt` body. */
+/** The route of every link in an llms.txt body, with the prefix removed. */
 function parseLlmsLinks(body: string, prefix: string): string[] {
   return [...body.matchAll(/^- \[[^\]]*\]\((https?:\/\/[^)]+)\)/gm)]
     .map((match) => new URL(match[1]).pathname)
@@ -159,19 +159,18 @@ rows.push(
   `  ${missingNav === 0 ? 'ok  ' : 'FAIL'} ${'navigation'.padEnd(10)} ${String(navPages.length - missingNav).padStart(4)}/${navPages.length} pages present`,
 )
 
-// 4. The agent surface: llms.txt and the raw bundle roots.
+// 4. The agent surface: llms.txt must describe exactly what was published.
 const llmsPath = join(ctx.appRoot, 'public', 'llms.txt')
 if (!existsSync(llmsPath)) {
   failures.push('public/llms.txt is missing — run `pnpm sync:docs` to regenerate it')
   rows.push(`  FAIL ${'llms.txt'.padEnd(10)} not generated`)
 } else {
   const listed = parseLlmsLinks(await readFile(llmsPath, 'utf8'), await deploymentPrefix(ctx))
-  const broken = listed.filter((path) => {
-    // `/okf/...` is a file in `public/`, not a page.
-    if (path.startsWith('/okf/')) return !existsSync(join(ctx.appRoot, 'public', path))
-    if (virtualRoutePrefixes.some((prefix) => path.startsWith(prefix))) return false
-    return !routeCandidates(path).some((rel) => existsSync(join(ctx.contentDir, rel)))
-  })
+  const broken = listed.filter(
+    (path) =>
+      !virtualRoutePrefixes.some((prefix) => path.startsWith(prefix)) &&
+      !routeCandidates(path).some((rel) => existsSync(join(ctx.contentDir, rel))),
+  )
   if (broken.length > 0) {
     failures.push(
       `public/llms.txt advertises ${broken.length} link(s) with no page behind them, ` +
@@ -192,11 +191,11 @@ if (!existsSync(llmsPath)) {
 }
 
 const rawMissing = buildSources(ctx).filter(
-  (source) => !existsSync(join(ctx.appRoot, 'public', 'okf', source.name, 'index.md')),
+  (source) => !existsSync(join(source.root, 'docs', 'index.md')),
 )
 if (rawMissing.length > 0) {
   failures.push(
-    `raw OKF bundle root missing for ${rawMissing.map((s) => s.name).join(', ')} — ` +
+    `OKF bundle root missing for ${rawMissing.map((s) => s.name).join(', ')} — ` +
       'each docs/ source needs an index.md declaring okf_version',
   )
 }
