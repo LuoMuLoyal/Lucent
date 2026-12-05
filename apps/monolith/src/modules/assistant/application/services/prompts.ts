@@ -1,4 +1,5 @@
 import type { ToolName } from '../../domain/policies/tool-permission.js';
+import { buildHypergraphTypeqlPrompt } from './hypergraph.prompt.js';
 
 /**
  * Shared identity + safety preamble.
@@ -76,6 +77,7 @@ export function buildAssistantSystemPrompt(
   externalToolCatalog = '',
 ): string {
   const { tools, toolAvailability } = assistantSystemPromptVariables(toolNames);
+  const hypergraphBound = toolNames.includes('query_hypergraph');
 
   return [
     ...BASE_SYSTEM_LINES,
@@ -112,6 +114,10 @@ export function buildAssistantSystemPrompt(
 
     // Multi-domain turns are expected now that one loop serves all of them.
     'A single turn may need several unrelated tools. Call them in the order the question requires, and keep going until the question is actually answered rather than stopping after the first result.',
+
+    // 超图语句由模型自己写，所以规则只在它被绑定的那一轮出现：工具不在候选集里
+    // 却给它写一整段 TypeQL 语法，等于用一段无法执行的指令占掉上下文。
+    ...(hypergraphBound ? [buildHypergraphTypeqlPrompt()] : []),
 
     // On-demand external tools. Appended rather than woven in: the catalog is
     // generated from what a remote server currently advertises, so it is the
