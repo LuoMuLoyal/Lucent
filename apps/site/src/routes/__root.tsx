@@ -3,6 +3,7 @@ import { RootProvider } from 'fumadocs-ui/provider/tanstack'
 
 import { SearchDialog } from '@/components/search'
 import { site } from '@/lib/sites'
+import { SiteI18nProvider } from '@/site-i18n/provider'
 import appCss from '../styles.css?url'
 
 /**
@@ -35,7 +36,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body className="flex min-h-screen flex-col">
-        <RootProvider search={{ SearchDialog }}>{children}</RootProvider>
+        <RootProvider search={{ SearchDialog }}>
+          <SiteI18nProvider>{children}</SiteI18nProvider>
+        </RootProvider>
         <Scripts />
       </body>
     </html>

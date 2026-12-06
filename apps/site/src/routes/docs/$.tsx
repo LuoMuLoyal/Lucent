@@ -8,7 +8,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 
 import { useMDXComponents } from '@/components/mdx'
 import { resolveDocHref } from '@/lib/docHref'
-import { notebookOptions } from '@/lib/layout.shared'
+import { useNotebookOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
 /**
@@ -46,7 +46,7 @@ function Page() {
   const data = useFumadocsLoader(Route.useLoaderData())
 
   return (
-    <DocsLayout tree={data.pageTree} {...notebookOptions()}>
+    <DocsLayout tree={data.pageTree} {...useNotebookOptions()}>
       <Content slugs={data.slugs} />
     </DocsLayout>
   )

@@ -1,6 +1,9 @@
 import type { DocsLayoutProps } from 'fumadocs-ui/layouts/notebook'
+import { useTranslation } from 'react-i18next'
 
 import { site, withBase } from '@/lib/sites'
+import { siteI18n } from '@/site-i18n/instance'
+import { SiteLocaleSwitch } from '@/site-i18n/switch'
 
 /**
  * Layout options for the documentation, targeting `fumadocs-ui/layouts/notebook`.
@@ -27,7 +30,9 @@ import { site, withBase } from '@/lib/sites'
  * header instead, directly above the tree, and the navbar keeps the section
  * links. Same navbar, control next to its subject.
  */
-export function notebookOptions(): Omit<DocsLayoutProps, 'tree' | 'children'> {
+export function useNotebookOptions(): Omit<DocsLayoutProps, 'tree' | 'children'> {
+  const { t } = useTranslation('site', { i18n: siteI18n })
+
   return {
     nav: {
       ...baseNav(),
@@ -38,11 +43,16 @@ export function notebookOptions(): Omit<DocsLayoutProps, 'tree' | 'children'> {
       {
         type: 'main',
         on: 'nav',
-        text: 'Graph',
+        text: t('nav.graph'),
         url: '/graph',
       },
-      externalNavLink('/api-reference/', 'API'),
-      externalNavLink('/compodoc/', 'Architecture'),
+      externalNavLink('/api-reference/', t('nav.api')),
+      externalNavLink('/compodoc/', t('nav.architecture')),
+      {
+        type: 'custom',
+        on: 'nav',
+        children: <SiteLocaleSwitch />,
+      },
     ],
   }
 }

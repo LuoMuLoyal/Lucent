@@ -2,10 +2,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useFumadocsLoader } from 'fumadocs-core/source/client'
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
 import { DocsPage } from 'fumadocs-ui/layouts/notebook/page'
+import type { i18n as I18nInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 
-import { notebookOptions } from '@/lib/layout.shared'
+import { useNotebookOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
 /**
@@ -44,7 +46,7 @@ function GraphPage() {
   const data = useFumadocsLoader(Route.useLoaderData())
 
   return (
-    <DocsLayout tree={data.pageTree} {...notebookOptions()}>
+    <DocsLayout tree={data.pageTree} {...useNotebookOptions()}>
       <DocsPage
         toc={[]}
         full
@@ -73,6 +75,7 @@ function GraphPage() {
  */
 function GraphCanvas() {
   const [Viewer, setViewer] = useState<ComponentType | null>(null)
+  const [viewerI18n, setViewerI18n] = useState<I18nInstance | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
@@ -83,7 +86,12 @@ function GraphCanvas() {
         // every label falls back to its raw key (`graphPanel.search.placeholder`).
         // The site's own entry does not load it — only LightRAG's `main.tsx`
         // does — so the graph page initialises it itself.
-        await import('@/i18n')
+        // The site root provides a separate i18next instance for its own
+        // chrome. This viewer's `useTranslation()` must keep reading LightRAG's
+        // default instance, so the provider below puts that instance back in
+        // scope for the canvas only.
+        const i18nMod = await import('@/i18n')
+        if (!cancelled) setViewerI18n(i18nMod.default)
 
         // The viewer only fetches when a label is set: with an empty label it
         // deliberately shows an empty state (`useLightragGraph`). `*` is the
@@ -110,8 +118,10 @@ function GraphCanvas() {
     >
       {err ? (
         <pre style={{ color: 'crimson', padding: 12, whiteSpace: 'pre-wrap' }}>{err}</pre>
-      ) : Viewer ? (
-        <Viewer />
+      ) : Viewer && viewerI18n ? (
+        <I18nextProvider i18n={viewerI18n}>
+          <Viewer />
+        </I18nextProvider>
       ) : (
         <p style={{ padding: 12 }}>Loading graph…</p>
       )}

@@ -60,6 +60,7 @@
     "graphology-layout-forceatlas2": "^0.10.1",
     "graphology-layout-noverlap": "^0.4.2",
     "i18next": "^26.7.2",
+    "i18next-browser-languagedetector": "^8.3.1",
     "json-schema-typed": "^9.0.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.87.0",
