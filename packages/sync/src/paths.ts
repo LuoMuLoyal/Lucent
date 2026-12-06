@@ -10,23 +10,22 @@
 /**
  * Paths that the site does not publish as pages.
  *
- * `README.md` is a directory index for people browsing the repository. On the
- * site every such directory already has a landing page, and publishing both
- * puts two pages at one route. Per-directory indexes are handled separately:
- * `README.md` inside a module directory becomes a page named after the
- * directory.
+ * A directory's `README.md` is its landing page. On the site that role is taken
+ * by `index.md`, so `toSitePath` maps one to the other — see below.
  *
- * `index.md` is the Open Knowledge Format bundle root. At the **top** of a
- * source tree it *is* published: it is the section landing page, and it is the
- * maintained index — grouped links with one-line descriptions. Copying it to
- * `index.md` gives the route `/docs/<section>`, which is exactly where readers
- * look for "what is in here". Nested `index.md` files stay unpublished: they
- * would collide with a directory's own route, and nothing generates them today.
+ * The **top-level** `README.md` is the exception. It is the index for people
+ * browsing the repository (where to put a document, how the six-way ruling
+ * works); the section landing is the Open Knowledge Format bundle root
+ * (`index.md`), and publishing both would put two pages at one route.
+ *
+ * Nested `index.md` files stay unpublished: they would collide with a
+ * directory's own route, and nothing generates them today.
  */
 export function isPublished(rel: string): boolean {
   if (rel === 'index.md') return true
   const base = rel.split('/').pop() ?? rel
-  return base !== 'README.md' && base !== 'index.md'
+  if (base === 'README.md') return rel !== 'README.md'
+  return base !== 'index.md'
 }
 
 /**
@@ -37,10 +36,17 @@ export function isPublished(rel: string): boolean {
  * directory listing. A URL is not a directory listing: routes are lowercase,
  * and mixed case yields links nobody types while case-sensitive hosts treat
  * `TODO` and `todo` as different pages.
+ *
+ * `README.md` becomes that directory's `index.md`, which is the route the
+ * directory occupies. Without this the ADR list — a `README.md` and nothing
+ * else — had no page on the site at all, so the link to it from the section
+ * index went nowhere.
  */
 export function toSitePath(rel: string): string {
-  return rel
+  const lowered = rel
     .split('/')
     .map((segment) => segment.toLowerCase())
     .join('/')
+
+  return lowered.replace(/(^|\/)readme\.md$/, '$1index.md')
 }
