@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/compodoc/compodoc/develop/src/config/config.schema.json",
-  "tsconfig": "tsconfig.json",
+  "tsconfig": "tsconfig.compodoc.json",
   "output": "../../apps/site/public/compodoc",
   "name": "Lucent Architecture",
   "theme": "stripe",
@@ -12,11 +12,10 @@
   "disableRoutesGraph": false,
   "disableDependencies": false,
   "disableGraph": false,
-  "disableSourceCode": false,
+  "disableSourceCode": true,
   "disableDomTree": true,
   "disableTemplateTab": true,
   "disableStyleTab": true,
-  "disableSearch": false,
-  "exportFormat": "html",
-  "excludes": ["**/*.spec.ts", "**/*.e2e-spec.ts", "**/generated/**"]
+  "disableSearch": true,
+  "exportFormat": "html"
 }
