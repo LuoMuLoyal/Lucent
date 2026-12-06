@@ -73,20 +73,60 @@ function yamlString(value: string): string {
 }
 
 /**
+ * Count `# headings` outside fenced code.
+ *
+ * A fence may contain Markdown samples; counting their headings would make a
+ * document look like it has sections it does not have.
+ */
+function countTopLevelHeadings(body: string): number {
+  let inFence = false
+  let fenceToken = ''
+  let count = 0
+  for (const line of body.split('\n')) {
+    const fence = /^\s*(```|~~~)/.exec(line)
+    if (fence) {
+      if (!inFence) {
+        inFence = true
+        fenceToken = fence[1] ?? ''
+      } else if (line.trimStart().startsWith(fenceToken)) {
+        inFence = false
+      }
+      continue
+    }
+    if (!inFence && /^#\s+\S/.test(line)) count++
+  }
+  return count
+}
+
+/**
  * Assemble the final MDX page.
  *
  * `title` is always written: fumadocs validates the schema at build time and a
  * missing title fails the build rather than the page.
+ *
+ * The body's opening `# heading` is dropped when it titles the document: most
+ * documents carry both a front-matter `title` (which drives the page header) and
+ * a heading that repeats it, and keeping both renders the title twice.
+ *
+ * A document with **several** `# headings` is not titling itself — it is using
+ * them as section headings. That is the shape of the Open Knowledge Format
+ * bundle root (`# Specs`, `# Explanation`, …), and stripping the first one
+ * silently deleted a section. Counting them is the reliable signal; comparing
+ * the strings is not, because the heading is often translated while the front
+ * matter is not.
  */
 export function buildPage(
   raw: string,
   options: { title?: string; description?: string },
 ): string {
   const { frontmatter, body } = splitFrontmatter(raw)
+  const declaredTitle = readField(frontmatter, 'title')
   const { title: headingTitle, body: bodyWithoutHeading } = extractTitle(body)
 
-  const title = readField(frontmatter, 'title') ?? headingTitle ?? options.title ?? 'Untitled'
+  const title = declaredTitle ?? headingTitle ?? options.title ?? 'Untitled'
   const description = readField(frontmatter, 'description') ?? options.description
+  const headingsAreSections = countTopLevelHeadings(body) > 1
+  const finalBody = declaredTitle && headingsAreSections ? body : bodyWithoutHeading
 
   const kept = frontmatter.filter(
     (line) => !line.startsWith('title:') && !line.startsWith('description:'),
@@ -96,5 +136,5 @@ export function buildPage(
   if (description) head.push(`description: ${yamlString(description)}`)
   head.push(...kept)
 
-  return `---\n${head.join('\n')}\n---\n\n${bodyWithoutHeading.trimStart()}\n`
+  return `---\n${head.join('\n')}\n---\n\n${finalBody.trimStart()}\n`
 }
