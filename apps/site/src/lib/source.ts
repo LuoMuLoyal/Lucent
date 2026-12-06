@@ -1,4 +1,4 @@
-import { loader, multiple } from 'fumadocs-core/source'
+import { loader } from 'fumadocs-core/source'
 import { defineDocs } from 'fumadocs-mdx/macro'
 
 /**
@@ -24,45 +24,23 @@ import { defineDocs } from 'fumadocs-mdx/macro'
  *
  * ## API reference
  *
- * `api/**` pages are virtual: they exist only at build time, generated from
- * the OpenAPI spec rather than written as MDX. They are registered here so the
- * router, the sidebar and the search index treat them like any other page.
+ * Not here. The API reference is a separate static site under `/api/`, built by
+ * `scripts/build-api-docs.ts` with `@fumadocs/openapi-standalone`. It used to be
+ * virtual pages from `openapi.staticSource()` registered in this loader, but
+ * that made the loader server-only: the client had no API pages, so a sidebar
+ * click ran the loader in the browser, `getPage()` returned undefined, and the
+ * page rendered "Something went wrong" while its prerendered HTML was correct.
  *
- * ## Why the OpenAPI source is loaded behind a guard
- *
- * `src/lib/openapi.ts` reads the spec from disk and `fumadocs-openapi/server`
- * imports `node:path`. Neither survives in a browser bundle, and this module is
- * reachable from every route. A static import therefore pulled Node stubs into
- * the client chunk, where `repoRoot()` threw `fileURLToPath is not a function`
- * **at module evaluation** — breaking hydration on every page of the site, not
- * just the API reference.
- *
- * `import.meta.env.SSR` is folded to a constant by Vite: true in the prerender
- * process, false in the client bundle. The client branch still registers the
- * `openapi` key (with no pages) so the page-type union matches on both sides and
- * the docs route keeps its OpenAPI narrowing.
+ * Keeping it out of this loader is what makes the docs app fully static — the
+ * only remaining source is MDX on disk, readable on both sides.
  */
 const docs = defineDocs({
   dir: 'content/docs',
 })
 
-type OpenAPIStatic = Awaited<
-  ReturnType<(typeof import('./openapi'))['openapi']['staticSource']>
->
-
-const openapiModule = import.meta.env.SSR ? await import('./openapi') : undefined
-
-const openapiSource = openapiModule
-  ? await openapiModule.openapi.staticSource({ baseDir: 'api' })
-  : ({ files: [] } as unknown as OpenAPIStatic)
-
 export const source = loader({
   baseUrl: '/docs',
-  source: multiple({
-    docs: docs.toFumadocsSource(),
-    openapi: openapiSource,
-  }),
-  plugins: openapiModule ? [openapiModule.openapi.loaderPlugin()] : [],
+  source: docs.toFumadocsSource(),
 })
 
 export { docs }

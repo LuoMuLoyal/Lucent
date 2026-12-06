@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "node scripts/build-prerender-pages.ts && vite dev",
     "prebuild": "node scripts/build-prerender-pages.ts",
-    "build": "vite build && node scripts/build-search-index.ts && node scripts/finalize-export.ts",
+    "build": "vite build && node scripts/build-api-docs.ts && node scripts/build-search-index.ts && node scripts/finalize-export.ts",
     "pretypecheck": "node scripts/build-prerender-pages.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
@@ -91,6 +91,7 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
+    "@fumadocs/openapi-standalone": "0.1.2",
     "@happy-dom/global-registrator": "^20.14.6",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",

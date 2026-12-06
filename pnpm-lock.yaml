@@ -1150,6 +1150,9 @@ importers:
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
+      '@fumadocs/openapi-standalone':
+        specifier: 0.1.2
+        version: 0.1.2
       '@happy-dom/global-registrator':
         specifier: ^20.14.6
         version: 20.14.6
@@ -2125,6 +2128,11 @@ packages:
         optional: true
       react:
         optional: true
+
+  '@fumadocs/openapi-standalone@0.1.2':
+    resolution: {integrity: sha512-kMKNmW2Zfx1YvzXA7ujEjKmEulsBBnl9zKvYlC3yGqqsjVt1o1zJvf4F/2wfs2yeVWwS9ziU9vvV2vjgil8NMA==}
+    engines: {node: '>=22.18.0'}
+    hasBin: true
 
   '@fumadocs/tailwind@0.1.5':
     resolution: {integrity: sha512-ohzmuLTfNNRvP6B/Xx31lWJ58xu40NcmI+6mc/jivYeOoofnmdxBKu5gCErTgOE/mUqyVv4GvYeqd9FhoLHphg==}
@@ -15254,6 +15262,10 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - react-dom
+
+  '@fumadocs/openapi-standalone@0.1.2':
+    dependencies:
+      hono: 4.13.19
 
   '@fumadocs/tailwind@0.1.5(tailwindcss@4.3.5)':
     optionalDependencies:

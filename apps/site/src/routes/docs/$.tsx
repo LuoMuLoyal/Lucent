@@ -4,7 +4,6 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page'
 
 import { useMDXComponents } from '@/components/mdx'
-import { OpenAPIPage } from '@/components/openapi-page'
 import { baseOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
@@ -20,12 +19,10 @@ import { source } from '@/lib/source'
  * `source` directly: during prerender it runs in the build process and emits
  * static HTML; on client-side navigation it runs in the browser.
  *
- * ## Two kinds of page
+ * ## One kind of page
  *
- * Prose pages come from MDX and render through `DocsBody`. API reference pages
- * are virtual — generated from the OpenAPI spec at build time — and render
- * through `OpenAPIPage`. They are distinguished by the `_openapi` marker that
- * the generator attaches to its page data.
+ * Every page here is MDX. The API reference is not part of this route — it is a
+ * separate static site under `/api/`, built by `scripts/build-api-docs.ts`.
  */
 export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
@@ -51,24 +48,17 @@ function Page() {
   )
 }
 
+/**
+ * Every page under `content/docs/` is MDX.
+ *
+ * This used to branch on `page.type === 'openapi'` for the virtual API reference
+ * that `openapi.staticSource()` produced. That reference is now a separate static
+ * site under `/api/` (see `scripts/build-api-docs.ts`), so the loader has a
+ * single source type and the branch — along with its import — is gone.
+ */
 function Content({ slugs }: { slugs: string[] }) {
   const page = source.getPage(slugs)
   if (!page) throw notFound()
-
-  // `type` is the discriminant the loader sets on generated pages; checking it
-  // narrows the page data union so the OpenAPI-only fields are in scope.
-  if (page.type === 'openapi') {
-    const props = page.data.getOpenAPIPageProps()
-    return (
-      <DocsPage toc={page.data.toc} full={page.data.full}>
-        <DocsTitle>{page.data.title}</DocsTitle>
-        <DocsDescription>{page.data.description}</DocsDescription>
-        <DocsBody>
-          <OpenAPIPage {...props} />
-        </DocsBody>
-      </DocsPage>
-    )
-  }
 
   const MDX = page.data.body
 
