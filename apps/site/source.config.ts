@@ -1,5 +1,7 @@
 import { defineConfig } from 'fumadocs-mdx/config'
 
+import { remarkRewriteDocLinks } from './scripts/rewrite-doc-links.ts'
+
 /**
  * Global MDX compilation options for the documentation site.
  *
@@ -30,6 +32,9 @@ import { defineConfig } from 'fumadocs-mdx/config'
  */
 export default defineConfig({
   mdxOptions: {
+    // Source links name the `.md` file. Routes do not. This pass rewrites a
+    // link only when that file is a page under `content/docs`.
+    remarkPlugins: [remarkRewriteDocLinks],
     rehypeCodeOptions: {
       fallbackLanguage: 'plaintext',
       themes: {

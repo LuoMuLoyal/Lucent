@@ -2,7 +2,7 @@
 status: active
 owner: backend
 quadrant: howto
-updated: 2026-12-01
+updated: 2026-12-06
 ---
 
 # 构建与发布文档站
@@ -71,6 +71,19 @@ pnpm --filter @lucent/site preview    # 起本地静态服务看产物
 
 `crawlLinks` 保持关闭：开着会连 `public/compodoc/` 下几百个静态 HTML 一起爬。
 
+## 站内链接
+
+源文档用仓库里的相对路径互相引用，地址带 `.md`（`../reference/adr/0003-api-envelope-contract.md`、
+`explanation/architecture.md`）。页面路由由 fumadocs 去掉扩展名，链接文本本身不会变。
+不改的话，浏览器按页面地址把相对链接解出来，href 仍以 `.md` 结尾，没有对应的预渲染页面。
+
+转换在 MDX 编译期完成，插件是 `apps/site/scripts/rewrite-doc-links.ts`，挂在
+`apps/site/source.config.ts` 的 `remarkPlugins` 上。相对路径（含不带 `./` 的
+`dir/file.md`）若能落到 `content/docs` 下的真实文件，就写成 `/docs/<路由>`；
+`?` 和 `#` 保留。大小写按同步后的文件名折叠，`README.md` 在同目录已有 `index.mdx`
+时指向该目录。指到这棵树外面的地址（仓库根的 `AGENTS.md`、仍按源码位置写的模块
+README）保持原样，它们不是站点页面。
+
 ## compodoc
 
 compodoc 由 `pnpm docs:compodoc` 生成，输出目录是 `apps/site/public/compodoc`
@@ -102,3 +115,4 @@ compodoc 由 `pnpm docs:compodoc` 生成，输出目录是 `apps/site/public/com
 | 构建报未知代码块语言         | 文档里用了 shiki 未内置的语言标识；`source.config.ts` 的 `fallbackLanguage` 兜底 |
 | 发布后页面全白               | 检查 `BASE_PATH` 与 `vite.config.ts` 的 `base` 是否一致                          |
 | 文档区缺一整块               | 先在本地跑 `verify:docs`，它按源树比对，能指名缺了哪些页                         |
+| 站内链接点开仍是 `.md`       | 目标文件不在 `content/docs` 下（同步没带上，或链接指向仓库里的非文档路径）       |

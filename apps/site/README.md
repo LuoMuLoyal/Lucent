@@ -61,6 +61,10 @@ stay identical:
 
 Internal links stay prefix-free: the router and Vite's `base` add it.
 
+Markdown links copied from the source repositories name `.md` files. Routes do
+not. `scripts/rewrite-doc-links.ts` rewrites those hrefs to `/docs/...` while
+the MDX compiles, and only when the target is a file under `content/docs`.
+
 ## Search
 
 Search runs entirely in the browser. The build emits one JSON index to

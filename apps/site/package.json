@@ -10,6 +10,7 @@
     "prebuild": "node scripts/build-prerender-pages.ts",
     "build": "vite build && node scripts/build-search-index.ts && node scripts/finalize-export.ts",
     "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/rewrite-doc-links.test.ts",
     "preview": "vite preview",
     "sync:docs": "node ../../packages/sync/src/sync-docs.ts",
     "verify:docs": "node ../../packages/sync/src/verify-docs.ts",
