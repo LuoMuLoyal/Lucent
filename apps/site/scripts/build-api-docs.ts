@@ -46,15 +46,23 @@ if (!existsSync(spec)) {
   )
 }
 
-// The prefix comes from `src/lib/sites.ts` so it cannot drift from Vite's
-// `base`: the standalone output writes absolute URLs into its own assets and
-// sidebar, and a mismatch makes every one of them 404.
+// `--dev` writes into `public/`, where Vite dev serves it, and omits the
+// deployment prefix because dev runs at the site root. A build writes into
+// `dist/client/`, after Vite has finished, and bakes in `BASE_PATH`.
+//
+// The prefix has to match where the files are served from: the standalone output
+// writes absolute URLs into its own assets and sidebar, so a mismatch makes every
+// one of them 404. That is why this follows Vite's `base` per mode instead of
+// using one constant.
 //
 // `api-reference`, not `api`: `/api/` already belongs to this app — the search
 // index is served from `/api/search.json` and `routes/api/search.json.ts` claims
 // that path. Two applications cannot share it.
+const dev = process.argv.includes('--dev')
 const baseUrl = `${BASE_PATH.replace(/\/$/, '')}/api-reference`
-const out = join(appRoot, 'dist', 'client', 'api-reference')
+const out = dev
+  ? join(appRoot, 'public', 'api-reference')
+  : join(appRoot, 'dist', 'client', 'api-reference')
 
 // Run the installed CLI directly. `npx openapi-standalone` resolves the *bin
 // name* against the registry when it is not on PATH, and the registry package is

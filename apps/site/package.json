@@ -6,7 +6,7 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "node scripts/build-prerender-pages.ts && vite dev",
+    "dev": "node scripts/build-api-docs.ts --dev && vite dev",
     "prebuild": "node scripts/build-prerender-pages.ts",
     "build": "vite build && node scripts/build-api-docs.ts && node scripts/build-search-index.ts && node scripts/finalize-export.ts",
     "pretypecheck": "node scripts/build-prerender-pages.ts",

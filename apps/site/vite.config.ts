@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -36,7 +37,7 @@ function loadPrerenderPages(): { path: string }[] {
 const prerenderPages = loadPrerenderPages()
 
 /**
- * The site is served from the root.
+ * The site is served from the root, in dev and in the build alike.
  *
  * It used to live under `/Lucent/` because the repository is published as a
  * GitHub Pages *project* page. That prefix is gone.
@@ -49,6 +50,35 @@ const prerenderPages = loadPrerenderPages()
  * the standalone API site are built with.
  */
 const BASE_PATH = '/'
+
+/**
+ * Serve `index.html` for a directory URL under `public/`.
+ *
+ * Vite's dev server hands `public/` to a static file middleware that resolves
+ * exact paths only, so `/compodoc/` 404s while `/compodoc/index.html` works. The
+ * published site has no such gap — GitHub Pages serves the directory index — and
+ * these two entries are written as `/compodoc/` and `/api-reference/` in the
+ * sidebar. Without this, both links are dead in dev only.
+ */
+function publicDirectoryIndex(): Plugin {
+  const publicDir = fileURLToPath(new URL('./public', import.meta.url))
+  return {
+    name: 'lucent:public-directory-index',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = req.url ?? ''
+        if (url.endsWith('/')) {
+          const relative = decodeURIComponent(url.split('?')[0] ?? '').replace(/^\/+/, '')
+          if (existsSync(join(publicDir, relative, 'index.html'))) {
+            req.url = `${url}index.html`
+          }
+        }
+        next()
+      })
+    },
+  }
+}
 
 export default defineConfig({
   base: BASE_PATH,
@@ -69,7 +99,7 @@ export default defineConfig({
    * production build Rollup bundles that CJS into ESM; in dev Vite serves the
    * file untouched, so its top-level `require` throws
    * `ReferenceError: require is not defined` and the page renders "Something
-   * went wrong" while a hard refresh of the same URL works.
+   * went wrong". Pre-bundling converts it to ESM once, up front.
    *
    * Both specifiers are listed because fumadocs imports the package once by its
    * bare name and once by the `.edge` subpath.
@@ -123,5 +153,6 @@ export default defineConfig({
       },
     }),
     viteReact(),
+    publicDirectoryIndex(),
   ],
 })
