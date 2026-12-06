@@ -19,7 +19,13 @@
 export const BASE_PATH = '/'
 
 export const site = {
-  product: 'Luminous',
+  /**
+   * The site covers two products, so the title names both. Either one alone is
+   * wrong: `Lucent` would hide that roughly half the pages document the client,
+   * and `Luminous` would do the same in reverse. The `x` reads as a pairing
+   * rather than a product called "Luminous x Lucent".
+   */
+  product: 'Luminous x Lucent',
   /** Documentation lives under this path (without BASE_PATH). */
   docsPath: '/docs',
   github: 'https://github.com/LuoMuLoyal/Luminous',
