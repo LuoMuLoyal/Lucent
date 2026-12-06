@@ -1,33 +1,31 @@
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
+import type { DocsLayoutProps } from 'fumadocs-ui/layouts/notebook'
 
 import { site, withBase } from '@/lib/sites'
 
 /**
- * Options shared by every Fumadocs layout (docs / home).
+ * Layout options for the documentation, targeting `fumadocs-ui/layouts/notebook`.
  *
- * `nav.url` is `/`, which leaves the docs area and returns to the landing page.
+ * ## Why notebook and not `layouts/docs`
  *
- * ## Why two of these entries are raw anchors
+ * The default docs layout ships a **mobile-only** navbar: on a desktop there is
+ * nothing above the content, so every entry has to live in the sidebar. Notebook
+ * adds a real navbar, which is the difference this switches on.
  *
- * `/api-reference/` and `/compodoc/` are not routes of this app: they are
- * separate static sites built next to it (`scripts/build-api-docs.ts` and
- * `pnpm docs:compodoc`). Passing them as normal `main` links would route them
- * through TanStack's `<Link>`, which only knows this app's route tree — the
- * click would land on a missing route instead of the reference.
+ * ## Why `nav.mode: 'auto'` and not `'top'`
  *
- * A custom item keeps the sidebar placement and styling while emitting a plain
- * `<a>`, so the browser performs a real navigation and the standalone site boots
- * from its own HTML. The classes are the ones Fumadocs applies to a sidebar
- * entry, repeated here because a custom item bypasses that renderer.
+ * With `'top'`, notebook moves the sidebar's collapse button to the far right of
+ * the navbar — past the GitHub link and the theme switch. That puts a control for
+ * the **left** panel at the opposite end of the screen from the thing it
+ * controls. In `'auto'` the title and the collapse button live in the sidebar
+ * header instead, directly above the tree.
  */
-const sidebarLinkClass =
-  'relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere transition-colors hover:bg-fd-accent/50 hover:text-fd-accent-foreground/80'
-
-export function baseOptions(): BaseLayoutProps {
+export function notebookOptions(): Omit<DocsLayoutProps, 'tree' | 'children'> {
   return {
     nav: {
       title: site.product,
+      // Leaves the docs area and returns to the landing page.
       url: '/',
+      mode: 'auto',
     },
     githubUrl: site.github,
     links: [
@@ -41,7 +39,10 @@ export function baseOptions(): BaseLayoutProps {
         type: 'custom',
         on: 'menu',
         children: (
-          <a href={withBase('/api-reference/')} className={sidebarLinkClass}>
+          <a
+            href={withBase('/api-reference/')}
+            className="relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere transition-colors hover:bg-fd-accent/50 hover:text-fd-accent-foreground/80"
+          >
             API
           </a>
         ),
@@ -50,7 +51,10 @@ export function baseOptions(): BaseLayoutProps {
         type: 'custom',
         on: 'menu',
         children: (
-          <a href={withBase('/compodoc/')} className={sidebarLinkClass}>
+          <a
+            href={withBase('/compodoc/')}
+            className="relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere transition-colors hover:bg-fd-accent/50 hover:text-fd-accent-foreground/80"
+          >
             Architecture
           </a>
         ),

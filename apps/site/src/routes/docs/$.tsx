@@ -1,10 +1,10 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { useFumadocsLoader } from 'fumadocs-core/source/client'
-import { DocsLayout } from 'fumadocs-ui/layouts/docs'
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page'
+import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page'
 
 import { useMDXComponents } from '@/components/mdx'
-import { baseOptions } from '@/lib/layout.shared'
+import { notebookOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
 /**
@@ -42,7 +42,7 @@ function Page() {
   const data = useFumadocsLoader(Route.useLoaderData())
 
   return (
-    <DocsLayout tree={data.pageTree} {...baseOptions()}>
+    <DocsLayout tree={data.pageTree} {...notebookOptions()}>
       <Content slugs={data.slugs} />
     </DocsLayout>
   )

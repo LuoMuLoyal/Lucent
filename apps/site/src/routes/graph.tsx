@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useFumadocsLoader } from 'fumadocs-core/source/client'
-import { DocsLayout } from 'fumadocs-ui/layouts/docs'
-import { DocsPage } from 'fumadocs-ui/layouts/docs/page'
+import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
+import { DocsPage } from 'fumadocs-ui/layouts/notebook/page'
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 
-import { baseOptions } from '@/lib/layout.shared'
+import { notebookOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
 /**
@@ -44,7 +44,7 @@ function GraphPage() {
   const data = useFumadocsLoader(Route.useLoaderData())
 
   return (
-    <DocsLayout tree={data.pageTree} {...baseOptions()}>
+    <DocsLayout tree={data.pageTree} {...notebookOptions()}>
       <DocsPage
         toc={[]}
         full
