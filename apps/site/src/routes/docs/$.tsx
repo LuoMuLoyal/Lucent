@@ -1,9 +1,13 @@
+import type { AnchorHTMLAttributes } from 'react'
+
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { useFumadocsLoader } from 'fumadocs-core/source/client'
+import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page'
 
 import { useMDXComponents } from '@/components/mdx'
+import { resolveDocHref } from '@/lib/docHref'
 import { notebookOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
@@ -55,19 +59,32 @@ function Page() {
  * that `openapi.staticSource()` produced. That reference is now a separate static
  * site under `/api/` (see `scripts/build-api-docs.ts`), so the loader has a
  * single source type and the branch — along with its import — is gone.
+ *
+ * The `a` component rewrites Markdown hrefs before they reach the router.
+ * See `lib/docHref.ts`.
  */
 function Content({ slugs }: { slugs: string[] }) {
   const page = source.getPage(slugs)
   if (!page) throw notFound()
 
   const MDX = page.data.body
+  const Anchor = defaultMdxComponents.a
 
   return (
     <DocsPage toc={page.data.toc}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
-        <MDX components={useMDXComponents()} />
+        <MDX
+          components={useMDXComponents({
+            a: ({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
+              <Anchor
+                {...props}
+                href={typeof href === 'string' ? resolveDocHref(source, page, href) : href}
+              />
+            ),
+          })}
+        />
       </DocsBody>
     </DocsPage>
   )
