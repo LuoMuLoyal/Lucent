@@ -55,6 +55,27 @@ export default defineConfig({
   // `pnpm dev` in a monorepo runs both. Ports are declared here rather than in
   // the npm script so `vite dev` and `vite preview` agree.
   server: { port: 3300 },
+  /**
+   * Dev only: pre-bundle the CommonJS React server entry that fumadocs reaches
+   * for during client-side navigation.
+   *
+   * The docs route loader calls `serializePageTree()`, which turns page-tree
+   * nodes — they carry React icons — into serializable output, and fumadocs does
+   * that with a dynamic `import('react-dom/server.edge')`. On a direct page load
+   * the loader runs during prerender, in Node, where a CommonJS file is fine.
+   *
+   * Clicking a sidebar link re-runs the loader **in the browser**. In a
+   * production build Rollup bundles that CJS into ESM; in dev Vite serves the
+   * file untouched, so its top-level `require` throws
+   * `ReferenceError: require is not defined` and the page renders "Something
+   * went wrong" while a hard refresh of the same URL works.
+   *
+   * Both specifiers are listed because fumadocs imports the package once by its
+   * bare name and once by the `.edge` subpath.
+   */
+  optimizeDeps: {
+    include: ['react-dom/server', 'react-dom/server.edge'],
+  },
   resolve: {
     tsconfigPaths: true,
     /**
