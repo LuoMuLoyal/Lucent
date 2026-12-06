@@ -15,6 +15,21 @@ name: Site
 # `apps/monolith` runs a postinstall that generates a Prisma client. That step
 # needs DATABASE_URL to pass config validation but never connects, so a
 # placeholder is enough — the same arrangement ci.yml uses.
+#
+# ## Both branches publish
+#
+# `main` and `develop` both deploy to the same Pages site, so the live URL always
+# reflects the most recent push to either. There is no staging URL: previewing a
+# branch means running the build locally. The `concurrency` group below is shared
+# for exactly this reason.
+#
+# ## Which Luminous commit gets published
+#
+# Luminous is checked out at `develop` regardless of which Lucent branch triggered
+# the run. The two repositories are not released in lockstep, and the site is
+# meant to show the documentation as it is currently written; pinning Luminous to
+# `main` while building Lucent's `develop` published a site whose client pages
+# silently lagged by days.
 
 on:
   workflow_dispatch:
@@ -30,8 +45,18 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/site.yml'
 
+# One group for both branches, not one per ref.
+#
+# `main` and `develop` both deploy, and they deploy to the *same* Pages site —
+# there is one URL, and whichever run finishes last wins. Keying the group by ref
+# would let a `develop` run and a `main` run deploy concurrently, so the site's
+# contents would depend on which one happened to finish second rather than on
+# which branch was pushed later. A shared group serializes them.
+#
+# `cancel-in-progress` stays on: a newer push supersedes an older one, and the
+# older deployment would be immediately overwritten anyway.
 concurrency:
-  group: site-${{ github.ref }}
+  group: site-pages
   cancel-in-progress: true
 
 permissions:
