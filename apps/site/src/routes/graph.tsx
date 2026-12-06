@@ -3,11 +3,12 @@ import { useFumadocsLoader } from 'fumadocs-core/source/client'
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
 import { DocsPage } from 'fumadocs-ui/layouts/notebook/page'
 import type { i18n as I18nInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
+import { I18nextProvider, useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 
 import { useNotebookOptions } from '@/lib/layout.shared'
+import { siteI18n } from '@/site-i18n/instance'
 import { source } from '@/lib/source'
 
 /**
@@ -74,6 +75,7 @@ function GraphPage() {
  * viewport is correct.
  */
 function GraphCanvas() {
+  const { t } = useTranslation('site', { i18n: siteI18n })
   const [Viewer, setViewer] = useState<ComponentType | null>(null)
   const [viewerI18n, setViewerI18n] = useState<I18nInstance | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -123,7 +125,7 @@ function GraphCanvas() {
           <Viewer />
         </I18nextProvider>
       ) : (
-        <p style={{ padding: 12 }}>Loading graph…</p>
+        <p style={{ padding: 12 }}>{t('graph.loading')}</p>
       )}
     </div>
   )

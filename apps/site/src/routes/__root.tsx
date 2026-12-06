@@ -1,8 +1,11 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
+import { useTranslation } from 'react-i18next'
 
 import { SearchDialog } from '@/components/search'
 import { site } from '@/lib/sites'
+import { fumadocsZh } from '@/site-i18n/fumadocs'
+import { siteI18n } from '@/site-i18n/instance'
 import { SiteI18nProvider } from '@/site-i18n/provider'
 import appCss from '../styles.css?url'
 
@@ -16,6 +19,11 @@ import appCss from '../styles.css?url'
  * `suppressHydrationWarning` is required: the theme script writes a class onto
  * `<html>` before the first paint, so the DOM necessarily differs from the
  * prerendered markup — that difference is expected, not a bug.
+ *
+ * Fumadocs' own chrome (search, theme, sidebar, contents) reads the `i18n`
+ * translations. `locales` is left unset: with more than one locale and no
+ * custom handler, fumadocs prefixes the URL (`/zh/docs/...`), and the docs
+ * routes have no locale segment.
  */
 export const Route = createRootRoute({
   head: () => ({
@@ -30,13 +38,19 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation('site', { i18n: siteI18n })
+  const zh = i18n.resolvedLanguage === 'zh'
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body className="flex min-h-screen flex-col">
-        <RootProvider search={{ SearchDialog }}>
+        <RootProvider
+          search={{ SearchDialog }}
+          i18n={zh ? { locale: 'zh', translations: fumadocsZh } : { locale: 'en' }}
+        >
           <SiteI18nProvider>{children}</SiteI18nProvider>
         </RootProvider>
         <Scripts />

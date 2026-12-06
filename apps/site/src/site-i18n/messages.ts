@@ -14,6 +14,9 @@ export const en = {
     docs: 'Documentation',
     download: 'Download',
   },
+  graph: {
+    loading: 'Loading graph…',
+  },
   locale: {
     label: 'Language',
     en: 'English',
@@ -30,6 +33,9 @@ export const zh: typeof en = {
   home: {
     docs: '文档',
     download: '下载',
+  },
+  graph: {
+    loading: '正在加载图谱…',
   },
   locale: {
     label: '语言',
