@@ -1,12 +1,31 @@
 ---
-title: Introduction
-description: What this documentation covers.
+title: Documentation
+description: Lucent 与 Luminous 的文档入口。
 ---
 
-The documentation is split into sections that mirror the repositories it comes from:
+这是**个人 agent** 的两个代码库的文档：Lucent 是后端与 Web monorepo，Luminous 是 Flutter 客户端。
+两边的内容都由各自仓库的 `docs/` 同步而来，改动请改源仓库，不要改这里。
 
-- **Lucent** — the backend: API reference, architecture decisions, operational how-tos.
-- **Luminous** — the client: feature overviews, flows, platform notes.
+## 两个代码库
 
-Content is generated at build time from the source repositories. Do not edit the synced
-pages by hand; change the source documents instead.
+- [Lucent](/docs/lucent) — 后端、知识图谱与检索、模块边界、运维手册
+- [Luminous](/docs/luminous) — 客户端的功能、架构决策、设计系统与发布流程
+
+每个入口页是该仓库的文档索引：按「是什么 / 为什么 / 怎么做」分组，每条一句话。
+
+## 参考
+
+- [API 参考](/api-reference/) — 由后端契约生成，覆盖全部端点
+- [架构参考](/compodoc/) — 由代码生成的模块与依赖图
+- [文档图谱](/graph) — 文档之间的引用与内容关联
+
+## 怎么读
+
+文档按用途分开，找的时候先确定自己在问哪种问题：
+
+| 你在问 | 去哪里 |
+| --- | --- |
+| 这是什么、接口长什么样 | `reference/` |
+| 为什么这样设计、当时的取舍 | `explanation/`、`reference/adr/` |
+| 具体怎么操作 | `howto/` |
+| 某个决定是什么时候做的 | `logs/migration-log/`、`archive/` |
