@@ -57,7 +57,7 @@ application image.
 | [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)               | Fuzzy matching                                                                                            | PostgreSQL License                                |
 | [Redis](https://redis.io)                                                    | Cache and BullMQ backend                                                                                  | Redis 8 is tri-licensed: RSALv2 / SSPLv1 / AGPLv3 |
 | [Neo4j Community Edition](https://neo4j.com)                                 | English-side OAG graph backend                                                                            | GPLv3                                             |
-| [LightRAG](https://github.com/HKUDS/LightRAG)                                | Chinese prose retrieval sidecar                                                                           | MIT                                               |
+| [LightRAG](https://github.com/HKUDS/LightRAG)                                | Chinese prose retrieval sidecar. The web UI is vendored separately; see below.                            | MIT                                               |
 | [Semantica](https://github.com/semantica-agi/semantica)                      | Ontology governance and deterministic reasoning library, used as the base of the English-side OAG sidecar | MIT                                               |
 | [RustFS](https://github.com/rustfs/rustfs)                                   | Self-hosted S3-compatible object storage (dev + prod)                                                     | Apache-2.0                                        |
 | [VictoriaMetrics](https://victoriametrics.com), VictoriaLogs, VictoriaTraces | Metrics, logs and traces storage on the monitoring host                                                   | Apache-2.0                                        |
@@ -82,6 +82,12 @@ redistributed as part of the Lucent application image or its MIT source release:
 This separation is a deployment boundary rather than a statement in a document. Every one of these
 components has its own image, its own process, its own configuration file and its own upgrade
 cycle, and can be swapped or removed without rebuilding Lucent.
+
+## Vendored source
+
+`apps/site` contains a modified copy of the LightRAG web UI (`lightrag_webui`). That copy is part
+of this source release, unlike the retrieval server in the table above. Its copyright notice and
+MIT license are reproduced in `apps/site/licenses/lightrag-webui-LICENSE`.
 
 ## Development-only tooling
 

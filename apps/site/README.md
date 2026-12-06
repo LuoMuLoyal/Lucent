@@ -77,3 +77,8 @@ answer query parameters.
 - `source.config.ts` sets `fallbackLanguage: 'plaintext'` for code blocks. The
   synced documents use language identifiers shiki does not ship, and an unknown
   one fails the entire build rather than the block.
+
+## Third-party code
+
+The graph viewer is a modified copy of the LightRAG web UI. Its copyright
+notice and MIT license are in `licenses/lightrag-webui-LICENSE`.
