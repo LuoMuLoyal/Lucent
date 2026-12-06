@@ -4,10 +4,19 @@
  */
 
 /**
- * Deployment prefix. Must match `base` in `vite.config.ts` character for
- * character; see the comment there for why the two are coupled.
+ * Deployment prefix — the site is served from the root.
+ *
+ * A plain constant, deliberately. An earlier version read Vite's `BASE_URL` so
+ * dev and the build could differ, but `scripts/build-api-docs.ts` imports this
+ * module from **plain Node**, where `import.meta.env` does not exist: it fell
+ * through to the deployed prefix and baked `/Lucent/` into the dev copy of the
+ * API reference, leaving every asset and every operation link pointing at a path
+ * the dev server does not serve. One constant, no fallback, nothing to get
+ * wrong.
+ *
+ * Must match `BASE_PATH` in `vite.config.ts`.
  */
-export const BASE_PATH = '/Lucent/'
+export const BASE_PATH = '/'
 
 export const site = {
   product: 'Luminous',

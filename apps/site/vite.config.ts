@@ -36,18 +36,19 @@ function loadPrerenderPages(): { path: string }[] {
 const prerenderPages = loadPrerenderPages()
 
 /**
- * The site is served from a GitHub Pages project path:
- * `https://<owner>.github.io/Lucent/`.
+ * The site is served from the root.
  *
- * This prefix drives three coupled settings. Changing one means changing all:
- *   1. Vite's `base` — emitted `assets/*` references carry the prefix;
- *   2. `BASE_PATH` in `src/lib/sites.ts` — runtime links and the search index URL;
- *   3. the search index `from` address.
+ * It used to live under `/Lucent/` because the repository is published as a
+ * GitHub Pages *project* page. That prefix is gone.
  *
- * The trailing slash is required: Vite treats `base` as a directory, so
- * `/Lucent` would produce URLs like `Lucentassets/...`.
+ * This requires the site to be published at a root — a `<owner>.github.io`
+ * repository or a custom domain. A project page (`<owner>.github.io/Lucent/`)
+ * would ask for `/assets/...` and get 404s on every one of them.
+ *
+ * Must match `BASE_PATH` in `src/lib/sites.ts`, which is what runtime links and
+ * the standalone API site are built with.
  */
-const BASE_PATH = '/Lucent/'
+const BASE_PATH = '/'
 
 export default defineConfig({
   base: BASE_PATH,
