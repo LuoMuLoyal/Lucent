@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 
 import { useNotebookOptions } from '@/lib/layout.shared'
+import { site } from '@/lib/sites'
 import { siteI18n } from '@/site-i18n/instance'
 import { source } from '@/lib/source'
 
@@ -103,6 +104,10 @@ function GraphCanvas() {
         useSettingsStore.getState().setQueryLabel('*')
 
         const mod = await import('@/features/GraphViewer')
+        // Loading the viewer evaluates LightRAG's auth store, which writes
+        // `document.title` to its own default, "LightRAG". This page is the
+        // documentation site; the tab keeps the site name.
+        if (typeof document !== 'undefined') document.title = site.product
         if (!cancelled) setViewer(() => mod.default)
       } catch (e: unknown) {
         if (!cancelled) setErr(String(e))
