@@ -1,28 +1,24 @@
 /**
- * Materializes the list of documentation routes for the prerender step.
+ * Materializes the list of routes the prerender step must render.
  *
  * ## Why this file exists
  *
  * TanStack Start discovers prerender candidates from the router tree, but it
- * deliberately skips any route whose path contains `$` — dynamic segments have
- * no single URL to render. Our entire documentation is one such catch-all
- * (`/docs/$`), so without an explicit list every page would come out as a
- * client-only route: the HTML would be an empty application shell and the docs
- * would stop being indexable.
+ * deliberately skips any route whose path contains `$` — a dynamic segment has
+ * no single URL to render. That covers every blog post (`/blog/$slug`) and the
+ * whole documentation catch-all (`/docs/$`). Without an explicit list each would
+ * ship as a client-only route: the HTML would be an empty application shell and
+ * the page would stop being indexable.
  *
- * ## Why it reads the source instead of the filesystem
+ * ## Why it reads the modules instead of the filesystem
  *
- * The page list is not the file list. API reference pages are virtual: they
- * are generated from the OpenAPI spec at build time and exist only in memory.
- * A directory walk sees 517 files and misses 193 pages, and the miss is silent
- * — the build still succeeds and every API page 404s.
+ * The page list is not the file list. Documentation pages come from the
+ * fumadocs content source (MDX compiled at build time), and the blog posts come
+ * from `publishedPosts()`, which drops drafts in production and fails on a
+ * duplicate slug. A directory walk would silently miss both.
  *
- * `vite-node` runs this through Vite's module pipeline, so it loads the same
- * `source` object the app uses, including the MDX compiler and the OpenAPI
- * generator.
- *
- * Paths are written relative to the router base: no leading `/Lucent/`, since
- * the base is applied separately and repeating it yields a doubled prefix.
+ * `vite` runs this through its module pipeline, so it loads the same modules the
+ * app uses rather than a second, drifting copy.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -34,6 +30,15 @@ const here = dirname(fileURLToPath(import.meta.url))
 const appRoot = join(here, '..')
 const outFile = join(here, 'generated', 'prerender-pages.json')
 
+interface SourceModule {
+  source: { getPages: () => { url: string }[] }
+}
+
+interface BlogModule {
+  publishedPosts: () => { data: { slug: string } }[]
+  postPath: (post: { data: { slug: string } }) => string
+}
+
 const server = await createServer({
   root: appRoot,
   configFile: join(appRoot, 'vite.config.ts'),
@@ -43,13 +48,25 @@ const server = await createServer({
 })
 
 try {
-  const { source } = (await server.ssrLoadModule('/src/lib/source.ts')) as {
-    source: { getPages: () => { url: string }[] }
-  }
+  const [{ source }, blog] = (await Promise.all([
+    server.ssrLoadModule('/src/lib/source.ts'),
+    server.ssrLoadModule('/src/lib/blog/blogCollection.ts'),
+  ])) as [SourceModule, BlogModule]
 
-  const pages = source
-    .getPages()
-    .map((page) => ({ path: page.url }))
+  const docPages = source.getPages().map((page) => page.url)
+  const postPages = blog.publishedPosts().map((post) => blog.postPath(post))
+
+  const staticPages = [
+    '/',
+    '/blog/',
+    '/extensions/',
+    '/vibecoding/',
+    '/agentic-development/',
+    '/agentic-ide/',
+  ]
+
+  const pages = [...docPages, ...postPages, ...staticPages]
+    .map((path) => ({ path }))
     // De-duplicate defensively: a page reachable under two URLs would otherwise
     // be prerendered twice, and the second write would race the first.
     .filter((page, index, all) => all.findIndex((item) => item.path === page.path) === index)
