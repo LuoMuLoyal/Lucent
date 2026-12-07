@@ -68,9 +68,12 @@ The body renders through `react-markdown` with GFM and raw HTML enabled
 (`src/lib/content/MarkdownBody.tsx`), so:
 
 - headings, lists, tables, task lists, strikethrough, autolinks;
-- fenced code blocks — **not syntax-highlighted**: there is no Shiki pass in
-  the React renderer, so a language hint on the fence is ignored and the block
-  renders as plain code. Do not rely on colour to carry meaning;
+- fenced code blocks, **syntax-highlighted at build time**: give the fence a
+  language hint (` ```ts `, ` ```bash `, ` ```json ` …) and Shiki colours it,
+  via `rehype-pretty-code`. Colours are baked into the HTML as one `<span>` per
+  token carrying `--shiki-light` / `--shiki-dark`, so the theme toggle is pure
+  CSS and the browser downloads no highlighter. An unknown language still
+  renders — it falls back to plain text rather than failing the build;
 - inline HTML, including `<iframe>`;
 - YouTube embeds: write a plain `youtube.com/embed/...` iframe and
   `src/lib/content/youTubeEmbeds.ts` rewrites it to the cookieless
@@ -117,6 +120,11 @@ no thumbnail/zoom behaviour — a linked image is just a link.
 2. `scripts/build-prerender-pages.ts` asks `publishedPosts()` for the post list
    and writes each `/blog/<slug>/` into the prerender manifest, so the catch-all
    route renders real HTML rather than an empty shell.
-3. `scripts/build-static-files.ts` writes `/blog/rss.xml` from the same query.
-4. `pnpm build` prerenders `/blog/` and every post; `site.yml` deploys the
+3. During prerender, `MarkdownBody` runs `react-markdown`'s async entry with
+   `rehype-pretty-code`, so the colour spans are in the HTML the deploy ships.
+   It must be the async entry (`MarkdownAsync` on the server, `MarkdownHooks` in
+   the browser): the plugin chain is async and the synchronous default throws,
+   which ships an empty page rather than failing the build.
+4. `scripts/build-static-files.ts` writes `/blog/rss.xml` from the same query.
+5. `pnpm build` prerenders `/blog/` and every post; `site.yml` deploys the
    result.
