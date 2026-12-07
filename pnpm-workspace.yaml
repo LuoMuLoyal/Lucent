@@ -33,6 +33,15 @@ minimumReleaseAgeExclude:
   - fumadocs-core@16.19.8
   - fumadocs-ui@16.19.8
   - fumadocs-openapi@12.6.8
+  - '@shikijs/core@4.6.1'
+  - '@shikijs/engine-javascript@4.6.1'
+  - '@shikijs/engine-oniguruma@4.6.1'
+  - '@shikijs/langs@4.6.1'
+  - '@shikijs/primitive@4.6.1'
+  - '@shikijs/rehype@4.6.1'
+  - '@shikijs/themes@4.6.1'
+  - '@shikijs/types@4.6.1'
+  - shiki@4.6.1
 overrides:
   stack-trace: 0.0.10
   find-my-way: 9.6.0

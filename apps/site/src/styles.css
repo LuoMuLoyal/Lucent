@@ -2766,9 +2766,18 @@ a.tree-row.selected .i {
 	line-height: 1.6;
 }
 
-/* Shiki syntax highlighting */
-.blog-post-content .astro-code {
+/* Shiki syntax highlighting — emitted by rehype-pretty-code at build time.
+ *
+ * Each token span carries `--shiki-light` and `--shiki-dark`; the rule below
+ * picks one by the document theme. `keepBackground: false` means the plugin
+ * sets no background, so the surface comes from `--blog-code-bg`.
+ */
+.blog-post-content figure[data-rehype-pretty-code-figure] {
 	margin: var(--space-lg) 0;
+}
+
+.blog-post-content figure[data-rehype-pretty-code-figure] pre {
+	margin: 0;
 	padding: var(--space-lg);
 	border: 1px solid var(--blog-border);
 	border-radius: 0.5rem;
@@ -2779,7 +2788,8 @@ a.tree-row.selected .i {
 	background: var(--blog-code-bg);
 }
 
-.blog-post-content .astro-code code {
+.blog-post-content figure[data-rehype-pretty-code-figure] code {
+	display: grid;
 	padding: 0;
 	background: none;
 	font-family: inherit;
@@ -2787,18 +2797,16 @@ a.tree-row.selected .i {
 	line-height: inherit;
 }
 
-.blog-post-content .astro-code .line {
+.blog-post-content figure[data-rehype-pretty-code-figure] [data-line] {
 	display: inline;
 }
 
-/* Shiki dual-theme: select colors based on data-theme */
-.blog-post-content .astro-code,
-.blog-post-content .astro-code span {
+/* Dual theme: the plugin emitted both values per token, pick one here. */
+.blog-post-content figure[data-rehype-pretty-code-figure] span {
 	color: var(--shiki-dark);
 }
 
-[data-theme="light"] .blog-post-content .astro-code,
-[data-theme="light"] .blog-post-content .astro-code span {
+[data-theme="light"] .blog-post-content figure[data-rehype-pretty-code-figure] span {
 	color: var(--shiki-light);
 }
 
