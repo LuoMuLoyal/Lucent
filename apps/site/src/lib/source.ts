@@ -1,5 +1,8 @@
 import { loader } from 'fumadocs-core/source'
+import { pageSchema } from 'fumadocs-core/source/schema'
 import { defineDocs } from 'fumadocs-mdx/macro'
+
+import { titleFromFile } from './docTitle'
 
 /**
  * Documentation content source.
@@ -36,6 +39,17 @@ import { defineDocs } from 'fumadocs-mdx/macro'
  */
 const docs = defineDocs({
   dir: 'content/docs',
+  docs: {
+    // A file with no title used to fail the whole MDX compile, so one author
+    // note (`DOCS.md`) took the documentation site down. The filename fills in.
+    schema: ({ path }) =>
+      pageSchema.extend({
+        title: pageSchema.shape.title.optional().transform((value) => {
+          const trimmed = value?.trim()
+          return trimmed ? trimmed : titleFromFile(path)
+        }),
+      }),
+  },
 })
 
 export const source = loader({
