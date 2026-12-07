@@ -45,7 +45,7 @@ describe("site fonts match the app", () => {
 	});
 
 	it("requests no font from a CDN", () => {
-		const html = readFileSync(new URL("../../routes/index.astro", import.meta.url), "utf8");
+		const html = readFileSync(new URL("../../routes/index.tsx", import.meta.url), "utf8");
 		for (const source of [CSS, html])
 			expect(source).not.toMatch(/fonts\.(?:googleapis|gstatic)\.com|api\.fontshare\.com/);
 	});
