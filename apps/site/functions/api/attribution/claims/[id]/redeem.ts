@@ -1,7 +1,7 @@
 import {
 	type AttributionEnvironment,
 	handleRedeemClaim,
-} from "../../../../../src/attribution/server";
+} from "../../../../../src/lib/attribution/server";
 
 type FunctionContext = {
 	request: Request;

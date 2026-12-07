@@ -7,7 +7,7 @@
   },
   "include": [
     "functions/**/*.ts",
-    "src/attribution/**/*.ts",
-    "src/analytics.ts"
+    "src/lib/attribution/**/*.ts",
+    "src/lib/analytics/analytics.ts"
   ]
 }

@@ -1,4 +1,4 @@
-import { type AttributionEnvironment, handleCreateClaim } from "../../../src/attribution/server";
+import { type AttributionEnvironment, handleCreateClaim } from "../../../src/lib/attribution/server";
 
 type FunctionContext = { request: Request; env: AttributionEnvironment };
 

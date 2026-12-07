@@ -3,7 +3,7 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
-import { youTubeEmbeds } from "./src/youTubeEmbeds";
+import { youTubeEmbeds } from "./src/lib/content/youTubeEmbeds";
 
 export default defineConfig({
 	site: "https://thinkrail.ai",
