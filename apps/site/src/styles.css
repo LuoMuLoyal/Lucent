@@ -2037,6 +2037,10 @@ a.tree-row.selected {
 	color: var(--hint);
 }
 
+/* Character art of the mark, generated from `public/favicon.svg`.
+ *
+ * `--term-logo-fs` is set by the client from the rail's width: the art is
+ * fixed-width text, so its size has to be solved for rather than inherited. */
 .term-logo {
 	white-space: pre;
 	word-break: normal;
@@ -2044,6 +2048,7 @@ a.tree-row.selected {
 	line-height: 1.05;
 	color: var(--muted);
 }
+
 
 .term-cta {
 	margin-top: 6px;

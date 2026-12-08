@@ -163,10 +163,9 @@ export function IdeShell({
     			<div className="terminal">
     				<div className="terminal-head">
     					<span className="terminal-label">Terminal</span>
-    					<button type="button" className="term-replay" data-term-replay hidden>Replay logo</button>
+    					<button type="button" className="term-replay" data-term-replay hidden>Replay</button>
     				</div>
-    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> curl -fsSL https://raw.githubusercontent.com/JetBrains/thinkrail/main/install.sh | bash</span><span className="term-out">⬇ thinkrail latest (macos-arm64) · sha256 verified ✓
-    ✓ installed — starting ThinkRail …</span></pre>
+    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;headache after ibuprofen?&quot;</span><span className="term-out">⬥ records · 12 sparse entries · 7 days</span><span className="term-out">⬥ hypergraph · ibuprofen → CYP2C9 · 3 paths</span><span className="term-out">✓ 2 findings · coverage 78%</span></pre>
     			</div>
     		</aside>
     		<div className="rail-backdrop" id="rail-backdrop" hidden></div>

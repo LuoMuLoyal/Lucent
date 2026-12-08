@@ -3,6 +3,7 @@ import { deriveEditorTabs } from "./editorTabs";
 import { initExtensionsPage } from "../extensions/extensionsPage";
 import { fetchStarCount } from "../install/githubStars";
 import { heroDownloadTarget } from "../install/heroDownload";
+import { site } from "../sites";
 import { initImageZoom } from "./imageZoom";
 import { installCommandFor } from "../install/installCommands";
 import { installShareUrl, isMobileDevice, shareInstallLink } from "../install/installLinkShare";
@@ -85,32 +86,50 @@ function onInstallSelection(listener: (selection: InstallSelection) => void): vo
 	if (installSelection) listener(installSelection);
 }
 
-const TERMINAL_LOGO: readonly string[] = [
-	"–––––––––––––––––––––––––––––––––^  R–––––––––7^",
-	"–––––––––––––––––––––––––––––––:  7–––––––––––––5~",
-	"                ...                       .:~R–––R.",
-	"–––––––––––––––^  :––––––––––––––––––––––7~.  :5–––T",
-	"–––––––––––––––R  ~–––––––––––––––––––––––––^  :––––.",
-	"––––––––––~T–––T  .~~~~–––––––––––––––––5–––Y  .––––.",
-	"           T–––R  .:::.                 !–––?  .––––.",
-	"           T–––R  ^––––.                !–––?,  .––––.",
-	"           T–––R  ^––––.                !–––?  ––––.",
-	"           T–––R  ^––––.               .T–––?  ––––.",
-	"           T–––R  ^––––:^!RY55–––––––––––––~  .––––",
-	"           T–––R  ^––––––––––––––––––––––––R:   T–––!",
-	"           T–––R  ^––––––R7~^^::::::^^^:.  .~5–––7",
-	"           T–––R  ^––––!   :^~~~~~~~^   .T5––––~",
-	"           T–––R  ^––––^  ~5––––––––––:  !–––––^",
-	"           T–––R  ^––––  .––––––RRR5––––!  :5––––!",
-	"           T–––R  ^–––5  :––––~     7––––T   R––––R.",
-	"           T–––R  ^–––5  :––––:      ^5––––:  !––––5:",
-	"           T–––R  ^–––5  :––––:       .R––––~  ^–––––!",
-	"           T–––R  ^–––5  :––––:         !––––7  .Y––––T",
-	"           T–––R  ^–––5  :––––:          :5––––.  7––––5:",
-	"           T–––R  ^–––5  :––––:            R––––:  ~–––––^",
+/**
+ * The terminal is a short scripted session: one question, answered from the
+ * visitor's own records and then from the knowledge hypergraph.
+ *
+ * It used to narrate a CLI install (`curl … install.sh | bash`) and print
+ * release checksums. There is no such installer for this project, so the
+ * transcript now shows what the product does, and the only outbound link is the
+ * releases page.
+ */
+const QUERY_COMMAND = 'luminous ask "headache after ibuprofen?"';
+const QUERY_OUTPUT: readonly string[] = [
+	"⬥ records · 12 sparse entries · 7 days",
+	"⬥ hypergraph · ibuprofen → CYP2C9 · 3 paths",
+	"✓ 2 findings · coverage 78%",
 ];
 
-const GITHUB_URL = "https://github.com/JetBrains/thinkrail";
+/** The blue mark, inlined — same artwork as `public/favicon.svg`. */
+const TERMINAL_MARK: readonly string[] = [
+	"                  .::::.",
+	"                 :@@@@@@@",
+	"                .@@@@@@@@:",
+	"                 @@@@@@@@:",
+	"                 .@@@@@@:",
+	"                   .::..              ..:@@@:",
+	"                        ........::::@@@@@@@@@",
+	"                  .:::@@@@@@@@@@@@@@@@@@@@@@:",
+	"              .::@@@@@@@@@@@@@@@@@@@@@@@@@@@.",
+	"            .:@@@@@@@@@@@@::::@@@@@@@@@@@@@:",
+	"           :@@@@@@@@@@:....::@@@@@@@@@@@@@@.",
+	"         .@@@@@@@@:....::@@@@@@@@@@@@@@@@@.",
+	"         @@@@@@:. ..:@@@@@@@@@@@@@@@@@@@@:",
+	"        @@@@@:. .:@@@@@@@@@@@@@@@@@@@@@@.",
+	"       :@@@:  .@@@@@@@@@@@@@@@@@@@@@@@:.",
+	"       @@:  .@@@@@@@@@@@@@@@@@@@@@@@@.",
+	"      :@. .@@@@@@@@@@@@@@@@@@@@@@@:.",
+	"      : .:@@@@@@@@@@@@@@@@@@@@@:..",
+	"       :@@@@@::::::::::::::...",
+	"      :@@:..",
+	"     @@.",
+	"    @:",
+	"   ::",
+];
+
+const RELEASES_URL = site.releases;
 const INSTALL_TARGET: Record<InstallPlatform, string> = {
 	macos: "macos-arm64",
 	linux: "linux",
@@ -132,11 +151,16 @@ if (terminal && termScreen) {
 	let animating = false;
 	let initialDone = false;
 
-	const maxLogoLen = Math.max(...TERMINAL_LOGO.map((line) => line.length));
+	const markCols = Math.max(...TERMINAL_MARK.map((line) => line.length));
 	const fitLogo = () => {
-		const avail = termScreen.clientWidth - 28;
-		if (avail <= 0) return;
-		const px = Math.max(4, Math.min(11, Math.floor(avail / (maxLogoLen * 0.6))));
+		// Fit both axes: the art is fixed-width text and a cell is roughly 0.6
+		// as wide as it is tall, so solving for the width alone overflows the rail.
+		const availW = termScreen.clientWidth - 28;
+		const availH = termScreen.clientHeight - 52;
+		if (availW <= 0 || availH <= 0) return;
+		const byWidth = availW / (markCols * 0.6);
+		const byHeight = availH / (TERMINAL_MARK.length * 1.05);
+		const px = Math.max(4, Math.min(11, Math.floor(Math.min(byWidth, byHeight))));
 		termScreen.style.setProperty("--term-logo-fs", `${px}px`);
 	};
 
@@ -173,6 +197,8 @@ if (terminal && termScreen) {
 		}
 	};
 
+	const replayButton = terminal.querySelector<HTMLButtonElement>("[data-term-replay]");
+
 	const runInstall = async (selection: InstallSelection) => {
 		generation += 1;
 		const gen = generation;
@@ -183,8 +209,8 @@ if (terminal && termScreen) {
 		if (gen !== generation) return;
 		await drawLines(
 			[
-				`⬇ thinkrail latest (${INSTALL_TARGET[selection.platform]}) · sha256 verified ✓`,
-				"✓ installed — starting ThinkRail …",
+				`⬇ luminous latest (${INSTALL_TARGET[selection.platform]}) · sha256 verified ✓`,
+				"✓ installed — starting Luminous …",
 			],
 			"term-out",
 			420,
@@ -195,22 +221,41 @@ if (terminal && termScreen) {
 		initialDone = true;
 	};
 
-	const replayLogo = async () => {
-		if (animating || !initialDone) return;
+	const runQuery = async () => {
 		generation += 1;
 		const gen = generation;
 		animating = true;
 		termScreen.replaceChildren();
+		await typeCommand(QUERY_COMMAND, gen);
+		if (gen !== generation) return;
+		await drawLines(QUERY_OUTPUT, "term-out", 420, gen);
+		if (gen !== generation) return;
+		animating = false;
+		initialDone = true;
+		if (replayButton) replayButton.hidden = false;
+	};
+
+	/**
+	 * The replay draws the mark as character art: it is the logo, it costs no
+	 * request, and at this size a wordmark would not be readable anyway.
+	 */
+	const drawMark = async () => {
+		if (animating || !initialDone) return;
+		generation += 1;
+		animating = true;
+		const gen = generation;
+		termScreen.replaceChildren();
+
 		fitLogo();
-		await drawLines(TERMINAL_LOGO, "term-out term-logo", 60, gen);
+		await drawLines(TERMINAL_MARK, "term-out term-logo", 60, gen);
 		if (gen !== generation) return;
 		const cta = makeLine("term-out term-cta");
 		cta.append(document.createTextNode("Ready for the real thing? → "));
 		const link = document.createElement("a");
-		link.href = GITHUB_URL;
+		link.href = RELEASES_URL;
 		link.target = "_blank";
 		link.rel = "noopener noreferrer";
-		link.textContent = "GitHub";
+		link.textContent = "Releases";
 		link.addEventListener("click", (event) => event.stopPropagation());
 		cta.append(link);
 		termScreen.append(cta);
@@ -221,17 +266,24 @@ if (terminal && termScreen) {
 	window.addEventListener("resize", fitLogo);
 
 	terminal.addEventListener("click", () => {
-		void replayLogo();
+		void drawMark();
 	});
-	const replayButton = terminal.querySelector<HTMLButtonElement>("[data-term-replay]");
 	replayButton?.addEventListener("click", (event) => {
 		event.stopPropagation();
-		void replayLogo();
+		void drawMark();
 	});
+
+	let firstSelection = true;
 	onInstallSelection((selection) => {
-		void runInstall(selection).then(() => {
-			if (replayButton && initialDone) replayButton.hidden = false;
-		});
+		// The picker publishes once while starting up; that run paints the
+		// default transcript. Later publishes are the visitor switching the OS
+		// tab, which is the install narration this terminal has always had.
+		if (firstSelection) {
+			firstSelection = false;
+			void runQuery();
+			return;
+		}
+		void runInstall(selection);
 	});
 }
 
