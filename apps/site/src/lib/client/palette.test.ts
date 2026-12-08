@@ -15,12 +15,10 @@ function themeVars(selector: string): Record<string, string> {
 	);
 }
 
-const DARK = themeVars(":root");
+const LIGHT = themeVars(":root");
 const THEMES = {
-	dark: DARK,
-	light: { ...DARK, ...themeVars('[data-theme="light"]') },
-	darcula: { ...DARK, ...themeVars('[data-theme="darcula"]') },
-	gruvbox: { ...DARK, ...themeVars('[data-theme="gruvbox"]') },
+	light: LIGHT,
+	dark: { ...LIGHT, ...themeVars(".dark") },
 };
 
 function luminance(hex: string): number {

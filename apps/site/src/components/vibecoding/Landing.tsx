@@ -24,7 +24,7 @@ export function Landing({
 	}, []);
 
 	return (
-		<div className="min-h-screen bg-background">
+		<div className="vibecoding-theme min-h-screen bg-background">
 			<SiteHeader />
 			<main>
 				<Hero title={heroTitle} positioning={positioning} />

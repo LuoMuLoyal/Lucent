@@ -49,7 +49,18 @@
 	--font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
+/* The promo page's own token set.
+ *
+ * Scoped, not `:root`. This sheet is emitted as a second stylesheet and linked
+ * before the page that uses it, so a `:root` block here won every conflict with
+ * the site palette by source order — `--container-workspace-bg` and
+ * `--container-header-bg` resolved to zinc-950/900 on *every* page, which is
+ * why the landing page's editor and tab strip stayed black in light mode while
+ * the chrome around them went light.
+ *
+ * The promo page is deliberately a dark surface of its own; it just must not
+ * repaint the rest of the site. */
+.vibecoding-theme {
 	--zinc-0: oklch(1 0 0);
 	--zinc-50: oklch(0.985 0 0);
 	--zinc-100: oklch(0.967 0.001 286.4);
@@ -94,11 +105,13 @@
 }
 
 @layer base {
-	* {
+	.vibecoding-theme * {
 		border-color: var(--color-border);
 	}
 
-	body {
+	/* The page paints its own canvas; the site's `body` rule belongs to the IDE
+	 * chrome and to fumadocs, not here. */
+	.vibecoding-theme {
 		background-color: var(--color-background);
 		color: var(--color-foreground);
 		font-family: var(--font-sans);

@@ -5,6 +5,7 @@ import { Copyright } from '@/components/shell/Copyright'
 import { DownloadThanks } from '@/components/shell/DownloadThanks'
 import { InstallLauncher } from '@/components/shell/InstallLauncher'
 import { InstallPicker } from '@/components/shell/InstallPicker'
+import { ThemeToggle } from '@/components/shell/ThemeToggle'
 import { cls } from '@/components/shell/cls'
 import { withBase } from '@/lib/sites'
 
@@ -65,15 +66,7 @@ export function IdeShell({
     				<svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>
     			</a>
     			<InstallLauncher placement="titlebar" />
-    			<button
-    				type="button"
-    				className="theme-toggle"
-    				id="theme-toggle"
-    				aria-label="Switch to light theme"
-    			>
-    				<svg className="i theme-icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
-    				<svg className="i theme-icon-moon" aria-hidden="true"><use href="#i-moon" /></svg>
-    			</button>
+    			<ThemeToggle />
     			<button type="button" className="chrome-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="rail-right" aria-label="Open file tree">
     				<svg className="i" aria-hidden="true"><use href="#i-menu" /></svg>
     			</button>

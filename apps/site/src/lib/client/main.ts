@@ -13,7 +13,6 @@ import {
 	detectInstallPlatform,
 	type InstallPlatform,
 } from "../install/installPlatform";
-import { initThemeToggle } from "./theme";
 
 const motionOK = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (motionOK) document.documentElement.classList.add("anim");
@@ -255,7 +254,6 @@ if (motionOK && chat) {
 	player.observe(chat);
 }
 
-initThemeToggle();
 
 type WindowsShell = "powershell" | "cmd" | "wsl";
 type CliTab = "unix" | "cmd" | "powershell";

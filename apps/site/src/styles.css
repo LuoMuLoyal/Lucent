@@ -57,42 +57,53 @@ body {
 		"Orbitron Variable", "Orbitron", "Geist Variable", "Geist", -apple-system, BlinkMacSystemFont,
 		"Segoe UI", sans-serif;
 
-	/* dark (the app's default) */
-	--chrome: #171719;
-	--container-workspace-bg: #09090b;
-	--container-header-bg: #18181b;
-	--elevated: #2b2d30;
-	--hover: #393b40;
-	--input: #272830;
-	--border: #2b2d30;
-	--border2: #43454a;
-	--text: #dfe1e5;
-	--muted: #a8adb5;
-	--hint: #71757c;
-	--accent: #8dff4f;
-	--accent-hover: #59d915;
-	--on-accent: #0a0a0a;
-	--green: #41cb66;
-	/* --link/--focus-ring/--control-primary-*: :root-declared — out of reach of region --accent overrides (SPEC.md). */
-	--link: color-mix(in srgb, var(--accent) 60%, transparent);
+	/* ── Palette: light is the default ─────────────────────────────────────── */
+	/*
+	 * The switch is the `dark` class on <html>, not a `data-theme` attribute.
+	 *
+	 * fumadocs' theme provider already writes that class, so it is the one
+	 * signal that exists on every page. A second switch was the whole bug: the
+	 * docs route never set the attribute, these values stayed light, and the
+	 * `body` rule below painted the dark chrome over a page whose fumadocs
+	 * tokens had gone light — paragraphs rendered dark-on-dark.
+	 */
+
+	--chrome: #f2f3f5;
+	--container-workspace-bg: #ffffff;
+	--container-header-bg: #f2f3f5;
+	--elevated: #ffffff;
+	--hover: #e9eaee;
+	--input: #ffffff;
+	--border: #dcdfe4;
+	--border2: #c7ccd6;
+	--text: #1a1a1e;
+	--muted: #5a5f6a;
+	--hint: #667085;
+	--accent: #2563eb;
+	--accent-hover: #1d4ed8;
+	--on-accent: #ffffff;
+	--link: var(--accent);
+	/* Declared once here: each of these resolves `var(--accent)` at the element
+	 * that uses it, so `.dark` overriding `--accent` is enough to retint them. */
 	--focus-ring: var(--accent);
 	--control-primary-bg: var(--accent);
 	--control-primary-bg-hovered: var(--accent-hover);
 	--control-primary-text: var(--on-accent);
-	--gold: #ffd54b;
-	--red: #ff4b75;
-	--blue: #6ac8ff;
+	--green: #1a7f37;
+	--gold: #946300;
+	--red: #d02533;
+	--blue: #2265cf;
 
-	--sx-kw: #ff7b72;
-	--sx-str: #a5d6ff;
-	--sx-num: #79c0ff;
-	--sx-fn: #d2a8ff;
-	--sx-type: #ffa657;
-	--sx-cm: #8b949e;
-	--sx-prop: #79c0ff;
-	--sx-punct: #e6edf3;
+	--sx-kw: #cf222e;
+	--sx-str: #0a3069;
+	--sx-num: #0550ae;
+	--sx-fn: #8250df;
+	--sx-type: #953800;
+	--sx-cm: #6e7781;
+	--sx-prop: #0550ae;
+	--sx-punct: #24292f;
 
-	--shadow: 0 24px 80px rgb(0 0 0 / 0.55);
+	--shadow: 0 24px 80px rgb(15 20 40 / 0.18);
 
 	/* ── Spacing scale (blog + shared) ─────────────────────────────────────── */
 	--space-xs: 0.25rem;
@@ -125,90 +136,44 @@ body {
 	--blog-code-bg: var(--elevated);
 	--blog-border: var(--border);
 
-	color-scheme: dark;
-}
-
-[data-theme="darcula"] {
-	--chrome: #3c3f41;
-	--container-workspace-bg: #3c3f41;
-	--container-header-bg: #2b2b2b;
-	--elevated: #3c3f41;
-	--hover: #4c5052;
-	--input: #45494a;
-	--border: #323232;
-	--border2: #4b4f52;
-	--text: #abb9c7;
-	--muted: #aeb8c1;
-	--hint: #969fa7;
-	--accent: #8dff4f;
-	--sx-kw: #cc7832;
-	--sx-str: #6a8759;
-	--sx-num: #6897bb;
-	--sx-fn: #ffc66d;
-	--sx-type: #ffc66d;
-	--sx-cm: #808080;
-	--sx-prop: #9876aa;
-	--sx-punct: #a9b7c6;
-}
-
-[data-theme="light"] {
-	--chrome: #f2f3f5;
-	--container-workspace-bg: #ffffff;
-	--container-header-bg: #f2f3f5;
-	--elevated: #ffffff;
-	--hover: #e9eaee;
-	--input: #ffffff;
-	--border: #dcdfe4;
-	--border2: #c7ccd6;
-	--text: #1a1a1e;
-	--muted: #5a5f6a;
-	--hint: #667085;
-	--accent: #2e7d16;
-	--accent-hover: #25640f;
-	--on-accent: #ffffff;
-	/* The light accent is already dark/readable; links use it at full strength (60% would be too faint on white). */
-	--link: var(--accent);
-	--green: #1a7f37;
-	--gold: #946300;
-	--red: #d02533;
-	--blue: #2265cf;
-	--sx-kw: #cf222e;
-	--sx-str: #0a3069;
-	--sx-num: #0550ae;
-	--sx-fn: #8250df;
-	--sx-type: #953800;
-	--sx-cm: #6e7781;
-	--sx-prop: #0550ae;
-	--sx-punct: #24292f;
-	--shadow: 0 24px 80px rgb(15 20 40 / 0.18);
 	color-scheme: light;
 }
 
-[data-theme="gruvbox"] {
-	--chrome: #282828;
-	--container-workspace-bg: #282828;
-	--container-header-bg: #1d2021;
-	--elevated: #3c3836;
-	--hover: #504945;
-	--input: #3c3836;
-	--border: #3c3836;
-	--border2: #504945;
-	--text: #ebdbb2;
-	--muted: #a89984;
-	--hint: #928374;
-	--accent: #8dff4f;
+.dark {
+	/* Dark keeps a blue-grey canvas rather than pure black; the accent is the
+	 * same hue as the light one, lifted so it reads on that canvas. */
+	--chrome: #14161c;
+	--container-workspace-bg: #0f1117;
+	--container-header-bg: #181a21;
+	--elevated: #1c1f27;
+	--hover: #262a34;
+	--input: #1a1d25;
+	--border: #2a2e38;
+	--border2: #3d424e;
+	--text: #e2e5ea;
+	--muted: #a7aeb9;
+	--hint: #767d89;
+	--accent: #4d9bff;
+	--accent-hover: #6fb0ff;
+	--on-accent: #071018;
+	--link: var(--accent);
 	--green: #41cb66;
-	--gold: #fabd2f;
-	--red: #fb4934;
-	--blue: #83a598;
-	--sx-kw: #fb4934;
-	--sx-str: #b8bb26;
-	--sx-num: #d3869b;
-	--sx-fn: #b8bb26;
-	--sx-type: #fabd2f;
-	--sx-cm: #928374;
-	--sx-prop: #83a598;
-	--sx-punct: #a89984;
+	--gold: #ffd54b;
+	--red: #ff4b75;
+	--blue: #6ac8ff;
+
+	--sx-kw: #ff7b72;
+	--sx-str: #a5d6ff;
+	--sx-num: #79c0ff;
+	--sx-fn: #d2a8ff;
+	--sx-type: #ffa657;
+	--sx-cm: #8b949e;
+	--sx-prop: #79c0ff;
+	--sx-punct: #e6edf3;
+
+	--shadow: 0 24px 80px rgb(0 0 0 / 0.55);
+
+	color-scheme: dark;
 }
 
 /* ── Reset & base ───────────────────────────────────────────────────────── */
@@ -223,9 +188,21 @@ html,
 body {
 	height: 100%;
 	margin: 0;
+	/* Fumadocs' canvas. The shell pages paint over it with `.window`; the docs
+	 * pages have no `.window` and must get their colour from fumadocs, which is
+	 * the only owner of `--color-fd-*`. */
+	background: var(--color-fd-background, #ffffff);
 }
 
-body {
+/* The IDE chrome — and only it.
+ *
+ * These used to be bare `body` / `a` / `code` rules. Bare element rules are
+ * document-wide, so they also styled `/docs`, where fumadocs owns the canvas:
+ * a dark chrome background under light fumadocs text, 14px Geist where the
+ * docs asked for their own type, `overflow: hidden` killing the docs scroll,
+ * and brand-green links on every page. Scoping them to `.window` — the shell's
+ * root element, absent on docs pages — is what keeps the two canvases apart. */
+.window {
 	font-family: var(--font-sans);
 	font-size: 14px;
 	line-height: 1.6;
@@ -256,18 +233,18 @@ svg.i.i-fill {
 	stroke: none;
 }
 
-a {
+.window a {
 	color: var(--link);
 	text-decoration: none;
 	transition: color 150ms ease-out;
 }
 
-a:hover {
-	color: color-mix(in srgb, var(--accent) 85%, white);
+.window a:hover {
+	color: var(--accent-hover);
 	text-decoration: underline;
 }
 
-code {
+.window code {
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	background: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -459,14 +436,20 @@ code {
 }
 
 /* Show Sun in dark mode, Moon in light mode */
-[data-theme="dark"] .theme-icon-moon,
-[data-theme="light"] .theme-icon-sun {
+.theme-icon-sun {
 	display: none;
 }
 
-[data-theme="dark"] .theme-icon-sun,
-[data-theme="light"] .theme-icon-moon {
+.theme-icon-moon {
 	display: block;
+}
+
+.dark .theme-icon-sun {
+	display: block;
+}
+
+.dark .theme-icon-moon {
+	display: none;
 }
 
 .gh-btn,
@@ -898,9 +881,19 @@ a.tree-row:hover {
 	color: var(--accent);
 }
 
-[data-theme="light"] .hero-kicker .pill-accent {
-	--accent: var(--text);
+/* The kicker pill is neutral on the light canvas and accent-tinted on the dark
+ * one. Written as two rules over the same properties rather than by shadowing
+ * `--accent`: a shadowed variable cannot be unset for the other mode. */
+.hero-kicker .pill-accent {
+	border-color: var(--border2);
+	color: var(--text);
 	background: transparent;
+}
+
+.dark .hero-kicker .pill-accent {
+	border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+	color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 /* p.<class> ties with `.file-section p` on specificity and wins by source order — no !important. */
@@ -2803,11 +2796,11 @@ a.tree-row.selected .i {
 
 /* Dual theme: the plugin emitted both values per token, pick one here. */
 .blog-post-content figure[data-rehype-pretty-code-figure] span {
-	color: var(--shiki-dark);
+	color: var(--shiki-light);
 }
 
-[data-theme="light"] .blog-post-content figure[data-rehype-pretty-code-figure] span {
-	color: var(--shiki-light);
+.dark .blog-post-content figure[data-rehype-pretty-code-figure] span {
+	color: var(--shiki-dark);
 }
 
 .blog-post-content img {

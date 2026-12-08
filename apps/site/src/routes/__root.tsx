@@ -58,6 +58,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body className="flex min-h-screen flex-col">
         <RootProvider
           search={{ SearchDialog }}
+          // Light by default, and no system preference: the site has one
+          // intentional look, and following the OS made the same URL render two
+          // different ways depending on the visitor's machine.
+          theme={{ defaultTheme: 'light', enableSystem: false }}
           i18n={zh ? { locale: 'zh', translations: fumadocsZh } : { locale: 'en' }}
         >
           <SiteI18nProvider>{children}</SiteI18nProvider>
