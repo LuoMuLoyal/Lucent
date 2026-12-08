@@ -37,16 +37,20 @@ function loadPrerenderPages(): { path: string }[] {
 const prerenderPages = loadPrerenderPages()
 
 /**
- * The site is served under `/Lucent/`, in dev and in the build alike.
+ * The site is served from the root, in dev and in the build alike.
  *
- * The repository is published as a GitHub Pages *project* page, so every asset
- * and route lives one level down (`<owner>.github.io/Lucent/`). A root build
- * would ask for `/assets/...` and get 404s on every one of them.
+ * Pages publishes this repository's artifact at the root of whatever domain is
+ * bound to it, so `/assets/...` is where the files actually are. `base` only
+ * rewrites generated URLs and never changes the output layout — a `/Lucent/`
+ * prefix points one level too deep and 404s every stylesheet and script, while
+ * the HTML itself still returns 200 and renders unstyled. That is a quieter
+ * failure than a missing page, so the prefix must not come back without a
+ * matching change to how the artifact is published.
  *
  * Must match `BASE_PATH` in `src/lib/sites.ts`, which is what runtime links and
  * the standalone API site are built with.
  */
-const BASE_PATH = '/Lucent/'
+const BASE_PATH = '/'
 
 /**
  * Serve `index.html` for a directory URL under `public/`.

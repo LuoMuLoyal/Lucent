@@ -4,7 +4,21 @@
  */
 
 /**
- * Deployment prefix — the site is served under `/Lucent/`.
+ * Deployment prefix — the site is served from the root.
+ *
+ * Pages publishes this repository's artifact at the root of whatever domain is
+ * bound to it, so every asset and route sits one level above what a project
+ * page URL (`<owner>.github.io/<repo>/`) would suggest.
+ *
+ * `base` only rewrites generated URLs, never the output layout: the build
+ * always writes `dist/assets/`. A `/Lucent/` prefix therefore asks for
+ * `/Lucent/assets/...`, which no deployment of this artifact can produce. The
+ * HTML itself still returns 200 — it just renders with no stylesheet and no
+ * scripts, which is a much quieter failure than a missing page.
+ *
+ * The prefix belongs back only if the site is ever served under a subpath, and
+ * that is a change to how the artifact is published, not to this constant
+ * alone.
  *
  * A plain constant, deliberately. An earlier version read Vite's `BASE_URL` so
  * dev and the build could differ, but `scripts/build-api-docs.ts` imports this
@@ -13,7 +27,7 @@
  *
  * Must match `BASE_PATH` in `vite.config.ts`.
  */
-export const BASE_PATH = '/Lucent/'
+export const BASE_PATH = '/'
 
 export const site = {
   /**
