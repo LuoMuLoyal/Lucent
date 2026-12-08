@@ -251,18 +251,25 @@ svg.i.i-fill {
 	stroke: none;
 }
 
-.window a {
+/* Element-level defaults for the shell's own text.
+ *
+ * Deliberately not scoped to `.window`: `.window a` scores 0,1,1 and so outranks
+ * every button class in this sheet (0,1,0), which painted the primary button's
+ * label in link blue on an accent-blue fill — a button that looked empty. A bare
+ * `a` scores 0,0,1, loses to those classes as it should, and stays below
+ * fumadocs' prose rules, so the docs keep their own link styling. */
+a {
 	color: var(--link);
 	text-decoration: none;
 	transition: color 150ms ease-out;
 }
 
-.window a:hover {
+a:hover {
 	color: var(--accent-hover);
 	text-decoration: underline;
 }
 
-.window code {
+code {
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	background: color-mix(in srgb, var(--accent) 10%, transparent);

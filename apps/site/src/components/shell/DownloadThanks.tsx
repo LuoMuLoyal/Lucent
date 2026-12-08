@@ -1,3 +1,5 @@
+import { site } from '@/lib/sites'
+
 /**
  * Post-download thank-you dialog.
  *
@@ -14,7 +16,7 @@ export function DownloadThanks() {
     >
       <div className="download-thanks-head">
         <div>
-          <h2 id="download-thanks-title">Thanks for downloading ThinkRail!</h2>
+          <h2 id="download-thanks-title">Thanks for downloading Luminous!</h2>
           <p className="download-thanks-note">While it's downloading, here are more useful things:</p>
         </div>
         <button
@@ -27,8 +29,6 @@ export function DownloadThanks() {
             <use href="#i-x" />
           </svg>
         </button>
-      </div>
-      <div className="feature-grid">
         <a
           className="feature-card"
           href="https://thinkrail.ai/discord"
@@ -43,9 +43,11 @@ export function DownloadThanks() {
           </h3>
           <p>Chat with the community</p>
         </a>
+      </div>
+      <div className="feature-grid">
         <a
           className="feature-card"
-          href="https://github.com/JetBrains/thinkrail"
+          href={site.github}
           target="_blank"
           rel="noopener noreferrer"
         >

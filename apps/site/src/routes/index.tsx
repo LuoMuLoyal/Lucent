@@ -5,7 +5,7 @@ import { CliInstall } from '@/components/shell/CliInstall'
 import { IdeShell } from '@/components/shell/IdeShell'
 import { heroDownloadTarget } from '@/lib/install/heroDownload'
 import { desktopInstallerPlatforms } from '@/lib/install/installCommands'
-import { socialPreviewImage, withBase } from '@/lib/sites'
+import { site, socialPreviewImage, withBase } from '@/lib/sites'
 import { pageTitle, siteText, usePageTitle } from '@/site-i18n/pageTitle'
 
 const heroDownload = heroDownloadTarget(undefined, undefined)
@@ -37,7 +37,7 @@ function Home() {
   const { t } = useTranslation('site')
 
   return (
-<IdeShell workspace="website" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
+<IdeShell workspace="site" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
 				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>WHY ThinkRail</a>
 				<a className="ft-row file depth-1" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>FEATURES</a>
 				<a className="ft-row file depth-2" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-git-branch" /></svg>worktrees</a>
@@ -53,11 +53,11 @@ function Home() {
 				<section className="file-section hero" id="readme" data-file="README.md">
 					<p className="file-comment">&lt;!-- README.md --&gt;</p>
 					<p className="hero-kicker">
-						<span className="pill pill-accent">JetBrains InnovationHub</span>
-						<span className="pill">Apache-2.0</span>
+						<span className="pill pill-accent">LuoMuLoyal</span>
+						<span className="pill">MIT</span>
 						<span className="pill">open source</span>
 					</p>
-					<h1 className="hero-title">ThinkRail</h1>
+					<h1 className="hero-title">Luminous</h1>
 					<p className="hero-tagline">{t('home.tagline')}</p>
 					<p className="hero-lede">
 					<Trans i18nKey="home.lede" ns="site" components={{ strong: <strong /> }} />
@@ -85,7 +85,7 @@ function Home() {
 								<svg className="i" aria-hidden="true"><use href="#i-chevron-down" /></svg>
 							</a>
 						</div>
-						<a className="btn" href="https://github.com/JetBrains/thinkrail" target="_blank" rel="noopener noreferrer">
+						<a className="btn" href={site.github} target="_blank" rel="noopener noreferrer">
 							<svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>
 							View on GitHub
 							<span className="gh-stars" hidden title="GitHub stars">
@@ -328,8 +328,8 @@ function Home() {
 						and this website is itself a module with a <code>SPEC.md</code>.
 					</p>
 					<nav className="footer-links" aria-label="Project links">
-						<a href="https://github.com/JetBrains/thinkrail"><svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>GitHub</a>
-						<a href="https://thinkrail.ai/discord"><svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>Discord</a>
+						<a href={site.github}><svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>GitHub</a>
+					<a href="https://thinkrail.ai/discord"><svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>Discord</a>
 						<a href="https://github.com/JetBrains/thinkrail/issues"><svg className="i" aria-hidden="true"><use href="#i-bug" /></svg>Issues</a>
 						<a href="https://github.com/JetBrains/thinkrail/blob/main/CONTRIBUTING.md"><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>Contributing</a>
 						<a href="https://github.com/JetBrains/thinkrail/blob/main/CODE_OF_CONDUCT.md"><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>Code of Conduct</a>
