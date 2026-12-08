@@ -310,11 +310,11 @@ function Home() {
 							</div>
 						))}
 					</div>
-					<p className="install-linux-note">Linux: extract the archive, run <code>./installer</code>, and check the <a href="https://github.com/JetBrains/thinkrail#install">native library requirements</a>.</p>
+					<p className="install-linux-note">Linux: extract the archive, run <code>./installer</code>, and check the <a href={site.github}>native library requirements</a>.</p>
 					<h3 className="install-cli-heading">Browser UI via command line</h3>
 					<p className="browser-ui-note">Install the local launcher, then run <code>thinkrail</code> to open the browser UI.</p>
 					<CliInstall />
-					<p className="install-fineprint">Requires <code>git</code> and an authenticated <code>pi</code> provider. See <a href={site.releases}>all releases</a> and <a href="https://github.com/JetBrains/thinkrail#install">advanced CLI options</a>.</p>
+					<p className="install-fineprint">Requires <code>git</code> and an authenticated <code>pi</code> provider. See <a href={site.releases}>all releases</a> and <a href={site.github}>advanced CLI options</a>.</p>
 				</section>
 
 				{/* ── CONTRIBUTING.md ─ footer ── */}

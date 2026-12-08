@@ -6,8 +6,8 @@ import {
 	windowsShellLabels,
 } from "./installCommands";
 
-const INSTALL_PS1_URL = "https://raw.githubusercontent.com/JetBrains/thinkrail/main/install.ps1";
-const RELEASE_DOWNLOAD_URL = "https://github.com/JetBrains/thinkrail/releases/latest/download";
+const INSTALL_PS1_URL = "https://raw.githubusercontent.com/LuoMuLoyal/Luminous/main/install.ps1";
+const RELEASE_DOWNLOAD_URL = "https://github.com/LuoMuLoyal/Luminous/releases/latest/download";
 
 type DesktopDownload = (typeof desktopInstallerPlatforms)[number]["downloads"][number];
 
@@ -28,23 +28,23 @@ describe("desktop installers", () => {
 		).toEqual([
 			{
 				label: "Apple Silicon .dmg",
-				href: `${RELEASE_DOWNLOAD_URL}/thinkrail-desktop-darwin-arm64.dmg`,
+				href: `${RELEASE_DOWNLOAD_URL}/luminous-desktop-darwin-arm64.dmg`,
 			},
 			{
 				label: "Intel .dmg",
-				href: `${RELEASE_DOWNLOAD_URL}/thinkrail-desktop-darwin-x64.dmg`,
+				href: `${RELEASE_DOWNLOAD_URL}/luminous-desktop-darwin-x64.dmg`,
 			},
 			{
 				label: "Download .zip",
-				href: `${RELEASE_DOWNLOAD_URL}/thinkrail-desktop-windows-x64.zip`,
+				href: `${RELEASE_DOWNLOAD_URL}/luminous-desktop-windows-x64.zip`,
 			},
 			{
 				label: "x64 .tar.gz",
-				href: `${RELEASE_DOWNLOAD_URL}/thinkrail-desktop-linux-x64.tar.gz`,
+				href: `${RELEASE_DOWNLOAD_URL}/luminous-desktop-linux-x64.tar.gz`,
 			},
 			{
 				label: "ARM64 .tar.gz",
-				href: `${RELEASE_DOWNLOAD_URL}/thinkrail-desktop-linux-arm64.tar.gz`,
+				href: `${RELEASE_DOWNLOAD_URL}/luminous-desktop-linux-arm64.tar.gz`,
 			},
 		]);
 		expect(
@@ -72,7 +72,7 @@ describe("installCommandFor", () => {
 		expect(installCommandFor("windows")).toBe(installCommands.windows.powershell);
 		for (const platform of ["macos", "linux", null, undefined] as const) {
 			expect(installCommandFor(platform)).toBe(
-				"curl -fsSL https://raw.githubusercontent.com/JetBrains/thinkrail/main/install.sh | bash",
+				"curl -fsSL https://raw.githubusercontent.com/LuoMuLoyal/Luminous/main/install.sh | bash",
 			);
 		}
 	});

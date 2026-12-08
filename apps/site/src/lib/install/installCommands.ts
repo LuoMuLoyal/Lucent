@@ -1,9 +1,9 @@
 const installScriptUrls = {
-	sh: "https://raw.githubusercontent.com/JetBrains/thinkrail/main/install.sh",
-	powershell: "https://raw.githubusercontent.com/JetBrains/thinkrail/main/install.ps1",
+	sh: "https://raw.githubusercontent.com/LuoMuLoyal/Luminous/main/install.sh",
+	powershell: "https://raw.githubusercontent.com/LuoMuLoyal/Luminous/main/install.ps1",
 } as const;
 
-const releaseDownloadBase = "https://github.com/JetBrains/thinkrail/releases/latest/download";
+const releaseDownloadBase = "https://github.com/LuoMuLoyal/Luminous/releases/latest/download";
 const desktopDownload = (asset: string) => `${releaseDownloadBase}/${asset}`;
 const unix = `curl -fsSL ${installScriptUrls.sh} | bash`;
 const powershell = `irm ${installScriptUrls.powershell} | iex`;
@@ -16,11 +16,11 @@ export const desktopInstallerPlatforms = [
 		downloads: [
 			{
 				label: "Apple Silicon .dmg",
-				href: desktopDownload("thinkrail-desktop-darwin-arm64.dmg"),
+				href: desktopDownload("luminous-desktop-darwin-arm64.dmg"),
 			},
 			{
 				label: "Intel .dmg",
-				href: desktopDownload("thinkrail-desktop-darwin-x64.dmg"),
+				href: desktopDownload("luminous-desktop-darwin-x64.dmg"),
 			},
 		],
 	},
@@ -31,7 +31,7 @@ export const desktopInstallerPlatforms = [
 		downloads: [
 			{
 				label: "Download .zip",
-				href: desktopDownload("thinkrail-desktop-windows-x64.zip"),
+				href: desktopDownload("luminous-desktop-windows-x64.zip"),
 			},
 		],
 	},
@@ -42,11 +42,11 @@ export const desktopInstallerPlatforms = [
 		downloads: [
 			{
 				label: "x64 .tar.gz",
-				href: desktopDownload("thinkrail-desktop-linux-x64.tar.gz"),
+				href: desktopDownload("luminous-desktop-linux-x64.tar.gz"),
 			},
 			{
 				label: "ARM64 .tar.gz",
-				href: desktopDownload("thinkrail-desktop-linux-arm64.tar.gz"),
+				href: desktopDownload("luminous-desktop-linux-arm64.tar.gz"),
 			},
 		],
 	},

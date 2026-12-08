@@ -17,7 +17,7 @@ type InstallPlatformOption = {
 	};
 };
 
-const stableDesktopReleaseUrl = "https://github.com/JetBrains/thinkrail/releases/latest/download";
+const stableDesktopReleaseUrl = "https://github.com/LuoMuLoyal/Luminous/releases/latest/download";
 
 const installPlatformOptions = {
 	macos: {
@@ -29,12 +29,12 @@ const installPlatformOptions = {
 				{
 					architecture: "Apple Silicon",
 					label: "Apple Silicon .dmg",
-					href: `${stableDesktopReleaseUrl}/thinkrail-desktop-darwin-arm64.dmg`,
+					href: `${stableDesktopReleaseUrl}/luminous-desktop-darwin-arm64.dmg`,
 				},
 				{
 					architecture: "Intel",
 					label: "Intel .dmg",
-					href: `${stableDesktopReleaseUrl}/thinkrail-desktop-darwin-x64.dmg`,
+					href: `${stableDesktopReleaseUrl}/luminous-desktop-darwin-x64.dmg`,
 				},
 			],
 		},
@@ -48,7 +48,7 @@ const installPlatformOptions = {
 				{
 					architecture: "x64",
 					label: "Download .zip",
-					href: `${stableDesktopReleaseUrl}/thinkrail-desktop-windows-x64.zip`,
+					href: `${stableDesktopReleaseUrl}/luminous-desktop-windows-x64.zip`,
 				},
 			],
 		},
@@ -62,12 +62,12 @@ const installPlatformOptions = {
 				{
 					architecture: "x64",
 					label: "x64 .tar.gz",
-					href: `${stableDesktopReleaseUrl}/thinkrail-desktop-linux-x64.tar.gz`,
+					href: `${stableDesktopReleaseUrl}/luminous-desktop-linux-x64.tar.gz`,
 				},
 				{
 					architecture: "ARM64",
 					label: "ARM64 .tar.gz",
-					href: `${stableDesktopReleaseUrl}/thinkrail-desktop-linux-arm64.tar.gz`,
+					href: `${stableDesktopReleaseUrl}/luminous-desktop-linux-arm64.tar.gz`,
 				},
 			],
 		},

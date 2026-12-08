@@ -84,7 +84,7 @@ export function HeaderActions() {
 	return (
 		<div className="flex min-w-0 items-center gap-2">
 			<a
-				href="https://github.com/JetBrains/thinkrail"
+				href="https://github.com/LuoMuLoyal/Luminous"
 				aria-label="ThinkRail on GitHub"
 				className={iconLink}
 			>
@@ -125,7 +125,7 @@ export function HeaderActions() {
 				<InstallPicker />
 				<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border-muted pt-2.5 text-[13px]">
 					<a
-						href="https://github.com/JetBrains/thinkrail"
+						href="https://github.com/LuoMuLoyal/Luminous"
 						target="_blank"
 						rel="noopener noreferrer"
 						className={panelLink}

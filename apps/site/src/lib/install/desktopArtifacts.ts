@@ -6,7 +6,7 @@
  * the thank-you dialog need the check, and the dialog must not pull the command
  * strings into its module graph.
  */
-const releaseDownloadBase = "https://github.com/JetBrains/thinkrail/releases/latest/download";
+const releaseDownloadBase = "https://github.com/LuoMuLoyal/Luminous/releases/latest/download";
 
 export interface DesktopArtifact {
   platform: "macos" | "windows" | "linux";
@@ -15,27 +15,27 @@ export interface DesktopArtifact {
 }
 
 export const stableDesktopArtifacts: Record<string, DesktopArtifact> = {
-  [`${releaseDownloadBase}/thinkrail-desktop-darwin-x64.dmg`]: {
+  [`${releaseDownloadBase}/luminous-desktop-darwin-x64.dmg`]: {
     platform: "macos",
     architecture: "x64",
     artifact: "dmg",
   },
-  [`${releaseDownloadBase}/thinkrail-desktop-darwin-arm64.dmg`]: {
+  [`${releaseDownloadBase}/luminous-desktop-darwin-arm64.dmg`]: {
     platform: "macos",
     architecture: "arm64",
     artifact: "dmg",
   },
-  [`${releaseDownloadBase}/thinkrail-desktop-windows-x64.zip`]: {
+  [`${releaseDownloadBase}/luminous-desktop-windows-x64.zip`]: {
     platform: "windows",
     architecture: "x64",
     artifact: "zip",
   },
-  [`${releaseDownloadBase}/thinkrail-desktop-linux-x64.tar.gz`]: {
+  [`${releaseDownloadBase}/luminous-desktop-linux-x64.tar.gz`]: {
     platform: "linux",
     architecture: "x64",
     artifact: "tar.gz",
   },
-  [`${releaseDownloadBase}/thinkrail-desktop-linux-arm64.tar.gz`]: {
+  [`${releaseDownloadBase}/luminous-desktop-linux-arm64.tar.gz`]: {
     platform: "linux",
     architecture: "arm64",
     artifact: "tar.gz",
