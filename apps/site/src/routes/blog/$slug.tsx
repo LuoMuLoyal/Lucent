@@ -6,6 +6,7 @@ import { InstallLauncher } from '@/components/shell/InstallLauncher'
 import { InstallPicker } from '@/components/shell/InstallPicker'
 import { postAuthor, postPath, publishedPosts } from '@/lib/blog/blogCollection'
 import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
+import { socialPreviewImage } from '@/lib/sites'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: ({ params }) => {
@@ -30,7 +31,7 @@ export const Route = createFileRoute('/blog/$slug')({
         { property: 'og:title', content: post.data.title },
         ...(post.data.excerpt ? [{ property: 'og:description', content: post.data.excerpt }] : []),
         { property: 'og:url', content: url },
-        { property: 'og:image', content: 'https://thinkrail.ai/og.png' },
+        { property: 'og:image', content: socialPreviewImage },
         { name: 'twitter:card', content: 'summary_large_image' },
         { property: 'article:published_time', content: post.data.date.toISOString() },
       ],

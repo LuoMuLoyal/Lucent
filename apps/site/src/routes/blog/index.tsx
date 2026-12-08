@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { BlogLayout } from '@/components/shell/BlogLayout'
 import { postPath, publishedPosts } from '@/lib/blog/blogCollection'
 import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
+import { socialPreviewImage } from '@/lib/sites'
 
 const description = 'Updates, tutorials, and insights from the ThinkRail team.'
 
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/blog/')({
       { property: 'og:title', content: 'Blog — ThinkRail' },
       { property: 'og:description', content: description },
       { property: 'og:url', content: 'https://thinkrail.ai/blog/' },
-      { property: 'og:image', content: 'https://thinkrail.ai/og.png' },
+      { property: 'og:image', content: socialPreviewImage },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [

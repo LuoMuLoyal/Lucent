@@ -4,6 +4,7 @@ import { CliInstall } from '@/components/shell/CliInstall'
 import { IdeShell } from '@/components/shell/IdeShell'
 import { heroDownloadTarget } from '@/lib/install/heroDownload'
 import { desktopInstallerPlatforms } from '@/lib/install/installCommands'
+import { socialPreviewImage } from '@/lib/sites'
 
 const heroDownload = heroDownloadTarget(undefined, undefined)
 const title = 'ThinkRail — the agentic IDE that gets better every time you use it'
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/')({
       { property: 'og:title', content: title },
       { property: 'og:description', content: ogDescription },
       { property: 'og:url', content: 'https://thinkrail.ai/' },
-      { property: 'og:image', content: 'https://thinkrail.ai/og.png' },
+      { property: 'og:image', content: socialPreviewImage },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [

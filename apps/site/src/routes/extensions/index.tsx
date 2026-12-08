@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ShellLayout } from '@/components/shell/ShellLayout'
 import { loadExtensionCatalog } from '@/lib/extensions/extensionCatalogSource'
 import type { ExtensionHalf } from '@/lib/extensions/extensionManifest'
+import { socialPreviewImage } from '@/lib/sites'
 
 const halfLabels: Record<ExtensionHalf, string> = {
   server: 'Agent tools',
@@ -31,7 +32,7 @@ export const Route = createFileRoute('/extensions/')({
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:url', content: 'https://thinkrail.ai/extensions/' },
-      { property: 'og:image', content: 'https://thinkrail.ai/og.png' },
+      { property: 'og:image', content: socialPreviewImage },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [{ rel: 'canonical', href: 'https://thinkrail.ai/extensions/' }],

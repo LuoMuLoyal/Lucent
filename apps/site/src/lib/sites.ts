@@ -33,6 +33,21 @@ export const site = {
 } as const
 
 /**
+ * Social preview image.
+ *
+ * Served from the `assets` repository through jsDelivr, so the site repository
+ * carries no binaries and the card is shared by every route that has one.
+ *
+ * The ref is `main` on purpose. A pinned commit would go stale on every asset
+ * change, and the card is not content a page links into — it is the same image
+ * for the whole site, so "whatever `main` has now" is the correct answer. Note
+ * that jsDelivr caches a branch ref for hours: after replacing the file the old
+ * card can keep appearing until the cache expires.
+ */
+export const socialPreviewImage =
+  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/og/og.png'
+
+/**
  * Build an absolute path for places the router does not manage.
  *
  * In-app navigation belongs to `<Link>`, which is already aware of `base`.
