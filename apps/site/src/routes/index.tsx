@@ -314,7 +314,7 @@ function Home() {
 					<h3 className="install-cli-heading">Browser UI via command line</h3>
 					<p className="browser-ui-note">Install the local launcher, then run <code>thinkrail</code> to open the browser UI.</p>
 					<CliInstall />
-					<p className="install-fineprint">Requires <code>git</code> and an authenticated <code>pi</code> provider. See <a href="https://github.com/JetBrains/thinkrail/releases">all releases</a> and <a href="https://github.com/JetBrains/thinkrail#install">advanced CLI options</a>.</p>
+					<p className="install-fineprint">Requires <code>git</code> and an authenticated <code>pi</code> provider. See <a href={site.releases}>all releases</a> and <a href="https://github.com/JetBrains/thinkrail#install">advanced CLI options</a>.</p>
 				</section>
 
 				{/* ── CONTRIBUTING.md ─ footer ── */}
@@ -322,18 +322,18 @@ function Home() {
 					<p className="file-comment">&lt;!-- CONTRIBUTING --&gt;</p>
 					<h2>Open source, spec-first</h2>
 					<p>
-						ThinkRail is a <a href="https://github.com/JetBrains">JetBrains</a> InnovationHub project,
-						licensed <a href="https://github.com/JetBrains/thinkrail/blob/main/LICENSE">Apache-2.0</a>.
+						Luminous is a <a href="https://github.com/LuoMuLoyal">LuoMuLoyal</a> project,
+						licensed <a href={`${site.github}/blob/main/LICENSE`}>MIT</a>.
 						The repo is developed spec-first — the top-level specs are the product's ground truth,
 						and this website is itself a module with a <code>SPEC.md</code>.
 					</p>
 					<nav className="footer-links" aria-label="Project links">
 						<a href={site.github}><svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>GitHub</a>
 					<a href="https://thinkrail.ai/discord"><svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>Discord</a>
-						<a href="https://github.com/JetBrains/thinkrail/issues"><svg className="i" aria-hidden="true"><use href="#i-bug" /></svg>Issues</a>
-						<a href="https://github.com/JetBrains/thinkrail/blob/main/CONTRIBUTING.md"><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>Contributing</a>
-						<a href="https://github.com/JetBrains/thinkrail/blob/main/CODE_OF_CONDUCT.md"><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>Code of Conduct</a>
-						<a href="https://github.com/JetBrains/thinkrail/releases"><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>Releases</a>
+						<a href={`${site.github}/issues`}><svg className="i" aria-hidden="true"><use href="#i-bug" /></svg>Issues</a>
+						<a href={`${site.github}/blob/main/CONTRIBUTING.md`}><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>Contributing</a>
+						<a href={`${site.github}/blob/main/CODE_OF_CONDUCT.md`}><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>Code of Conduct</a>
+						<a href={site.releases}><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>Releases</a>
 					</nav>
 				</section>
 			</main>
