@@ -11,6 +11,24 @@
 @import "@fontsource-variable/jetbrains-mono/wght-italic.css";
 @import "@fontsource-variable/orbitron";
 
+/* Restate the border colour fumadocs expects.
+ *
+ * Two Tailwind builds feed this site, and each ships a preflight. The promo
+ * page's one (`components/vibecoding/styles.css`) is emitted as a second
+ * stylesheet and loads after this one, and its `border: 0 solid` also sets
+ * `border-color: currentColor`. That outranks fumadocs' own reset in `@layer
+ * base`, so every `border-b` / `border-l` utility in the docs layout drew a
+ * near-black hairline — the "black lines" that have nothing to do with the
+ * palette. Unlayered and last, this wins over both preflights and restores the
+ * intended token. */
+*,
+*::before,
+*::after,
+::backdrop {
+  border-color: var(--color-fd-border, currentColor);
+}
+
+
 * {
   box-sizing: border-box;
 }
