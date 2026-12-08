@@ -4,7 +4,7 @@ import { CliInstall } from '@/components/shell/CliInstall'
 import { IdeShell } from '@/components/shell/IdeShell'
 import { heroDownloadTarget } from '@/lib/install/heroDownload'
 import { desktopInstallerPlatforms } from '@/lib/install/installCommands'
-import { socialPreviewImage } from '@/lib/sites'
+import { socialPreviewImage, withBase } from '@/lib/sites'
 
 const heroDownload = heroDownloadTarget(undefined, undefined)
 const title = 'ThinkRail — the agentic IDE that gets better every time you use it'
@@ -27,7 +27,7 @@ export const Route = createFileRoute('/')({
     ],
     links: [
       { rel: 'canonical', href: 'https://thinkrail.ai/' },
-      { rel: 'alternate', type: 'application/rss+xml', title: 'ThinkRail Blog', href: '/blog/rss.xml' },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'ThinkRail Blog', href: withBase('/blog/rss.xml') },
     ],
   }),
   component: Home,

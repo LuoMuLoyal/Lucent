@@ -6,7 +6,7 @@ import { InstallLauncher } from '@/components/shell/InstallLauncher'
 import { InstallPicker } from '@/components/shell/InstallPicker'
 import { postAuthor, postPath, publishedPosts } from '@/lib/blog/blogCollection'
 import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
-import { socialPreviewImage } from '@/lib/sites'
+import { socialPreviewImage, withBase } from '@/lib/sites'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: ({ params }) => {
@@ -41,7 +41,7 @@ export const Route = createFileRoute('/blog/$slug')({
           rel: 'alternate',
           type: 'application/rss+xml',
           title: 'ThinkRail Blog',
-          href: '/blog/rss.xml',
+          href: withBase('/blog/rss.xml'),
         },
       ],
     }

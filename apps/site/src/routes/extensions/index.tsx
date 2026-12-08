@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ShellLayout } from '@/components/shell/ShellLayout'
 import { loadExtensionCatalog } from '@/lib/extensions/extensionCatalogSource'
 import type { ExtensionHalf } from '@/lib/extensions/extensionManifest'
-import { socialPreviewImage } from '@/lib/sites'
+import { socialPreviewImage, withBase } from '@/lib/sites'
 
 const halfLabels: Record<ExtensionHalf, string> = {
   server: 'Agent tools',
@@ -11,8 +11,8 @@ const halfLabels: Record<ExtensionHalf, string> = {
 }
 
 const files = [
-  { href: '/extensions/', label: 'README.md' },
-  { href: '/extensions/catalog.json', label: 'catalog.json' },
+  { href: withBase('/extensions/'), label: 'README.md' },
+  { href: withBase('/extensions/catalog.json'), label: 'catalog.json' },
 ]
 
 const title = 'Extensions — ThinkRail'

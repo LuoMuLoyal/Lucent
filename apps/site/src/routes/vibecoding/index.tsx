@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Landing, siteMetadata } from '@/components/vibecoding'
-import { socialPreviewImage } from '@/lib/sites'
+import { socialPreviewImage, withBase } from '@/lib/sites'
 
 const canonicalUrl = new URL(siteMetadata.path, siteMetadata.origin)
 
@@ -27,7 +27,7 @@ export const Route = createFileRoute('/vibecoding/')({
     ],
     links: [
       { rel: 'canonical', href: canonicalUrl.href },
-      { rel: 'icon', href: '/vibecoding/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'icon', href: withBase('/vibecoding/favicon.svg'), type: 'image/svg+xml' },
     ],
     scripts: [
       {

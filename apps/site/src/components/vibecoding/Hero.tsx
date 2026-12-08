@@ -6,6 +6,7 @@ import { Reveal } from "./Reveal";
 
 import { Subtitle } from "./Subtitle";
 import { VerticalBars } from "./VerticalBars";
+import { withBase } from '@/lib/sites'
 
 const subtitles: Record<Positioning, string> = {
 	control:
@@ -28,7 +29,7 @@ export function Hero({ title, positioning }: { title: string; positioning: Posit
 					<div className="lg:flex-1">
 						<Reveal delay={60}>
 							<img
-								src="/vibecoding/thinkrail-text-logo-gradient.svg"
+								src={withBase("/vibecoding/thinkrail-text-logo-gradient.svg")}
 								alt="ThinkRail"
 								className="mx-auto h-[41px] w-auto max-w-full sm:mx-0 sm:-ml-2 md:h-[58px]"
 							/>

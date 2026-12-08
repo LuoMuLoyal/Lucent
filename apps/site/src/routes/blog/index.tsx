@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { BlogLayout } from '@/components/shell/BlogLayout'
 import { postPath, publishedPosts } from '@/lib/blog/blogCollection'
 import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
-import { socialPreviewImage } from '@/lib/sites'
+import { socialPreviewImage, withBase } from '@/lib/sites'
 
 const description = 'Updates, tutorials, and insights from the ThinkRail team.'
 
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/blog/')({
     ],
     links: [
       { rel: 'canonical', href: 'https://thinkrail.ai/blog/' },
-      { rel: 'alternate', type: 'application/rss+xml', title: 'ThinkRail Blog', href: '/blog/rss.xml' },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'ThinkRail Blog', href: withBase('/blog/rss.xml') },
     ],
   }),
   component: BlogIndex,

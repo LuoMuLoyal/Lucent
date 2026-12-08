@@ -6,6 +6,7 @@ import { DownloadThanks } from '@/components/shell/DownloadThanks'
 import { InstallLauncher } from '@/components/shell/InstallLauncher'
 import { InstallPicker } from '@/components/shell/InstallPicker'
 import { cls } from '@/components/shell/cls'
+import { withBase } from '@/lib/sites'
 
 export function IdeShell({
   workspace,
@@ -110,7 +111,7 @@ export function IdeShell({
     					</div>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "landing" }])}
-    						href="/"
+    						href={withBase("/")}
     						aria-current={nav === "landing" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-file" /></svg>
@@ -118,7 +119,7 @@ export function IdeShell({
     					</a>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "blog" }])}
-    						href="/blog/"
+    						href={withBase("/blog/")}
     						aria-current={nav === "blog" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-file-text" /></svg>
@@ -126,7 +127,7 @@ export function IdeShell({
     					</a>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "docs" }])}
-    						href="/docs/"
+    						href={withBase("/docs/")}
     						aria-current={nav === "docs" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-book" /></svg>
@@ -134,7 +135,7 @@ export function IdeShell({
     					</a>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "extensions" }])}
-    						href="/extensions/"
+    						href={withBase("/extensions/")}
     						aria-current={nav === "extensions" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>

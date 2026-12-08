@@ -3,7 +3,7 @@ import { RootProvider } from 'fumadocs-ui/provider/tanstack'
 import { useTranslation } from 'react-i18next'
 
 import { SearchDialog } from '@/components/search'
-import { site } from '@/lib/sites'
+import { site, withBase } from '@/lib/sites'
 import { fumadocsZh } from '@/site-i18n/fumadocs'
 import { siteI18n } from '@/site-i18n/instance'
 import { SiteI18nProvider } from '@/site-i18n/provider'
@@ -38,9 +38,9 @@ export const Route = createRootRoute({
       // clients that skip SVG icons (Safari 18 and earlier, pinned-site tiles,
       // feed readers that only fetch /favicon.ico). Regenerate both with
       // `pnpm favicons:generate` after the SVG changes.
-      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-      { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
-      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+      { rel: 'icon', type: 'image/svg+xml', href: withBase('/favicon.svg') },
+      { rel: 'icon', type: 'image/x-icon', href: withBase('/favicon.ico'), sizes: '16x16 32x32 48x48' },
+      { rel: 'apple-touch-icon', href: withBase('/apple-touch-icon.png'), sizes: '180x180' },
     ],
   }),
   shellComponent: RootDocument,

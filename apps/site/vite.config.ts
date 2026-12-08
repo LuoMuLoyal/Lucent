@@ -37,19 +37,16 @@ function loadPrerenderPages(): { path: string }[] {
 const prerenderPages = loadPrerenderPages()
 
 /**
- * The site is served from the root, in dev and in the build alike.
+ * The site is served under `/Lucent/`, in dev and in the build alike.
  *
- * It used to live under `/Lucent/` because the repository is published as a
- * GitHub Pages *project* page. That prefix is gone.
- *
- * This requires the site to be published at a root — a `<owner>.github.io`
- * repository or a custom domain. A project page (`<owner>.github.io/Lucent/`)
+ * The repository is published as a GitHub Pages *project* page, so every asset
+ * and route lives one level down (`<owner>.github.io/Lucent/`). A root build
  * would ask for `/assets/...` and get 404s on every one of them.
  *
  * Must match `BASE_PATH` in `src/lib/sites.ts`, which is what runtime links and
  * the standalone API site are built with.
  */
-const BASE_PATH = '/'
+const BASE_PATH = '/Lucent/'
 
 /**
  * Serve `index.html` for a directory URL under `public/`.
