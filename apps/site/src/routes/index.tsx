@@ -1,18 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { CliInstall } from '@/components/shell/CliInstall'
 import { IdeShell } from '@/components/shell/IdeShell'
 import { heroDownloadTarget } from '@/lib/install/heroDownload'
 import { desktopInstallerPlatforms } from '@/lib/install/installCommands'
 import { socialPreviewImage, withBase } from '@/lib/sites'
-import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
+import { pageTitle, siteText, usePageTitle } from '@/site-i18n/pageTitle'
 
 const heroDownload = heroDownloadTarget(undefined, undefined)
 const title = pageTitle('title.home')
-const description =
-  'Open a repo as a project, cut isolated git-worktree workspaces, and pair with the pi coding agent in a real IDE — Monaco tabs, terminals, diffs, concurrent chats, and a spec graph the agent actually reads. Open source, Apache-2.0, a JetBrains InnovationHub project.'
-const ogDescription =
-  'Git-worktree workspaces, a real editor, terminals, concurrent agent chats, and a spec graph the agent reads. Open source, Apache-2.0.'
+const description = siteText('home.description')
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -21,7 +19,7 @@ export const Route = createFileRoute('/')({
       { name: 'description', content: description },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: title },
-      { property: 'og:description', content: ogDescription },
+      { property: 'og:description', content: description },
       { property: 'og:url', content: 'https://thinkrail.ai/' },
       { property: 'og:image', content: socialPreviewImage },
       { name: 'twitter:card', content: 'summary_large_image' },
@@ -36,6 +34,7 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   usePageTitle('title.home')
+  const { t } = useTranslation('site')
 
   return (
 <IdeShell workspace="website" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
@@ -59,11 +58,9 @@ function Home() {
 						<span className="pill">open source</span>
 					</p>
 					<h1 className="hero-title">ThinkRail</h1>
-					<p className="hero-tagline">The agentic IDE that gets better every time you use it.</p>
+					<p className="hero-tagline">{t('home.tagline')}</p>
 					<p className="hero-lede">
-						Open a repo as a project. Cut isolated <strong>git-worktree workspaces</strong>. Pair
-						with a real agent across Monaco tabs, terminals, and diffs — while your project's
-						intent lives in a <strong>spec graph the agent actually reads</strong>.
+					<Trans i18nKey="home.lede" ns="site" components={{ strong: <strong /> }} />
 					</p>
 					<div className="send-link" data-send-link hidden>
 						<button type="button" className="btn btn-primary send-link-btn" data-share-install-link="readme">

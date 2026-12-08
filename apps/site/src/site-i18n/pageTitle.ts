@@ -22,6 +22,16 @@ export function pageTitle(key: PageTitleKey): string {
   return siteI18n.t(key)
 }
 
+/**
+ * Any other string a `head` needs, for the same reason: `head` has no hooks.
+ *
+ * The keys passed here are the plain-text ones — `home.description` rather
+ * than `home.lede`, because a meta description carries no markup.
+ */
+export function siteText(key: string): string {
+  return siteI18n.t(key)
+}
+
 /** Keep `document.title` in step with the visitor's language. */
 export function usePageTitle(key: PageTitleKey): void {
   const { t, i18n } = useTranslation('site')

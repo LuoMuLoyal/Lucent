@@ -22,6 +22,14 @@ export const en = {
   home: {
     docs: 'Documentation',
     download: 'Download',
+    /** One line under the wordmark. */
+    tagline: 'Proactively senses risk, proactively surfaces suggestions.',
+    /** The lead paragraph; `<strong>` marks the two claims worth stressing. */
+    lede:
+      'Jot down <strong>one entry</strong>. Behind it, multiple agents silently synthesise your records with the <strong>knowledge hypergraph</strong>, then proactively hand you a conclusion — in a composable interface, with capabilities you can extend.',
+    /** Same sentence, plain text, for `meta[name=description]`. */
+    description:
+      'Jot down one entry. Behind it, multiple agents silently synthesise your records with the knowledge hypergraph, then proactively hand you a conclusion — in a composable interface, with capabilities you can extend.',
   },
   graph: {
     loading: 'Loading graph…',
@@ -47,6 +55,11 @@ export const zh: typeof en = {
   home: {
     docs: '文档',
     download: '下载',
+    tagline: '主动感知风险,主动推送建议',
+    lede:
+      '<strong>随手记一条</strong>,多智能体后台静默综合记录与<strong>知识超图谱</strong>后主动给出结论,可组合的界面,可扩展的能力',
+    description:
+      '随手记一条,多智能体后台静默综合记录与知识超图谱后主动给出结论,可组合的界面,可扩展的能力',
   },
   graph: {
     loading: '正在加载图谱…',
