@@ -32,7 +32,16 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: site.product },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'stylesheet', href: appCss },
+      // The SVG is the source of truth; the two rasters are fallbacks for
+      // clients that skip SVG icons (Safari 18 and earlier, pinned-site tiles,
+      // feed readers that only fetch /favicon.ico). Regenerate both with
+      // `pnpm favicons:generate` after the SVG changes.
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+    ],
   }),
   shellComponent: RootDocument,
 })
