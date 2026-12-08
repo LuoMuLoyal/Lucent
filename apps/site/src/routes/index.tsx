@@ -5,9 +5,10 @@ import { IdeShell } from '@/components/shell/IdeShell'
 import { heroDownloadTarget } from '@/lib/install/heroDownload'
 import { desktopInstallerPlatforms } from '@/lib/install/installCommands'
 import { socialPreviewImage, withBase } from '@/lib/sites'
+import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 
 const heroDownload = heroDownloadTarget(undefined, undefined)
-const title = 'ThinkRail — the agentic IDE that gets better every time you use it'
+const title = pageTitle('title.home')
 const description =
   'Open a repo as a project, cut isolated git-worktree workspaces, and pair with the pi coding agent in a real IDE — Monaco tabs, terminals, diffs, concurrent chats, and a spec graph the agent actually reads. Open source, Apache-2.0, a JetBrains InnovationHub project.'
 const ogDescription =
@@ -27,13 +28,15 @@ export const Route = createFileRoute('/')({
     ],
     links: [
       { rel: 'canonical', href: 'https://thinkrail.ai/' },
-      { rel: 'alternate', type: 'application/rss+xml', title: 'ThinkRail Blog', href: withBase('/blog/rss.xml') },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'Luminous Blog', href: withBase('/blog/rss.xml') },
     ],
   }),
   component: Home,
 })
 
 function Home() {
+  usePageTitle('title.home')
+
   return (
 <IdeShell workspace="website" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
 				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>WHY ThinkRail</a>

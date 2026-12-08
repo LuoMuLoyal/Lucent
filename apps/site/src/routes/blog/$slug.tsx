@@ -25,7 +25,7 @@ export const Route = createFileRoute('/blog/$slug')({
     const url = `https://thinkrail.ai${postPath(post)}`
     return {
       meta: [
-        { title: `${post.data.title} — ThinkRail Blog` },
+        { title: `${post.data.title} — Luminous` },
         ...(post.data.excerpt ? [{ name: 'description', content: post.data.excerpt }] : []),
         { property: 'og:type', content: 'article' },
         { property: 'og:title', content: post.data.title },
@@ -40,7 +40,7 @@ export const Route = createFileRoute('/blog/$slug')({
         {
           rel: 'alternate',
           type: 'application/rss+xml',
-          title: 'ThinkRail Blog',
+          title: 'Luminous Blog',
           href: withBase('/blog/rss.xml'),
         },
       ],

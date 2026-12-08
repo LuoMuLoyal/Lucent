@@ -4,17 +4,19 @@ import { BlogLayout } from '@/components/shell/BlogLayout'
 import { postPath, publishedPosts } from '@/lib/blog/blogCollection'
 import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
 import { socialPreviewImage, withBase } from '@/lib/sites'
+import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 
 const description = 'Updates, tutorials, and insights from the ThinkRail team.'
+const title = pageTitle('title.blog')
 
 export const Route = createFileRoute('/blog/')({
   loader: () => ({ posts: publishedPosts() }),
   head: () => ({
     meta: [
-      { title: 'Blog — ThinkRail' },
+      { title },
       { name: 'description', content: description },
       { property: 'og:type', content: 'website' },
-      { property: 'og:title', content: 'Blog — ThinkRail' },
+      { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:url', content: 'https://thinkrail.ai/blog/' },
       { property: 'og:image', content: socialPreviewImage },
@@ -22,13 +24,14 @@ export const Route = createFileRoute('/blog/')({
     ],
     links: [
       { rel: 'canonical', href: 'https://thinkrail.ai/blog/' },
-      { rel: 'alternate', type: 'application/rss+xml', title: 'ThinkRail Blog', href: withBase('/blog/rss.xml') },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'Luminous Blog', href: withBase('/blog/rss.xml') },
     ],
   }),
   component: BlogIndex,
 })
 
 function BlogIndex() {
+  usePageTitle('title.blog')
   const { posts } = Route.useLoaderData()
 
   return (

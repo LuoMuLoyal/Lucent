@@ -36,9 +36,15 @@ export const Route = createFileRoute('/docs/$')({
 
     return {
       slugs,
+      // The page's own front-matter title reaches `head` through the loader.
+      // Without it every documentation page shared the root title, so a tab,
+      // a bookmark and a search result all said the same thing.
+      title: page.data.title,
       pageTree: await source.serializePageTree(source.getPageTree()),
     }
   },
+  head: ({ loaderData }) =>
+    loaderData ? { meta: [{ title: `${loaderData.title} — Luminous` }] } : {},
   component: Page,
 })
 

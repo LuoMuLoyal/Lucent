@@ -5,6 +5,15 @@
  * of that contract when one side grows a string the other does not have.
  */
 export const en = {
+  /**
+   * Page titles. The product name stays `Luminous` in both catalogs — it is a
+   * name, not a translated phrase — and the suffix is the one-line positioning.
+   */
+  title: {
+    home: 'Luminous — a composable agent of sparse records and a knowledge hypergraph',
+    blog: 'Blog — Luminous',
+    extensions: 'Extensions — Luminous',
+  },
   nav: {
     graph: 'Graph',
     api: 'API',
@@ -25,6 +34,11 @@ export const en = {
 }
 
 export const zh: typeof en = {
+  title: {
+    home: 'Luminous — 稀疏记录与知识超图谱结合的组合式智能体',
+    blog: '博客 — Luminous',
+    extensions: '扩展 — Luminous',
+  },
   nav: {
     graph: '图谱',
     api: 'API',

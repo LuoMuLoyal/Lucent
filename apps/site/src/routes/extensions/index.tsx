@@ -4,6 +4,7 @@ import { ShellLayout } from '@/components/shell/ShellLayout'
 import { loadExtensionCatalog } from '@/lib/extensions/extensionCatalogSource'
 import type { ExtensionHalf } from '@/lib/extensions/extensionManifest'
 import { socialPreviewImage, withBase } from '@/lib/sites'
+import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 
 const halfLabels: Record<ExtensionHalf, string> = {
   server: 'Agent tools',
@@ -15,7 +16,7 @@ const files = [
   { href: withBase('/extensions/catalog.json'), label: 'catalog.json' },
 ]
 
-const title = 'Extensions — ThinkRail'
+const title = pageTitle('title.extensions')
 const description =
   'Community extensions for ThinkRail: agent tools and chat cards, listed automatically from npm.'
 
@@ -41,6 +42,7 @@ export const Route = createFileRoute('/extensions/')({
 })
 
 function ExtensionsPage() {
+  usePageTitle('title.extensions')
   const { source, catalog } = Route.useLoaderData()
   const extensions = catalog.extensions
   const generatedLabel = new Date(catalog.generatedAt).toLocaleString('en-US', {
