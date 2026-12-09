@@ -595,6 +595,9 @@ if (navToggle && railRight && backdrop) {
 		if (event.key === "Escape") setOpen(false);
 	});
 	for (const row of treeRows) row.addEventListener("click", () => setOpen(false));
+	for (const row of railRight.querySelectorAll("a")) {
+		row.addEventListener("click", () => setOpen(false));
+	}
 }
 
 const starBadges = document.querySelectorAll<HTMLElement>(".gh-stars");

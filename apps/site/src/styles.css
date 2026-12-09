@@ -1853,6 +1853,11 @@ p.footer-fineprint {
 	background: var(--chrome);
 }
 
+/* Site pages, shown in the drawer only after the left rail is removed. */
+.drawer-nav {
+	display: none;
+}
+
 .rail-tabs {
 	display: flex;
 	align-items: center;
@@ -2355,6 +2360,16 @@ a.tree-row.selected .i {
 
 	.rail-left {
 		display: none;
+	}
+
+	.drawer-nav {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		padding: 8px;
+		border-bottom: 1px solid var(--border);
+		font-family: var(--font-mono);
+		font-size: 13px;
 	}
 
 	.scope-branch {

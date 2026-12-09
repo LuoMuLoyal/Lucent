@@ -24,6 +24,23 @@ export function IdeShell({
   filetree?: ReactNode
 }) {
   const { t } = useTranslation('site')
+  const pages = [
+    { id: 'landing', href: withBase('/'), icon: '#i-file', label: t('home.landing') },
+    { id: 'blog', href: withBase('/blog/'), icon: '#i-file-text', label: t('home.blog') },
+    { id: 'docs', href: withBase('/docs/'), icon: '#i-book', label: t('home.docs') },
+    { id: 'extensions', href: withBase('/extensions/'), icon: '#i-blocks', label: t('home.extensions') },
+  ] as const
+  useEffect(() => {
+    const toggle = document.getElementById('nav-toggle')
+    if (!toggle) return
+    const narrow = window.matchMedia('(max-width: 840px)')
+    const syncLabel = () => {
+      toggle.setAttribute('aria-label', narrow.matches ? t('home.openMenu') : t('home.openFiles'))
+    }
+    syncLabel()
+    narrow.addEventListener('change', syncLabel)
+    return () => narrow.removeEventListener('change', syncLabel)
+  }, [t])
   useEffect(() => {
     const note = document.getElementById('rail-note')
     if (!note) return
@@ -104,38 +121,17 @@ export function IdeShell({
     						<svg className="i" aria-hidden="true"><use href="#i-branch" /></svg>
     						<span>site</span>
     					</div>
-    					<a
-    						className={cls(["tree-row", "page", { selected: nav === "landing" }])}
-    						href={withBase("/")}
-    						aria-current={nav === "landing" ? "page" : undefined}
-    					>
-    						<svg className="i" aria-hidden="true"><use href="#i-file" /></svg>
-    						<span>{t('home.landing')}</span>
-    					</a>
-    					<a
-    						className={cls(["tree-row", "page", { selected: nav === "blog" }])}
-    						href={withBase("/blog/")}
-    						aria-current={nav === "blog" ? "page" : undefined}
-    					>
-    						<svg className="i" aria-hidden="true"><use href="#i-file-text" /></svg>
-    						<span>{t('home.blog')}</span>
-    					</a>
-    					<a
-    						className={cls(["tree-row", "page", { selected: nav === "docs" }])}
-    						href={withBase("/docs/")}
-    						aria-current={nav === "docs" ? "page" : undefined}
-    					>
-    						<svg className="i" aria-hidden="true"><use href="#i-book" /></svg>
-    						<span>{t('home.docs')}</span>
-    					</a>
-    					<a
-    						className={cls(["tree-row", "page", { selected: nav === "extensions" }])}
-    						href={withBase("/extensions/")}
-    						aria-current={nav === "extensions" ? "page" : undefined}
-    					>
-    						<svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>
-    						<span>{t('home.extensions')}</span>
-    					</a>
+    					{pages.map((page) => (
+    						<a
+    							key={page.id}
+    							className={cls(["tree-row", "page", { selected: nav === page.id }])}
+    							href={page.href}
+    							aria-current={nav === page.id ? "page" : undefined}
+    						>
+    							<svg className="i" aria-hidden="true"><use href={page.icon} /></svg>
+    							<span>{page.label}</span>
+    						</a>
+    					))}
     				</div>
     			</div>
     			<div className="rail-note" id="rail-note">
@@ -153,6 +149,19 @@ export function IdeShell({
 
     		{/* ══ Right rail: file tree + terminal ══ */}
     		<aside className="rail-right" id="rail-right" aria-label={t('home.filesTerminal')}>
+    			<nav className="drawer-nav" aria-label={t('home.projects')}>
+    				{pages.map((page) => (
+    					<a
+    						key={page.id}
+    						className={cls(["tree-row", { selected: nav === page.id }])}
+    						href={page.href}
+    						aria-current={nav === page.id ? "page" : undefined}
+    					>
+    						<svg className="i" aria-hidden="true"><use href={page.icon} /></svg>
+    						<span>{page.label}</span>
+    					</a>
+    				))}
+    			</nav>
     			<div className="rail-tabs" data-mock-hint={t('home.mockHint')} data-mock-label={t('home.mockLabel')}>
     				<span className="rail-tab dim" title={t('home.railGraph')}>{t('home.graph')}</span>
     				<span className="rail-tab active">{t('home.files')}</span>
