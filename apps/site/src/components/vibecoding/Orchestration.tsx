@@ -12,9 +12,9 @@ type Lane = {
 
 const LANES: Lane[] = [
 	{
-		name: "agent-01",
+		name: "notes",
 		start: 571,
-		activities: ["Read API spec", "Inspect existing routes", "Implement endpoint", "Run tests"],
+		activities: ["Read your notes", "Check the graph", "Draft a suggestion", "Wait for you"],
 		steps: [
 			{ i: 0, duration: 1048 },
 			{ i: 1, duration: 1334 },
@@ -23,9 +23,9 @@ const LANES: Lane[] = [
 		],
 	},
 	{
-		name: "agent-02",
+		name: "graph",
 		start: 857,
-		activities: ["Read UI spec", "Inspect components", "Build share dialog", "Polish states"],
+		activities: ["Read the note", "Look for a connection", "Draft a card", "Wait for you"],
 		steps: [
 			{ i: 0, duration: 1429 },
 			{ i: 1, duration: 1143 },
@@ -34,13 +34,13 @@ const LANES: Lane[] = [
 		],
 	},
 	{
-		name: "agent-03",
+		name: "suggestion",
 		start: 1143,
 		activities: [
-			"Inspect current copy",
-			"Draft empty state",
-			"Waiting for input",
-			"Apply user choice",
+			"Read what you wrote",
+			"Draft the suggestion",
+			"Waiting for you",
+			"Save if you agree",
 		],
 		steps: [
 			{ i: 0, duration: 1238 },
@@ -353,13 +353,13 @@ export function Orchestration() {
 			className="scroll-mt-16 border-b border-border-muted bg-container-header-bg"
 		>
 			<div className="mx-auto max-w-[1200px] px-6 py-8 sm:py-24">
-				<p className="label-mono">Parallel workspace map</p>
+				<p className="label-mono">Several things at once</p>
 
 				{isMobile ? (
 					<div className="mt-8">
 						<div className="flex items-start gap-2">
 							<span className="flex min-w-0 flex-1 items-center rounded-sm border border-primary-muted bg-primary-subtle px-3 py-2 text-xs text-text-default">
-								Project sharing · approved plan
+								Your notes · a suggestion
 							</span>
 							<span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-text-default text-background">
 								<CircleUser className="h-5 w-5" strokeWidth={1.5} />
@@ -367,7 +367,7 @@ export function Orchestration() {
 						</div>
 
 						<span className="send-glow mt-4 inline-block w-fit rounded bg-primary px-3 py-1.5 text-xs text-primary-foreground">
-							main
+							you
 						</span>
 
 						<div className="mt-0 flex flex-col">
@@ -439,7 +439,7 @@ export function Orchestration() {
 						</div>
 
 						<p className="mt-6 text-xs text-text-subtle">
-							2 agents · 2 isolated worktrees · one repository
+							2 agents · working at once · waiting for you
 						</p>
 					</div>
 				) : (
@@ -485,11 +485,11 @@ export function Orchestration() {
 									ref={mainRef}
 									className="send-glow rounded bg-primary px-3 py-1.5 text-xs text-primary-foreground"
 								>
-									main
+									you
 								</span>
 								<div className="flex shrink-0 items-center gap-2">
 									<span className="flex h-[36px] items-center rounded-sm border border-primary-muted bg-primary-subtle px-3.5 text-xs text-text-default">
-										Project sharing · approved plan
+										Your notes · a suggestion
 									</span>
 									<span className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-text-default text-background">
 										<CircleUser className="h-5 w-5" strokeWidth={1.5} />
@@ -544,7 +544,7 @@ export function Orchestration() {
 							</div>
 
 							<p className="relative z-10 mt-6 text-xs text-text-subtle">
-								3 agents · 3 isolated worktrees · one repository
+								3 agents · working at once · waiting for you
 							</p>
 						</div>
 					</div>

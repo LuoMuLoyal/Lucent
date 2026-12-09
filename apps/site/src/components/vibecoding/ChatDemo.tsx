@@ -12,41 +12,41 @@ type Block =
 	| { type: "widget"; chip: string; title: string; options: Choice[] }
 	| { type: "done" };
 
-const worktreeExchange: Block[] = [
-	{ type: "user", text: "What is a worktree, and why does Luminous use them?" },
-	{ type: "activity", text: "read architecture.md · workspace spec" },
+const confirmExchange: Block[] = [
+	{ type: "user", text: "What should I look at?" },
+	{ type: "activity", text: "read your notes · knowledge graph" },
 	{
 		type: "says",
-		text: "A worktree is an isolated working directory connected to the same Git repository. Luminous uses worktrees so each task can have its own branch, files, terminal, and agent session without interfering with other work.",
+		text: "One suggestion, from the notes you already have. Nothing is saved until you agree.",
 	},
 ];
 
-const featureExchange: Block[] = [
-	{ type: "user", text: "How should I start a new feature in Luminous?" },
-	{ type: "activity", text: "read specs/ · project graph" },
+const choiceExchange: Block[] = [
+	{ type: "user", text: "Add it?" },
+	{ type: "activity", text: "waiting for you" },
 	{
 		type: "says",
-		text: "Start with the spec. Define the intended behavior first, then let the implementation follow it. I can help you set up the task.",
+		text: "I can add it, or leave it. Your choice.",
 	},
 	{
 		type: "widget",
-		chip: "Task",
-		title: "What do you want to build?",
+		chip: "Confirm",
+		title: "Add this suggestion?",
 		options: [
-			{ label: "Add a UI feature", desc: "new surface in the app" },
-			{ label: "Fix a bug", desc: "something already broken" },
-			{ label: "Refactor existing code", desc: "no behavior change" },
+			{ label: "Add it", desc: "save it now", rec: true },
+			{ label: "Not yet", desc: "leave it for later" },
+			{ label: "Show the reason", desc: "read why it is here" },
 		],
 	},
-	{ type: "says", text: "Got it. How should I approach the implementation?" },
+	{ type: "says", text: "Where should it go?" },
 	{
 		type: "widget",
-		chip: "Approach",
-		title: "How should I approach the implementation?",
+		chip: "Place",
+		title: "Where should it go?",
 		options: [
-			{ label: "Plan first", desc: "scoped plan before any edits", rec: true },
-			{ label: "Start implementing", desc: "go straight to code" },
-			{ label: "Explore the codebase first", desc: "read before deciding" },
+			{ label: "Today", desc: "the first screen", rec: true },
+			{ label: "Another page", desc: "the same card, elsewhere" },
+			{ label: "Leave it", desc: "do not save it" },
 		],
 	},
 ];
@@ -54,37 +54,37 @@ const featureExchange: Block[] = [
 const SCRIPTS: Record<Positioning, Block[]> = {
 	control: [
 		{ type: "user", text: "What is Luminous? Keep it brief." },
-		{ type: "activity", text: "read README · specs" },
+		{ type: "activity", text: "read your notes · knowledge graph" },
 		{
 			type: "says",
-			text: "Luminous is a worktree IDE for the pi coding agent. It lets you run isolated coding sessions across worktrees, with the editor, terminal, diffs, and specs in one interface.",
+			text: "You write one line. Luminous comes back with a conclusion, and it asks before it changes anything.",
 		},
-		...worktreeExchange,
-		...featureExchange,
+		...confirmExchange,
+		...choiceExchange,
 		{
 			type: "says",
-			text: "I'll inspect the relevant specs and code, propose a scoped plan, and wait for your approval before implementation.",
+			text: "I will wait. Nothing is saved until you agree.",
 		},
 		{ type: "done" },
 	],
 	compounding: [
 		{ type: "user", text: "What is Luminous? Keep it brief." },
-		{ type: "activity", text: "read README · specs" },
+		{ type: "activity", text: "read your notes · knowledge graph" },
 		{
 			type: "says",
-			text: "Luminous is an agentic IDE built around the pi coding agent — isolated workspaces for every task, and project memory in living specs and reusable skills. The longer we work together, the sharper I get.",
+			text: "You write one line. The next suggestion can use what you already wrote, and it still asks before it changes anything.",
 		},
-		...worktreeExchange,
-		{ type: "user", text: "How do you get better over time?" },
-		{ type: "activity", text: "read specs/ · skills/" },
+		...confirmExchange,
+		{ type: "user", text: "Will you still know this tomorrow?" },
+		{ type: "activity", text: "read your notes · skills" },
 		{
 			type: "says",
-			text: "Your project teaches me. Decisions land in living specs I check before touching code, and workflows I repeat become skills. Extensions are next — I'll build the tools your project needs.",
+			text: "Yes. Tomorrow’s suggestion can start from what you write today. MCP servers and skills can add another capability when you want one.",
 		},
-		...featureExchange,
+		...choiceExchange,
 		{
 			type: "says",
-			text: "I'll check the specs, propose a scoped plan, and save the approved design to your spec graph before writing code.",
+			text: "I will keep the thread, and I will still wait for you to confirm.",
 		},
 		{ type: "done" },
 	],

@@ -15,14 +15,12 @@ import { Subtitle } from "./Subtitle";
 
 const COPY: Record<Positioning, { heading: string; subtitle: string }> = {
 	control: {
-		heading: "Give your AI agents a system.",
-		subtitle:
-			"Move from disconnected prompts to a clear, predictable, and fully visible environment for automated code generation.",
+		heading: "Write one line.",
+		subtitle: "Download Luminous and continue from the note you already have.",
 	},
 	compounding: {
-		heading: "Stop starting from zero.",
-		subtitle:
-			"Every session leaves your project smarter — decisions in specs, workflows in skills. Download Luminous and let it learn.",
+		heading: "Write one line.",
+		subtitle: "Download Luminous. Tomorrow’s suggestion can start from what you write today.",
 	},
 };
 

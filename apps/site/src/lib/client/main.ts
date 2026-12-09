@@ -87,19 +87,14 @@ function onInstallSelection(listener: (selection: InstallSelection) => void): vo
 }
 
 /**
- * The terminal is a short scripted session: one question, answered from the
- * visitor's own records and then from the knowledge hypergraph.
- *
- * It used to narrate a CLI install (`curl … install.sh | bash`) and print
- * release checksums. There is no such installer for this project, so the
- * transcript now shows what the product does, and the only outbound link is the
- * releases page.
+ * The terminal is a short scripted session: one question, then three lines.
+ * The typewriter and the replay of the mark stay as they are.
  */
-const QUERY_COMMAND = 'luminous ask "headache after ibuprofen?"';
+const QUERY_COMMAND = 'luminous ask "what should I look at?"';
 const QUERY_OUTPUT: readonly string[] = [
-	"⬥ records · 12 sparse entries · 7 days",
-	"⬥ hypergraph · ibuprofen → CYP2C9 · 3 paths",
-	"✓ 2 findings · coverage 78%",
+	"⬥ notes · 1 new · this morning",
+	"⬥ graph · 2 connections",
+	"✓ suggestion · ready when you are",
 ];
 
 /** The blue mark, inlined — same artwork as `public/favicon.svg`. */

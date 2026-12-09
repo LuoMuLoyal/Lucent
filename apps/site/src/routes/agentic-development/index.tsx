@@ -33,5 +33,5 @@ window.setTimeout(() => {
       },
     ],
   }),
-  component: () => <Landing heroTitle="Agentic development without losing control." />,
+  component: () => <Landing heroTitle="It starts from the note you already wrote." />,
 })

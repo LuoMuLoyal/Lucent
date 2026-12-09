@@ -13,7 +13,7 @@ import { SiteHeader } from "./SiteHeader";
 import { Isolation, SpecFirst } from "./Workflow";
 
 export function Landing({
-	heroTitle = "Vibe code without losing control.",
+	heroTitle = "Write one line. Get a conclusion.",
 	positioning = "control",
 }: {
 	heroTitle?: string;

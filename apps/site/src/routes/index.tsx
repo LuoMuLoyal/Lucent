@@ -38,12 +38,12 @@ function Home() {
 
   return (
 <IdeShell workspace="site" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
-				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>WHY Luminous</a>
-				<a className="ft-row file depth-1" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>FEATURES</a>
-				<a className="ft-row file depth-2" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-git-branch" /></svg>worktrees</a>
-				<a className="ft-row file depth-2" href="#editor"><svg className="i" aria-hidden="true"><use href="#i-square-pen" /></svg>editor</a>
-				<a className="ft-row file depth-2" href="#agent-chat"><svg className="i" aria-hidden="true"><use href="#i-message-square" /></svg>agent-chat</a>
-				<a className="ft-row file depth-2" href="#specs"><svg className="i" aria-hidden="true"><use href="#i-file-text" /></svg>specs</a>
+				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>{t('home.fileWhy')}</a>
+				<a className="ft-row file depth-1" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>{t('home.fileFeatures')}</a>
+				<a className="ft-row file depth-2" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-sparkles" /></svg>{t('home.fileToday')}</a>
+				<a className="ft-row file depth-2" href="#editor"><svg className="i" aria-hidden="true"><use href="#i-square-pen" /></svg>{t('home.fileLayout')}</a>
+				<a className="ft-row file depth-2" href="#agent-chat"><svg className="i" aria-hidden="true"><use href="#i-message-square" /></svg>{t('home.fileAssistant')}</a>
+				<a className="ft-row file depth-2" href="#specs"><svg className="i" aria-hidden="true"><use href="#i-file-text" /></svg>{t('home.fileGraph')}</a>
 				<a className="ft-row file depth-1" href="#install"><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>INSTALL.md</a>
 				<a className="ft-row file depth-1" href="#contributing"><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>CONTRIBUTING</a></>}>
 			<nav className="tabstrip" aria-label="Editor tabs"></nav>
@@ -103,198 +103,153 @@ function Home() {
 
 				{/* ── why.md ── */}
 				<section className="file-section" id="why" data-file="why.md">
-					<p className="file-comment">&lt;!-- WHY Luminous --&gt;</p>
-					<h2>Why Luminous</h2>
+					<p className="file-comment">&lt;!-- {t('home.fileWhy')} --&gt;</p>
+					<h2>{t('home.fileWhy')}</h2>
 					<div className="beats">
 						<div className="beat">
-							<h3>Agents deserve worktrees, not your working tree.</h3>
-							<p>
-								Every workspace is a real <code>git worktree</code> — its own branch, its own
-								cwd. Run several agents in parallel; each one's mess stays on its branch, and
-								<code>main</code> stays clean until you say otherwise.
-							</p>
+							<h3>{t('home.why1Title')}</h3>
+							<p>{t('home.why1Body')}</p>
 						</div>
 						<div className="beat">
-							<h3>Specs are the ground truth.</h3>
-							<p>
-								Luminous is built spec-first, and so are your projects: a connected graph of
-								spec files lives beside the code, and the agent reads, searches, and maintains
-								it with dedicated tools. Intent survives the session.
-							</p>
+							<h3>{t('home.why2Title')}</h3>
+							<p>{t('home.why2Body')}</p>
 						</div>
 						<div className="beat">
-							<h3>A thin host, a real engine.</h3>
-							<p>
-								The <a href="https://pi.dev"><code>pi</code> coding agent</a>
-								runs in-process and owns models, skills, compaction, and cost. Luminous owns
-								the workspace, the editor, and the wire — it never assembles prompts behind
-								your back.
-							</p>
+							<h3>{t('home.why3Title')}</h3>
+							<p>{t('home.why3Body')}</p>
 						</div>
 					</div>
 				</section>
 
 				{/* ── features/worktrees.md ── */}
 				<section className="file-section" id="worktrees" data-file="features/worktrees.md">
-					<p className="file-comment">&lt;!-- FEATURES / worktrees --&gt;</p>
-					<h2>Projects &rarr; workspaces</h2>
-					<p>
-						A project is any local git repo. A workspace is a <code>git worktree</code> cut from
-						it — created in one click, listed in the rail, disposable without ceremony.
-					</p>
-					<pre className="code-block"><code><span className="sx-cm"># one repo, three parallel lines of thought</span>
-~/code/my-repo                        <span className="sx-cm">← project</span>
-└─ ~/.luminous/worktrees/
-   ├─ workspace-1   <span className="sx-str">⎇ feature/auth</span>      <span className="sx-cm">agent A building</span>
-   ├─ workspace-2   <span className="sx-str">⎇ fix/flaky-test</span>    <span className="sx-cm">agent B fixing</span>
-   └─ workspace-3   <span className="sx-str">⎇ spike/ideas</span>       <span className="sx-cm">you, exploring</span></code></pre>
+					<p className="file-comment">&lt;!-- {t('home.fileToday')} --&gt;</p>
+					<h2>{t('home.todayTitle')}</h2>
+					<p>{t('home.todayBody')}</p>
+					<pre className="code-block"><code><span className="sx-cm"># open the app</span>
+today                                 <span className="sx-cm">← first screen</span>
+└─ what is here
+   ├─ suggestion   <span className="sx-str">ready</span>             <span className="sx-cm">with the reason</span>
+   ├─ note         <span className="sx-str">this morning</span>      <span className="sx-cm">you wrote it</span>
+   └─ one tap      <span className="sx-str">confirm</span>           <span className="sx-cm">when you agree</span></code></pre>
 					<ul>
-						<li>Own branch + cwd per workspace — files, diffs, terminals, and chats all scope to it.</li>
-						<li>Switch workspaces instantly; nothing reloads, nothing leaks across.</li>
-						<li>Merge the good one, delete the rest. Your repo never noticed the chaos.</li>
+						<li>{t('home.todayItem1')}</li>
+						<li>{t('home.todayItem2')}</li>
+						<li>{t('home.todayItem3')}</li>
 					</ul>
 				</section>
 
 				{/* ── features/editor.md ── */}
 				<section className="file-section" id="editor" data-file="features/editor.md">
-					<p className="file-comment">&lt;!-- FEATURES / editor --&gt;</p>
-					<h2>A real IDE around the agent</h2>
-					<p>Watch the agent work — or work beside it — without leaving the page.</p>
+					<p className="file-comment">&lt;!-- {t('home.fileLayout')} --&gt;</p>
+					<h2>{t('home.layoutTitle')}</h2>
+					<p>{t('home.layoutBody')}</p>
 					<div className="feature-grid">
 						<div className="feature-card">
-							<h3><svg className="i" aria-hidden="true"><use href="#i-panels-top-left" /></svg> Monaco editor tabs</h3>
-							<p>The VS Code editor engine: syntax everywhere, rendered markdown with a source toggle, file tabs per workspace.</p>
+							<h3><svg className="i" aria-hidden="true"><use href="#i-panels-top-left" /></svg> {t('home.layout1Title')}</h3>
+							<p>{t('home.layout1Body')}</p>
 						</div>
 						<div className="feature-card">
-							<h3><svg className="i" aria-hidden="true"><use href="#i-folder-tree" /></svg> Files tree</h3>
-							<p>The active worktree at a glance — like the rail on the right of this very page.</p>
+							<h3><svg className="i" aria-hidden="true"><use href="#i-sparkles" /></svg> {t('home.layout2Title')}</h3>
+							<p>{t('home.layout2Body')}</p>
 						</div>
 						<div className="feature-card">
-							<h3><svg className="i" aria-hidden="true"><use href="#i-git-branch-plus" /></svg> Changes</h3>
-							<p>A live git diff of the workspace branch, so you review the agent's work as it lands.</p>
+							<h3><svg className="i" aria-hidden="true"><use href="#i-check" /></svg> {t('home.layout3Title')}</h3>
+							<p>{t('home.layout3Body')}</p>
 						</div>
 						<div className="feature-card">
-							<h3><svg className="i" aria-hidden="true"><use href="#i-square-terminal" /></svg> Terminals</h3>
-							<p>Real PTYs scoped to the worktree — run the tests yourself while the agent keeps typing.</p>
+							<h3><svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg> {t('home.layout4Title')}</h3>
+							<p>{t('home.layout4Body')}</p>
 						</div>
 					</div>
 				</section>
 
 				{/* ── features/agent-chat.md ── */}
 				<section className="file-section" id="agent-chat" data-file="features/agent-chat.md">
-					<p className="file-comment">&lt;!-- FEATURES / agent-chat --&gt;</p>
-					<h2>Chats that stream like the engine thinks</h2>
-					<p>
-						This transcript is a real <code>pi</code> session, captured in Luminous while it
-						worked on its own repo:
-					</p>
+					<p className="file-comment">&lt;!-- {t('home.fileAssistant')} --&gt;</p>
+					<h2>{t('home.askTitle')}</h2>
+					<p>{t('home.askBody')}</p>
 					<div className="chat-demo" id="chat-demo">
 						<div className="chat-msg user" data-step>
-							Quick tour: what is Luminous, and what are the three rings of its architecture?
-							Keep it brief.
+							{t('home.askUser')}
 						</div>
 						<div className="chat-activity" data-step>
 							<svg className="i" aria-hidden="true"><use href="#i-check" /></svg>
-							<span>read <code>goal-and-requirements.md</code> · <code>architecture.md</code></span>
+							<span>{t('home.askActivity')}</span>
 						</div>
 						<div className="chat-msg assistant">
-							<p data-step>
-								Luminous is the agentic IDE built around the <code>pi</code> coding agent —
-								a thin host that runs <code>pi</code> in-process and bridges it to a rich UI,
-								while <code>pi</code> owns models, skills, compaction, cost, and session state.
-							</p>
-							<p data-step>The <strong>three rings</strong>:</p>
+							<p data-step>{t('home.askAnswer')}</p>
+							<p data-step><strong>{t('home.askNext')}</strong></p>
 							<ol>
-								<li data-step>
-									<strong>Engine host</strong> (<code>packages/server</code>) —
-									<code>createServer()</code> runs an HTTP+WS host plus an
-									<code>AgentSessionManager</code>: one in-process <code>pi</code> session per tab.
-								</li>
-								<li data-step>
-									<strong>The wire</strong> (<code>packages/contracts</code>) — the typed,
-									versioned protocol between host and UI. Types only.
-								</li>
-								<li data-step>
-									<strong>UI client</strong> (<code>apps/web</code>) — mobile-first React that
-									ships independently and dials any host over the wire.
-								</li>
+								<li data-step>{t('home.askStep1')}</li>
+								<li data-step>{t('home.askStep2')}</li>
+								<li data-step>{t('home.askStep3')}</li>
 							</ol>
 						</div>
 						<div className="chat-done" data-step>
-							<span><svg className="i" aria-hidden="true"><use href="#i-check" /></svg> Done</span>
-							<span>5s · 25.9k tok · $0.17</span>
+							<span><svg className="i" aria-hidden="true"><use href="#i-check" /></svg> {t('home.askDone')}</span>
+							<span>{t('home.askConfirm')}</span>
 						</div>
 						<div className="chat-composer" aria-hidden="true">
-							<div className="composer-box">Message the agent… (@ files · / commands · Enter to send)</div>
+							<div className="composer-box">{t('home.askComposer')}</div>
 							<div className="composer-row">
-								<span className="chip">Claude Opus 4.8 <svg className="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></span>
-								<span className="chip chip-dim">EFFORT&nbsp;<b>Low</b></span>
+								<span className="chip">{t('home.askChip')} <svg className="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></span>
+								<span className="chip chip-dim">{t('home.askConfirm')}</span>
 								<span className="send-btn"><svg className="i" aria-hidden="true"><use href="#i-arrow-up" /></svg></span>
 							</div>
 						</div>
 					</div>
 					<ul>
-						<li>Several sessions per workspace, streaming concurrently.</li>
-						<li>Pick the model per session; tokens and cost tick live in the header.</li>
-						<li>Steer a running turn or queue a follow-up — no waiting for the agent to finish.</li>
-						<li>Interactive tools: the agent can ask structured questions back, right in the chat.</li>
+						<li>{t('home.askItem1')}</li>
+						<li>{t('home.askItem2')}</li>
+						<li>{t('home.askItem3')}</li>
+						<li>{t('home.askItem4')}</li>
 					</ul>
 				</section>
 
 				{/* ── features/specs.md ── */}
 				<section className="file-section" id="specs" data-file="features/specs.md">
-					<p className="file-comment">&lt;!-- FEATURES / specs --&gt;</p>
-					<h2>Specs are first-class</h2>
-					<p>
-						Every module carries a <code>SPEC.md</code> with frontmatter linking it into a graph —
-						goal, architecture, modules, tasks. The bundled <code>pi-spec-graph</code> extension
-						gives the agent <code>spec_*</code> tools to search, navigate, and maintain it, and
-						the Specs tab renders the live graph of your worktree:
-					</p>
+					<p className="file-comment">&lt;!-- {t('home.fileGraph')} --&gt;</p>
+					<h2>{t('home.threadTitle')}</h2>
+					<p>{t('home.threadBody')}</p>
 					<div className="spec-tree">
 						<div className="spec-row depth-0">
 							<svg className="i" aria-hidden="true"><use href="#i-book" /></svg>
-							<span>Luminous — product goal and scope</span>
-							<b className="spec-badge badge-accent">main spec</b>
+							<span>{t('home.thread1')}</span>
+							<b className="spec-badge badge-accent">{t('home.thread1Badge')}</b>
 						</div>
 						<div className="spec-row depth-1">
-							<svg className="i" aria-hidden="true"><use href="#i-fork" /></svg>
-							<span>Luminous — top-level architecture</span>
-							<b className="spec-badge">arch</b>
+							<svg className="i" aria-hidden="true"><use href="#i-sparkles" /></svg>
+							<span>{t('home.thread2')}</span>
+							<b className="spec-badge">{t('home.thread2Badge')}</b>
 						</div>
 						<div className="spec-row depth-2">
-							<svg className="i" aria-hidden="true"><use href="#i-box" /></svg>
-							<span>Engine host (server library)</span>
-							<b className="spec-badge">module</b>
+							<svg className="i" aria-hidden="true"><use href="#i-fork" /></svg>
+							<span>{t('home.thread3')}</span>
+							<b className="spec-badge">{t('home.thread3Badge')}</b>
 						</div>
 						<div className="spec-row depth-3">
-							<svg className="i" aria-hidden="true"><use href="#i-box" /></svg>
-							<span>agent — in-process pi sessions</span>
-							<b className="spec-badge">submodule</b>
+							<svg className="i" aria-hidden="true"><use href="#i-check" /></svg>
+							<span>{t('home.thread4')}</span>
+							<b className="spec-badge">{t('home.thread4Badge')}</b>
 						</div>
 						<div className="spec-row depth-2">
-							<svg className="i" aria-hidden="true"><use href="#i-box" /></svg>
-							<span>Web UI client</span>
-							<b className="spec-badge">module</b>
+							<svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>
+							<span>{t('home.thread5')}</span>
+							<b className="spec-badge">{t('home.thread5Badge')}</b>
 						</div>
 					</div>
-					<pre className="code-block"><code><span className="sx-punct">---</span>
-<span className="sx-prop">id:</span> <span className="sx-str">module-server</span>
-<span className="sx-prop">type:</span> <span className="sx-str">module-design</span>
-<span className="sx-prop">status:</span> <span className="sx-str">active</span>
-<span className="sx-prop">parent:</span> <span className="sx-str">architecture</span>
-<span className="sx-punct">---</span></code></pre>
-					<p>
-						Plain markdown, plain frontmatter, versioned with the code — reading the specs is
-						enough to understand an area and formulate the next task. The agent keeps them honest
-						as it builds.
-					</p>
+					<pre className="code-block"><code><span className="sx-cm"># what it reads before it speaks</span>
+<span className="sx-prop">note</span>        <span className="sx-str">this morning</span>
+<span className="sx-prop">suggestion</span>  <span className="sx-str">ready</span>
+<span className="sx-prop">graph</span>       <span className="sx-str">2 connections</span></code></pre>
+					<p>{t('home.threadClose')}</p>
 				</section>
 
 				<section className="file-section" id="install" data-file="INSTALL.md">
 					<p className="file-comment">&lt;!-- INSTALL.md --&gt;</p>
 					<h2>Install</h2>
-					<p>Choose your platform and start working.</p>
+					<p>{t('home.installLead')}</p>
 					<div className="desktop-download-list">
 						{desktopInstallerPlatforms.map((installer) => (
 							<div className="desktop-download-row" data-desktop-platform={installer.id}>
@@ -311,10 +266,10 @@ function Home() {
 						))}
 					</div>
 					<p className="install-linux-note">Linux: extract the archive, run <code>./installer</code>, and check the <a href={site.github}>native library requirements</a>.</p>
-					<h3 className="install-cli-heading">Browser UI via command line</h3>
-					<p className="browser-ui-note">Install the local launcher, then run <code>luminous</code> to open the browser UI.</p>
+					<h3 className="install-cli-heading">{t('home.installCli')}</h3>
+					<p className="browser-ui-note">{t('home.installCliNote')}</p>
 					<CliInstall />
-					<p className="install-fineprint">Requires <code>git</code> and an authenticated <code>pi</code> provider. See <a href={site.releases}>all releases</a> and <a href={site.github}>advanced CLI options</a>.</p>
+					<p className="install-fineprint"><a href={site.releases}>{t('home.installFine')}</a></p>
 				</section>
 
 				{/* ── CONTRIBUTING.md ─ footer ── */}

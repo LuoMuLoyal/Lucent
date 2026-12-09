@@ -10,9 +10,9 @@ import { withBase } from '@/lib/sites'
 
 const subtitles: Record<Positioning, string> = {
 	control:
-		"Luminous gives every AI agent a clear plan, a separate place to work, and a visible trail of progress. Run multiple agents at once while your project knowledge stays organized.",
+		"Write one line. Luminous comes back with a conclusion, and it asks before it changes anything.",
 	compounding:
-		"Built around the Pi coding agent. Every task gets its own workspace, every decision lands in a living spec, every workflow becomes a reusable skill.",
+		"Write one line. The next suggestion can use what you already wrote, and it still asks before it changes anything.",
 };
 
 export function Hero({ title, positioning }: { title: string; positioning: Positioning }) {

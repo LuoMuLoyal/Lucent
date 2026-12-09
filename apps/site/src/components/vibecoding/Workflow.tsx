@@ -4,14 +4,14 @@ import { Subtitle } from "./Subtitle";
 
 const specFirstCopy: Record<Positioning, { heading: string; subtitle: string }> = {
 	control: {
-		heading: "Spec-first architecture.",
+		heading: "It keeps the thread.",
 		subtitle:
-			"Before touching code, your agent records requirements, boundaries, and expected outcomes in the project spec graph. Once approved, implementation follows that design and is checked against focused tests and repository gates.",
+			"A suggestion is drawn from the note you wrote and the knowledge graph. You see it before anything is saved.",
 	},
 	compounding: {
-		heading: "Living specs.",
+		heading: "It keeps the thread.",
 		subtitle:
-			"Requirements, boundaries, and expected outcomes go into the spec graph before any code. The design stays with the project — checked before every change, never left to rot.",
+			"What you write stays with you. The next suggestion can start from it, and it still waits for you to confirm.",
 	},
 };
 
@@ -29,7 +29,7 @@ export function SpecFirst({ positioning }: { positioning: Positioning }) {
 		<section id="workflow" className="scroll-mt-16 border-b border-border-muted">
 			<div className="mx-auto grid max-w-[1200px] items-start gap-12 px-6 py-12 sm:py-24 md:grid-cols-2">
 				<Reveal>
-					<p className="label-mono">01 / Development strategy</p>
+					<p className="label-mono">01 / A note and a suggestion</p>
 					<h2 className="font-display mt-5 text-2xl leading-tight font-normal sm:text-3xl">
 						{copy.heading}
 					</h2>
@@ -37,19 +37,15 @@ export function SpecFirst({ positioning }: { positioning: Positioning }) {
 				</Reveal>
 				<Reveal delay={90}>
 					<CodePanel>
-						<span className="text-text-muted">$ cat specs/payment-integration.md</span>
+						<span className="text-text-muted">$ luminous ask &quot;what should I look at?&quot;</span>
 						{"\n\n"}
-						<span className="text-text-default">## Requirements</span>
+						<span className="text-text-default">note        this morning</span>
 						{"\n"}
-						<span className="text-text-default">- Integrate Stripe Elements checkout flow</span>
+						<span className="text-text-default">suggestion  ready</span>
 						{"\n"}
-						<span className="text-text-default">
-							- Handle synchronous webhook signature verification
-						</span>
-						{"\n"}
-						<span className="text-text-default">- Ensure robust token rotation logging</span>
+						<span className="text-text-default">graph       2 connections</span>
 						{"\n\n"}
-						<span className="text-primary">✓ Spec validation passed. Ready to spawn agent.</span>
+						<span className="text-primary">✓ Waiting for you to confirm.</span>
 					</CodePanel>
 				</Reveal>
 			</div>
@@ -62,32 +58,26 @@ export function Isolation() {
 		<section id="isolation" className="scroll-mt-16 border-b border-border-muted">
 			<div className="mx-auto grid max-w-[1200px] items-start gap-12 px-6 py-12 sm:py-24 md:grid-cols-2">
 				<Reveal delay={90} className="md:order-2">
-					<p className="label-mono">02 / Isolation environment</p>
+					<p className="label-mono">02 / Several things at once</p>
 					<h2 className="font-display mt-5 text-2xl leading-tight font-normal sm:text-3xl">
-						Parallel workspaces.&nbsp;
+						Several things at once.&nbsp;
 					</h2>
 					<Subtitle className="mt-6">
-						No more switching branches back and forth. Luminous uses local Git worktrees so
-						concurrent tasks can work in separate directories and branches without sharing a dirty
-						index or overwriting one another's files.
+						More than one agent can work in the background. Each change still waits until you agree.
 					</Subtitle>
 				</Reveal>
 				<Reveal className="md:order-1">
 					<CodePanel>
-						<span className="text-text-muted">$ git worktree list</span>
+						<span className="text-text-muted">$ luminous</span>
 						{"\n\n"}
-						<span className="text-text-default">/Users/luminous/dev/app d4c55b6 [main]</span>
+						<span className="text-text-default">notes        reading what you wrote</span>
 						{"\n"}
-						<span className="text-text-default">
-							/Users/luminous/dev/app-auth-fix 7b4aef9 [auth-jwt-fix]
-						</span>
+						<span className="text-text-default">graph        2 connections</span>
 						{"\n"}
-						<span className="text-text-default">
-							/Users/luminous/dev/app-tests-refactor da4c55b [tests-refactor]
-						</span>
+						<span className="text-text-default">suggestion   ready when you are</span>
 						{"\n\n"}
 						<span className="text-primary">
-							Running 3 environments in parallel. No index contamination.
+							3 things in progress. Each one waits for you.
 						</span>
 					</CodePanel>
 				</Reveal>

@@ -33,5 +33,5 @@ window.setTimeout(() => {
       },
     ],
   }),
-  component: () => <Landing heroTitle="The agentic IDE that gets better every time you use it." />,
+  component: () => <Landing heroTitle="The more you write, the more it can tell you." />,
 })

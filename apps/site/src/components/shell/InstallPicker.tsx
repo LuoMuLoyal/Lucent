@@ -44,9 +44,9 @@ export function InstallPicker({ idPrefix }: { idPrefix: string }) {
 					</div>
 				</div>
 				<details className="cli-disclosure">
-					<summary>Browser UI via command line</summary>
+					<summary>Command line</summary>
 					<div className="cli-disclosure-body">
-						<p className="browser-ui-note">Install the local launcher; run <code>luminous</code> to open the browser UI.</p>
+						<p className="browser-ui-note">Install from the command line.</p>
 						{id === "windows" && (
 							<div className="windows-shell-tabs" role="tablist" aria-label="Choose your Windows shell">
 								<button type="button" className="windows-shell-tab" role="tab" id={`${idPrefix}-shell-powershell-tab`} aria-controls={`${idPrefix}-shell-powershell`} aria-selected="true" data-windows-shell="powershell">{windowsShellLabels.powershell}</button>

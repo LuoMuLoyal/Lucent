@@ -32,13 +32,13 @@ export function HeroQuickStart() {
 			</StepCard>
 
 			<StepCard
-				title="Open your project"
-				description="Launch Luminous and choose a Git repository."
+				title="Open Luminous"
+				description="Open it and write one line."
 			/>
 
 			<StepCard
-				title="Start working"
-				description="Create isolated Git worktrees and start agent sessions."
+				title="Read the suggestion"
+				description="It is waiting, with the reason beside it. You confirm before anything is saved."
 			/>
 		</div>
 	);

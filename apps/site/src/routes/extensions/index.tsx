@@ -7,8 +7,8 @@ import { site, socialPreviewImage, withBase } from '@/lib/sites'
 import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 
 const halfLabels: Record<ExtensionHalf, string> = {
-  server: 'Agent tools',
-  web: 'Chat cards',
+  server: 'MCP',
+  web: 'Skill',
 }
 
 const files = [
@@ -18,7 +18,7 @@ const files = [
 
 const title = pageTitle('title.extensions')
 const description =
-  'Community extensions for Luminous: agent tools and chat cards, listed automatically from npm.'
+  'MCP servers and skills for Luminous, listed from npm.'
 
 export const Route = createFileRoute('/extensions/')({
   loader: async () => {
@@ -58,7 +58,7 @@ function ExtensionsPage() {
         <header className="blog-index-header">
           <h1 className="blog-index-title">Extensions</h1>
           <p className="blog-index-subtitle">
-            Agent tools and chat cards from the community, listed from npm.
+            MCP servers and skills from the community, listed from npm.
           </p>
         </header>
 
@@ -71,10 +71,8 @@ function ExtensionsPage() {
         )}
 
         <p className="ext-notice">
-          Listings are automatic and unreviewed: every npm package with the{' '}
-          <code>thinkrail-extension</code> keyword and a valid manifest appears here within about
-          an hour of publishing, unless Luminous&rsquo;s maintainers have delisted it. An
-          extension runs code on your machine and in the app, so install the ones you trust.{' '}
+          MCP servers and skills show up here after they are published. They run on your
+          machine, so install only the ones you trust.{' '}
           <a href="/docs/build-an-extension">Build your own</a>.
         </p>
 
@@ -113,9 +111,8 @@ function ExtensionsPage() {
               </p>
             </div>
             <p className="ext-hint">
-              In Luminous, install one from{' '}
-              <strong>Settings → Extensions &amp; skills → Browse</strong>, or copy its install
-              source here and paste it into <strong>Install package…</strong> on the same page.
+              Copy the install name from a card. These are MCP servers and skills published by
+              other people.
             </p>
             <div className="ext-grid" data-catalog-entries>
               {extensions.map((entry) => (

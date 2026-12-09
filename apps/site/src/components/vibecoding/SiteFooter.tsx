@@ -6,17 +6,16 @@ export function SiteFooter() {
 					<span>
 						Copyright © 2026{" "}
 						<a
-							href="https://www.jetbrains.com"
+							href="https://github.com/LuoMuLoyal"
 							target="_blank"
 							rel="noreferrer"
 							className="text-text-default underline underline-offset-2 transition-colors hover:text-primary"
 						>
-							JetBrains
-						</a>{" "}
-						InnovationHub
-						<span className="hidden sm:inline"> · Apache License 2.0</span>
+							LuoMuLoyal
+						</a>
+						<span className="hidden sm:inline"> · MIT License</span>
 					</span>
-					<span className="block sm:hidden">Apache License 2.0</span>
+					<span className="block sm:hidden">MIT License</span>
 				</div>
 			</div>
 		</footer>

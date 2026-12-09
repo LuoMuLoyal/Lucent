@@ -138,7 +138,7 @@ export function IdeShell({
     			</div>
     			<div className="rail-note" id="rail-note">
     				<svg className="rail-note-icon" aria-hidden="true"><use href="#i-info" /></svg>
-    				<p>A workspace is a <code>git worktree</code>: its own branch, files, terminals, and chats.</p>
+    				<p>Cards are pieces. Keep the ones you use, in the order you want.</p>
     				<button type="button" className="rail-note-dismiss" id="rail-note-dismiss">Understood</button>
     			</div>
 
@@ -152,10 +152,10 @@ export function IdeShell({
     		{/* ══ Right rail: file tree + terminal ══ */}
     		<aside className="rail-right" id="rail-right" aria-label="Files and terminal">
     			<div className="rail-tabs" data-mock-hint="Want the real thing?" data-mock-label="Files and terminal tabs — a static mock">
-    				<span className="rail-tab dim" title="In the app: the worktree's spec graph">Specs</span>
+    				<span className="rail-tab dim" title="In the app: your notes and the knowledge graph">Graph</span>
     				<span className="rail-tab active">Files</span>
-    				<span className="rail-tab dim" title="In the app: the live git diff">Changes</span>
-    				<span className="rail-tab dim" title="In the app: run hooks">Hooks</span>
+    				<span className="rail-tab dim" title="In the app: the cards on this page">Layout</span>
+    				<span className="rail-tab dim" title="In the app: ask, then confirm">Assistant</span>
     			</div>
     			<nav className="filetree" aria-label="Files">
     				{filetree}
@@ -165,7 +165,7 @@ export function IdeShell({
     					<span className="terminal-label">Terminal</span>
     					<button type="button" className="term-replay" data-term-replay hidden>Replay</button>
     				</div>
-    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;headache after ibuprofen?&quot;</span><span className="term-out">⬥ records · 12 sparse entries · 7 days</span><span className="term-out">⬥ hypergraph · ibuprofen → CYP2C9 · 3 paths</span><span className="term-out">✓ 2 findings · coverage 78%</span></pre>
+    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;what should I look at?&quot;</span><span className="term-out">⬥ notes · 1 new · this morning</span><span className="term-out">⬥ graph · 2 connections</span><span className="term-out">✓ suggestion · ready when you are</span></pre>
     			</div>
     		</aside>
     		<div className="rail-backdrop" id="rail-backdrop" hidden></div>

@@ -6,23 +6,23 @@ type Card = { n: string; title: string; body: string; tag?: string };
 const sharedCards = {
 	workspaces: {
 		n: "02",
-		title: "Parallel workspaces",
-		body: "Separate Git worktrees keep concurrent tasks from editing the same checkout.",
+		title: "Several things at once",
+		body: "More than one agent can work in the background.",
 	},
 	changeStream: {
 		n: "03",
-		title: "Live change stream",
-		body: "Interactive diff view tracking every modified source file instantly.",
+		title: "Your layout",
+		body: "Keep the cards you use, in the order you want.",
 	},
 	questions: {
 		n: "04",
-		title: "Interactive questions",
-		body: "Agents pause and prompt you when requirements lack clarity.",
+		title: "You confirm",
+		body: "A change waits until you agree.",
 	},
 	models: {
 		n: "06",
-		title: "Per-session model choice",
-		body: "Choose the provider model and thinking level that fit each coding session.",
+		title: "MCP and skills",
+		body: "Add a connection or a skill when you want another capability.",
 	},
 } satisfies Record<string, Card>;
 
@@ -30,39 +30,38 @@ const CARDS: Record<Positioning, Card[]> = {
 	control: [
 		{
 			n: "01",
-			title: "Spec-first workflow",
-			body: "Convert natural language directly into testable feature specifications.",
+			title: "One note",
+			body: "Write a single line. That is the whole input.",
 		},
 		sharedCards.workspaces,
 		sharedCards.changeStream,
 		sharedCards.questions,
 		{
 			n: "05",
-			title: "Linked project context",
-			body: "Searchable specs preserve requirements, boundaries, and decisions across sessions.",
+			title: "Knowledge graph",
+			body: "The suggestion draws on your notes and the graph together.",
 		},
 		sharedCards.models,
 	],
 	compounding: [
 		{
 			n: "01",
-			title: "Living specs",
-			body: "Specs the agent keeps current — read before every change, updated with every decision.",
+			title: "One note",
+			body: "Write a single line. The next suggestion can start from it.",
 		},
 		sharedCards.workspaces,
 		sharedCards.changeStream,
 		sharedCards.questions,
 		{
 			n: "05",
-			title: "Reusable skills",
-			body: "Teach a workflow once. The agent runs it the same way every time.",
+			title: "Skills",
+			body: "Teach a way of working once. Luminous can use it again.",
 		},
 		sharedCards.models,
 		{
 			n: "07",
-			title: "Extensions",
-			body: "Next: Luminous builds the tools it needs from how you actually work.",
-			tag: "coming soon",
+			title: "Add a capability",
+			body: "MCP servers and skills extend what Luminous can do.",
 		},
 	],
 };

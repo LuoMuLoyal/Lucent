@@ -6,15 +6,15 @@ import { Subtitle } from "./Subtitle";
 const transparency = {
 	n: "01",
 	Icon: View,
-	title: "See what your agents are doing",
-	body: "No black boxes. Every terminal prompt, source code lookup, and tool invocation is rendered in real-time. Know exactly what your agents are exploring.",
+	title: "See the reason",
+	body: "A suggestion shows why it is there. You can read that before you do anything else.",
 };
 
 const parallelism = {
 	n: "03",
 	Icon: ListTree,
-	title: "Run multiple agents without the mess",
-	body: "Each task runs inside its own isolated Git worktree. Run five distinct features in parallel without dealing with lock files, dirty indexes, or branch switching.",
+	title: "Several things at once",
+	body: "More than one agent can work in the background. You still confirm each change.",
 };
 
 const COPY: Record<
@@ -22,44 +22,42 @@ const COPY: Record<
 	{ heading: string; subtitle: string; principles: (typeof transparency)[] }
 > = {
 	control: {
-		heading: "Designed for high-trust development",
-		subtitle:
-			"We do not believe in fully-autonomous software engineering.\u00a0\nWe believe in automated agent orchestration backed by strict human gatekeeping.",
+		heading: "You stay in charge",
+		subtitle: "Luminous can prepare the next step. You decide whether it happens.",
 		principles: [
 			transparency,
 			{
 				n: "02",
 				Icon: ListTodo,
-				title: "Clarify requirements before building",
-				body: "Agents write a dry-run plan and architectural outline before writing code. Review the approach, adjust the constraints, and authorize with confidence.",
+				title: "You confirm",
+				body: "A change waits until you agree. Nothing is saved before that.",
 			},
 			parallelism,
 			{
 				n: "04",
 				Icon: BookOpenText,
-				title: "Keep your project's memory",
-				body: "Keep requirements, module boundaries, and architecture decisions in a linked spec graph that future sessions can search before changing code.",
+				title: "It keeps the thread",
+				body: "The suggestion comes from your notes and the knowledge graph, not from the last sentence alone.",
 			},
 		],
 	},
 	compounding: {
-		heading: "Designed to compound",
-		subtitle:
-			"Most agents forget everything between sessions.\u00a0\nLuminous remembers — and what it learns today makes it faster tomorrow.",
+		heading: "It keeps the thread",
+		subtitle: "What you write today is there tomorrow, when the next suggestion is ready.",
 		principles: [
 			transparency,
 			{
 				n: "02",
 				Icon: ListTodo,
-				title: "Plan first — keep the plan",
-				body: "Agents draft a plan before touching code. Approved designs land in living specs and stay with the project.",
+				title: "You confirm",
+				body: "A change waits until you agree. Nothing is saved before that.",
 			},
 			parallelism,
 			{
 				n: "04",
 				Icon: BookOpenText,
-				title: "Living specs, not stale docs",
-				body: "Requirements, boundaries, and decisions in a linked graph the agent reads before every change — and updates as the code evolves.",
+				title: "Tomorrow still has today",
+				body: "The next suggestion can use what you already wrote.",
 			},
 		],
 	},
