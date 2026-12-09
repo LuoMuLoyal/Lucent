@@ -60,9 +60,9 @@ try {
     '/',
     '/blog/',
     '/extensions/',
-    '/vibecoding/',
-    '/agentic-development/',
-    '/agentic-ide/',
+    '/write/',
+    '/note/',
+    '/thread/',
   ]
 
   const pages = [...docPages, ...postPages, ...staticPages]

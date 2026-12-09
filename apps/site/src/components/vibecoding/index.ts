@@ -1,2 +1,2 @@
 export { Landing } from "./Landing";
-export { siteMetadata } from "./siteMetadata";
+export { promoRouteHead, siteMetadata } from "./siteMetadata";

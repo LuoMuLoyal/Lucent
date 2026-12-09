@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { site } from '@/lib/sites'
 
 /**
@@ -8,6 +10,7 @@ import { site } from '@/lib/sites'
  * at the maintainer and the repository while the file transfers.
  */
 export function DownloadThanks() {
+  const { t } = useTranslation('site')
   return (
     <dialog
       className="download-thanks"
@@ -16,14 +19,14 @@ export function DownloadThanks() {
     >
       <div className="download-thanks-head">
         <div>
-          <h2 id="download-thanks-title">Thanks for downloading Luminous!</h2>
-          <p className="download-thanks-note">While it's downloading, here are more useful things:</p>
+          <h2 id="download-thanks-title">{t('home.thanksTitle')}</h2>
+          <p className="download-thanks-note">{t('home.thanksNote')}</p>
         </div>
         <button
           type="button"
           className="download-thanks-close"
           data-download-thanks-close
-          aria-label="Close"
+          aria-label={t('home.thanksClose')}
         >
           <svg className="i" aria-hidden="true">
             <use href="#i-x" />
@@ -34,7 +37,7 @@ export function DownloadThanks() {
             <svg className="i" aria-hidden="true">
               <use href="#i-mail" />
             </svg>{' '}
-            Email
+            {t('home.email')}
           </h3>
           <p>{site.email}</p>
         </a>
@@ -50,9 +53,9 @@ export function DownloadThanks() {
             <svg className="i i-fill" aria-hidden="true">
               <use href="#i-github" />
             </svg>{' '}
-            View on GitHub
+            {t('home.viewGithub')}
           </h3>
-          <p>Star, report issues, contribute</p>
+          <p>{t('home.thanksGithub')}</p>
         </a>
       </div>
     </dialog>

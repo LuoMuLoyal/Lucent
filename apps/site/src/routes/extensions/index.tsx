@@ -71,9 +71,9 @@ function ExtensionsPage() {
         )}
 
         <p className="ext-notice">
-          MCP servers and skills show up here after they are published. They run on your
-          machine, so install only the ones you trust.{' '}
-          <a href="/docs/build-an-extension">Build your own</a>.
+          MCP servers and skills are in the{' '}
+          <a href={site.github}>Luminous</a> and <a href={site.lucent}>Lucent</a> repositories.{' '}
+          <a href="/docs/build-an-extension">Where the code lives</a>.
         </p>
 
         {extensions.length === 0 ? (
@@ -83,11 +83,13 @@ function ExtensionsPage() {
             </svg>
             <h2 className="ext-empty-title">No extensions yet</h2>
             <p className="ext-empty-text">
-              Build the first one. The guide goes from an empty folder to a published package that
-              is listed here.
+              The code is in the Luminous and Lucent repositories.
             </p>
-            <a className="btn btn-primary" href="/docs/build-an-extension">
-              Build an extension
+            <a className="btn btn-primary" href={site.github}>
+              Luminous
+            </a>{' '}
+            <a className="btn" href={site.lucent}>
+              Lucent
             </a>
           </div>
         ) : (

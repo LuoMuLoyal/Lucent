@@ -64,10 +64,10 @@ function Home() {
 					</p>
 					<div className="send-link" data-send-link hidden>
 						<button type="button" className="btn btn-primary send-link-btn" data-share-install-link="readme">
-							<span className="send-link-label">Send link to my computer</span>
-							<span className="send-link-done" aria-live="polite">Link copied</span>
+							<span className="send-link-label">{t('home.sendLink')}</span>
+							<span className="send-link-done" aria-live="polite">{t('home.linkCopied')}</span>
 						</button>
-						<p className="send-link-note">Luminous runs on macOS, Windows, and Linux.</p>
+						<p className="send-link-note">{t('home.platformsNote')}</p>
 					</div>
 					<div className="hero-ctas">
 						<div className="hero-download">
@@ -81,13 +81,13 @@ function Home() {
 								<span data-hero-download-label>{heroDownload.label}</span>
 							</a>
 							<a className="hero-download-other" href="#install">
-								Other platforms & CLI
+								{t('home.otherPlatforms')}
 								<svg className="i" aria-hidden="true"><use href="#i-chevron-down" /></svg>
 							</a>
 						</div>
 						<a className="btn" href={site.github} target="_blank" rel="noopener noreferrer">
 							<svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>
-							View on GitHub
+							{t('home.viewGithub')}
 							<span className="gh-stars" hidden title="GitHub stars">
 								<svg className="i" aria-hidden="true"><use href="#i-star" /></svg>
 								<span data-gh-stars-count></span>
@@ -96,7 +96,7 @@ function Home() {
 						</a>
 						<a className="btn" href={`mailto:${site.email}`}>
 							<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
-							Email
+							{t('home.email')}
 						</a>
 					</div>
 				</section>
@@ -248,7 +248,7 @@ today                                 <span className="sx-cm">← first screen</
 
 				<section className="file-section" id="install" data-file="INSTALL.md">
 					<p className="file-comment">&lt;!-- INSTALL.md --&gt;</p>
-					<h2>Install</h2>
+					<h2>{t('home.installHeading')}</h2>
 					<p>
 						{t('home.installLead')}{' '}
 						<a href={site.web} target="_blank" rel="noopener noreferrer">{t('home.installWeb')}</a>
@@ -268,7 +268,13 @@ today                                 <span className="sx-cm">← first screen</
 							</div>
 						))}
 					</div>
-					<p className="install-linux-note">Linux: extract the archive, run <code>./installer</code>, and check the <a href={site.github}>native library requirements</a>.</p>
+					<p className="install-linux-note">
+						<Trans
+							i18nKey="home.installLinux"
+							ns="site"
+							components={{ code: <code />, req: <a href={site.github} /> }}
+						/>
+					</p>
 					<h3 className="install-cli-heading">{t('home.installCli')}</h3>
 					<p className="browser-ui-note">{t('home.installCliNote')}</p>
 					<CliInstall />
@@ -278,20 +284,25 @@ today                                 <span className="sx-cm">← first screen</
 				{/* ── CONTRIBUTING.md ─ footer ── */}
 				<section className="file-section footer-section" id="contributing" data-file="CONTRIBUTING.md">
 					<p className="file-comment">&lt;!-- CONTRIBUTING --&gt;</p>
-					<h2>Open source, spec-first</h2>
+					<h2>{t('home.footerTitle')}</h2>
 					<p>
-						Luminous is a <a href="https://github.com/LuoMuLoyal">LuoMuLoyal</a> project,
-						licensed <a href={`${site.github}/blob/main/LICENSE`}>MIT</a>.
-						The repo is developed spec-first — the top-level specs are the product's ground truth,
-						and this website is itself a module with a <code>SPEC.md</code>.
+						<Trans
+							i18nKey="home.footerBody"
+							ns="site"
+							components={{
+								owner: <a href="https://github.com/LuoMuLoyal" />,
+								license: <a href={`${site.github}/blob/main/LICENSE`} />,
+								code: <code />,
+							}}
+						/>
 					</p>
-					<nav className="footer-links" aria-label="Project links">
-						<a href={site.github}><svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>GitHub</a>
-					<a href={`mailto:${site.email}`}><svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>Email</a>
-						<a href={`${site.github}/issues`}><svg className="i" aria-hidden="true"><use href="#i-bug" /></svg>Issues</a>
-						<a href={`${site.github}/blob/main/CONTRIBUTING.md`}><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>Contributing</a>
-						<a href={`${site.github}/blob/main/CODE_OF_CONDUCT.md`}><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>Code of Conduct</a>
-						<a href={site.releases}><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>Releases</a>
+					<nav className="footer-links" aria-label={t('home.footerNav')}>
+						<a href={site.github}><svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>{t('home.github')}</a>
+					<a href={`mailto:${site.email}`}><svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>{t('home.email')}</a>
+						<a href={`${site.github}/issues`}><svg className="i" aria-hidden="true"><use href="#i-bug" /></svg>{t('home.footerIssues')}</a>
+						<a href={`${site.github}/blob/main/CONTRIBUTING.md`}><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>{t('home.footerContributing')}</a>
+						<a href={`${site.github}/blob/main/CODE_OF_CONDUCT.md`}><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>{t('home.footerConduct')}</a>
+						<a href={site.releases}><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>{t('home.footerReleases')}</a>
 						<a href={site.web} target="_blank" rel="noopener noreferrer"><svg className="i" aria-hidden="true"><use href="#i-panels-top-left" /></svg>{t('home.installWeb')}</a>
 					</nav>
 				</section>

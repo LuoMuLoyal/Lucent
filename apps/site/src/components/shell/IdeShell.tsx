@@ -1,5 +1,6 @@
 import { IconSprite } from '@/components/shell/IconSprite'
 import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Copyright } from '@/components/shell/Copyright'
 import { DownloadThanks } from '@/components/shell/DownloadThanks'
@@ -22,6 +23,7 @@ export function IdeShell({
   children: ReactNode
   filetree?: ReactNode
 }) {
+  const { t } = useTranslation('site')
   useEffect(() => {
     const note = document.getElementById('rail-note')
     if (!note) return
@@ -36,7 +38,7 @@ export function IdeShell({
     <>
       <IconSprite />
 
-    <a className="skip-link" href={skipHref}>Skip to content</a>
+    <a className="skip-link" href={skipHref}>{t('home.skip')}</a>
 
     <div className="window">
     	{/* ══ Title bar ══ */}
@@ -50,38 +52,38 @@ export function IdeShell({
     			</span>
     			<span className="scope-branch">
     				<svg className="i" aria-hidden="true"><use href="#i-branch" /></svg>
-    				workspace/{workspace} · from main
+    				{t('home.scopeBranch', { workspace })}
     			</span>
     		</div>
     		<div className="titlebar-right">
     			<a
     				className="chrome-btn gh-btn"
     				href={site.github}
-    				aria-label="Luminous on GitHub"
+    				aria-label={t('home.githubAria')}
     			>
     				<svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>
     				<span className="gh-stars" id="gh-stars" hidden></span>
     			</a>
-    			<a className="chrome-btn mail-btn" href={`mailto:${site.email}`} aria-label={`Email ${site.email}`}>
+    			<a className="chrome-btn mail-btn" href={`mailto:${site.email}`} aria-label={`${t('home.email')} ${site.email}`}>
     				<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
     			</a>
     			<InstallLauncher placement="titlebar" />
     			<ThemeToggle />
-    			<button type="button" className="chrome-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="rail-right" aria-label="Open file tree">
+    			<button type="button" className="chrome-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="rail-right" aria-label={t('home.openFiles')}>
     				<svg className="i" aria-hidden="true"><use href="#i-menu" /></svg>
     			</button>
     		</div>
     		<div className="install-popover" id="install-popover" popover="auto" role="dialog" aria-labelledby="install-popover-title" data-install-popover>
-    			<p className="install-popover-title"><span id="install-popover-title">Install Luminous</span> <small>free · open source</small></p>
+    			<p className="install-popover-title"><span id="install-popover-title">{t('home.installPopover')}</span> <small>{t('home.installFree')}</small></p>
     			<InstallPicker idPrefix="header" />
     			<div className="install-popover-foot">
     				<a href={site.github} target="_blank" rel="noopener noreferrer">
     					<svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>
-    					Star on GitHub
+    					{t('home.starGithub')}
     				</a>
     				<a href={`mailto:${site.email}`}>
     					<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
-    					Questions? Email
+    					{t('home.questionsEmail')}
     				</a>
     			</div>
     		</div>
@@ -89,9 +91,9 @@ export function IdeShell({
 
     	<div className="cols">
     		{/* ══ Left rail: projects ══ */}
-    		<aside className="rail-left" aria-label="Projects">
+    		<aside className="rail-left" aria-label={t('home.projects')}>
     			<div className="rail-left-nav">
-    				<div className="rail-heading">Projects <svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></div>
+    				<div className="rail-heading">{t('home.projects')} <svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></div>
     				<div className="tree">
     					<div className="tree-row active">
     						<svg className="i" aria-hidden="true"><use href="#i-chevron-down" /></svg>
@@ -108,7 +110,7 @@ export function IdeShell({
     						aria-current={nav === "landing" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-file" /></svg>
-    						<span>Landing</span>
+    						<span>{t('home.landing')}</span>
     					</a>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "blog" }])}
@@ -116,7 +118,7 @@ export function IdeShell({
     						aria-current={nav === "blog" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-file-text" /></svg>
-    						<span>Blog</span>
+    						<span>{t('home.blog')}</span>
     					</a>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "docs" }])}
@@ -124,7 +126,7 @@ export function IdeShell({
     						aria-current={nav === "docs" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-book" /></svg>
-    						<span>Docs</span>
+    						<span>{t('home.docs')}</span>
     					</a>
     					<a
     						className={cls(["tree-row", "page", { selected: nav === "extensions" }])}
@@ -132,14 +134,14 @@ export function IdeShell({
     						aria-current={nav === "extensions" ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>
-    						<span>Extensions</span>
+    						<span>{t('home.extensions')}</span>
     					</a>
     				</div>
     			</div>
     			<div className="rail-note" id="rail-note">
     				<svg className="rail-note-icon" aria-hidden="true"><use href="#i-info" /></svg>
-    				<p>Cards are pieces. Keep the ones you use, in the order you want.</p>
-    				<button type="button" className="rail-note-dismiss" id="rail-note-dismiss">Understood</button>
+    				<p>{t('home.layoutBody')}</p>
+    				<button type="button" className="rail-note-dismiss" id="rail-note-dismiss">{t('home.understood')}</button>
     			</div>
 
     		</aside>
@@ -150,20 +152,20 @@ export function IdeShell({
     		</div>
 
     		{/* ══ Right rail: file tree + terminal ══ */}
-    		<aside className="rail-right" id="rail-right" aria-label="Files and terminal">
-    			<div className="rail-tabs" data-mock-hint="Want the real thing?" data-mock-label="Files and terminal tabs — a static mock">
-    				<span className="rail-tab dim" title="In the app: your notes and the knowledge graph">Graph</span>
-    				<span className="rail-tab active">Files</span>
-    				<span className="rail-tab dim" title="In the app: the cards on this page">Layout</span>
-    				<span className="rail-tab dim" title="In the app: ask, then confirm">Assistant</span>
+    		<aside className="rail-right" id="rail-right" aria-label={t('home.filesTerminal')}>
+    			<div className="rail-tabs" data-mock-hint={t('home.mockHint')} data-mock-label={t('home.mockLabel')}>
+    				<span className="rail-tab dim" title={t('home.railGraph')}>{t('home.graph')}</span>
+    				<span className="rail-tab active">{t('home.files')}</span>
+    				<span className="rail-tab dim" title={t('home.railLayout')}>{t('home.layout')}</span>
+    				<span className="rail-tab dim" title={t('home.railAssistant')}>{t('home.assistant')}</span>
     			</div>
-    			<nav className="filetree" aria-label="Files">
+    			<nav className="filetree" aria-label={t('home.files')}>
     				{filetree}
     			</nav>
     			<div className="terminal">
     				<div className="terminal-head">
-    					<span className="terminal-label">Terminal</span>
-    					<button type="button" className="term-replay" data-term-replay hidden>Replay</button>
+    					<span className="terminal-label">{t('home.terminal')}</span>
+    					<button type="button" className="term-replay" data-term-replay hidden>{t('home.replay')}</button>
     				</div>
     				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;what should I look at?&quot;</span><span className="term-out">⬥ notes · 1 new · this morning</span><span className="term-out">⬥ graph · 2 connections</span><span className="term-out">✓ suggestion · ready when you are</span></pre>
     			</div>

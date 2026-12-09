@@ -44,6 +44,8 @@ export const site = {
   /** Public contact. There is no community chat; mail links point here. */
   email: 'luomuloyal@outlook.com',
   github: 'https://github.com/LuoMuLoyal/Luminous',
+  /** Backend and this website. */
+  lucent: 'https://github.com/LuoMuLoyal/Lucent',
   releases: 'https://github.com/LuoMuLoyal/Luminous/releases',
   /**
    * The app in the browser. GitHub Pages until a domain is bound; swap this

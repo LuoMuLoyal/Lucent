@@ -26,8 +26,8 @@ describe("installShareUrl", () => {
 		expect(installShareUrl("https://lumi.devluo.com/?utm_source=reddit&gclid=abc#why", "readme")).toBe(
 			"https://lumi.devluo.com/?utm_source=send_to_computer&utm_medium=share#readme",
 		);
-		expect(installShareUrl("https://lumi.devluo.com/vibecoding/", "quick-start")).toBe(
-			"https://lumi.devluo.com/vibecoding/?utm_source=send_to_computer&utm_medium=share#quick-start",
+		expect(installShareUrl("https://lumi.devluo.com/write/", "quick-start")).toBe(
+			"https://lumi.devluo.com/write/?utm_source=send_to_computer&utm_medium=share#quick-start",
 		);
 	});
 });

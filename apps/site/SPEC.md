@@ -45,17 +45,17 @@ ships in the binary.
 
 ## Routes
 
-| Route                   | Kind                                                   |
-| ----------------------- | ------------------------------------------------------ |
-| `/`                     | landing, IDE shell                                     |
-| `/docs/$`               | fumadocs catch-all over `content/docs/`                |
-| `/blog/`, `/blog/$slug` | blog index and post                                    |
-| `/extensions/`          | catalog showcase                                       |
-| `/vibecoding/`          | promo route (own React tree, own CSS)                  |
-| `/agentic-development/` | same page, different hero, canonical to `/vibecoding/` |
-| `/agentic-ide/`         | same page, different hero, canonical to `/vibecoding/` |
-| `/graph`                | documentation knowledge graph                          |
-| `/$`                    | not found                                              |
+| Route                   | Kind                                              |
+| ----------------------- | ------------------------------------------------- |
+| `/`                     | landing, IDE shell                                |
+| `/docs/$`               | fumadocs catch-all over `content/docs/`           |
+| `/blog/`, `/blog/$slug` | blog index and post                               |
+| `/extensions/`          | catalog showcase                                  |
+| `/write/`               | promo route (own React tree, own CSS)             |
+| `/note/`                | same page, different hero, canonical to `/write/` |
+| `/thread/`              | same page, different hero, canonical to `/write/` |
+| `/graph`                | documentation knowledge graph                     |
+| `/$`                    | not found                                         |
 
 `/api/search/json`, `/blog/rss.xml` and `/extensions/catalog.json` are **files**
 written by build scripts, not routes.
@@ -117,9 +117,11 @@ There are no posts in the repository today — that guide is the whole blog.
 
 ## Extensions
 
-`/extensions/` lists npm packages carrying the `thinkrail-extension` keyword with
-a valid `thinkrail` manifest, and publishes `extensions/catalog.json`. The keyword
-and the manifest field are the registry protocol; they are not the site's name.
+`/docs/build-an-extension/` and `/docs/extension-reference/` point at
+`site.github` and `site.lucent`. `/extensions/` still lists npm packages that
+carry the `thinkrail-extension` keyword with a valid `thinkrail` manifest, and
+publishes `extensions/catalog.json`. That keyword and manifest field are the
+registry protocol the catalog was built to read.
 `EXTENSION_CATALOG_SOURCE=npm` queries the registry at build time; unset or
 `sample` replays `src/lib/fixtures/npmRegistry.json` and the page says so.
 `extension-denylist.json` is the delisting lever. Entries are unreviewed, so
