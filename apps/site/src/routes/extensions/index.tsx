@@ -71,9 +71,10 @@ function ExtensionsPage() {
         )}
 
         <p className="ext-notice">
-          MCP servers and skills are in the{' '}
-          <a href={site.github}>Luminous</a> and <a href={site.lucent}>Lucent</a> repositories.{' '}
-          <a href="/docs/build-an-extension">Where the code lives</a>.
+          How MCP servers and skills work is in the{' '}
+          <a href="/docs/build-an-extension">guide</a>. Each endpoint is in the{' '}
+          <a href="/docs/extension-reference">reference</a>, and the request shapes are in the{' '}
+          <a href="/api-reference/">API reference</a>.
         </p>
 
         {extensions.length === 0 ? (
@@ -83,13 +84,13 @@ function ExtensionsPage() {
             </svg>
             <h2 className="ext-empty-title">No extensions yet</h2>
             <p className="ext-empty-text">
-              The code is in the Luminous and Lucent repositories.
+              The endpoints and the rules for installing them are in the docs.
             </p>
-            <a className="btn btn-primary" href={site.github}>
-              Luminous
+            <a className="btn btn-primary" href="/docs/build-an-extension">
+              Guide
             </a>{' '}
-            <a className="btn" href={site.lucent}>
-              Lucent
+            <a className="btn" href="/docs/extension-reference">
+              Reference
             </a>
           </div>
         ) : (

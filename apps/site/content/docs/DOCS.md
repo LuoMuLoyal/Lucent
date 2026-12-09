@@ -41,7 +41,7 @@ pages sharing a slug fail the build.
 
 ## Extension pages
 
-`build-an-extension` and `extension-reference` point at the Luminous and Lucent repositories.
+`build-an-extension` and `extension-reference` cite the docs site: the connectors module page, the environment-variable page, and the generated API reference under `/api-reference/`. They do not restate request bodies.
 
 ## Preview
 

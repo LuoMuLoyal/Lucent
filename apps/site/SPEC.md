@@ -117,8 +117,8 @@ There are no posts in the repository today — that guide is the whole blog.
 
 ## Extensions
 
-`/docs/build-an-extension/` and `/docs/extension-reference/` point at
-`site.github` and `site.lucent`. `/extensions/` still lists npm packages that
+`/docs/build-an-extension/` and `/docs/extension-reference/` point at the docs
+site and `/api-reference/` for connectors and skills. `/extensions/` still lists npm packages that
 carry the `thinkrail-extension` keyword with a valid `thinkrail` manifest, and
 publishes `extensions/catalog.json`. That keyword and manifest field are the
 registry protocol the catalog was built to read.
