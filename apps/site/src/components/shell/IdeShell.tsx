@@ -167,7 +167,7 @@ export function IdeShell({
     					<span className="terminal-label">{t('home.terminal')}</span>
     					<button type="button" className="term-replay" data-term-replay hidden>{t('home.replay')}</button>
     				</div>
-    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;what should I look at?&quot;</span><span className="term-out">⬥ notes · 1 new · this morning</span><span className="term-out">⬥ graph · 2 connections</span><span className="term-out">✓ suggestion · ready when you are</span></pre>
+    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;what should I look at?&quot;</span><span className="term-out">≡ reading personal records</span><span className="term-out">◎ knowledge graph · lookup</span><span className="term-out">✚ drug detail · lookup</span><span className="term-out">↯ skill or mcp · called</span><span className="term-out">✓ reply · one suggestion, waiting for you</span></pre>
     			</div>
     		</aside>
     		<div className="rail-backdrop" id="rail-backdrop" hidden></div>

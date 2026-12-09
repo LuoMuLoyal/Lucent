@@ -87,14 +87,16 @@ function onInstallSelection(listener: (selection: InstallSelection) => void): vo
 }
 
 /**
- * The terminal is a short scripted session: one question, then three lines.
- * The typewriter and the replay of the mark stay as they are.
+ * The terminal is a short scripted session: one question, then the lookups,
+ * then a reply. The typewriter and the replay of the mark stay as they are.
  */
 const QUERY_COMMAND = 'luminous ask "what should I look at?"';
 const QUERY_OUTPUT: readonly string[] = [
-	"⬥ notes · 1 new · this morning",
-	"⬥ graph · 2 connections",
-	"✓ suggestion · ready when you are",
+	"≡ reading personal records",
+	"◎ knowledge graph · lookup",
+	"✚ drug detail · lookup",
+	"↯ skill or mcp · called",
+	"✓ reply · one suggestion, waiting for you",
 ];
 
 /** The blue mark, inlined — same artwork as `public/favicon.svg`. */
