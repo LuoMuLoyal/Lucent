@@ -6,7 +6,7 @@ export const siteMetadata = {
 	title: "Luminous — a composable agent of sparse records and a knowledge hypergraph",
 	description:
 		"Jot down one entry. Behind it, multiple agents silently synthesise your records with the knowledge hypergraph, then proactively hand you a conclusion — in a composable interface, with capabilities you can extend.",
-	openGraphImagePath: "/write/og.png",
+	openGraphImagePath: socialPreviewImage,
 } as const;
 
 const landingReadyScript = `document.documentElement.dataset.enhanced = "true";
@@ -27,9 +27,9 @@ export function promoRouteHead() {
 			{ property: "og:title", content: siteMetadata.title },
 			{ property: "og:description", content: siteMetadata.description },
 			{ property: "og:url", content: canonicalUrl.href },
-			{ property: "og:image", content: socialPreviewImage },
+			{ property: "og:image", content: siteMetadata.openGraphImagePath },
 			{ name: "twitter:card", content: "summary_large_image" },
-			{ name: "twitter:image", content: socialPreviewImage },
+			{ name: "twitter:image", content: siteMetadata.openGraphImagePath },
 		],
 		links: [
 			{ rel: "canonical", href: canonicalUrl.href },

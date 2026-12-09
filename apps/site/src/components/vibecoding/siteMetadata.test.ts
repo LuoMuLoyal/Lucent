@@ -6,8 +6,8 @@ describe("vibecoding metadata", () => {
 		expect(new URL(siteMetadata.path, siteMetadata.origin).href).toBe(
 			"https://lumi.devluo.com/write/",
 		);
-		expect(new URL(siteMetadata.openGraphImagePath, siteMetadata.origin).href).toBe(
-			"https://lumi.devluo.com/write/og.png",
+		expect(siteMetadata.openGraphImagePath).toBe(
+			"https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/og/og.png",
 		);
 		expect(siteMetadata.title).toContain("Luminous");
 	});

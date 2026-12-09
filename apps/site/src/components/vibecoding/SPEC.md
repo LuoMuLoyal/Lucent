@@ -16,7 +16,7 @@ further routes over the same module, at `https://lumi.devluo.com/note/` and
 `index.ts` is the only public surface. Each route receives crawlable server-rendered content, then hydrates one React island for stateful interactions.
 
 Two props parameterize `Landing` per route. `heroTitle` defaults to "Write one line. Get a conclusion."
-`/note/` passes "It starts from the note you already wrote." `/thread/` passes "The more you write, the more it can tell you." `positioning` (`"control" | "compounding"`, default `control`) selects the copy variant. The three routes share `siteMetadata` and canonicalize to `https://lumi.devluo.com/write/`.
+`/note/` passes "It starts from the note you already wrote." `/thread/` passes "The more you write, the more it can tell you." `positioning` (`"control" | "compounding"`, default `control`) selects the copy variant. The three routes share `siteMetadata` and canonicalize to `https://lumi.devluo.com/write/`. `og:image` and `twitter:image` use `openGraphImagePath`, the Luminous card at `socialPreviewImage`. The page icon is `public/favicon.svg`.
 
 ## Boundary
 
