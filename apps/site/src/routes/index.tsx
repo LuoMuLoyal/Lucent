@@ -249,7 +249,10 @@ today                                 <span className="sx-cm">← first screen</
 				<section className="file-section" id="install" data-file="INSTALL.md">
 					<p className="file-comment">&lt;!-- INSTALL.md --&gt;</p>
 					<h2>Install</h2>
-					<p>{t('home.installLead')}</p>
+					<p>
+						{t('home.installLead')}{' '}
+						<a href={site.web} target="_blank" rel="noopener noreferrer">{t('home.installWeb')}</a>
+					</p>
 					<div className="desktop-download-list">
 						{desktopInstallerPlatforms.map((installer) => (
 							<div className="desktop-download-row" data-desktop-platform={installer.id}>
@@ -289,6 +292,7 @@ today                                 <span className="sx-cm">← first screen</
 						<a href={`${site.github}/blob/main/CONTRIBUTING.md`}><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>Contributing</a>
 						<a href={`${site.github}/blob/main/CODE_OF_CONDUCT.md`}><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>Code of Conduct</a>
 						<a href={site.releases}><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>Releases</a>
+						<a href={site.web} target="_blank" rel="noopener noreferrer"><svg className="i" aria-hidden="true"><use href="#i-panels-top-left" /></svg>{t('home.installWeb')}</a>
 					</nav>
 				</section>
 			</main>

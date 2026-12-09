@@ -20,7 +20,8 @@ static files in `dist/client/`, published from GitHub Pages.
 The landing, blog and promo route families use an IDE-shaped shell: title bar,
 project rail, editor pane, files rail, terminal, status bar. Canonical origin is
 `site.origin` (`https://lumi.devluo.com`). Contact links are `mailto:` plus
-`site.email`. Install commands point at `LuoMuLoyal/Luminous`.
+`site.email`. The browser app is `site.web`. Install commands point at
+`LuoMuLoyal/Luminous`.
 
 Not part of the product: nothing in the app depends on the site, and it never
 ships in the binary.

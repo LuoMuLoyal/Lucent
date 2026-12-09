@@ -45,6 +45,11 @@ export const site = {
   email: 'luomuloyal@outlook.com',
   github: 'https://github.com/LuoMuLoyal/Luminous',
   releases: 'https://github.com/LuoMuLoyal/Luminous/releases',
+  /**
+   * The app in the browser. GitHub Pages until a domain is bound; swap this
+   * string and leave the call sites alone.
+   */
+  web: 'https://luomuloyal.github.io/Luminous/',
 } as const
 
 /**

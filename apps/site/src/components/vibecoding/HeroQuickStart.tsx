@@ -1,4 +1,5 @@
 import { InstallPicker } from "./InstallPicker";
+import { site } from "@/lib/sites";
 
 function StepCard({
 	title,
@@ -34,7 +35,11 @@ export function HeroQuickStart() {
 			<StepCard
 				title="Open Luminous"
 				description="Open it and write one line."
-			/>
+			>
+				<a href={site.web} target="_blank" rel="noopener noreferrer">
+					Open in the browser
+				</a>
+			</StepCard>
 
 			<StepCard
 				title="Read the suggestion"
