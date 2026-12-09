@@ -102,7 +102,7 @@ no thumbnail/zoom behaviour — a linked image is just a link.
 
 1. **Do not repeat the title.** The frontmatter `title` is the H1; open the body
    with prose, not `# Same Title`.
-2. **Pick a readable slug.** It is the permanent URL: `introducing-thinkrail`,
+2. **Pick a readable slug.** It is the permanent URL: `introducing-luminous`,
    not `post-1`.
 3. **Write an excerpt.** Without one the index card and the feed item carry only
    the title and the date.

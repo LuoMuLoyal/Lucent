@@ -5,7 +5,7 @@ import { site } from '@/lib/sites'
  *
  * Opened by `src/lib/install/downloadThanks.ts` when a visitor starts one of the
  * desktop downloads. It carries no analytics: it is the place to point a visitor
- * at the community and the repository while the file transfers.
+ * at the maintainer and the repository while the file transfers.
  */
 export function DownloadThanks() {
   return (
@@ -29,19 +29,14 @@ export function DownloadThanks() {
             <use href="#i-x" />
           </svg>
         </button>
-        <a
-          className="feature-card"
-          href="https://thinkrail.ai/discord"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a className="feature-card" href={`mailto:${site.email}`}>
           <h3>
-            <svg className="i i-fill" aria-hidden="true">
-              <use href="#i-discord" />
+            <svg className="i" aria-hidden="true">
+              <use href="#i-mail" />
             </svg>{' '}
-            Join our Discord
+            Email
           </h3>
-          <p>Chat with the community</p>
+          <p>{site.email}</p>
         </a>
       </div>
       <div className="feature-grid">

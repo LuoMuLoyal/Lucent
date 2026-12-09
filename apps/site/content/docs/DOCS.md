@@ -1,6 +1,6 @@
-# ThinkRail Docs Author Guide
+# Luminous Docs Author Guide
 
-How to write pages for thinkrail.ai/docs. The site's design rules live in `apps/website/SPEC.md`.
+How to write pages for lumi.devluo.com/docs. The site's design rules live in `apps/site/SPEC.md`.
 
 ## Page structure
 
@@ -20,7 +20,7 @@ The folder name is for humans; the URL comes from the `slug` field.
 
 ```yaml
 ---
-title: 'Build a ThinkRail extension' # Required: the H1, the tab title and the Files row
+title: 'Build a Luminous extension' # Required: the H1, the tab title and the Files row
 slug: build-an-extension # Required: becomes /docs/build-an-extension/
 description: 'One or two sentences.' # Required: the lead under the title, the index card and the meta description
 order: 10 # Required: integer; the index and the Files rail sort by it, then by title

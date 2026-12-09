@@ -5,7 +5,7 @@ import { useTheme } from 'fumadocs-ui/provider/base'
  *
  * fumadocs' provider owns the theme: it writes the `dark` class onto `<html>`
  * and persists the choice. The shell used to keep a second copy — a
- * `data-theme` attribute, its own `thinkrail-site-theme` key and its own
+ * `data-theme` attribute, its own theme key and its own
  * toggle script — and only the shell's pages ever ran that script. The docs
  * pages therefore never received a theme at all, which is how they rendered
  * with a dark `body` under light fumadocs tokens.

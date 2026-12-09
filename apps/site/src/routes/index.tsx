@@ -20,12 +20,12 @@ export const Route = createFileRoute('/')({
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
-      { property: 'og:url', content: 'https://thinkrail.ai/' },
+      { property: 'og:url', content: `${site.origin}/` },
       { property: 'og:image', content: socialPreviewImage },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
-      { rel: 'canonical', href: 'https://thinkrail.ai/' },
+      { rel: 'canonical', href: `${site.origin}/` },
       { rel: 'alternate', type: 'application/rss+xml', title: 'Luminous Blog', href: withBase('/blog/rss.xml') },
     ],
   }),
@@ -38,7 +38,7 @@ function Home() {
 
   return (
 <IdeShell workspace="site" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
-				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>WHY ThinkRail</a>
+				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>WHY Luminous</a>
 				<a className="ft-row file depth-1" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>FEATURES</a>
 				<a className="ft-row file depth-2" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-git-branch" /></svg>worktrees</a>
 				<a className="ft-row file depth-2" href="#editor"><svg className="i" aria-hidden="true"><use href="#i-square-pen" /></svg>editor</a>
@@ -67,7 +67,7 @@ function Home() {
 							<span className="send-link-label">Send link to my computer</span>
 							<span className="send-link-done" aria-live="polite">Link copied</span>
 						</button>
-						<p className="send-link-note">ThinkRail runs on macOS, Windows, and Linux.</p>
+						<p className="send-link-note">Luminous runs on macOS, Windows, and Linux.</p>
 					</div>
 					<div className="hero-ctas">
 						<div className="hero-download">
@@ -94,17 +94,17 @@ function Home() {
 								<span className="visually-hidden"> stars</span>
 							</span>
 						</a>
-						<a className="btn" href="https://thinkrail.ai/discord" target="_blank" rel="noopener noreferrer">
-							<svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>
-							Join our Discord
+						<a className="btn" href={`mailto:${site.email}`}>
+							<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
+							Email
 						</a>
 					</div>
 				</section>
 
 				{/* ── why.md ── */}
 				<section className="file-section" id="why" data-file="why.md">
-					<p className="file-comment">&lt;!-- WHY ThinkRail --&gt;</p>
-					<h2>Why ThinkRail</h2>
+					<p className="file-comment">&lt;!-- WHY Luminous --&gt;</p>
+					<h2>Why Luminous</h2>
 					<div className="beats">
 						<div className="beat">
 							<h3>Agents deserve worktrees, not your working tree.</h3>
@@ -117,7 +117,7 @@ function Home() {
 						<div className="beat">
 							<h3>Specs are the ground truth.</h3>
 							<p>
-								ThinkRail is built spec-first, and so are your projects: a connected graph of
+								Luminous is built spec-first, and so are your projects: a connected graph of
 								spec files lives beside the code, and the agent reads, searches, and maintains
 								it with dedicated tools. Intent survives the session.
 							</p>
@@ -126,7 +126,7 @@ function Home() {
 							<h3>A thin host, a real engine.</h3>
 							<p>
 								The <a href="https://pi.dev"><code>pi</code> coding agent</a>
-								runs in-process and owns models, skills, compaction, and cost. ThinkRail owns
+								runs in-process and owns models, skills, compaction, and cost. Luminous owns
 								the workspace, the editor, and the wire — it never assembles prompts behind
 								your back.
 							</p>
@@ -144,7 +144,7 @@ function Home() {
 					</p>
 					<pre className="code-block"><code><span className="sx-cm"># one repo, three parallel lines of thought</span>
 ~/code/my-repo                        <span className="sx-cm">← project</span>
-└─ ~/.thinkrail/worktrees/
+└─ ~/.luminous/worktrees/
    ├─ workspace-1   <span className="sx-str">⎇ feature/auth</span>      <span className="sx-cm">agent A building</span>
    ├─ workspace-2   <span className="sx-str">⎇ fix/flaky-test</span>    <span className="sx-cm">agent B fixing</span>
    └─ workspace-3   <span className="sx-str">⎇ spike/ideas</span>       <span className="sx-cm">you, exploring</span></code></pre>
@@ -185,12 +185,12 @@ function Home() {
 					<p className="file-comment">&lt;!-- FEATURES / agent-chat --&gt;</p>
 					<h2>Chats that stream like the engine thinks</h2>
 					<p>
-						This transcript is a real <code>pi</code> session, captured in ThinkRail while it
+						This transcript is a real <code>pi</code> session, captured in Luminous while it
 						worked on its own repo:
 					</p>
 					<div className="chat-demo" id="chat-demo">
 						<div className="chat-msg user" data-step>
-							Quick tour: what is ThinkRail, and what are the three rings of its architecture?
+							Quick tour: what is Luminous, and what are the three rings of its architecture?
 							Keep it brief.
 						</div>
 						<div className="chat-activity" data-step>
@@ -199,7 +199,7 @@ function Home() {
 						</div>
 						<div className="chat-msg assistant">
 							<p data-step>
-								ThinkRail is the agentic IDE built around the <code>pi</code> coding agent —
+								Luminous is the agentic IDE built around the <code>pi</code> coding agent —
 								a thin host that runs <code>pi</code> in-process and bridges it to a rich UI,
 								while <code>pi</code> owns models, skills, compaction, cost, and session state.
 							</p>
@@ -254,12 +254,12 @@ function Home() {
 					<div className="spec-tree">
 						<div className="spec-row depth-0">
 							<svg className="i" aria-hidden="true"><use href="#i-book" /></svg>
-							<span>ThinkRail — product goal and scope</span>
+							<span>Luminous — product goal and scope</span>
 							<b className="spec-badge badge-accent">main spec</b>
 						</div>
 						<div className="spec-row depth-1">
 							<svg className="i" aria-hidden="true"><use href="#i-fork" /></svg>
-							<span>ThinkRail — top-level architecture</span>
+							<span>Luminous — top-level architecture</span>
 							<b className="spec-badge">arch</b>
 						</div>
 						<div className="spec-row depth-2">
@@ -312,7 +312,7 @@ function Home() {
 					</div>
 					<p className="install-linux-note">Linux: extract the archive, run <code>./installer</code>, and check the <a href={site.github}>native library requirements</a>.</p>
 					<h3 className="install-cli-heading">Browser UI via command line</h3>
-					<p className="browser-ui-note">Install the local launcher, then run <code>thinkrail</code> to open the browser UI.</p>
+					<p className="browser-ui-note">Install the local launcher, then run <code>luminous</code> to open the browser UI.</p>
 					<CliInstall />
 					<p className="install-fineprint">Requires <code>git</code> and an authenticated <code>pi</code> provider. See <a href={site.releases}>all releases</a> and <a href={site.github}>advanced CLI options</a>.</p>
 				</section>
@@ -329,7 +329,7 @@ function Home() {
 					</p>
 					<nav className="footer-links" aria-label="Project links">
 						<a href={site.github}><svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>GitHub</a>
-					<a href="https://thinkrail.ai/discord"><svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>Discord</a>
+					<a href={`mailto:${site.email}`}><svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>Email</a>
 						<a href={`${site.github}/issues`}><svg className="i" aria-hidden="true"><use href="#i-bug" /></svg>Issues</a>
 						<a href={`${site.github}/blob/main/CONTRIBUTING.md`}><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>Contributing</a>
 						<a href={`${site.github}/blob/main/CODE_OF_CONDUCT.md`}><svg className="i" aria-hidden="true"><use href="#i-scale" /></svg>Code of Conduct</a>

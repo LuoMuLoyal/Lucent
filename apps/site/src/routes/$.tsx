@@ -13,7 +13,7 @@ export const Route = createFileRoute('/$')({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'robots', content: 'noindex' },
-      { title: 'Page not found · ThinkRail' },
+      { title: 'Page not found · Luminous' },
     ],
   }),
   component: NotFound,

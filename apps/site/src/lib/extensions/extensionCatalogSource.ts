@@ -1,3 +1,4 @@
+import { site } from "@/lib/sites";
 import denylistFile from "../../../extension-denylist.json";
 import {
 	buildExtensionCatalog,
@@ -38,7 +39,7 @@ export function recordedFetch(registry: RecordedRegistry): RegistryFetch {
 
 const npmFetch: RegistryFetch = (url) =>
 	fetch(url, {
-		headers: { Accept: "application/json", "User-Agent": "thinkrail.ai extension catalog" },
+		headers: { Accept: "application/json", "User-Agent": `${new URL(site.origin).host} extension catalog` },
 		signal: AbortSignal.timeout(30_000),
 	});
 

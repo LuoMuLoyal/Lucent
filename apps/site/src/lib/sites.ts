@@ -39,6 +39,10 @@ export const site = {
   product: 'Luminous x Lucent',
   /** Documentation lives under this path (without BASE_PATH). */
   docsPath: '/docs',
+  /** Canonical origin. Every og:url and canonical href is this plus a path. */
+  origin: 'https://lumi.devluo.com',
+  /** Public contact. There is no community chat; mail links point here. */
+  email: 'luomuloyal@outlook.com',
   github: 'https://github.com/LuoMuLoyal/Luminous',
   releases: 'https://github.com/LuoMuLoyal/Luminous/releases',
 } as const

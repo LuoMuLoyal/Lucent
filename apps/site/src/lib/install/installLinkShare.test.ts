@@ -23,17 +23,17 @@ describe("isMobileDevice", () => {
 
 describe("installShareUrl", () => {
 	test("replaces the query and fragment with the share campaign and install anchor", () => {
-		expect(installShareUrl("https://thinkrail.ai/?utm_source=reddit&gclid=abc#why", "readme")).toBe(
-			"https://thinkrail.ai/?utm_source=send_to_computer&utm_medium=share#readme",
+		expect(installShareUrl("https://lumi.devluo.com/?utm_source=reddit&gclid=abc#why", "readme")).toBe(
+			"https://lumi.devluo.com/?utm_source=send_to_computer&utm_medium=share#readme",
 		);
-		expect(installShareUrl("https://thinkrail.ai/vibecoding/", "quick-start")).toBe(
-			"https://thinkrail.ai/vibecoding/?utm_source=send_to_computer&utm_medium=share#quick-start",
+		expect(installShareUrl("https://lumi.devluo.com/vibecoding/", "quick-start")).toBe(
+			"https://lumi.devluo.com/vibecoding/?utm_source=send_to_computer&utm_medium=share#quick-start",
 		);
 	});
 });
 
 describe("shareInstallLink", () => {
-	const url = "https://thinkrail.ai/?utm_source=send_to_computer&utm_medium=share#readme";
+	const url = "https://lumi.devluo.com/?utm_source=send_to_computer&utm_medium=share#readme";
 
 	test("prefers the native share sheet", async () => {
 		const shared: unknown[] = [];

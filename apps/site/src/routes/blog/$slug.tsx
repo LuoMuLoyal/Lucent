@@ -6,7 +6,7 @@ import { InstallLauncher } from '@/components/shell/InstallLauncher'
 import { InstallPicker } from '@/components/shell/InstallPicker'
 import { postAuthor, postPath, publishedPosts } from '@/lib/blog/blogCollection'
 import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
-import { socialPreviewImage, withBase } from '@/lib/sites'
+import { site, socialPreviewImage, withBase } from '@/lib/sites'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: ({ params }) => {
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/blog/$slug')({
   head: ({ loaderData }) => {
     if (!loaderData) return {}
     const { post } = loaderData
-    const url = `https://thinkrail.ai${postPath(post)}`
+    const url = `${site.origin}${postPath(post)}`
     return {
       meta: [
         { title: `${post.data.title} — Luminous` },
@@ -91,7 +91,7 @@ function BlogPostPage() {
           <MarkdownBody markdown={post.body} />
         </div>
 
-        <section className="blog-post-install" aria-label="Install ThinkRail">
+        <section className="blog-post-install" aria-label="Install Luminous">
           <InstallPicker idPrefix="blog" />
         </section>
 

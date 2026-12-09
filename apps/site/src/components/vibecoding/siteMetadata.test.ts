@@ -4,11 +4,11 @@ import { siteMetadata } from "./siteMetadata";
 describe("vibecoding metadata", () => {
 	test("uses the unified production route identity", () => {
 		expect(new URL(siteMetadata.path, siteMetadata.origin).href).toBe(
-			"https://thinkrail.ai/vibecoding/",
+			"https://lumi.devluo.com/vibecoding/",
 		);
 		expect(new URL(siteMetadata.openGraphImagePath, siteMetadata.origin).href).toBe(
-			"https://thinkrail.ai/vibecoding/og.png",
+			"https://lumi.devluo.com/vibecoding/og.png",
 		);
-		expect(siteMetadata.title).toContain("ThinkRail");
+		expect(siteMetadata.title).toContain("Luminous");
 	});
 });

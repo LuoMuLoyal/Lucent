@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ShellLayout } from '@/components/shell/ShellLayout'
 import { loadExtensionCatalog } from '@/lib/extensions/extensionCatalogSource'
 import type { ExtensionHalf } from '@/lib/extensions/extensionManifest'
-import { socialPreviewImage, withBase } from '@/lib/sites'
+import { site, socialPreviewImage, withBase } from '@/lib/sites'
 import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 
 const halfLabels: Record<ExtensionHalf, string> = {
@@ -18,7 +18,7 @@ const files = [
 
 const title = pageTitle('title.extensions')
 const description =
-  'Community extensions for ThinkRail: agent tools and chat cards, listed automatically from npm.'
+  'Community extensions for Luminous: agent tools and chat cards, listed automatically from npm.'
 
 export const Route = createFileRoute('/extensions/')({
   loader: async () => {
@@ -32,11 +32,11 @@ export const Route = createFileRoute('/extensions/')({
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
-      { property: 'og:url', content: 'https://thinkrail.ai/extensions/' },
+      { property: 'og:url', content: `${site.origin}/extensions/` },
       { property: 'og:image', content: socialPreviewImage },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
-    links: [{ rel: 'canonical', href: 'https://thinkrail.ai/extensions/' }],
+    links: [{ rel: 'canonical', href: `${site.origin}/extensions/` }],
   }),
   component: ExtensionsPage,
 })
@@ -66,14 +66,14 @@ function ExtensionsPage() {
           <p className="ext-notice ext-notice-sample" role="note">
             <strong>Sample data.</strong> This build did not query npm: the cards below come from
             recorded test responses, not real packages. The live list is at{' '}
-            <a href="https://thinkrail.ai/extensions/">thinkrail.ai/extensions</a>.
+            <a href={`${site.origin}/extensions/`}>lumi.devluo.com/extensions</a>.
           </p>
         )}
 
         <p className="ext-notice">
           Listings are automatic and unreviewed: every npm package with the{' '}
           <code>thinkrail-extension</code> keyword and a valid manifest appears here within about
-          an hour of publishing, unless ThinkRail&rsquo;s maintainers have delisted it. An
+          an hour of publishing, unless Luminous&rsquo;s maintainers have delisted it. An
           extension runs code on your machine and in the app, so install the ones you trust.{' '}
           <a href="/docs/build-an-extension">Build your own</a>.
         </p>
@@ -113,7 +113,7 @@ function ExtensionsPage() {
               </p>
             </div>
             <p className="ext-hint">
-              In ThinkRail, install one from{' '}
+              In Luminous, install one from{' '}
               <strong>Settings → Extensions &amp; skills → Browse</strong>, or copy its install
               source here and paste it into <strong>Install package…</strong> on the same page.
             </p>

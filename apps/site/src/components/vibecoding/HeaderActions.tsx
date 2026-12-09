@@ -1,8 +1,8 @@
-import { Check, ChevronDown, Copy, Download, Send } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Mail, Send } from "lucide-react";
 import { useEffect, useState } from "react";
+import { site } from "@/lib/sites";
 import { fetchStarCount } from "../../lib/install/githubStars";
 import { installCommandFor } from "../../lib/install/installCommands";
-import { DiscordIcon } from "./DiscordIcon";
 import { GithubIcon } from "./GithubIcon";
 import {
 	InstallPicker,
@@ -85,18 +85,18 @@ export function HeaderActions() {
 		<div className="flex min-w-0 items-center gap-2">
 			<a
 				href="https://github.com/LuoMuLoyal/Luminous"
-				aria-label="ThinkRail on GitHub"
+				aria-label="Luminous on GitHub"
 				className={iconLink}
 			>
 				<GithubIcon className="h-6 w-6" />
 				{stars && <span className="font-mono text-[12px]">{stars}</span>}
 			</a>
 			<a
-				href="https://thinkrail.ai/discord"
-				aria-label="Join the ThinkRail Discord"
+				href={`mailto:${site.email}`}
+				aria-label={`Email ${site.email}`}
 				className={iconLink}
 			>
-				<DiscordIcon className="h-5 w-5" />
+				<Mail className="h-5 w-5" />
 			</a>
 			{mobile ? (
 				<SendLinkIcon />
@@ -119,7 +119,7 @@ export function HeaderActions() {
 				className="top-[72px] right-[max(8px,calc((100%_-_1200px)/2_+_24px))] bottom-auto left-auto m-0 hidden max-h-[calc(100dvh_-_88px)] w-[min(420px,calc(100%_-_16px))] overflow-auto rounded-md border border-border bg-container-header-bg p-4 text-text-default shadow-2xl open:block"
 			>
 				<p className="mb-3 flex items-baseline justify-between gap-3 text-[14px] font-semibold">
-					<span id={`${panelId}-title`}>Install ThinkRail</span>
+					<span id={`${panelId}-title`}>Install Luminous</span>
 					<small className="text-[12px] font-normal text-text-muted">free · open source</small>
 				</p>
 				<InstallPicker />
@@ -133,14 +133,9 @@ export function HeaderActions() {
 						<GithubIcon className="h-4 w-4" />
 						Star on GitHub
 					</a>
-					<a
-						href="https://thinkrail.ai/discord"
-						target="_blank"
-						rel="noopener noreferrer"
-						className={panelLink}
-					>
-						<DiscordIcon className="h-4 w-4" />
-						Questions? Join Discord
+					<a href={`mailto:${site.email}`} className={panelLink}>
+						<Mail className="h-4 w-4" />
+						Questions? Email
 					</a>
 				</div>
 			</div>

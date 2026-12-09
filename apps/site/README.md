@@ -3,11 +3,10 @@
 Documentation site and landing page for Lucent and Luminous.
 
 TanStack Start SPA, prerendered to static output in `dist/client/`. Served from
-GitHub Pages at `https://<owner>.github.io/Lucent/`, and embeddable in a Tauri shell.
+GitHub Pages at the root of `https://lumi.devluo.com`, and embeddable in a Tauri shell.
 
-The landing, blog and promo pages are a React port of the ThinkRail website: the
-shell design is theirs, the product, copy and links are Lucent's. Treat
-`thinkrail.ai` and the `JetBrains/thinkrail` install URLs still present in the
+The landing, blog and promo pages use an IDE-shaped shell. Canonical origin is
+`https://lumi.devluo.com`. Contact links are `mailto:luomuloyal@outlook.com`.
 
 ## Commands
 

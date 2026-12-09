@@ -616,8 +616,8 @@ if (starBadges.length > 0) {
 const railNote = document.getElementById("rail-note");
 const railNoteDismiss = document.getElementById("rail-note-dismiss");
 if (railNote && railNoteDismiss) {
-	const SHOWN_KEY = "thinkrail-rail-note-shown";
-	const DISMISSED_KEY = "thinkrail-rail-note-dismissed";
+	const SHOWN_KEY = "luminous-rail-note-shown";
+	const DISMISSED_KEY = "luminous-rail-note-dismissed";
 	const REVEAL_DELAY = 5000;
 
 	const readFlag = (getStore: () => Storage, key: string): boolean => {

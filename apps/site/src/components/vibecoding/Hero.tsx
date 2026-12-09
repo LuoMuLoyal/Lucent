@@ -10,7 +10,7 @@ import { withBase } from '@/lib/sites'
 
 const subtitles: Record<Positioning, string> = {
 	control:
-		"ThinkRail gives every AI agent a clear plan, a separate place to work, and a visible trail of progress. Run multiple agents at once while your project knowledge stays organized.",
+		"Luminous gives every AI agent a clear plan, a separate place to work, and a visible trail of progress. Run multiple agents at once while your project knowledge stays organized.",
 	compounding:
 		"Built around the Pi coding agent. Every task gets its own workspace, every decision lands in a living spec, every workflow becomes a reusable skill.",
 };
@@ -28,11 +28,10 @@ export function Hero({ title, positioning }: { title: string; positioning: Posit
 				<div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-16">
 					<div className="lg:flex-1">
 						<Reveal delay={60}>
-							<img
-								src={withBase("/vibecoding/thinkrail-text-logo-gradient.svg")}
-								alt="ThinkRail"
-								className="mx-auto h-[41px] w-auto max-w-full sm:mx-0 sm:-ml-2 md:h-[58px]"
-							/>
+							<span className="inline-flex items-center gap-3 text-text-default">
+								<img src={withBase("/favicon.svg")} alt="" className="h-10 w-10 md:h-14 md:w-14" />
+								<span className="font-display text-[2rem] leading-none md:text-[2.6rem]">Luminous</span>
+							</span>
 						</Reveal>
 
 						<Reveal delay={80}>
@@ -67,12 +66,12 @@ export function Hero({ title, positioning }: { title: string; positioning: Posit
 				<Reveal delay={300}>
 					<div className="mt-14 flex flex-wrap items-center justify-center gap-2.5 sm:mt-28 sm:justify-start">
 						<span className="rounded-sm border border-border px-3 py-1.5 text-[15.6px] text-text-muted">
-							JetBrains InnovationHub
+							LuoMuLoyal
 						</span>
 						<span aria-hidden className="basis-full sm:hidden" />
 
 						<span className="rounded-sm border border-border px-3 py-1.5 text-[15.6px] text-text-muted">
-							Apache-2.0
+							MIT
 						</span>
 						<span className="rounded-sm border border-border px-3 py-1.5 text-[15.6px] text-text-muted">
 							open source

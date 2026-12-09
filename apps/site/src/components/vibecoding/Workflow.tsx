@@ -67,7 +67,7 @@ export function Isolation() {
 						Parallel workspaces.&nbsp;
 					</h2>
 					<Subtitle className="mt-6">
-						No more switching branches back and forth. ThinkRail uses local Git worktrees so
+						No more switching branches back and forth. Luminous uses local Git worktrees so
 						concurrent tasks can work in separate directories and branches without sharing a dirty
 						index or overwriting one another's files.
 					</Subtitle>
@@ -76,14 +76,14 @@ export function Isolation() {
 					<CodePanel>
 						<span className="text-text-muted">$ git worktree list</span>
 						{"\n\n"}
-						<span className="text-text-default">/Users/thinkrail/dev/app d4c55b6 [main]</span>
+						<span className="text-text-default">/Users/luminous/dev/app d4c55b6 [main]</span>
 						{"\n"}
 						<span className="text-text-default">
-							/Users/thinkrail/dev/app-auth-fix 7b4aef9 [auth-jwt-fix]
+							/Users/luminous/dev/app-auth-fix 7b4aef9 [auth-jwt-fix]
 						</span>
 						{"\n"}
 						<span className="text-text-default">
-							/Users/thinkrail/dev/app-tests-refactor da4c55b [tests-refactor]
+							/Users/luminous/dev/app-tests-refactor da4c55b [tests-refactor]
 						</span>
 						{"\n\n"}
 						<span className="text-primary">

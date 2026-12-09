@@ -1,5 +1,7 @@
+import { site } from "@/lib/sites";
+
 export const siteMetadata = {
-	origin: "https://thinkrail.ai",
+	origin: site.origin,
 	path: "/vibecoding/",
 	title: "Luminous — Parallel AI Coding Agents, Under Control",
 	description:

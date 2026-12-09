@@ -1,14 +1,14 @@
 ---
-title: 'Build a ThinkRail extension'
+title: 'Build a Luminous extension'
 slug: build-an-extension
-description: 'Write an extension that adds agent tools and chat cards to ThinkRail, try it from a folder, and publish it to npm so it is listed on the extensions page.'
+description: 'Write an extension that adds agent tools and chat cards to Luminous, try it from a folder, and publish it to npm so it is listed on the extensions page.'
 order: 10
 ---
 
 This guide walks through a real extension, **Palette**: the npm package
 `@thinkrail/example-extension-palette`. Its source is in
 [`extension-examples/palette`](https://github.com/JetBrains/thinkrail/tree/main/extension-examples/palette)
-in the ThinkRail repository. It is published to npm and installable like any other extension: paste
+in the Luminous repository. It is published to npm and installable like any other extension: paste
 `npm:@thinkrail/example-extension-palette` into **Settings → Extensions & skills → Install package…**.
 
 Palette gives the agent one tool, `color_palette`, which builds five colours from a base hex colour and
@@ -18,22 +18,22 @@ locally; it needs no network and no API key.
 
 Every field, option and rule is listed in the [extension reference](/docs/extension-reference/).
 
-## What a ThinkRail extension is
+## What a Luminous extension is
 
-A ThinkRail extension is an npm package with a **server half**, a **web half**, or both:
+A Luminous extension is an npm package with a **server half**, a **web half**, or both:
 
-- The **server half** runs in the ThinkRail host process, next to the agent. It contributes **agent
+- The **server half** runs in the Luminous host process, next to the agent. It contributes **agent
   tools**, **skills**, **boolean settings** and **interactive tools** (tools whose call waits for the
   person to answer in chat).
 - The **web half** runs in the app window. It contributes **chat cards**: how a tool call is shown in
   the transcript.
 
-The agent inside ThinkRail is [pi](https://github.com/earendil-works/pi). Tools are pi extensions, and a
+The agent inside Luminous is [pi](https://github.com/earendil-works/pi). Tools are pi extensions, and a
 pi package is an optional dependency of the server half: it can compose one, but does not have to, and
 an extension that only changes how something looks in chat has no server half at all. In the plain pi
-command line a ThinkRail extension does nothing by itself.
+command line a Luminous extension does nothing by itself.
 
-An extension contributes what ThinkRail's built-in extensions contribute through their tools, with the
+An extension contributes what Luminous's built-in extensions contribute through their tools, with the
 same descriptors. Panels, commands, keyboard shortcuts and settings other than on/off switches are not
 available; see [Current limits](#current-limits). A plain pi package, with a `pi` manifest and no
 `thinkrail` one, still installs from the same dialog exactly as before; this guide is not about those.
@@ -57,9 +57,9 @@ palette/
     └── web.css
 ```
 
-The server half is published as TypeScript source; ThinkRail loads it with pi's own loader, so it is
-never compiled. The web half is published built: ThinkRail never bundles anything when it installs an
-extension. The sample also has tests and a `tsconfig.json`; they are not part of what ThinkRail loads.
+The server half is published as TypeScript source; Luminous loads it with pi's own loader, so it is
+never compiled. The web half is published built: Luminous never bundles anything when it installs an
+extension. The sample also has tests and a `tsconfig.json`; they are not part of what Luminous loads.
 
 To start your own extension, make an empty folder, save the `package.json` from the next section in
 it, copy the sample's `server/` and `web/` folders (and its `tsconfig.json`, for type checking) next to
@@ -71,7 +71,7 @@ it, and install:
 npm install
 ```
 
-Apart from pi and typebox, which ThinkRail provides ([below](#pi-and-typebox-are-peer-dependencies)),
+Apart from pi and typebox, which Luminous provides ([below](#pi-and-typebox-are-peer-dependencies)),
 everything the package lists is a dev dependency, needed only to type-check, build and test. npm does not
 install a published package's dev dependencies, so installing your extension installs none of them.
 `@thinkrail/extension-sdk` is one too: the server half imports only its types, and its build tools
@@ -83,7 +83,7 @@ installed React: it runs on the app's.
 ## package.json and the manifest
 
 The package declares itself in `package.json`: the `thinkrail-extension` keyword and a `thinkrail`
-manifest. Below is the sample's `package.json` in the form that works outside the ThinkRail repository.
+manifest. Below is the sample's `package.json` in the form that works outside the Luminous repository.
 In the repository its dependency versions are `workspace:*` and `catalog:`, which npm cannot install;
 here they are the versions the repository pins. Its `publishConfig` also leaves out `provenance`, which
 works only when publishing from a CI that npm trusts. Replace `name`, `author`, `repository`, `homepage`
@@ -95,18 +95,18 @@ and `bugs` with your own.
 {
   "name": "@thinkrail/example-extension-palette",
   "version": "0.1.0",
-  "description": "A sample ThinkRail extension: the agent builds colour palettes from a base colour, and chat shows them as swatches with WCAG contrast ratings.",
+  "description": "A sample Luminous extension: the agent builds colour palettes from a base colour, and chat shows them as swatches with WCAG contrast ratings.",
   "license": "Apache-2.0",
   "type": "module",
   "keywords": ["thinkrail-extension", "thinkrail", "color", "palette", "wcag"],
-  "homepage": "https://thinkrail.ai/",
+  "homepage": "https://lumi.devluo.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/JetBrains/thinkrail.git",
     "directory": "extension-examples/palette"
   },
   "bugs": "https://github.com/JetBrains/thinkrail/issues",
-  "author": "ThinkRail",
+  "author": "Luminous",
   "files": ["server", "!server/**/*.test.ts", "dist", "README.md", "LICENSE"],
   "thinkrail": {
     "api": "1.0",
@@ -155,15 +155,15 @@ The `thinkrail` manifest:
 - `image` is still accepted, but nothing uses it: neither the extensions page nor the app shows preview
   images, so leave it out (the build warns that it is not used).
 
-The description, author and version ThinkRail shows are the package's own `description`, `author` and
+The description, author and version Luminous shows are the package's own `description`, `author` and
 `version`.
 
-The package `name` is the extension's identity: ThinkRail keys the extension's on/off switch and its
+The package `name` is the extension's identity: Luminous keys the extension's on/off switch and its
 settings by it, so renaming the package makes it a different extension.
 
 <!-- guard: reserved-names -->
 
-It must be a valid npm name and cannot be one of the names ThinkRail reserves: the names of its
+It must be a valid npm name and cannot be one of the names Luminous reserves: the names of its
 built-in extensions, `ask-user-question`, `hint-mode`, `next-steps`, `outputs`, `session-insights`,
 `visualize` and `web-access`, and of its own `mcp` and `tool-search` slots.
 
@@ -173,8 +173,8 @@ built-in extensions, `ask-user-question`, `hint-mode`, `next-steps`, `outputs`, 
 ## The server half
 
 The server half's default export is a plain descriptor object checked with
-`satisfies ServerExtension`. Its SDK import is `import type`, which disappears when ThinkRail loads the
-file, so nothing of the SDK runs in ThinkRail and the SDK can stay a dev dependency. The SDK also exports
+`satisfies ServerExtension`. Its SDK import is `import type`, which disappears when Luminous loads the
+file, so nothing of the SDK runs in Luminous and the SDK can stay a dev dependency. The SDK also exports
 `defineServerExtension`, which returns the descriptor it is given; importing it as a value would put the
 SDK, build tools included, in your `dependencies`. Palette's whole `server/index.ts`:
 
@@ -255,16 +255,16 @@ export default {
 
 What it does:
 
-- `name` is the package name. ThinkRail refuses to load a server half whose descriptor has any other
+- `name` is the package name. Luminous refuses to load a server half whose descriptor has any other
   name.
 - `title` and `description` are what Settings → Extensions & skills shows when the manifest has no `title` or the
   package no `description`; the manifest and the package fields win.
 - `settings` declares the boolean `contrast`, with its own `title` and `description`: your text is not
   part of the app's translation files. Settings → Extensions & skills shows it under the extension's switch.
 - `sessionExtensions(session)` returns pi extension factories built for one chat from the services
-  ThinkRail gives that chat. `session.setting("contrast")` reads the setting by the key you declared.
+  Luminous gives that chat. `session.setting("contrast")` reads the setting by the key you declared.
   Read a setting inside the factory, as `paletteTool` does: a changed value reaches an open chat when its
-  current turn ends and ThinkRail rebuilds the chat's factories.
+  current turn ends and Luminous rebuilds the chat's factories.
 - `extensions` holds factories that need no per-chat services. Palette has none, so it is empty; the
   field is required.
 
@@ -275,34 +275,34 @@ The descriptor can also declare `childExtensions`, `skillPackages` and `interact
 [reference](/docs/extension-reference/#server-descriptor) describes them.
 
 If the server entry's top level, or one of its factories in a chat, has not finished within 10
-seconds, ThinkRail stops waiting: a hanging top level fails the extension's row, and a hanging factory
+seconds, Luminous stops waiting: a hanging top level fails the extension's row, and a hanging factory
 is that chat's load error for your extension. Do slow work lazily, inside a tool's `execute`.
 
 ### Tool names
 
 <!-- guard: host-tools -->
 
-Give your tools names of their own. A tool, command or flag name that ThinkRail already owns stays
-ThinkRail's: the tools of its built-in extensions (such as `ask_user_question`), its own tools (such as
+Give your tools names of their own. A tool, command or flag name that Luminous already owns stays
+Luminous's: the tools of its built-in extensions (such as `ask_user_question`), its own tools (such as
 `set_title`, `request_review` and the subagent tool `Agent`), and the tools of MCP servers and of tool
 search (`tool_search`).
 
 If your extension registers one of these names, that registration has no effect: the agent keeps
-calling ThinkRail's tool, and your extension's other tools work as usual. For the names ThinkRail
+calling Luminous's tool, and your extension's other tools work as usual. For the names Luminous
 knows up front (its built-in extensions' tools and its own fixed tools), Settings leaves the name out
 of your extension's tools and `status.json` lists it under `shadowed`. Tools that exist only inside a
 chat (the subagent tool, MCP tools, tool search) cannot be checked that way and are still listed, so
 check your names against the tools a chat already has. A user's own pi package that registers a name your extension also registers
 keeps it too, and between two installed extensions the one listed first in `extensions.json` keeps it.
-The [reference](/docs/extension-reference/#names-thinkrail-keeps) has the rules.
+The [reference](/docs/extension-reference/#names-luminous-keeps) has the rules.
 
 ### pi and typebox are peer dependencies
 
 Declare `@earendil-works/pi-coding-agent` and `typebox` (and any other `@earendil-works/*` package you
 import) in `peerDependencies` with `"*"`, never in `dependencies`; the build fails if they are
-dependencies, also for an extension without a server half. Your own imports of them always resolve to the one copy inside ThinkRail. A second copy in
+dependencies, also for an extension without a server half. Your own imports of them always resolve to the one copy inside Luminous. A second copy in
 your package's `node_modules` is what a plain-JavaScript dependency of yours would bind to instead, with
-different classes and registries from the ones the agent uses. When ThinkRail installs an npm or git
+different classes and registries from the ones the agent uses. When Luminous installs an npm or git
 source it removes any copy from the extension's `node_modules`; a folder source is loaded with its
 `node_modules` as it is, dev copies included, which matters only if such a dependency imports pi. List them in `devDependencies` as well
 for type checking: npm does not install a published package's dev dependencies.
@@ -339,19 +339,19 @@ export default defineWebExtension({
 });
 ```
 
-Set `name` to the package name, as on the server half; ThinkRail registers the cards under the package
+Set `name` to the package name, as on the server half; Luminous registers the cards under the package
 name. `name` and `toolRenderers` are the whole descriptor: another field is a type error in
-`defineWebExtension`, and since the build does not type-check, ThinkRail ignores it at runtime without
+`defineWebExtension`, and since the build does not type-check, Luminous ignores it at runtime without
 a warning.
 
 <!-- guard: card-precedence -->
 
 A card can be registered for any tool name: also a tool from a pi package or an MCP server
-(`mcp__<server>__<tool>`), or one of ThinkRail's own tools that has no card of its own, such as
-`set_title`. ThinkRail still runs the tool, and a card built into ThinkRail is never replaced. Your card
-is not used for a name ThinkRail keeps from your own server half, so ThinkRail's result never wears it:
+(`mcp__<server>__<tool>`), or one of Luminous's own tools that has no card of its own, such as
+`set_title`. Luminous still runs the tool, and a card built into Luminous is never replaced. Your card
+is not used for a name Luminous keeps from your own server half, so Luminous's result never wears it:
 a name Settings leaves out of your tools, and an `mcp__` name your server half registers
-([Names ThinkRail keeps](/docs/extension-reference/#names-thinkrail-keeps)).
+([Names Luminous keeps](/docs/extension-reference/#names-luminous-keeps)).
 
 The registration `options`
 (the [reference](/docs/extension-reference/#web-descriptor) lists all eight):
@@ -432,7 +432,7 @@ returned, `details` included) and `status` (`"running"`, `"done"` or `"error"`),
 `details.ts` reads `result.details` defensively: a card also renders failed calls and calls in
 transcripts written by an older version of your tool.
 
-If a renderer throws while rendering, ThinkRail shows its default row for that one call and the rest of
+If a renderer throws while rendering, Luminous shows its default row for that one call and the rest of
 the chat keeps working. Errors thrown in effects or event handlers are not caught that way; handle them
 in your code, as `useCopy` does for the clipboard.
 
@@ -517,7 +517,7 @@ runs Palette's `build` script, `thinkrail-extension build --prefix palette`. The
 the file named by `styles`, here `dist/web.js` and `dist/web.css`. It runs under Node 22.19 or newer and
 under Bun, and prints each file it wrote with its size.
 
-Before building, it checks the manifest with the rules ThinkRail applies, plus three of its own: `api`
+Before building, it checks the manifest with the rules Luminous applies, plus three of its own: `api`
 must equal the SDK's API version, the `server` file must exist, and pi packages and typebox must not be
 dependencies. It warns, without failing, about a missing `thinkrail-extension` keyword and an unknown
 manifest field. An extension without a web half has nothing to build.
@@ -536,7 +536,7 @@ The other options (`--entry`, `--css`, `--cwd`, `--no-minify`) are in the
 Install the folder you are working in before publishing anything:
 
 1. Run the build.
-2. In ThinkRail, open **Settings → Extensions & skills → Install package…**, paste the absolute path of the
+2. In Luminous, open **Settings → Extensions & skills → Install package…**, paste the absolute path of the
    folder, for example `/Users/jane/code/palette`, keep **Global** selected and click
    **Install palette**. An extension is always installed for you and is on in every project: if
    **This repository only** is selected, the dialog says the extension installs for you only and
@@ -544,7 +544,7 @@ Install the folder you are working in before publishing anything:
 3. The extension appears in the Installed list with its switch and its **Rate contrast** setting. Ask
    the agent for a triadic palette from `#3b82f6`.
 
-The same install without the dialog: add the folder to `~/.thinkrail/extensions.json`. ThinkRail watches
+The same install without the dialog: add the folder to `~/.thinkrail/extensions.json`. Luminous watches
 this file, installs what it lists and loads it.
 
 <!-- guard: extensions-json -->
@@ -559,12 +559,12 @@ A folder must be given by its absolute path (or `~/…`); a relative path fails,
 folder it could be relative to. A folder is loaded where it is, never copied, and its `node_modules` is
 used as it is.
 
-ThinkRail does not watch your folder. When it reconciles its extensions, at start and whenever
+Luminous does not watch your folder. When it reconciles its extensions, at start and whenever
 `extensions.json` changes, it reloads a folder extension only if `package.json` or a file the manifest
 names changed since the last load; a change to another file, such as `server/palette.ts`, is not noticed
 that way. **Update** in the extension's ⋯ menu reloads it in place whatever changed: the server entry is
 evaluated again whatever its file type, and so is every TypeScript file it imports. A plain-JavaScript
-file the entry imports, your own or a dependency's, keeps its first version until ThinkRail restarts, so
+file the entry imports, your own or a dependency's, keeps its first version until Luminous restarts, so
 restart after changing one or after changing the extension's dependencies. An npm or git source does
 not have this limit: every update installs into a fresh folder.
 
@@ -573,7 +573,7 @@ not have this limit: every update installs into a fresh folder.
 If the server half fails to load (a syntax error, a throw at the top level, a missing dependency, a
 default export that is not a descriptor, which the row reports starting with "its default export is
 not a defineServerExtension descriptor", a descriptor `name` other than the package name, a descriptor field
-only ThinkRail's built-in extensions declare, or a top level still running after 10 seconds, which the
+only Luminous's built-in extensions declare, or a top level still running after 10 seconds, which the
 row reports as "the server entry did not finish loading within 10 s"), the row says **Failed to load**
 with the error, and nothing of the extension is added to chats or the app. The rest of the app is unaffected.
 
@@ -600,10 +600,10 @@ Anyone can then install it by pasting `npm:` and the package name into **Install
 ## Getting listed
 
 The [extensions page](/extensions/) and the Browse list in Settings → Extensions & skills read one catalog,
-`https://thinkrail.ai/extensions/catalog.json`. The site checks npm every hour, so a new package or
+`https://lumi.devluo.com/extensions/catalog.json`. The site checks npm every hour, so a new package or
 version appears within about an hour of publishing. There is no submission and no review: every npm
 package whose **latest** version has the `thinkrail-extension` keyword and a valid `thinkrail` manifest
-is listed. To be removed, publish a version without the keyword. ThinkRail's maintainers can also
+is listed. To be removed, publish a version without the keyword. Luminous's maintainers can also
 delist a package reported as malicious or abusive; that is the only exception, not a review. An
 extension installed from a git URL or a folder works the same once installed, but only npm packages are
 listed.
@@ -612,8 +612,8 @@ Users find a listed extension in two places. On the extensions page, each card's
 `npm:<name>` source to paste into **Install package…**. In the app, **Settings → Extensions & skills → Browse**
 lists the same catalog with a search, marks the extensions already installed, and has an **Install**
 button that opens the install dialog at a confirmation step for that package. A listing built for a newer extension API than
-the user's ThinkRail is marked **Needs a newer ThinkRail** and has no Install button until they update
-ThinkRail; one built for an older major is marked **Built for an older ThinkRail** and has none either
+the user's Luminous is marked **Needs a newer Luminous** and has no Install button until they update
+Luminous; one built for an older major is marked **Built for an older Luminous** and has none either
 ([Versions](#versions)).
 
 What a card on the extensions page shows, and where it comes from:
@@ -634,19 +634,19 @@ A card names which halves exist, not the tools: those are declared in code the s
 
 `api` in the manifest is the extension API version you built against, and `@thinkrail/extension-sdk`
 releases follow it: SDK 1.0.x builds API `1.0`. Depend on the SDK as `~1.0.0`, never with a caret
-range: `^1.0.0` would let npm install a later 1.x, which builds a newer API minor that a ThinkRail
-supporting only `1.0` refuses to load. ThinkRail loads an extension when the major part equals
-its own and the minor part is not newer than its own. A ThinkRail that supports `1.2` loads extensions
+range: `^1.0.0` would let npm install a later 1.x, which builds a newer API minor that a Luminous
+supporting only `1.0` refuses to load. Luminous loads an extension when the major part equals
+its own and the minor part is not newer than its own. A Luminous that supports `1.2` loads extensions
 built for `1.0`, `1.1` and `1.2`; it does not load `1.3` or `2.0`.
 
 On a mismatch the extension stays installed and is not loaded: neither half runs, and its row in
-Settings → Extensions & skills says which API it was built for and which one this ThinkRail supports. An
-extension built for a newer minor loads after the user updates ThinkRail; one built for another major
-needs a new release built with the matching SDK. ThinkRail decides this from the manifest before any of
+Settings → Extensions & skills says which API it was built for and which one this Luminous supports. An
+extension built for a newer minor loads after the user updates Luminous; one built for another major
+needs a new release built with the matching SDK. Luminous decides this from the manifest before any of
 the extension's code runs, and the built web half checks the API major again when it loads.
 
 Your package's own `version` is independent of the API version. Publish fixes as ordinary releases:
-ThinkRail checks npm and git sources for a newer version and shows **Update available**; an npm
+Luminous checks npm and git sources for a newer version and shows **Update available**; an npm
 source pinned to a version (`npm:<name>@<version>`) and a git source pinned to a ref (`…@<ref>`) are
 not checked. Updating
 installs the new version beside the old one and switches only once the new one loads; if it fails or is
@@ -654,7 +654,7 @@ incompatible, the old version stays. A folder source has no updates to check.
 
 ## What installing means
 
-An installed extension runs code on the user's machine: its server half runs in the ThinkRail host with
+An installed extension runs code on the user's machine: its server half runs in the Luminous host with
 the user's permissions, like any pi package, and its web half runs in the app window with the same
 access as the app's own interface. There is no sandbox and no permission prompt: **installing is the
 consent**. An extension is installed for the user and is on in every project; a repository cannot
@@ -662,16 +662,16 @@ install an extension for the people who open it. Switching an extension off with
 skills from chats while past transcripts keep its cards; after it is removed, its past calls show as
 default rows.
 
-An installed extension cannot take over anything of ThinkRail's: a tool, command or flag name it shares
-with ThinkRail stays ThinkRail's ([Tool names](#tool-names)).
+An installed extension cannot take over anything of Luminous's: a tool, command or flag name it shares
+with Luminous stays Luminous's ([Tool names](#tool-names)).
 
 Listing on the extensions page is not a review. Say in your README what your extension does, which
 network services it calls and what it stores.
 
 ## Ask the agent to write one
 
-ThinkRail bundles a skill for writing extensions. Ask the agent in a chat, for example "make me a
-ThinkRail extension that shows this tool's result as a chart", and it writes the extension to a folder
+Luminous bundles a skill for writing extensions. Ask the agent in a chat, for example "make me a
+Luminous extension that shows this tool's result as a chart", and it writes the extension to a folder
 of its own, `~/thinkrail-extensions/<name>/` unless you name another, builds it, and installs it from
 there by adding the folder to `extensions.json`, without asking you to confirm the install. It then
 checks that the extension loaded and tells you what it added. Review what it wrote as you would any
@@ -690,5 +690,5 @@ code you install; to share it, publish the folder as described above.
   previews; everything else it draws itself or bundles. Modules are added in later API minors as
   authors need them.
 - **The React Compiler is not supported** in a web half.
-- **No reload on save.** A rebuilt folder extension loads when it is updated or ThinkRail restarts, as
+- **No reload on save.** A rebuilt folder extension loads when it is updated or Luminous restarts, as
   described in [Try it from a folder](#try-it-from-a-folder).

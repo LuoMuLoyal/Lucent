@@ -62,8 +62,8 @@ export function IdeShell({
     				<svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>
     				<span className="gh-stars" id="gh-stars" hidden></span>
     			</a>
-    			<a className="chrome-btn discord-btn" href="https://thinkrail.ai/discord" aria-label="Join our Discord">
-    				<svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>
+    			<a className="chrome-btn mail-btn" href={`mailto:${site.email}`} aria-label={`Email ${site.email}`}>
+    				<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
     			</a>
     			<InstallLauncher placement="titlebar" />
     			<ThemeToggle />
@@ -79,9 +79,9 @@ export function IdeShell({
     					<svg className="i i-fill" aria-hidden="true"><use href="#i-github" /></svg>
     					Star on GitHub
     				</a>
-    				<a href="https://thinkrail.ai/discord" target="_blank" rel="noopener noreferrer">
-    					<svg className="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg>
-    					Questions? Join Discord
+    				<a href={`mailto:${site.email}`}>
+    					<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
+    					Questions? Email
     				</a>
     			</div>
     		</div>

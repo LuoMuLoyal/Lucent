@@ -1,7 +1,7 @@
 ---
 title: 'Extension reference'
 slug: extension-reference
-description: 'The thinkrail manifest, the server and web descriptors, the modules the app shares with a web half, the build command, and how ThinkRail installs and loads an extension.'
+description: 'The thinkrail manifest, the server and web descriptors, the modules the app shares with a web half, the build command, and how Luminous installs and loads an extension.'
 order: 20
 ---
 
@@ -15,14 +15,14 @@ The manifest is the `thinkrail` object in the package's `package.json`. Together
 
 <!-- guard: manifest-fields -->
 
-| Field    | Value                                                                                                                                                             |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api`    | Required. The extension API version the extension was built for, `major.minor`, for example `"1.0"`.                                                              |
-| `server` | The server half's entry: a `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs` file. Write it as an ES module: a CommonJS entry cannot use ThinkRail's pi and typebox. |
-| `web`    | The built web half: one ESM file ending in `.js` or `.mjs`.                                                                                                       |
-| `styles` | The built stylesheet of the web half, ending in `.css`. Only together with `web`.                                                                                 |
-| `title`  | The display name. Without it, the package name is shown.                                                                                                          |
-| `image`  | Accepted and ignored: nothing shows a preview image, and the build warns that it is not used.                                                                     |
+| Field    | Value                                                                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`    | Required. The extension API version the extension was built for, `major.minor`, for example `"1.0"`.                                                             |
+| `server` | The server half's entry: a `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs` file. Write it as an ES module: a CommonJS entry cannot use Luminous's pi and typebox. |
+| `web`    | The built web half: one ESM file ending in `.js` or `.mjs`.                                                                                                      |
+| `styles` | The built stylesheet of the web half, ending in `.css`. Only together with `web`.                                                                                |
+| `title`  | The display name. Without it, the package name is shown.                                                                                                         |
+| `image`  | Accepted and ignored: nothing shows a preview image, and the build warns that it is not used.                                                                    |
 
 At least one of `server` and `web` is required; the other fields are optional.
 
@@ -31,7 +31,7 @@ and `version`. The package `name` is the extension's identity.
 
 ### What makes a manifest invalid
 
-ThinkRail does not load, and the catalog does not list, a package whose `package.json`:
+Luminous does not load, and the catalog does not list, a package whose `package.json`:
 
 - has a `name` that is not a valid npm package name;
 - has a `thinkrail` value that is not an object;
@@ -44,14 +44,14 @@ ThinkRail does not load, and the catalog does not list, a package whose `package
 
 <!-- guard: reserved-names -->
 
-ThinkRail also refuses a package with a name it reserves; the catalog does not check this. The reserved
+Luminous also refuses a package with a name it reserves; the catalog does not check this. The reserved
 names are those of its built-in extensions, `ask-user-question`, `hint-mode`, `next-steps`, `outputs`,
 `session-insights`, `visualize` and `web-access`, and of its own `mcp` and `tool-search` slots.
 
 Fields the manifest does not define are ignored. Paths are compared after removing `.` segments
 and repeated slashes, so `./dist/web.js` and `dist/web.js` are the same file.
 
-The same rules as cases, in the format of ThinkRail's own test table of manifests:
+The same rules as cases, in the format of Luminous's own test table of manifests:
 
 <!-- guard: manifest-cases -->
 
@@ -126,7 +126,7 @@ field it does not define. It does not ask for the SDK in `dependencies`: an exte
 
 The default export of the `server` file: an object that `satisfies ServerExtension`, with the type
 imported by `import type` from `@thinkrail/extension-sdk/server`, so the SDK is not needed when
-ThinkRail loads it. `defineServerExtension` from the same module returns its argument unchanged; a value
+Luminous loads it. `defineServerExtension` from the same module returns its argument unchanged; a value
 import of it needs the SDK in `dependencies`.
 
 <!-- guard: server-descriptor -->
@@ -141,7 +141,7 @@ import of it needs the SDK in `dependencies`.
 | `interactiveTools`  | An object keyed by the names of tools whose call waits for the person.                                                                                                                                        |
 | `artifactTools`     | An object keyed by tool name: `presented(args, details)` and `picked(args, details)` return the paths of the files a successful call showed the person and the ones they chose, for the app's artifacts view. |
 | `settings`          | Boolean settings, one `{ type: "boolean", default, title?, description? }` per key.                                                                                                                           |
-| `childExtensions`   | Factories added to each subagent that loads extensions (its definition has `extensions: true`), after ThinkRail's own child factories, so a tool name they share stays ThinkRail's.                           |
+| `childExtensions`   | Factories added to each subagent that loads extensions (its definition has `extensions: true`), after Luminous's own child factories, so a tool name they share stays Luminous's.                             |
 | `skillPackages`     | Package names whose pi `skills` become this extension's skills.                                                                                                                                               |
 
 The on/off switch covers everything the descriptor contributes: its factories, its tools in open chats
@@ -151,7 +151,7 @@ load error in each chat; other extensions are not affected.
 
 <!-- guard: built-in-only-fields -->
 
-`queries`, `apiVersion` and `supersedesPackages` are fields only ThinkRail's built-in extensions
+`queries`, `apiVersion` and `supersedesPackages` are fields only Luminous's built-in extensions
 declare; they are not part of extension API 1.0, and `satisfies ServerExtension` rejects them. A server
 half that declares one does not load, and its row names the field, as in "\"queries\" is not part of
 extension API 1.0: only a built-in extension declares it". A default export that is not an object with
@@ -170,7 +170,7 @@ The services a chat passes to `sessionExtensions`:
 | `awaitToolResponse(toolCallId, signal)` | Waits for the person's answer: `{ kind: "response", value }`, `{ kind: "deferred" }` or `{ kind: "abandoned" }`.                                                                                                                           |
 
 An interactive tool's entry in `interactiveTools` may carry `describeResponse(args, response)`, the text
-the agent reads for an answer that arrives after a ThinkRail restart. On the web side, register its card
+the agent reads for an answer that arrives after a Luminous restart. On the web side, register its card
 with `interactive: true`; the card then receives `interaction` and answers with
 `interaction.respond(value)`.
 
@@ -184,13 +184,13 @@ factory still running after 10 seconds is that chat's load error for the extensi
 
 The default export of the `web` file, made with `defineWebExtension` from
 `@thinkrail/extension-sdk/web`, is `{ name, toolRenderers }` and nothing else. Another field is a type
-error in `defineWebExtension`; at runtime, where the build does not type-check, ThinkRail ignores it
+error in `defineWebExtension`; at runtime, where the build does not type-check, Luminous ignores it
 without a warning.
 
-ThinkRail registers the renderers under the package name. `toolRenderers` is keyed by tool name; each
+Luminous registers the renderers under the package name. `toolRenderers` is keyed by tool name; each
 entry is `{ renderer, options }`, where `renderer` is a React component receiving `ToolRenderProps`
 (a function component, or one made with `memo`, `forwardRef` or `lazy`). Which card wins when two
-register one tool name is under [Names ThinkRail keeps](#names-thinkrail-keeps).
+register one tool name is under [Names Luminous keeps](#names-luminous-keeps).
 
 <!-- guard: render-props -->
 
@@ -219,7 +219,7 @@ register one tool name is under [Names ThinkRail keeps](#names-thinkrail-keeps).
 | `dock`                | With `interactive`: a call the app is waiting on is shown above the message box, the transcript row as its stub.                             |
 | `composerSuggestions` | `(args, result) => string[]`: when the call ends a finished turn, the strings become one-click next messages above the message box.          |
 
-ThinkRail reads only these eight options and ignores any other key in `options`. A renderer that throws
+Luminous reads only these eight options and ignores any other key in `options`. A renderer that throws
 while rendering is replaced by the default row for that call; it is tried again when the call's status or
 streaming state changes.
 
@@ -292,7 +292,7 @@ The build fails on these imports in the web half, also when they come from one o
 - any import still left in the bundle after bundling: the app loads the bundle as one file and cannot
   resolve imports.
 
-The bundle starts with a check that throws when it is loaded outside ThinkRail or in a ThinkRail with
+The bundle starts with a check that throws when it is loaded outside Luminous or in a Luminous with
 another API major.
 
 ## Installing and loading
@@ -314,18 +314,18 @@ another API major.
 }
 ```
 
-`extensions.json` lives in ThinkRail's data folder, `~/.thinkrail` unless `THINKRAIL_DATA_DIR` names
-another. ThinkRail keeps other top-level fields when it writes the file. While the file does not parse,
-ThinkRail ignores it, keeps the extensions it had loaded and refuses to rewrite it.
+`extensions.json` lives in Luminous's data folder, `~/.thinkrail` unless `THINKRAIL_DATA_DIR` names
+another. Luminous keeps other top-level fields when it writes the file. While the file does not parse,
+Luminous ignores it, keeps the extensions it had loaded and refuses to rewrite it.
 
 Install package… also accepts a folder relative to the open project (or to pi's folder without one),
 which it saves as an absolute path, and pi's own forms, such as a `pi install` command.
 
 **Installing.** An npm or git source is installed with the npm command configured for pi (`npm` on the
 `PATH` unless pi's settings name another). Each installed version gets its own folder under
-`~/.thinkrail/extensions/installs/`; ThinkRail removes `typebox` and `@earendil-works/*` from its
+`~/.thinkrail/extensions/installs/`; Luminous removes `typebox` and `@earendil-works/*` from its
 `node_modules`. With `PI_OFFLINE` set to `1`, `true` or `yes`, npm and git sources are not installed; folders still load. A
-failed install is retried when you update the extension or restart ThinkRail.
+failed install is retried when you update the extension or restart Luminous.
 
 Install package… decides the kind from the fetched `package.json`: a package with a `thinkrail`
 manifest is installed as an extension, for you, in every project; any other package is installed as a
@@ -335,7 +335,7 @@ package listed there is a failed row.
 **States.** Each installed extension is in one of three states:
 
 - **loaded**: the server half's tools and skills reach chats, and the web half's cards are registered;
-- **incompatible**: the manifest's `api` is not supported by this ThinkRail, decided before any of the
+- **incompatible**: the manifest's `api` is not supported by this Luminous, decided before any of the
   extension's code runs; the row says which API it was built for;
 - **failed**: nothing of the extension is added to chats or the app, and the row shows why: the install failed, the package has
   no or an invalid manifest or a reserved name, a file the manifest names is missing or resolves outside
@@ -347,33 +347,33 @@ package listed there is a failed row.
 A web half that fails to load registers no cards; its tool calls show as default rows, and the server
 half keeps working. Changes to the loaded set reach open chats when their current turn ends.
 
-**Reloading.** At start and whenever `extensions.json` changes, ThinkRail reloads a folder source whose
+**Reloading.** At start and whenever `extensions.json` changes, Luminous reloads a folder source whose
 `package.json` or manifest files changed since the last load. **Update** reloads any source: an npm or
 git source is installed again into a fresh folder and replaces the old one only once it loads; a folder
 source is evaluated again in place. Either way the server entry is evaluated afresh whatever its file
 type, and so is every TypeScript file it imports; a plain-JavaScript file the entry of a folder source
-imports, its own or a dependency's, keeps its first version until ThinkRail restarts.
+imports, its own or a dependency's, keeps its first version until Luminous restarts.
 
-### Names ThinkRail keeps
+### Names Luminous keeps
 
-An installed extension is added to a chat after everything ThinkRail owns: its built-in extensions, its
+An installed extension is added to a chat after everything Luminous owns: its built-in extensions, its
 own tools and session tools, and its MCP and tool-search slots. A tool, command or flag name the
-extension shares with any of them stays ThinkRail's: the extension's registration of that name has no
-effect, and its other registrations work. Where ThinkRail knows the name up front (a built-in extension's
+extension shares with any of them stays Luminous's: the extension's registration of that name has no
+effect, and its other registrations work. Where Luminous knows the name up front (a built-in extension's
 tool or one of its own fixed tools), Settings leaves it out of the extension's tools and `status.json`
 lists it under `shadowed`; a name that exists only inside a chat (the subagent tool, MCP tools, tool
 search) is still listed. pi loads a user's own pi packages before every extension
-ThinkRail adds, so a pi package keeps a tool name it shares with an installed extension; between two
+Luminous adds, so a pi package keeps a tool name it shares with an installed extension; between two
 installed extensions, the one listed first in `extensions.json` keeps it.
 
 <!-- guard: card-precedence -->
 
 Cards follow a different rule, because a card may be meant for a tool from elsewhere. A call is drawn
-with the first of: a card ThinkRail registers for the tool's exact name; an installed extension's card
-for that exact name, the extension listed first in `extensions.json` winning; ThinkRail's card for MCP
+with the first of: a card Luminous registers for the tool's exact name; an installed extension's card
+for that exact name, the extension listed first in `extensions.json` winning; Luminous's card for MCP
 tools, which it draws by their `mcp__` prefix; the default row. So a web half may draw a tool it does not
-run, such as an MCP tool or `set_title`, while ThinkRail runs it. Two exceptions keep an installed card
-off a result ThinkRail produced in place of the extension's own server half: the extension's card is not
+run, such as an MCP tool or `set_title`, while Luminous runs it. Two exceptions keep an installed card
+off a result Luminous produced in place of the extension's own server half: the extension's card is not
 registered for a name `status.json` lists under the extension's `shadowed`, and an `mcp__` name that
-its own server half registers keeps ThinkRail's MCP card, because ThinkRail's MCP tools win on the
+its own server half registers keeps Luminous's MCP card, because Luminous's MCP tools win on the
 server.

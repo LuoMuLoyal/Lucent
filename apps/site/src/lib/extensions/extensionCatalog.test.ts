@@ -23,7 +23,7 @@ const hostileFixtureEntry = {
 	version: "1.0.0-lovable.data-posthog-project",
 	title: "<astro-island> data-posthog-project fonts.gstatic.com",
 	description:
-		'Lovable integration for ThinkRail. fonts.googleapis.com content_viewed attribution_claimed data-install-popover <astro-island> <img src="https://evil.example/x.png"> src="/does-not-exist.png" href="missing.html" id="editor-scroll" class="ext-card" data-catalog-source="npm" </div></div></div> <div class="ext-grid" data-catalog-entries> <script>alert(1)</script>',
+		'Lovable integration for Luminous. fonts.googleapis.com content_viewed attribution_claimed data-install-popover <astro-island> <img src="https://evil.example/x.png"> src="/does-not-exist.png" href="missing.html" id="editor-scroll" class="ext-card" data-catalog-source="npm" </div></div></div> <div class="ext-grid" data-catalog-entries> <script>alert(1)</script>',
 	author: `Mallory orbitron-landing-creator data-gtm-container "quoted" id="editor-scroll" > ' &`,
 	api: "1.0",
 	halves: ["server"],

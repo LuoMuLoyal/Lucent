@@ -47,14 +47,12 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-const SITE = 'https://thinkrail.ai'
-const FEED_TITLE = 'ThinkRail Blog'
-const FEED_DESCRIPTION = 'Updates, tutorials, and insights from the ThinkRail team.'
-
-function feed(posts: PostMeta[], pathOf: (post: PostMeta) => string): string {
+function feed(posts: PostMeta[], pathOf: (post: PostMeta) => string, origin: string): string {
+  const title = 'Luminous Blog'
+  const description = 'Updates, tutorials, and insights from the Luminous team.'
   const items = posts
     .map((post) => {
-      const link = `${SITE}${pathOf(post)}`
+      const link = `${origin}${pathOf(post)}`
       return [
         '    <item>',
         `      <title>${escapeXml(post.data.title)}</title>`,
@@ -74,11 +72,11 @@ function feed(posts: PostMeta[], pathOf: (post: PostMeta) => string): string {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    `    <title>${FEED_TITLE}</title>`,
-    `    <description>${FEED_DESCRIPTION}</description>`,
-    `    <link>${SITE}/blog/</link>`,
-    `    <atom:link href="${SITE}/blog/rss.xml" rel="self" type="application/rss+xml" />`,
-    `    <image><url>${SITE}/apple-touch-icon.png</url><title>${FEED_TITLE}</title><link>${SITE}</link></image>`,
+    `    <title>${title}</title>`,
+    `    <description>${description}</description>`,
+    `    <link>${origin}/blog/</link>`,
+    `    <atom:link href="${origin}/blog/rss.xml" rel="self" type="application/rss+xml" />`,
+    `    <image><url>${origin}/apple-touch-icon.png</url><title>${title}</title><link>${origin}</link></image>`,
     ...(latest ? [`    <lastBuildDate>${latest.data.date.toUTCString()}</lastBuildDate>`] : []),
     items,
     '  </channel>',
@@ -96,15 +94,16 @@ const server = await createServer({
 })
 
 try {
-  const [blog, extensions] = (await Promise.all([
+  const [blog, extensions, sites] = (await Promise.all([
     server.ssrLoadModule('/src/lib/blog/blogCollection.ts'),
     server.ssrLoadModule('/src/lib/extensions/extensionCatalogSource.ts'),
-  ])) as [BlogModule, CatalogModule]
+    server.ssrLoadModule('/src/lib/sites.ts'),
+  ])) as [BlogModule, CatalogModule, { site: { origin: string } }]
 
   const posts = blog.publishedPosts()
 
   await mkdir(join(outDir, 'blog'), { recursive: true })
-  await writeFile(join(outDir, 'blog', 'rss.xml'), feed(posts, blog.postPath), 'utf8')
+  await writeFile(join(outDir, 'blog', 'rss.xml'), feed(posts, blog.postPath, sites.site.origin), 'utf8')
 
   const { catalog } = await extensions.loadExtensionCatalog()
   await mkdir(join(outDir, 'extensions'), { recursive: true })
