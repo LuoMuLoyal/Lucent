@@ -179,12 +179,12 @@ today                                 <span className="sx-cm">← first screen</
 						</div>
 						<div className="chat-msg assistant">
 							<p data-step>{t('home.askAnswer')}</p>
-							<p data-step><strong>{t('home.askNext')}</strong></p>
-							<ol>
-								<li data-step>{t('home.askStep1')}</li>
-								<li data-step>{t('home.askStep2')}</li>
-								<li data-step>{t('home.askStep3')}</li>
-							</ol>
+						</div>
+						<div className="chat-msg user" data-step>
+							{t('home.askFollow')}
+						</div>
+						<div className="chat-msg assistant">
+							<p data-step>{t('home.askReply')}</p>
 						</div>
 						<div className="chat-done" data-step>
 							<span><svg className="i" aria-hidden="true"><use href="#i-check" /></svg> {t('home.askDone')}</span>
