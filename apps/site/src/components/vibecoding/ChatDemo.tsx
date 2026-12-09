@@ -323,7 +323,7 @@ export function ChatDemo({ positioning }: { positioning: Positioning }) {
 						>
 							{pendingUser ??
 								(finished
-									? "Session complete — replay the demo to watch it again."
+									? "Session complete. Replay the demo to watch it again."
 									: "Message the agent… (@ files · / commands · Enter to send)")}
 						</div>
 						<div className="flex min-w-0 flex-wrap items-center gap-2">

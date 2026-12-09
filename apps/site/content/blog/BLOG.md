@@ -13,7 +13,7 @@ content/
         └── index.md                 # the post
 ```
 
-The folder name is for humans — sorting, a readable file listing. The URL and
+The folder name is for humans: sorting, a readable file listing. The URL and
 the publish date come from the frontmatter, not from the folder.
 
 ## Frontmatter
@@ -72,8 +72,8 @@ The body renders through `react-markdown` with GFM and raw HTML enabled
   language hint (` ```ts `, ` ```bash `, ` ```json ` …) and Shiki colours it,
   via `rehype-pretty-code`. Colours are baked into the HTML as one `<span>` per
   token carrying `--shiki-light` / `--shiki-dark`, so the theme toggle is pure
-  CSS and the browser downloads no highlighter. An unknown language still
-  renders — it falls back to plain text rather than failing the build;
+  CSS and the browser downloads no highlighter. An unknown language falls back
+  to plain text and does not fail the build;
 - inline HTML, including `<iframe>`;
 - YouTube embeds: write a plain `youtube.com/embed/...` iframe and
   `src/lib/content/youTubeEmbeds.ts` rewrites it to the cookieless
@@ -96,7 +96,7 @@ post needs pictures, add them under `public/` first.
 ### Tables and figures
 
 Prose tables render with the site's own `.blog-post-content` styling. There is
-no thumbnail/zoom behaviour — a linked image is just a link.
+no thumbnail/zoom behaviour. A linked image is just a link.
 
 ## Writing rules
 
@@ -111,7 +111,7 @@ no thumbnail/zoom behaviour — a linked image is just a link.
 5. **Preview locally.** `pnpm --filter @lucent/site dev` serves the blog at
    `http://localhost:3300/blog/`. `pnpm --filter @lucent/site build` shows the
    production output, drafts excluded.
-6. **Keep images small.** They ship as committed — nothing optimizes them.
+6. **Keep images small.** They ship as committed. Nothing optimizes them.
 
 ## What the build does
 

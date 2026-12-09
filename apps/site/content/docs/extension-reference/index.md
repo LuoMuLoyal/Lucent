@@ -1,15 +1,15 @@
 ---
 title: 'MCP 与 skill 的接口'
 slug: extension-reference
-description: '连接器与 skill 的端点。请求和响应以 API 参考为准。'
+description: '连接器与 skill 的端点，请求和响应以 API 参考为准'
 order: 20
 ---
 
-下面每条都链到 [API 参考](/api-reference/) 里的对应页。行为上的边界在 [连接器模块](/docs/lucent/modules/connectors)，怎么用这两类能力在 [MCP 与 skill](/docs/build-an-extension/)。
+下面每条都链到 [API 参考](/api-reference/) 里的对应页，行为上的边界在 [连接器模块](/docs/lucent/modules/connectors)，怎么用这两类能力在 [MCP 与 skill](/docs/build-an-extension/)
 
 ## 连接器
 
-路径前缀 `/api/v1/connectors`。
+路径前缀 `/api/v1/connectors`
 
 | 操作                   | API 参考                                                                   |
 | ---------------------- | -------------------------------------------------------------------------- |
@@ -27,7 +27,7 @@ order: 20
 
 ## Skill
 
-路径前缀 `/api/v1/skills`。
+路径前缀 `/api/v1/skills`
 
 | 操作               | API 参考                                         |
 | ------------------ | ------------------------------------------------ |
@@ -38,4 +38,4 @@ order: 20
 
 ## Lucent 对外的 MCP
 
-`/api/v1/mcp` 不在这份 API 参考里。环境变量和暴露范围见 [环境变量](/docs/lucent/reference/environment-variables)。
+`/api/v1/mcp` 不在这份 API 参考里，环境变量和暴露范围见 [环境变量](/docs/lucent/reference/environment-variables)

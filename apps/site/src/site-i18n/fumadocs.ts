@@ -53,7 +53,7 @@ export const fumadocsZh = {
   'Previous Image(image zoom)(aria-label)': '上一张',
   'Previous Page(pagination)': '上一页',
   'Prop(type table)': '属性',
-  'Read {url}, I want to ask questions about it.(page actions)': '阅读 {url}，我想就此提问。',
+  'Read {url}, I want to ask questions about it.(page actions)': '阅读 {url}，我想就此提问',
   'Returns(type table)': '返回值',
   'Search failed(search dialog)': '搜索失败',
   'Search failed, showing results for {query}(search dialog)': '搜索失败，正在显示「{query}」的结果',
@@ -64,7 +64,7 @@ export const fumadocsZh = {
   'System(theme switcher)(aria-label)': '跟随系统',
   'Table of Contents(inline table of contents)': '目录',
   'The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.(404 not found page)':
-    '你要找的页面可能已被移除、改了名字，或暂时无法访问。',
+    '你要找的页面可能已被移除、改了名字，或暂时无法访问',
   'Toggle Menu(home layout header)(aria-label)': '打开菜单',
   'Toggle Theme(theme switcher)(aria-label)': '切换主题',
   'Type(type table)': '类型',
