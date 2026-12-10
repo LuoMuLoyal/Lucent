@@ -9,7 +9,36 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import { useMDXComponents } from '@/components/mdx'
 import { resolveDocHref } from '@/lib/docHref'
 import { useNotebookOptions } from '@/lib/layout.shared'
-import { source } from '@/lib/source'
+
+/**
+ * The documentation source, loaded on demand.
+ *
+ * `src/lib/source.ts` compiles every page's MDX and carries the full page tree —
+ * about 24 MB of JavaScript, which only this route and `/graph` read. A top-level
+ * `import { source }` put it in the entry's static graph, so the landing page
+ * preloaded all of it; the dynamic import below is what keeps it in its own
+ * chunk, fetched when a documentation page is actually visited.
+ *
+ * The cache exists because `Content` needs the same value synchronously during
+ * render. That is safe: a route's loader always runs before its component, so by
+ * the time `loadedSource()` is called the module is resident.
+ */
+/* A holder object rather than a module-level `let`: the bundler rejects an
+ * assignment to a top-level binding that it also treats as a module reference,
+ * and a property write sidesteps that rule. */
+const cache: { module?: Awaited<typeof import('@/lib/source')> } = {}
+
+async function loadSource() {
+  cache.module ??= await import('@/lib/source')
+  return cache.module.source
+}
+
+function loadedSource() {
+  if (!cache.module) {
+    throw new Error('the documentation source was not loaded by the route loader')
+  }
+  return cache.module.source
+}
 
 /**
  * Documentation page route.
@@ -31,6 +60,7 @@ import { source } from '@/lib/source'
 export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat ? params._splat.split('/').filter(Boolean) : []
+    const source = await loadSource()
     const page = source.getPage(slugs)
     if (!page) throw notFound()
 
@@ -70,6 +100,7 @@ function Page() {
  * See `lib/docHref.ts`.
  */
 function Content({ slugs }: { slugs: string[] }) {
+  const source = loadedSource()
   const page = source.getPage(slugs)
   if (!page) throw notFound()
 
