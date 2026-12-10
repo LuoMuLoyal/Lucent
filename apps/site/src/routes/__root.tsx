@@ -7,7 +7,13 @@ import { site, withBase } from '@/lib/sites'
 import { fumadocsZh } from '@/site-i18n/fumadocs'
 import { siteI18n } from '@/site-i18n/instance'
 import { SiteI18nProvider } from '@/site-i18n/provider'
-import appCss from '../styles.css?url'
+/* Side-effect import, not `?url`. Start treats CSS imported this way as a
+ * manifest asset of the matched route: `HeadContent` renders its link during
+ * SSR, it goes out in the static Early Hints phase, and it can be inlined. A
+ * `?url` link in `head()` is discovered only once `head()` runs, which is the
+ * later dynamic phase. The stylesheet is still one file for every route — see
+ * `src/styles.css` for why the sources are split but the output is not. */
+import '../styles.css'
 
 /**
  * Root route for the whole site.
@@ -33,7 +39,9 @@ export const Route = createRootRoute({
       { title: site.product },
     ],
     links: [
-      { rel: 'stylesheet', href: appCss },
+      /* The stylesheet is not listed here: the side-effect import above is what
+       * makes Start link it for every route. Adding a `?url` link back would
+       * duplicate the stylesheet and move its discovery to the later phase. */
       // The SVG is the source of truth; the two rasters are fallbacks for
       // clients that skip SVG icons (Safari 18 and earlier, pinned-site tiles,
       // feed readers that only fetch /favicon.ico). Regenerate both with

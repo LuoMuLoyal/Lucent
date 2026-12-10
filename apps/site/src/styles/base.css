@@ -1,0 +1,24 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* Sigma ships no stylesheet.
+ *
+ * `SigmaContainer` renders `<div class="react-sigma"><div class="sigma-container"/></div>`
+ * and measures the inner div. With no rule for `.sigma-container` it has zero
+ * height, and sigma refuses to start ("Container has no height"). The outer
+ * element takes whatever the page gives it; the inner one has to be told to
+ * fill that. Every sigma host has to do this — it is not a LightRAG detail. */
+.sigma-container {
+  width: 100%;
+  height: 100%;
+}

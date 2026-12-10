@@ -1,0 +1,59 @@
+/* ══ EXTENSIONS — the /extensions/ page (SPEC.md "Extensions page") ══ */
+
+/* A static introduction, not a catalog: MCP connectors and skills are installed
+ * inside the app, and there is no public registry to list. The copy stays at the
+ * level of what a visitor gets; endpoints, auth and storage belong to the docs. */
+
+.ext-lede {
+	margin: 0 0 var(--space-2xl);
+	font-size: var(--text-lg);
+	line-height: 1.7;
+	color: var(--blog-text-muted);
+}
+
+.ext-pillars {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+	gap: var(--space-lg);
+	margin-bottom: var(--space-2xl);
+}
+
+.ext-pillar {
+	padding: var(--space-lg);
+	border: 1px solid var(--border2);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--elevated) 40%, var(--container-workspace-bg));
+}
+
+.ext-pillar-title {
+	margin: 0 0 var(--space-sm);
+	font-size: var(--text-xl);
+	font-weight: 600;
+	color: var(--blog-text);
+}
+
+.ext-pillar-text {
+	margin: 0 0 var(--space-md);
+	font-size: var(--text-sm);
+	line-height: 1.65;
+	color: var(--blog-text-muted);
+}
+
+.ext-pillar-meta {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	color: var(--blog-text-hint);
+}
+
+.ext-close {
+	margin: 0 0 var(--space-lg);
+	font-size: var(--text-sm);
+	color: var(--blog-text-muted);
+}
+
+.ext-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-sm);
+}

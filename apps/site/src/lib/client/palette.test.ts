@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 
-const CSS = readFileSync(new URL("../../styles.css", import.meta.url), "utf8");
+/* `:root` and `.dark` live in `styles/tokens.css` since the stylesheet was
+ * split by responsibility; the entry file no longer holds a palette. */
+const CSS = readFileSync(new URL("../../styles/tokens.css", import.meta.url), "utf8");
 
 function themeVars(selector: string): Record<string, string> {
 	const start = CSS.indexOf(`${selector} {`);

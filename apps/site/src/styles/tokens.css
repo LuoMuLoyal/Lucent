@@ -1,0 +1,136 @@
+/* ── Theme palettes ─────────────────────────────────────────────────────── */
+
+:root {
+	--font-sans: "Geist Variable", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--font-mono:
+		"JetBrains Mono Variable", "JetBrains Mono", "JetBrainsMono Nerd Font Mono",
+		"JetBrainsMono Nerd Font", "JetBrainsMonoNL Nerd Font Mono", "Symbols Nerd Font Mono",
+		"Symbols Nerd Font", "MesloLGS NF", "Hack Nerd Font Mono", "FiraCode Nerd Font Mono",
+		"CaskaydiaCove Nerd Font Mono", "Sarasa Mono SC", "Sarasa Mono TC", "Sarasa Mono J",
+		"Noto Sans Mono CJK SC", "Noto Sans Mono CJK TC", "Noto Sans Mono CJK JP", "Source Han Mono SC",
+		"Noto Sans Mono", "Fira Code", "SF Mono", Menlo, Consolas, "Cascadia Mono", "Cascadia Code",
+		"DejaVu Sans Mono", "PingFang SC", "Hiragino Sans GB", "Hiragino Sans", "Microsoft YaHei",
+		"Microsoft JhengHei", "Noto Sans CJK SC", "Apple Symbols", "Segoe UI Symbol",
+		"Noto Sans Symbols 2", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
+	--font-display:
+		"Orbitron Variable", "Orbitron", "Geist Variable", "Geist", -apple-system, BlinkMacSystemFont,
+		"Segoe UI", sans-serif;
+
+	/* ── Palette: light is the default ─────────────────────────────────────── */
+	/*
+	 * The switch is the `dark` class on <html>, not a `data-theme` attribute.
+	 *
+	 * fumadocs' theme provider already writes that class, so it is the one
+	 * signal that exists on every page. A second switch was the whole bug: the
+	 * docs route never set the attribute, these values stayed light, and the
+	 * `body` rule below painted the dark chrome over a page whose fumadocs
+	 * tokens had gone light — paragraphs rendered dark-on-dark.
+	 */
+
+	--chrome: #f2f3f5;
+	--container-workspace-bg: #ffffff;
+	--container-header-bg: #f2f3f5;
+	--elevated: #ffffff;
+	--hover: #e9eaee;
+	--input: #ffffff;
+	--border: #dcdfe4;
+	--border2: #c7ccd6;
+	--text: #1a1a1e;
+	--muted: #5a5f6a;
+	--hint: #667085;
+	--accent: #2563eb;
+	--accent-hover: #1d4ed8;
+	--on-accent: #ffffff;
+	--link: var(--accent);
+	/* Declared once here: each of these resolves `var(--accent)` at the element
+	 * that uses it, so `.dark` overriding `--accent` is enough to retint them. */
+	--focus-ring: var(--accent);
+	--control-primary-bg: var(--accent);
+	--control-primary-bg-hovered: var(--accent-hover);
+	--control-primary-text: var(--on-accent);
+	--green: #1a7f37;
+	--gold: #946300;
+	--red: #d02533;
+	--blue: #2265cf;
+
+	--sx-kw: #cf222e;
+	--sx-str: #0a3069;
+	--sx-num: #0550ae;
+	--sx-fn: #8250df;
+	--sx-type: #953800;
+	--sx-cm: #6e7781;
+	--sx-prop: #0550ae;
+	--sx-punct: #24292f;
+
+	--shadow: 0 24px 80px rgb(15 20 40 / 0.18);
+
+	/* ── Spacing scale (blog + shared) ─────────────────────────────────────── */
+	--space-xs: 0.25rem;
+	--space-sm: 0.5rem;
+	--space-md: 1rem;
+	--space-lg: 1.5rem;
+	--space-xl: 2rem;
+	--space-2xl: 3rem;
+	--space-3xl: 4rem;
+
+	/* ── Typography scale (blog + shared) ──────────────────────────────────── */
+	--text-xs: 0.75rem;
+	--text-sm: 0.875rem;
+	--text-base: 1rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.25rem;
+	--text-2xl: 1.5rem;
+	--text-3xl: 2rem;
+	--text-4xl: 2.5rem;
+
+	/* ── Transitions ───────────────────────────────────────────────────────── */
+	--transition-fast: 150ms ease;
+	--transition-normal: 250ms ease;
+
+	/* ── Blog semantic aliases (map to main tokens) ─────────────────────────── */
+	--blog-text: var(--text);
+	--blog-text-muted: var(--muted);
+	--blog-text-hint: var(--hint);
+	--blog-accent: var(--accent);
+	--blog-code-bg: var(--elevated);
+	--blog-border: var(--border);
+
+	color-scheme: light;
+}
+
+.dark {
+	/* Dark keeps a blue-grey canvas rather than pure black; the accent is the
+	 * same hue as the light one, lifted so it reads on that canvas. */
+	--chrome: #14161c;
+	--container-workspace-bg: #0f1117;
+	--container-header-bg: #181a21;
+	--elevated: #1c1f27;
+	--hover: #262a34;
+	--input: #1a1d25;
+	--border: #2a2e38;
+	--border2: #3d424e;
+	--text: #e2e5ea;
+	--muted: #a7aeb9;
+	--hint: #767d89;
+	--accent: #4d9bff;
+	--accent-hover: #6fb0ff;
+	--on-accent: #071018;
+	--link: var(--accent);
+	--green: #41cb66;
+	--gold: #ffd54b;
+	--red: #ff4b75;
+	--blue: #6ac8ff;
+
+	--sx-kw: #ff7b72;
+	--sx-str: #a5d6ff;
+	--sx-num: #79c0ff;
+	--sx-fn: #d2a8ff;
+	--sx-type: #ffa657;
+	--sx-cm: #8b949e;
+	--sx-prop: #79c0ff;
+	--sx-punct: #e6edf3;
+
+	--shadow: 0 24px 80px rgb(0 0 0 / 0.55);
+
+	color-scheme: dark;
+}

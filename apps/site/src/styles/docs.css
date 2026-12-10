@@ -1,0 +1,25 @@
+/* ══ DOCS — /docs pages reuse the blog's index, card and prose styles (SPEC.md "Docs") ══ */
+
+.doc-page-lead {
+	font-size: var(--text-lg);
+	line-height: 1.6;
+	color: var(--blog-text-muted);
+	margin: 0;
+}
+
+.doc-page .blog-post-content :not(pre) > code {
+	overflow-wrap: anywhere;
+}
+
+.doc-page .blog-post-content table {
+	display: block;
+	overflow-x: auto;
+}
+
+.doc-page .blog-post-content td > code {
+	overflow-wrap: break-word;
+}
+
+.doc-page .blog-post-content pre {
+	tab-size: 2;
+}

@@ -6,7 +6,10 @@ interface AppFontFamily {
 	selfHosted?: string[];
 }
 
-const CSS = readFileSync(new URL("../../styles.css", import.meta.url), "utf8");
+/* The font stacks and the `@import` list live in `styles/theme.css` since the
+ * stylesheet was split by responsibility. Reading the entry file would find
+ * neither: it is now only `@import './styles/….css'` lines. */
+const CSS = readFileSync(new URL("../../styles/theme.css", import.meta.url), "utf8");
 const TYPOGRAPHY = JSON.parse(
 	readFileSync(new URL("../../../../web/src/styles/typography.json", import.meta.url), "utf8"),
 ) as {
