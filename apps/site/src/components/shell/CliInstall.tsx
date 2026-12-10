@@ -30,6 +30,7 @@ export function CliInstall() {
 				{
 					cliTabs.map((tab, index) => (
 						<button
+							key={tab.id}
 							type="button"
 							className="install-tab"
 							role="tab"
@@ -48,6 +49,7 @@ export function CliInstall() {
 		{
 			cliTabs.map((tab) => (
 				<div
+					key={tab.id}
 					className="install-panel"
 					id={`cli-${tab.id}`}
 					role="tabpanel"

@@ -10,6 +10,7 @@ export function InstallPicker({ idPrefix }: { idPrefix: string }) {
 			<div className="install-os-tabs" role="tablist" aria-label="Choose your operating system">
 				{desktopInstallerPlatforms.map(({ id, label }) => (
 					<button
+						key={id}
 						type="button"
 						className="install-tab"
 						role="tab"
@@ -26,6 +27,7 @@ export function InstallPicker({ idPrefix }: { idPrefix: string }) {
 		</div>
 		{desktopInstallerPlatforms.map(({ id, label, detail, downloads }) => (
 			<div
+				key={id}
 				className="install-panel"
 				id={`${idPrefix}-install-${id}`}
 				role="tabpanel"
@@ -37,7 +39,7 @@ export function InstallPicker({ idPrefix }: { idPrefix: string }) {
 					<span className="desktop-install-detail">{detail}</span>
 					<div className="desktop-install-actions">
 						{downloads.map((download) => (
-							<a className="btn btn-primary desktop-download-link" href={download.href} aria-label={`${download.label} for ${label}: ${detail}`}>
+							<a key={download.href} className="btn btn-primary desktop-download-link" href={download.href} aria-label={`${download.label} for ${label}: ${detail}`}>
 								{download.label} ↓
 							</a>
 						))}
