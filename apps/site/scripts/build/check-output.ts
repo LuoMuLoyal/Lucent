@@ -123,8 +123,16 @@ function walkAssets(dir: string) {
 walkAssets(join(out, 'assets'))
 
 const searchPath = join(out, 'api', 'search.json')
-const searchBytes = statSync(searchPath).size
-const searchGzip = gzipSync(readFileSync(searchPath)).length
+// One read: size and gzip come from the same bytes. A stat-then-read is a
+// check/use race, and the size we care about is the buffer we actually gzip.
+let searchRaw: Buffer
+try {
+  searchRaw = readFileSync(searchPath)
+} catch {
+  fail('missing search index')
+}
+const searchBytes = searchRaw.length
+const searchGzip = gzipSync(searchRaw).length
 /** Was ~26 MB / ~8 MB gzip when archives and the sorting copy were included. */
 const MAX_SEARCH_BYTES = 12_000_000
 if (searchBytes > MAX_SEARCH_BYTES) {
