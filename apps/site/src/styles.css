@@ -480,6 +480,12 @@ svg.i.i-fill {
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	/* The row must hold GitHub, email, install, language, theme and the drawer
+	 * button without wrapping or overflow once the viewport narrows. Trimming
+	 * the gap is what buys the room; nothing is hidden until 560px, where the
+	 * scope breadcrumb goes instead. */
+	min-width: 0;
+	flex: 0 1 auto;
 }
 
 .chrome-btn {
@@ -549,6 +555,49 @@ svg.i.i-fill {
 .gh-btn:hover,
 .mail-btn:hover {
 	text-decoration: none;
+}
+
+/* Language menu in the title bar.
+ *
+ * `EN ▾` / `中 ▾`, fixed width so switching cannot reflow a bar that also holds
+ * GitHub, email, install and theme. The menu itself is
+ * `components/ui/dropdown-menu.tsx` (shadcn); only the trigger needs sizing
+ * here, and the panel is coloured by the `@theme` mapping. */
+.lang-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 46px;
+	justify-content: center;
+	padding-inline: 7px;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	line-height: 1;
+}
+
+.lang-toggle-caret {
+	width: 12px;
+	height: 12px;
+	opacity: 0.6;
+}
+
+.lang-toggle-label {
+	display: inline-block;
+	white-space: nowrap;
+}
+
+.lang-menu {
+	min-width: 132px;
+}
+
+.lang-menu-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	cursor: pointer;
 }
 
 .gh-stars {
@@ -2420,6 +2469,17 @@ a.tree-row.selected .i {
 @media (max-width: 840px) {
 	.cols {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* Six controls in one row on a phone: tighten the spacing before anything
+	 * has to be hidden. The language and theme buttons keep their own sizes. */
+	.titlebar {
+		gap: 10px;
+		padding-inline: 10px;
+	}
+
+	.titlebar-right {
+		gap: 6px;
 	}
 
 	.rail-left {

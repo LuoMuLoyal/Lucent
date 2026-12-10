@@ -6,6 +6,7 @@ import { Copyright } from '@/components/shell/Copyright'
 import { DownloadThanks } from '@/components/shell/DownloadThanks'
 import { InstallLauncher } from '@/components/shell/InstallLauncher'
 import { InstallPicker } from '@/components/shell/InstallPicker'
+import { LanguageToggle } from '@/components/shell/LanguageToggle'
 import { ThemeToggle } from '@/components/shell/ThemeToggle'
 import { cls } from '@/components/shell/cls'
 import { site, withBase } from '@/lib/sites'
@@ -85,6 +86,7 @@ export function IdeShell({
     				<svg className="i" aria-hidden="true"><use href="#i-mail" /></svg>
     			</a>
     			<InstallLauncher placement="titlebar" />
+    			<LanguageToggle />
     			<ThemeToggle />
     			<button type="button" className="chrome-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="rail-right" aria-label={t('home.openFiles')}>
     				<svg className="i" aria-hidden="true"><use href="#i-menu" /></svg>
