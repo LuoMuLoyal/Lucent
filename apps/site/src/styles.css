@@ -11,6 +11,57 @@
 @import "@fontsource-variable/jetbrains-mono/wght-italic.css";
 @import "@fontsource-variable/orbitron";
 
+/* Tailwind theme: map the site palette onto the utility names shadcn assumes.
+ *
+ * `@import "tailwindcss"` alone emits utilities but no semantic colours, so
+ * `bg-primary`, `border-input` and `ring-ring` in `components/ui/*` resolved to
+ * nothing and those components rendered unstyled. The promo page solved this in
+ * `components/vibecoding/styles.css` with its own `@theme` block; the rest of
+ * the site had no equivalent, which is why every shadcn primitive outside the
+ * promo tree looked broken.
+ *
+ * `inline` keeps each value as a `var(--token)` reference rather than inlining
+ * the current colour, so `.dark` retints every utility without a second theme
+ * block. The names follow shadcn's convention so a component copied from the
+ * registry works here unchanged. */
+@theme inline {
+	--color-background: var(--container-workspace-bg);
+	--color-foreground: var(--text);
+
+	--color-card: var(--elevated);
+	--color-card-foreground: var(--text);
+	--color-popover: var(--elevated);
+	--color-popover-foreground: var(--text);
+
+	--color-primary: var(--accent);
+	--color-primary-foreground: var(--on-accent);
+	--color-secondary: var(--hover);
+	--color-secondary-foreground: var(--text);
+
+	--color-muted: var(--hover);
+	--color-muted-foreground: var(--muted);
+	--color-accent: var(--hover);
+	--color-accent-foreground: var(--text);
+
+	--color-destructive: var(--red);
+	--color-destructive-foreground: var(--on-accent);
+	--color-success: var(--green);
+	--color-warning: var(--gold);
+
+	--color-border: var(--border);
+	--color-input: var(--border2);
+	--color-ring: var(--focus-ring);
+
+	/* Radii: this site is square-cornered by design (4px everywhere), and the
+	 * promo sheet pins the same scale. */
+	--radius-sm: 4px;
+	--radius-md: 4px;
+	--radius-lg: 4px;
+	--radius-xl: 4px;
+
+	--font-sans: var(--font-sans);
+	--font-mono: var(--font-mono);
+}
 /* Restate the border colour fumadocs expects.
  *
  * Two Tailwind builds feed this site, and each ships a preflight. The promo
