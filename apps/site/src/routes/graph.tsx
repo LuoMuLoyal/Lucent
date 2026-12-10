@@ -22,9 +22,9 @@ import { siteI18n } from '@/site-i18n/instance'
  * The loader is the same one `routes/docs/$.tsx` uses — same reason for reading
  * `source` directly instead of a server function (there is no server).
  *
- * `source` is imported dynamically rather than at module scope: it carries the
- * whole page tree (~24 MB of JS) and the landing page preloaded it when this was
- * a static import. See `routes/docs/$.tsx` for the same reasoning.
+ * The sidebar tree is the JSON `scripts/build/prerender.ts` writes from the
+ * content source. Importing `source` here would pull every page's front-matter
+ * and the per-page loader map just to paint the sidebar.
  *
  * ## Why the viewer is imported dynamically
  *
@@ -40,12 +40,14 @@ import { siteI18n } from '@/site-i18n/instance'
  * does: during prerender the promise is never created, so the module is never
  * requested.
  */
+type SerializedPageTree = Awaited<
+  ReturnType<(typeof import('@/lib/source'))['source']['serializePageTree']>
+>
+
 export const Route = createFileRoute('/graph')({
   loader: async () => {
-    const { source } = await import('@/lib/source')
-    return {
-      pageTree: await source.serializePageTree(source.getPageTree()),
-    }
+    const pageTree = await import('../../scripts/generated/page-tree.json')
+    return { pageTree: pageTree.default as SerializedPageTree }
   },
   component: GraphPage,
 })

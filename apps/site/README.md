@@ -102,7 +102,9 @@ Internal links stay prefix-free: the router and Vite's `base` add it.
 Search runs entirely in the browser. The build emits one JSON index to
 `dist/client/api/search.json`; the client downloads it once on first use and
 searches locally. There is no search endpoint, because a static host cannot
-answer query parameters.
+answer query parameters. Pages under `docs/<collection>/archive/` are not in
+that file. The export keeps the inverted index and drops the unused sorting
+copy and the stored body text.
 
 ## Constraints
 

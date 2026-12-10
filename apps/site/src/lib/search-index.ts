@@ -28,6 +28,15 @@ export interface IndexablePage {
   }
 }
 
+/**
+ * Archive trees (`/docs/<collection>/archive/…`) are history. They are most of
+ * the corpus by bytes and are not what the default search box is for, so they
+ * stay out of the index the browser downloads.
+ */
+export function isArchivedDocUrl(url: string): boolean {
+  return /\/docs\/[^/]+\/archive(?:\/|$)/.test(url)
+}
+
 /** A `simple`-mode search record. */
 export interface SimpleSearchRecord {
   title: string
@@ -65,10 +74,11 @@ async function flattenContent(
   return parts.join('\n\n')
 }
 
-/** Build the search records for a set of pages. */
+/** Build the search records for a set of pages. Archive pages are omitted. */
 export async function toSearchIndex(pages: IndexablePage[]): Promise<SimpleSearchRecord[]> {
+  const indexed = pages.filter((page) => !isArchivedDocUrl(page.url))
   return Promise.all(
-    pages.map(async (page) => ({
+    indexed.map(async (page) => ({
       // Generated API pages widen `title` to optional; the index needs a string,
       // and the URL is a better fallback than an empty title.
       title: page.data.title ?? page.url,

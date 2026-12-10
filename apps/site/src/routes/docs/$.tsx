@@ -6,6 +6,8 @@ import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page'
 
+import type { TOCItemType } from 'fumadocs-core/toc'
+
 import { useMDXComponents } from '@/components/mdx'
 import { resolveDocHref } from '@/lib/docHref'
 import { useNotebookOptions } from '@/lib/layout.shared'
@@ -13,11 +15,12 @@ import { useNotebookOptions } from '@/lib/layout.shared'
 /**
  * The documentation source, loaded on demand.
  *
- * `src/lib/source.ts` compiles every page's MDX and carries the full page tree —
- * about 24 MB of JavaScript, which only this route and `/graph` read. A top-level
- * `import { source }` put it in the entry's static graph, so the landing page
- * preloaded all of it; the dynamic import below is what keeps it in its own
- * chunk, fetched when a documentation page is actually visited.
+ * `src/lib/source.ts` is an async fumadocs collection: this module carries the
+ * page tree and a map of per-page loaders, and each page's compiled MDX is its
+ * own chunk. A top-level `import { source }` would still pull the tree into the
+ * entry; the dynamic import below fetches it only when a documentation page is
+ * opened. `/graph` does not import it at all — it reads the page tree JSON
+ * written by `scripts/build/prerender.ts`.
  *
  * The cache exists because `Content` needs the same value synchronously during
  * render. That is safe: a route's loader always runs before its component, so by
@@ -27,6 +30,14 @@ import { useNotebookOptions } from '@/lib/layout.shared'
  * assignment to a top-level binding that it also treats as a module reference,
  * and a property write sidesteps that rule. */
 const cache: { module?: Awaited<typeof import('@/lib/source')> } = {}
+
+/**
+ * Table-of-contents items carry React nodes (`title`), so they cannot ride in
+ * the loader result — TanStack serializes that and rejects the element symbol.
+ * The loader fills this map; the component reads it. The loader always runs
+ * first, on the server and again in the browser before paint.
+ */
+const tocCache = new Map<string, TOCItemType[]>()
 
 async function loadSource() {
   cache.module ??= await import('@/lib/source')
@@ -63,6 +74,14 @@ export const Route = createFileRoute('/docs/$')({
     const source = await loadSource()
     const page = source.getPage(slugs)
     if (!page) throw notFound()
+
+    // An async page's `body` suspends until its chunk has loaded, and `toc`
+    // lives on that chunk rather than on the page-tree entry. Prerender turns
+    // the suspension into an empty `<!--$!-->` shell and still exits 0, so the
+    // loader must finish the load before React renders. `load()` is memoized;
+    // the component's `body` then renders synchronously.
+    const loaded = await page.data.load()
+    tocCache.set(slugs.join('/'), loaded.toc)
 
     return {
       slugs,
@@ -108,7 +127,7 @@ function Content({ slugs }: { slugs: string[] }) {
   const Anchor = defaultMdxComponents.a
 
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={tocCache.get(slugs.join('/')) ?? []}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>

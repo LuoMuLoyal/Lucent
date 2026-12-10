@@ -85,6 +85,20 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
 
     if (sigmaGraph.order === 0) return
 
+    // Coordinates were computed at build time. Binding is enough; running the
+    // worker here would spend the first seconds pulling nodes off the positions
+    // the page just painted. Manual layouts in LayoutsControl are unchanged.
+    if (sigmaGraph.getAttribute('precomputedLayout') === true) {
+      laidOutGraphRef.current = sigmaGraph
+      try {
+        sigma.setCustomBBox(null)
+        sigma.refresh()
+      } catch (error) {
+        console.error('Error fitting the precomputed layout:', error)
+      }
+      return
+    }
+
     // Run the initial layout once PER GRAPH. A theme toggle recreates the sigma
     // instance (settings change -> SigmaContainer rebuild) and re-runs this
     // effect with the SAME graph, which already carries settled positions —

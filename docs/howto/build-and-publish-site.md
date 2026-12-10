@@ -113,8 +113,10 @@ compodoc 由 `pnpm docs:compodoc` 生成，输出目录是 `apps/site/public/com
 `dist/client/api/search.json`，浏览器一次性下载后在本地检索。静态托管没有进程处理查询
 参数，所以不使用请求式的 `/api/search`。
 
-索引体积随文档量增长，属于已知取舍；如需收窄，可从 `createSearchAPI` 的 `buildIndex`
-回调限制每页收录的内容块数与字符数。
+默认索引不收录 `docs/<collection>/archive/`：那些是历史文档，占正文体积的大部分，
+搜索框要找的是仍在维护的页面。引擎是 fumadocs 包着的 ZBSearch。查询用倒排索引，
+结果只读标题和 URL，所以导出时关掉排序（否则 `content` 会再存一份），并且不把正文
+留在文档库里。归档页仍在站上，只是不进这次下载。
 
 ## 故障排查
 

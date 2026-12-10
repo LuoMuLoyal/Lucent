@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { MarkdownAsync, MarkdownHooks, type Options } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypePrettyCode from 'rehype-pretty-code'
@@ -29,8 +30,42 @@ import { fixRawHtml } from './youTubeEmbeds'
  * browser. `rehype-raw` runs first so an authored `<iframe>` is part of the
  * tree; `rehype-pretty-code` only rewrites `pre > code`, so they do not overlap.
  */
+/**
+ * Devlog screenshots are remote WebPs. Width and height are the file's pixel
+ * size, so the layout reserves the box before the image arrives. `loading`
+ * stays lazy for every content image; these five are the ones that otherwise
+ * shipped with neither attribute.
+ */
+const DEVLOG_IMAGE_SIZE: Record<string, { width: number; height: number }> = {
+  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/predecessor.webp':
+    { width: 1036, height: 556 },
+  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/webp/predecessor/safety.webp':
+    { width: 1080, height: 2400 },
+  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/first-flutter.webp':
+    { width: 1036, height: 556 },
+  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/getx-overview.webp':
+    { width: 1036, height: 556 },
+  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/getx-daily.webp':
+    { width: 1036, height: 556 },
+}
+
+function MarkdownImage({ node, ...props }: ComponentProps<'img'> & { node?: unknown }) {
+  void node
+  const sized = typeof props.src === 'string' ? DEVLOG_IMAGE_SIZE[props.src] : undefined
+  return (
+    <img
+      {...props}
+      loading={props.loading ?? 'lazy'}
+      decoding={props.decoding ?? 'async'}
+      width={props.width ?? sized?.width}
+      height={props.height ?? sized?.height}
+    />
+  )
+}
+
 const options: Options = {
   remarkPlugins: [remarkGfm],
+  components: { img: MarkdownImage },
   rehypePlugins: [
     rehypeRaw,
     [

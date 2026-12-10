@@ -6,10 +6,10 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "node scripts/build/api.ts --dev && vite dev",
-    "prebuild": "node scripts/build/prerender.ts && node scripts/generate/routes.ts",
-    "build": "vite build && node scripts/build/api.ts && node scripts/build/search.ts && node scripts/build/rss.ts && node scripts/build/export.ts",
-    "pretypecheck": "node scripts/build/prerender.ts && node scripts/generate/routes.ts",
+    "dev": "node scripts/build/graph-layout.ts && node scripts/build/prerender.ts && node scripts/build/api.ts --dev && vite dev",
+    "prebuild": "node scripts/build/graph-layout.ts && node scripts/build/prerender.ts && node scripts/generate/routes.ts",
+    "build": "vite build && node scripts/build/api.ts && node scripts/build/search.ts && node scripts/build/rss.ts && node scripts/build/export.ts && node scripts/build/check-output.ts",
+    "pretypecheck": "node scripts/build/graph-layout.ts && node scripts/build/prerender.ts && node scripts/generate/routes.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "typecheck:tests": "tsc --noEmit --runExternalCode -p tsconfig.test.json",
