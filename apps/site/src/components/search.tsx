@@ -24,7 +24,7 @@ import { withBase } from '@/lib/sites'
  *
  * `useStaticSearch` downloads the whole index once and searches it in the
  * browser — no request per keystroke, no server. The index is emitted at build
- * time by the `scripts/build-search-index.ts`.
+ * time by the `scripts/build/search.ts`.
  *
  * The `from` URL must carry the deployment prefix: a bare `/api/search.json`
  * resolves against the domain root, while this site lives under `/Lucent/`.

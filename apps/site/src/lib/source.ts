@@ -28,7 +28,7 @@ import { titleFromFile } from './docTitle'
  * ## API reference
  *
  * Not here. The API reference is a separate static site under `/api/`, built by
- * `scripts/build-api-docs.ts` with `@fumadocs/openapi-standalone`. It used to be
+ * `scripts/build/api.ts` with `@fumadocs/openapi-standalone`. It used to be
  * virtual pages from `openapi.staticSource()` registered in this loader, but
  * that made the loader server-only: the client had no API pages, so a sidebar
  * click ran the loader in the browser, `getPage()` returned undefined, and the

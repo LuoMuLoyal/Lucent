@@ -55,7 +55,7 @@ function loadedSource() {
  * ## One kind of page
  *
  * Every page here is MDX. The API reference is not part of this route — it is a
- * separate static site under `/api/`, built by `scripts/build-api-docs.ts`.
+ * separate static site under `/api/`, built by `scripts/build/api.ts`.
  */
 export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
@@ -93,7 +93,7 @@ function Page() {
  *
  * This used to branch on `page.type === 'openapi'` for the virtual API reference
  * that `openapi.staticSource()` produced. That reference is now a separate static
- * site under `/api/` (see `scripts/build-api-docs.ts`), so the loader has a
+ * site under `/api/` (see `scripts/build/api.ts`), so the loader has a
  * single source type and the branch — along with its import — is gone.
  *
  * The `a` component rewrites Markdown hrefs before they reach the router.

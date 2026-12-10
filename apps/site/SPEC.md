@@ -62,7 +62,7 @@ not routes.
 
 ## Prerender list
 
-`scripts/build-prerender-pages.ts` writes `scripts/generated/prerender-pages.json`
+`scripts/build/prerender.ts` writes `scripts/generated/prerender-pages.json`
 before the config is read, and `vite.config.ts` loads it conditionally.
 
 TanStack Start skips any route whose path contains `$`, so without that list
@@ -72,7 +72,7 @@ for documentation and `publishedPosts()` for the blog, plus the fixed marketing
 routes. `site.yml` fails a build with fewer than 100 documentation pages, so an
 empty list cannot pass silently.
 
-`scripts/generate-routes.ts` writes `src/routeTree.gen.ts` from the same
+`scripts/generate/routes.ts` writes `src/routeTree.gen.ts` from the same
 `prebuild`/`pretypecheck` hooks. It is gitignored: `tsc` needs it to exist and to
 name every route, and the generator must run before either.
 

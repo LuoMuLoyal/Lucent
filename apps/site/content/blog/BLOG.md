@@ -117,7 +117,7 @@ no thumbnail/zoom behaviour. A linked image is just a link.
 
 1. `src/lib/blog/blogCollection.ts` globs `content/blog/*/index.md` as raw text,
    splits the frontmatter, and validates it.
-2. `scripts/build-prerender-pages.ts` asks `publishedPosts()` for the post list
+2. `scripts/build/prerender.ts` asks `publishedPosts()` for the post list
    and writes each `/blog/<slug>/` into the prerender manifest, so the catch-all
    route renders real HTML rather than an empty shell.
 3. During prerender, `MarkdownBody` runs `react-markdown`'s async entry with
@@ -125,6 +125,6 @@ no thumbnail/zoom behaviour. A linked image is just a link.
    It must be the async entry (`MarkdownAsync` on the server, `MarkdownHooks` in
    the browser): the plugin chain is async and the synchronous default throws,
    which ships an empty page rather than failing the build.
-4. `scripts/build-static-files.ts` writes `/blog/rss.xml` from the same query.
+4. `scripts/build/rss.ts` writes `/blog/rss.xml` from the same query.
 5. `pnpm build` prerenders `/blog/` and every post; `site.yml` deploys the
    result.

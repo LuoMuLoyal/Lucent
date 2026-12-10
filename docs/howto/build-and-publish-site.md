@@ -88,7 +88,7 @@ pnpm --filter @lucent/site preview    # 起本地静态服务看产物
 ## 预渲染
 
 文档全部位于 `/docs/$` 这个动态路由下，而 Start 的路由发现**会跳过含 `$` 的路径**。
-因此构建前由 `apps/site/scripts/build-prerender-pages.ts` 从内容树生成路由清单，交给
+因此构建前由 `apps/site/scripts/build/prerender.ts` 从内容树生成路由清单，交给
 `prerender.pages`；产物是 `<route>/index.html`，搜索引擎能读到渲染后的 HTML。
 
 `crawlLinks` 保持关闭：开着会连 `public/compodoc/` 下几百个静态 HTML 一起爬。
@@ -109,7 +109,7 @@ compodoc 由 `pnpm docs:compodoc` 生成，输出目录是 `apps/site/public/com
 
 ## 搜索
 
-索引由 `apps/site/scripts/build-search-index.ts` 在构建后导出到
+索引由 `apps/site/scripts/build/search.ts` 在构建后导出到
 `dist/client/api/search.json`，浏览器一次性下载后在本地检索。静态托管没有进程处理查询
 参数，所以不使用请求式的 `/api/search`。
 

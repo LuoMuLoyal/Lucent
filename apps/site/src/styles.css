@@ -11,9 +11,9 @@
  *
  * Every family is still imported here, from the root route, which means the
  * bundler emits **one** stylesheet that every page links. That is deliberate:
- * `scripts/generate-routes.ts` does not enable `autoCodeSplitting` — the site is
- * prerendered route by route, so the whole route tree is in one client chunk and
- * a per-route CSS import would only add requests, not remove bytes.
+ * Start does not split the route tree (it removes `autoCodeSplitting` from its
+ * accepted config), so the whole tree ships in one client chunk and a per-route
+ * CSS import would only add requests, not remove bytes.
  *
  * The mitigation is that the import is a **side effect**, not a `?url` link in
  * `head()`. Start treats CSS imported this way as a manifest asset of the

@@ -31,11 +31,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-import { BASE_PATH } from '../src/lib/sites.ts'
+import { BASE_PATH } from '../../src/lib/sites.ts'
 
 const run = promisify(execFile)
 
-const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const repoRoot = join(appRoot, '..', '..')
 
 const spec = join(repoRoot, 'docs', 'reference', 'generated', 'openapi.json')

@@ -21,14 +21,14 @@ pnpm ci:docs        # sync, verify, build
 
 `pnpm build` runs these stages, in order:
 
-1. `prebuild`: `scripts/build-prerender-pages.ts` lists every route the prerender
+1. `prebuild`: `scripts/build/prerender.ts` lists every route the prerender
    must render (documentation pages, blog posts, the static pages), then
-   `scripts/generate-routes.ts` writes `src/routeTree.gen.ts`;
+   `scripts/generate/routes.ts` writes `src/routeTree.gen.ts`;
 2. `vite build` compiles MDX and prerenders every route to `<route>/index.html`;
-3. `scripts/build-api-docs.ts` emits the OpenAPI reference under `api-reference/`;
-4. `scripts/build-search-index.ts` and `scripts/build-static-files.ts` write the
+3. `scripts/build/api.ts` emits the OpenAPI reference under `api-reference/`;
+4. `scripts/build/search.ts` and `scripts/build/rss.ts` write the
    search index and `blog/rss.xml`;
-5. `scripts/finalize-export.ts` writes `.nojekyll` and `404.html`.
+5. `scripts/build/export.ts` writes `.nojekyll` and `404.html`.
 
 `pnpm typecheck` runs the same two generators first (`pretypecheck`), because
 `tsc` needs the route tree to exist and to name every route.
@@ -112,7 +112,7 @@ answer query parameters.
   a `GET` handler never runs during a static prerender.
 - **`src/routes/**.tsx` conventions are TanStack Router's.** A `$` in a filename is
   a splat segment; `rss[.]xml.ts` escapes a literal dot.
-- **`src/routeTree.gen.ts` is generated** by `scripts/generate-routes.ts` and is
+- **`src/routeTree.gen.ts` is generated** by `scripts/generate/routes.ts` and is
   gitignored. Run it after adding, renaming or deleting a route.
 - `source.config.ts` sets `fallbackLanguage: 'plaintext'` for code blocks. The
   synced documents use language identifiers shiki does not ship, and an unknown

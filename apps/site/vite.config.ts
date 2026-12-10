@@ -11,7 +11,7 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite'
 
 /**
  * The prerender list is generated, and generating it means loading this config
- * (`scripts/build-prerender-pages.ts` starts a Vite server to read the content
+ * (`scripts/build/prerender.ts` starts a Vite server to read the content
  * source). A static `import` of the JSON would therefore be a bootstrap cycle:
  * on a clean checkout the file does not exist, the import fails, and the script
  * that would create it can never run — which is how CI lost the Site build.
@@ -143,7 +143,7 @@ export default defineConfig({
       // The docs live behind one catch-all route (`/docs/$`), and router
       // discovery deliberately skips dynamic segments — without the explicit
       // list every doc page would ship as an empty client-rendered shell.
-      // `scripts/build-prerender-pages.ts` writes it from the content tree
+      // `scripts/build/prerender.ts` writes it from the content tree
       // before this config is read.
       pages: prerenderPages,
       prerender: {

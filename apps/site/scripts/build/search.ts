@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const appRoot = join(here, '..')
+const appRoot = join(here, '..', '..')
 const outFile = join(appRoot, 'dist', 'client', 'api', 'search.json')
 
 /**

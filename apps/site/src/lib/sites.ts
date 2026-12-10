@@ -21,7 +21,7 @@
  * alone.
  *
  * A plain constant, deliberately. An earlier version read Vite's `BASE_URL` so
- * dev and the build could differ, but `scripts/build-api-docs.ts` imports this
+ * dev and the build could differ, but `scripts/build/api.ts` imports this
  * module from **plain Node**, where `import.meta.env` does not exist, so the
  * two would silently disagree. One constant, no fallback, nothing to get wrong.
  *

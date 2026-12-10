@@ -27,8 +27,8 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const appRoot = join(here, '..')
-const outFile = join(here, 'generated', 'prerender-pages.json')
+const appRoot = join(here, '..', '..')
+const outFile = join(here, '..', 'generated', 'prerender-pages.json')
 
 interface SourceModule {
   source: { getPages: () => { url: string }[] }

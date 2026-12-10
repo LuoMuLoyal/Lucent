@@ -5,7 +5,7 @@
  *
  * TanStack Start prerenders HTML routes; it does not run a route handler during a
  * static build. The same reasoning that put the search index in
- * `build-search-index.ts` applies here: a `GET` handler would ship nothing at
+ * `build/search.ts` applies here: a `GET` handler would ship nothing at
  * all, because there is no process to answer for it.
  *
  * The content comes from the same module the page uses — `publishedPosts()` — so
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const appRoot = join(here, '..')
+const appRoot = join(here, '..', '..')
 const outDir = join(appRoot, 'dist', 'client')
 
 interface PostMeta {
