@@ -50,15 +50,15 @@ ships in the binary.
 | `/`                     | landing, IDE shell                                |
 | `/docs/$`               | fumadocs catch-all over `content/docs/`           |
 | `/blog/`, `/blog/$slug` | blog index and post                               |
-| `/extensions/`          | catalog showcase                                  |
+| `/extensions/`          | extension points, static intro                    |
 | `/write/`               | promo route (own React tree, own CSS)             |
 | `/note/`                | same page, different hero, canonical to `/write/` |
 | `/thread/`              | same page, different hero, canonical to `/write/` |
 | `/graph`                | documentation knowledge graph                     |
 | `/$`                    | not found                                         |
 
-`/api/search/json`, `/blog/rss.xml` and `/extensions/catalog.json` are **files**
-written by build scripts, not routes.
+`/api/search/json` and `/blog/rss.xml` are **files** written by build scripts,
+not routes.
 
 ## Prerender list
 
@@ -117,16 +117,18 @@ There are no posts in the repository today — that guide is the whole blog.
 
 ## Extensions
 
-`/docs/build-an-extension/` and `/docs/extension-reference/` point at the docs
-site and `/api-reference/` for connectors and skills. `/extensions/` still lists npm packages that
-carry the `thinkrail-extension` keyword with a valid `thinkrail` manifest, and
-publishes `extensions/catalog.json`. That keyword and manifest field are the
-registry protocol the catalog was built to read.
-`EXTENSION_CATALOG_SOURCE=npm` queries the registry at build time; unset or
-`sample` replays `src/lib/fixtures/npmRegistry.json` and the page says so.
-`extension-denylist.json` is the delisting lever. Entries are unreviewed, so
-`src/lib/extensions/extensionManifest.ts` keeps its own copy of the host's
-manifest rules rather than depending on the app.
+`/extensions/` is a static page, not a catalog. It introduces the two extension
+points — MCP connectors and skills — at the level a visitor cares about: what
+they let you do, and that both stay out of the app until installed. It has no
+loader, no data source and no build step; the two buttons link to
+`/docs/build-an-extension/` and `/docs/extension-reference/`, which own the
+contract.
+
+There is deliberately no public registry. Connectors and skills are installed
+inside the app against the Lucent API, which requires a signed-in user, so a
+static build cannot list them and must not imply that it can. The copy on this
+page therefore never states endpoints, auth schemes or storage — those live in
+the docs and the generated API reference.
 
 ## Removed
 

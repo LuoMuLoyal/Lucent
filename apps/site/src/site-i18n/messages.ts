@@ -12,7 +12,7 @@ export const en = {
   title: {
     home: 'Luminous — a composable agent of sparse records and a knowledge hypergraph',
     blog: 'Blog — Luminous',
-    extensions: 'Extensions — Luminous',
+    extensions: 'Extend Luminous',
   },
   nav: {
     graph: 'Graph',
@@ -126,7 +126,7 @@ export const en = {
     projects: 'Projects',
     landing: 'Landing',
     blog: 'Blog',
-    extensions: 'Extensions',
+    extensions: 'Extend',
     understood: 'Understood',
     filesTerminal: 'Files and terminal',
     graph: 'Graph',
@@ -157,7 +157,7 @@ export const zh: typeof en = {
   title: {
     home: 'Luminous — 稀疏记录与知识超图谱结合的组合式智能体',
     blog: '博客 — Luminous',
-    extensions: '扩展 — Luminous',
+    extensions: '扩展能力 — Luminous',
   },
   nav: {
     graph: '图谱',

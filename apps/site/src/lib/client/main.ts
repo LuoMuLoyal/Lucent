@@ -1,6 +1,5 @@
 import { initDownloadThanks } from "../install/downloadThanks";
 import { deriveEditorTabs } from "./editorTabs";
-import { initExtensionsPage } from "../extensions/extensionsPage";
 import { fetchStarCount } from "../install/githubStars";
 import { heroDownloadTarget } from "../install/heroDownload";
 import { site } from "../sites";
@@ -798,4 +797,3 @@ if (mockElements.length > 0) {
 
 initDownloadThanks();
 initImageZoom();
-initExtensionsPage();

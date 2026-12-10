@@ -1,17 +1,15 @@
 /**
- * Emits the two documents that are static files rather than pages: the blog
- * feed and the extension catalog.
+ * Emits the blog feed, which is a static file rather than a page.
  *
- * ## Why these are scripts and not routes
+ * ## Why this is a script and not a route
  *
  * TanStack Start prerenders HTML routes; it does not run a route handler during a
  * static build. The same reasoning that put the search index in
  * `build-search-index.ts` applies here: a `GET` handler would ship nothing at
  * all, because there is no process to answer for it.
  *
- * The content comes from the same modules the pages use — `publishedPosts()` for
- * the feed, `loadExtensionCatalog()` for the catalog — so the file and the page
- * cannot disagree.
+ * The content comes from the same module the page uses — `publishedPosts()` — so
+ * the feed and the page cannot disagree.
  *
  * Run after `vite build`, because the output directory must already exist.
  */
@@ -32,10 +30,6 @@ interface PostMeta {
 interface BlogModule {
   publishedPosts: () => PostMeta[]
   postPath: (post: PostMeta) => string
-}
-
-interface CatalogModule {
-  loadExtensionCatalog: () => Promise<{ catalog: unknown }>
 }
 
 function escapeXml(value: string): string {
@@ -94,26 +88,17 @@ const server = await createServer({
 })
 
 try {
-  const [blog, extensions, sites] = (await Promise.all([
+  const [blog, sites] = (await Promise.all([
     server.ssrLoadModule('/src/lib/blog/blogCollection.ts'),
-    server.ssrLoadModule('/src/lib/extensions/extensionCatalogSource.ts'),
     server.ssrLoadModule('/src/lib/sites.ts'),
-  ])) as [BlogModule, CatalogModule, { site: { origin: string } }]
+  ])) as [BlogModule, { site: { origin: string } }]
 
   const posts = blog.publishedPosts()
 
   await mkdir(join(outDir, 'blog'), { recursive: true })
   await writeFile(join(outDir, 'blog', 'rss.xml'), feed(posts, blog.postPath, sites.site.origin), 'utf8')
 
-  const { catalog } = await extensions.loadExtensionCatalog()
-  await mkdir(join(outDir, 'extensions'), { recursive: true })
-  await writeFile(
-    join(outDir, 'extensions', 'catalog.json'),
-    `${JSON.stringify(catalog, null, 2)}\n`,
-    'utf8',
-  )
-
-  console.log(`[static-files] blog/rss.xml (${posts.length} items), extensions/catalog.json`)
+  console.log(`[static-files] blog/rss.xml (${posts.length} items)`)
 } finally {
   await server.close()
 }

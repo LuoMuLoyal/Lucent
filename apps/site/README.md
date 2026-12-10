@@ -27,7 +27,7 @@ pnpm ci:docs        # sync, verify, build
 2. `vite build` compiles MDX and prerenders every route to `<route>/index.html`;
 3. `scripts/build-api-docs.ts` emits the OpenAPI reference under `api-reference/`;
 4. `scripts/build-search-index.ts` and `scripts/build-static-files.ts` write the
-   search index, `blog/rss.xml` and `extensions/catalog.json`;
+   search index and `blog/rss.xml`;
 5. `scripts/finalize-export.ts` writes `.nojekyll` and `404.html`.
 
 `pnpm typecheck` runs the same two generators first (`pretypecheck`), because
@@ -78,11 +78,13 @@ highlighter reaches the browser. It runs through `react-markdown`'s **async**
 entry: the plugin chain is async and the synchronous default throws during
 prerender, which ships an empty page instead of failing the build.
 
-### Extension catalog
+### Extensions
 
-`extensions/catalog.json` and the `/extensions/` page are built from
-`src/lib/extensions/extensionCatalogSource.ts`. `EXTENSION_CATALOG_SOURCE=npm`
-queries the registry; unset or `sample` replays `src/lib/fixtures/npmRegistry.json`.
+`/extensions/` is a static introduction to the two ways Luminous is extended: MCP
+connectors and skills. Both are installed inside the app against the Lucent API,
+so the page has nothing to list and no build step: it links to
+`/docs/build-an-extension/` and `/docs/extension-reference/`, which carry the
+actual contract.
 
 ## Deployment prefix
 
