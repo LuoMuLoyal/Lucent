@@ -16,7 +16,8 @@ export function ShellLayout({
   children,
 }: {
   workspace: string
-  nav: 'landing' | 'blog' | 'docs' | 'extensions'
+  /** The page id from `lib/shell/projects.ts`; the shell derives the project. */
+  nav: string
   files: readonly ShellFile[]
   children: ReactNode
 }) {

@@ -1,0 +1,51 @@
+/* ══ PERSONAL — the /personal/ page ══ */
+
+/* The same shell as the landing page, narrower measure.
+ *
+ * The landing page argues for a product, so it uses the full editor width and a
+ * lot of vertical rhythm. This page is read, not scanned: a 68ch measure keeps
+ * paragraphs readable and stops three short sections from looking like an empty
+ * page. Nothing here restates a colour or a type size; those come from
+ * `tokens.css`. */
+
+.personal-section {
+	scroll-margin-top: 8px;
+}
+
+.personal-section + .personal-section {
+	margin-top: var(--space-3xl);
+	padding-top: var(--space-2xl);
+	border-top: 1px solid var(--blog-border);
+}
+
+.personal-section:not(.hero) {
+	max-width: 68ch;
+}
+
+.personal-section h2 {
+	margin: 0 0 var(--space-md);
+	font-size: var(--text-2xl);
+	font-weight: 600;
+	color: var(--blog-text);
+}
+
+.personal-section p {
+	margin: 0 0 var(--space-md);
+	line-height: 1.75;
+	color: var(--blog-text-muted);
+}
+
+/* The hero's own fragments keep the landing page's classes, so only the empty
+ * slots need a rule: a placeholder with no text still has to occupy its line
+ * while the layout is being judged. */
+.personal-section.hero .hero-kicker:empty,
+.personal-section.hero .hero-title:empty {
+	display: none;
+}
+
+.personal-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-sm);
+	margin-top: var(--space-lg);
+}

@@ -60,6 +60,7 @@ try {
     '/',
     '/blog/',
     '/extensions/',
+    '/personal/',
     '/write/',
     '/note/',
     '/thread/',

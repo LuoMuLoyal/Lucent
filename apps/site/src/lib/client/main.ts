@@ -86,17 +86,32 @@ function onInstallSelection(listener: (selection: InstallSelection) => void): vo
 }
 
 /**
- * The terminal is a short scripted session: one question, then the lookups,
- * then a reply. The typewriter and the replay of the mark stay as they are.
+ * The terminal is a short scripted session: one command, then its output.
+ *
+ * Both come from the markup, not from constants here. The shell renders the
+ * active project's transcript server-side, so a project's script lives in one
+ * place (`lib/shell/projects.ts`) and this file only replays it. Reading the DOM
+ * also keeps the no-script and scripted states byte-identical.
  */
-const QUERY_COMMAND = 'luminous ask "what should I look at?"';
-const QUERY_OUTPUT: readonly string[] = [
-	"≡ reading personal records",
-	"◎ knowledge graph · lookup",
-	"✚ drug detail · lookup",
-	"↯ skill or mcp · called",
-	"✓ reply · one suggestion, waiting for you",
-];
+function readTerminalScript(): { command: string; output: string[] } | null {
+	const screen = document.getElementById("term-screen");
+	if (!screen) return null;
+	const commandLine = screen.querySelector(".term-line");
+	/* The markup nests the prompt in its own span, so the command is the text
+	 * after it — not `textContent` with the prompt stripped by pattern. Reading
+	 * the sibling avoids depending on the glyph. */
+	const prompt = commandLine?.querySelector(".term-prompt");
+	let command = commandLine?.textContent?.trim() ?? "";
+	const promptText = prompt?.textContent?.trim();
+	if (promptText && command.startsWith(promptText)) {
+		command = command.slice(promptText.length).trim();
+	}
+	const output = [...screen.querySelectorAll(".term-out")]
+		.map((node) => node.textContent?.trim() ?? "")
+		.filter(Boolean);
+	if (!command) return null;
+	return { command, output };
+}
 
 /** The blue mark, inlined — same artwork as `public/favicon.svg`. */
 const TERMINAL_MARK: readonly string[] = [
@@ -218,13 +233,15 @@ if (terminal && termScreen) {
 	};
 
 	const runQuery = async () => {
+		const script = readTerminalScript();
+		if (!script) return;
 		generation += 1;
 		const gen = generation;
 		animating = true;
 		termScreen.replaceChildren();
-		await typeCommand(QUERY_COMMAND, gen);
+		await typeCommand(script.command, gen);
 		if (gen !== generation) return;
-		await drawLines(QUERY_OUTPUT, "term-out", 420, gen);
+		await drawLines(script.output, "term-out", 420, gen);
 		if (gen !== generation) return;
 		animating = false;
 		initialDone = true;

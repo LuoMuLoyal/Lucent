@@ -15,7 +15,11 @@ import { siteI18n } from './instance'
  * re-evaluate a route's `head`, so without it the tab would stay in whichever
  * language the page was first rendered in.
  */
-export type PageTitleKey = 'title.home' | 'title.blog' | 'title.extensions'
+export type PageTitleKey =
+  | 'title.home'
+  | 'title.blog'
+  | 'title.extensions'
+  | 'title.about'
 
 /** Title for a prerendered `head`, in the instance's current language. */
 export function pageTitle(key: PageTitleKey): string {

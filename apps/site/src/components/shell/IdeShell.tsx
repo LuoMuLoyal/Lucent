@@ -9,8 +9,16 @@ import { InstallPicker } from '@/components/shell/InstallPicker'
 import { LanguageToggle } from '@/components/shell/LanguageToggle'
 import { ThemeToggle } from '@/components/shell/ThemeToggle'
 import { cls } from '@/components/shell/cls'
+import { PROJECTS, TERMINALS, projectForPage } from '@/lib/shell/projects'
 import { site, withBase } from '@/lib/sites'
 
+/**
+ * The site's IDE chrome: title bar, project rail, editor pane, files rail,
+ * terminal, status bar.
+ *
+ * `nav` names the page being rendered, and the page id is what the rail uses to
+ * decide which project is open — so a route never states its project twice.
+ */
 export function IdeShell({
   workspace,
   nav,
@@ -19,18 +27,16 @@ export function IdeShell({
   filetree,
 }: {
   workspace: string
-  nav: 'landing' | 'blog' | 'docs' | 'extensions'
+  nav: string
   skipHref: string
   children: ReactNode
   filetree?: ReactNode
 }) {
   const { t } = useTranslation('site')
-  const pages = [
-    { id: 'landing', href: withBase('/'), icon: '#i-file', label: t('home.landing') },
-    { id: 'blog', href: withBase('/blog/'), icon: '#i-file-text', label: t('home.blog') },
-    { id: 'docs', href: withBase('/docs/'), icon: '#i-book', label: t('home.docs') },
-    { id: 'extensions', href: withBase('/extensions/'), icon: '#i-blocks', label: t('home.extensions') },
-  ] as const
+  /* The page id decides both the active rail row and which project the page
+   * belongs to, so the rail is derived rather than passed in twice. */
+  const activeProject = projectForPage(nav)
+  const terminal = TERMINALS[activeProject.id]
   useEffect(() => {
     const toggle = document.getElementById('nav-toggle')
     if (!toggle) return
@@ -64,7 +70,7 @@ export function IdeShell({
     		<span className="wordmark-logo" aria-hidden="true"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M452.4 207.7m-95.3 0a95.3 95.3 0 1 0 190.6 0 95.3 95.3 0 1 0-190.6 0Z" fill="#D0E2FE" /><path d="M122.4 753.2C166.1 500 280.8 407.4 416.5 368.5c170-45.5 319.1-12.6 461.5-80 86.2-40.7 83.4 32.5 81.3 43.7-20 170-111.6 330-302.6 406.8-207.9 82.6-414.1-71.6-562.6 170a7.5 7.5 0 0 1-5.7 2.8H70a6.3 6.3 0 0 1-5-2.8 6.1 6.1 0 0 1-0.7-5.7A795.6 795.6 0 0 1 304.8 620a1160 1160 0 0 1 330.7-163.6c10-2.8 5.7-18.5-4.2-17.1a978.1 978.1 0 0 0-268.5 99.1 800 800 0 0 0-240 214.8" fill="#3F86FF" /><path d="M768 512m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z" fill="#FFFFFF" /></svg></span>
     		<div className="scope">
     			<span className="scope-crumbs">
-    				<span className="scope-project">Luminous</span>
+    				<span className="scope-project">{t(activeProject.labelKey)}</span>
     				<svg className="i" aria-hidden="true"><use href="#i-chevron-right" /></svg>
     				<span className="scope-name">{workspace}</span>
     			</span>
@@ -114,26 +120,41 @@ export function IdeShell({
     			<div className="rail-left-nav">
     				<div className="rail-heading">{t('home.projects')} <svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></div>
     				<div className="tree">
-    					<div className="tree-row active">
-    						<svg className="i" aria-hidden="true"><use href="#i-chevron-down" /></svg>
-    						<svg className="i" aria-hidden="true"><use href="#i-folder" /></svg>
-    						<span>Luminous</span>
-    					</div>
-    					<div className="tree-row workspace active">
-    						<svg className="i" aria-hidden="true"><use href="#i-branch" /></svg>
-    						<span>site</span>
-    					</div>
-    					{pages.map((page) => (
-    						<a
-    							key={page.id}
-    							className={cls(["tree-row", "page", { selected: nav === page.id }])}
-    							href={page.href}
-    							aria-current={nav === page.id ? "page" : undefined}
-    						>
-    							<svg className="i" aria-hidden="true"><use href={page.icon} /></svg>
-    							<span>{page.label}</span>
-    						</a>
-    					))}
+    					{PROJECTS.map((project) => {
+    						const open = project.id === activeProject.id
+    						return (
+    							<div key={project.id} className="tree-project">
+    								<a
+    									className={cls(["tree-row", "project", { active: open }])}
+    									href={withBase(project.pages[0]?.href ?? '/')}
+    									aria-current={open ? 'true' : undefined}
+    								>
+    									<svg className="i" aria-hidden="true"><use href={open ? '#i-chevron-down' : '#i-chevron-right'} /></svg>
+    									<svg className="i" aria-hidden="true"><use href="#i-folder" /></svg>
+    									<span>{t(project.labelKey)}</span>
+    								</a>
+    								{open && (
+    									<>
+    										<div className="tree-row workspace active">
+    											<svg className="i" aria-hidden="true"><use href="#i-branch" /></svg>
+    											<span>{project.workspace}</span>
+    										</div>
+    										{project.pages.map((page) => (
+    											<a
+    												key={page.id}
+    												className={cls(["tree-row", "page", { selected: nav === page.id }])}
+    												href={withBase(page.href)}
+    												aria-current={nav === page.id ? 'page' : undefined}
+    											>
+    												<svg className="i" aria-hidden="true"><use href={page.icon} /></svg>
+    												<span>{t(page.labelKey)}</span>
+    											</a>
+    										))}
+    									</>
+    								)}
+    							</div>
+    						)
+    					})}
     				</div>
     			</div>
     			<div className="rail-note" id="rail-note">
@@ -152,15 +173,15 @@ export function IdeShell({
     		{/* ══ Right rail: file tree + terminal ══ */}
     		<aside className="rail-right" id="rail-right" aria-label={t('home.filesTerminal')}>
     			<nav className="drawer-nav" aria-label={t('home.projects')}>
-    				{pages.map((page) => (
+    				{activeProject.pages.map((page) => (
     					<a
     						key={page.id}
     						className={cls(["tree-row", { selected: nav === page.id }])}
-    						href={page.href}
+    						href={withBase(page.href)}
     						aria-current={nav === page.id ? "page" : undefined}
     					>
     						<svg className="i" aria-hidden="true"><use href={page.icon} /></svg>
-    						<span>{page.label}</span>
+    						<span>{t(page.labelKey)}</span>
     					</a>
     				))}
     			</nav>
@@ -178,7 +199,7 @@ export function IdeShell({
     					<span className="terminal-label">{t('home.terminal')}</span>
     					<button type="button" className="term-replay" data-term-replay hidden>{t('home.replay')}</button>
     				</div>
-    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> luminous ask &quot;what should I look at?&quot;</span><span className="term-out">≡ reading personal records</span><span className="term-out">◎ knowledge graph · lookup</span><span className="term-out">✚ drug detail · lookup</span><span className="term-out">↯ skill or mcp · called</span><span className="term-out">✓ reply · one suggestion, waiting for you</span></pre>
+    				<pre className="term-screen" id="term-screen"><span className="term-line"><span className="term-prompt">❯</span> {terminal.command}</span>{terminal.output.map((line) => <span key={line} className="term-out">{line}</span>)}</pre>
     			</div>
     		</aside>
     		<div className="rail-backdrop" id="rail-backdrop" hidden></div>
