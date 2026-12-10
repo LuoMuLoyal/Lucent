@@ -204,7 +204,15 @@ body {
 
 html,
 body {
-	height: 100%;
+	/* `min-height`, never `height`.
+	 *
+	 * A fixed `height: 100%` pins the body box to the viewport. The docs layout
+	 * then lays out inside a one-screen-tall parent and overflows it, so the
+	 * sidebar's sticky containing block ends after the first screen: its card
+	 * background covered only the first viewport and the panel scrolled away
+	 * instead of following the article. The shell (`/`, `/blog`, promo routes)
+	 * does not need it either — `.window` is `position: fixed; inset: 0`. */
+	min-height: 100%;
 	margin: 0;
 	/* Fumadocs' canvas. The shell pages paint over it with `.window`; the docs
 	 * pages have no `.window` and must get their colour from fumadocs, which is
