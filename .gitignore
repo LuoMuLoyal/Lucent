@@ -9,6 +9,16 @@ dist/
 node_modules/
 build/
 
+# …except this one, which is source rather than output.
+#
+# `apps/site/scripts/build/` holds the site's build steps. The unanchored rule
+# above swallows it, so every new script there was silently skipped by
+# `git add` while edits to already-tracked files still worked — a trap that only
+# shows up the first time someone adds a step. Re-including the directory itself
+# is what makes its contents visible again; a negation for the files alone does
+# not work, because Git never descends into an excluded directory.
+!apps/site/scripts/build/
+
 # TypeScript incremental build cache
 *.tsbuildinfo
 
