@@ -37,6 +37,82 @@ function loadPrerenderPages(): { path: string }[] {
 const prerenderPages = loadPrerenderPages()
 
 /**
+ * One React for the whole site build.
+ *
+ * `pnpm-workspace.yaml` public-hoists `*radix*` so a broken peer-suffixed
+ * symlink on Windows still resolves. The hoist can only point at one peer
+ * variant, and the one that lands at the workspace root is admin's
+ * `react@19.2.6`. Vite then resolves `@radix-ui/react-collapsible` (pulled in
+ * by fumadocs, not a direct dependency of this app) to that copy. Its nested
+ * `react` is 19.2.6, while this app and `react-dom` are 19.3.1. During
+ * prerender, `renderToReadableStream` runs on 19.3.1 and Collapsible calls
+ * `useState` on 19.2.6, whose dispatcher was never set — 597 pages log the
+ * error and ship an empty `<!--$!-->` shell instead of failing the build.
+ *
+ * `dedupe` forces every `react` / `react-dom` import onto this app's copy.
+ * `noExternal` is required as well: an externalized Radix package is loaded by
+ * Node from the hoist, and Node never sees Vite's dedupe. Bundling those
+ * packages lets the dedupe rewrite their imports.
+ *
+ * The counter fails the build. A green log with a hollow documentation section
+ * is how this regressed last time.
+ */
+function singleReact(): Plugin {
+  const flag = Symbol.for('lucent.single-react-prerender-guard')
+  const globalState = globalThis as typeof globalThis & {
+    [flag]?: { count: number }
+  }
+  if (!globalState[flag]) {
+    const state = { count: 0 }
+    globalState[flag] = state
+    const original = console.error
+    console.error = (...args: unknown[]) => {
+      const text = args
+        .map((arg) => {
+          if (typeof arg === 'string') return arg
+          if (arg instanceof Error) return `${arg.message}\n${arg.stack ?? ''}`
+          return ''
+        })
+        .join('\n')
+      if (text.includes('renderToReadableStream') && text.includes('useState')) state.count += 1
+      original.apply(console, args)
+    }
+    process.once('beforeExit', () => {
+      if (state.count > 0) {
+        original.call(
+          console,
+          `[prerender] ${state.count} renderToReadableStream useState error(s); documentation HTML would be a client-only shell`,
+        )
+        process.exitCode = 1
+      }
+    })
+  }
+
+  return {
+    name: 'lucent:single-react',
+    enforce: 'post',
+    config() {
+      return {
+        resolve: { dedupe: ['react', 'react-dom'] },
+      }
+    },
+    configResolved(config) {
+      const dedupe = new Set(config.resolve.dedupe ?? [])
+      dedupe.add('react')
+      dedupe.add('react-dom')
+      config.resolve.dedupe = [...dedupe]
+
+      const radix = /^@radix-ui\//
+      const current = config.ssr.noExternal
+      if (current === true) return
+      const list = Array.isArray(current) ? [...current] : current ? [current] : []
+      if (!list.some((item) => item instanceof RegExp && item.source === radix.source)) list.push(radix)
+      config.ssr.noExternal = list
+    },
+  }
+}
+
+/**
  * The site is served from the root, in dev and in the build alike.
  *
  * Pages publishes this repository's artifact at the root of whatever domain is
@@ -83,6 +159,12 @@ function publicDirectoryIndex(): Plugin {
 
 export default defineConfig({
   base: BASE_PATH,
+  ssr: {
+    // See `singleReact`. In the user config so a plugin cannot drop it by
+    // replacing `ssr` later. Radix must be bundled: externalized, Node loads
+    // the workspace-hoisted copy peered with react 19.2.6.
+    noExternal: [/^@radix-ui\//],
+  },
   // 3300, not the scaffold's 3000: the monolith owns 3000 on this machine and
   // `pnpm dev` in a monorepo runs both. Ports are declared here rather than in
   // the npm script so `vite dev` and `vite preview` agree.
@@ -109,6 +191,8 @@ export default defineConfig({
     include: ['react-dom/server', 'react-dom/server.edge'],
   },
   resolve: {
+    // One React. The hoisted Radix copy peers with 19.2.6; this app is 19.3.1.
+    dedupe: ['react', 'react-dom'],
     tsconfigPaths: true,
     /**
      * Point the vendored UI's API module at the static implementation.
@@ -130,6 +214,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    singleReact(),
     // fumadocsMdx must run before tanstackStart: it compiles the MDX under
     // content/ into virtual modules that the Start build pipeline has to see
     // before it can prerender anything.

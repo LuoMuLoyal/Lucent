@@ -24,14 +24,16 @@
  *
  * ## Reads are served, writes are refused
  *
- * Reading is what the page does; it works offline from the committed
- * `graph.json`. Writing has no meaning without a server, so the write paths
- * surface a message instead of pretending to succeed — a silent success would
- * leave the UI showing an edit that did not happen.
+ * Reading is what the page does; it works offline from the graph file the build
+ * writes (`scripts/build/graph-layout.ts`). That file is the committed corpus
+ * plus precomputed coordinates, and it is imported only when a graph query
+ * actually runs — not as part of the viewer chunk. Writing has no meaning
+ * without a server, so the write paths surface a message instead of pretending
+ * to succeed — a silent success would leave the UI showing an edit that did
+ * not happen.
  */
 import { toast } from 'sonner'
 
-import graphData from '@/data/graph.json'
 import type {
   DocActionResponse,
   EntityUpdateResponse,
@@ -50,6 +52,9 @@ interface StoredGraph {
   nodes: Array<{
     id: string
     labels: string[]
+    /** Precomputed by `scripts/build/graph-layout.ts`. Absent only if layout failed. */
+    x?: number
+    y?: number
     properties: {
       entity_type: string
       entity_id: string
@@ -68,17 +73,32 @@ interface StoredGraph {
   }>
 }
 
-const stored = graphData as StoredGraph
+interface LoadedGraph {
+  stored: StoredGraph
+  /** Ids that carry at least one edge; used to prefer connected nodes when trimming. */
+  connected: Set<string>
+}
 
-/** Ids that carry at least one edge; used to prefer connected nodes when trimming. */
-const connected = (() => {
-  const ids = new Set<string>()
-  for (const edge of stored.edges) {
-    ids.add(edge.source)
-    ids.add(edge.target)
-  }
-  return ids
-})()
+let loading: Promise<LoadedGraph> | undefined
+
+/**
+ * The corpus, on first use.
+ *
+ * A static import put `graph.json` inside the GraphViewer chunk (~1.2 MB). The
+ * dynamic import is its own file, fetched when the viewer actually queries.
+ */
+function loadGraph(): Promise<LoadedGraph> {
+  loading ??= import('../../scripts/generated/graph-data.json').then((mod) => {
+    const stored = mod.default as StoredGraph
+    const connected = new Set<string>()
+    for (const edge of stored.edges) {
+      connected.add(edge.source)
+      connected.add(edge.target)
+    }
+    return { stored, connected }
+  })
+  return loading
+}
 
 function toNode(node: StoredGraph['nodes'][number]): LightragNodeType {
   return {
@@ -94,6 +114,9 @@ function toNode(node: StoredGraph['nodes'][number]): LightragNodeType {
       description: node.properties.title,
       file_path: node.properties.file_path,
       status: node.properties.status,
+      // Build-time ForceAtlas2 coordinates. The viewer paints these directly
+      // and does not re-run the layout before the first frame.
+      ...(Number.isFinite(node.x) && Number.isFinite(node.y) ? { x: node.x, y: node.y } : {}),
     },
   }
 }
@@ -130,6 +153,7 @@ export const queryGraphs = async (
   maxDepth: number,
   maxNodes: number,
 ): Promise<LightragGraphType> => {
+  const { stored, connected } = await loadGraph()
   const wantsEverything = label.trim() === '' || label.trim() === '*'
 
   if (wantsEverything) {
@@ -185,6 +209,7 @@ export const queryGraphs = async (
 
 /** The label picker's initial suggestions: document titles, most connected first. */
 export const getPopularLabels = async (limit: number = 20): Promise<string[]> => {
+  const { stored } = await loadGraph()
   const degree = new Map<string, number>()
   for (const edge of stored.edges) {
     degree.set(edge.source, (degree.get(edge.source) ?? 0) + 1)
@@ -201,6 +226,7 @@ export const getPopularLabels = async (limit: number = 20): Promise<string[]> =>
 
 /** The label picker's search: case-insensitive match on the node id. */
 export const searchLabels = async (query: string, limit: number = 20): Promise<string[]> => {
+  const { stored } = await loadGraph()
   const needle = query.trim().toLowerCase()
   if (needle === '') return []
   return stored.nodes

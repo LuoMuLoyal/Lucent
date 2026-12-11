@@ -18,6 +18,8 @@
  *
  * Run it after `vite build`, because the output directory must already exist.
  */
+import { createRequire } from 'node:module'
+import { realpathSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -62,8 +64,28 @@ interface IndexModule {
 interface SearchModule {
   createSearchAPI: (
     type: 'simple',
-    options: { indexes: SimpleSearchRecord[] },
+    options: {
+      indexes: SimpleSearchRecord[]
+      /**
+       * ZBSearch (the engine fumadocs wraps) keeps a second copy of every
+       * sortable string under `sorting.sorts`. Nothing in this site sorts the
+       * index, and `content` was almost the entire file a second time.
+       */
+      sort?: { enabled?: boolean }
+      /**
+       * The inverted index is what queries hit. The result list reads `title`
+       * and `url`, not the stored document body, so `content` does not need to
+       * be kept again under `docs`.
+       */
+      store?: { exclude?: string[] }
+    },
   ) => { staticGET: () => Promise<Response> }
+}
+
+interface ZbSearchModule {
+  create: (options: { schema: Record<string, string> }) => unknown
+  load: (db: unknown, raw: unknown) => void
+  search: (db: unknown, query: { term: string; limit?: number }) => Promise<{ hits?: unknown[] }>
 }
 
 const server = await createServer({
@@ -82,13 +104,35 @@ try {
   ])) as [SourceModule, SearchModule, IndexModule]
 
   const records = await indexModule.toSearchIndex(sourceModule.source.getPages())
-  const search = searchModule.createSearchAPI('simple', { indexes: records })
+  const search = searchModule.createSearchAPI('simple', {
+    indexes: records,
+    sort: { enabled: false },
+    store: { exclude: ['content'] },
+  })
 
   const response = await search.staticGET()
   const body = await response.text()
 
   await mkdir(dirname(outFile), { recursive: true })
   await writeFile(outFile, body, 'utf8')
+
+  // The export is only useful if the same client loader can query it. A
+  // snapshot that drops `sorting` or `content` and then fails to load would
+  // ship a file the search box cannot open.
+  // fumadocs-core depends on zbsearch; this app does not, so Vite's SSR loader
+  // cannot see it. Resolve it the way Node resolves that package's imports.
+  const requireFromFumadocs = createRequire(
+    realpathSync(fileURLToPath(new URL('../../node_modules/fumadocs-core/package.json', import.meta.url))),
+  )
+  const zb = (await import(requireFromFumadocs.resolve('zbsearch'))) as ZbSearchModule
+  // Same dummy schema the browser uses (`useStaticSearch` → `create({ schema: { _: 'string' } })`).
+  // `load` replaces it with the snapshot.
+  const db = zb.create({ schema: { _: 'string' } })
+  zb.load(db, JSON.parse(body) as unknown)
+  const probe = await zb.search(db, { term: 'architecture', limit: 5 })
+  if (!probe.hits?.length) {
+    throw new Error('[search-index] probe query "architecture" returned no hits')
+  }
 
   // Byte length, not `body.length`: the corpus is largely Chinese, so the
   // character count understates the download by roughly 3x and the number

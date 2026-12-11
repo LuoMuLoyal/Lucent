@@ -135,24 +135,9 @@ jobs:
 
       - name: Check output shape
         working-directory: Lucent
-        run: |
-          set -eu
-          out=apps/site/dist/client
-
-          # Each check names something the deployment depends on. Without them
-          # Pages publishes a directory that looks fine and renders nothing.
-          test -f "$out/index.html"      || { echo "missing landing page"; exit 1; }
-          test -d "$out/assets"          || { echo "missing assets/"; exit 1; }
-          test -f "$out/.nojekyll"       || { echo "missing .nojekyll"; exit 1; }
-          test -f "$out/404.html"        || { echo "missing 404.html"; exit 1; }
-          test -f "$out/api/search.json" || { echo "missing search index"; exit 1; }
-
-          # A zero here means the prerender list came out empty, which would
-          # publish an empty documentation section with a green build.
-          pages=$(find "$out/docs" -name index.html | wc -l)
-          test "$pages" -gt 100          || { echo "only $pages documentation pages"; exit 1; }
-
-          echo "output ok: $pages documentation pages"
+        # Same script `pnpm build` ends on. File existence is not enough: a
+        # prerender that threw still writes an HTML shell and a green build.
+        run: node apps/site/scripts/build/check-output.ts
 
       - name: Configure Pages
         uses: actions/configure-pages@v6

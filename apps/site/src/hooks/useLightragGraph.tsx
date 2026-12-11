@@ -43,7 +43,9 @@ class GraphBuildError extends Error {
 // seedrandom's ARC4 setup does key mixing + a 256-iteration state init PER
 // INSTANCE, which is pure overhead when we only need two stable floats per
 // node. This hash gives the same property (same id -> same position) at a
-// tiny fraction of the cost.
+// tiny fraction of the cost. It is only the fallback: the build writes
+// ForceAtlas2 coordinates onto each node (`scripts/build/graph-layout.ts`),
+// and those are what the first paint uses.
 const hashNodeIdToPosition = (id: string): { x: number; y: number } => {
   let h1 = 0xdeadbeef ^ id.length
   let h2 = 0x41c6ce57 ^ id.length
@@ -55,6 +57,15 @@ const hashNodeIdToPosition = (id: string): { x: number; y: number } => {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
   return { x: (h1 >>> 0) / 4294967296, y: (h2 >>> 0) / 4294967296 }
+}
+
+const positionForNode = (
+  node: { id: string; properties?: Record<string, unknown> },
+): { x: number; y: number; precomputed: boolean } => {
+  const x = Number(node.properties?.x)
+  const y = Number(node.properties?.y)
+  if (Number.isFinite(x) && Number.isFinite(y)) return { x, y, precomputed: true }
+  return { ...hashNodeIdToPosition(node.id), precomputed: false }
 }
 
 // Yield to the browser WITHOUT setTimeout's nested-timer clamp.
@@ -256,6 +267,9 @@ const createSigmaGraph = async (rawGraph: RawGraph | null): Promise<UndirectedGr
   if (!rawGraph || !rawGraph.nodes.length) return null
 
   const graph = new UndirectedGraph()
+  // True unless a node has no build-time coordinates. GraphControl reads this
+  // and skips the initial ForceAtlas2 worker when the positions are already settled.
+  graph.setAttribute('precomputedLayout', true)
   const typeColors = createTypeColorResolver()
   let sliceStart = performance.now()
 
@@ -271,7 +285,8 @@ const createSigmaGraph = async (rawGraph: RawGraph | null): Promise<UndirectedGr
     // Defensive: a duplicate id in the payload would make addNode throw
     if (graph.hasNode(rawNode.id)) continue
 
-    const { x, y } = hashNodeIdToPosition(rawNode.id)
+    const { x, y, precomputed } = positionForNode(rawNode)
+    if (!precomputed) graph.setAttribute('precomputedLayout', false)
     rawNode.color = typeColors.colorFor(rawNode.properties?.entity_type)
 
     graph.addNode(rawNode.id, {
@@ -729,7 +744,7 @@ const useLightrangeGraph = () => {
         const typeColors = createTypeColorResolver()
         const processedNodes: RawNodeType[] = []
         for (const node of extendedGraph.nodes) {
-          const { x, y } = hashNodeIdToPosition(node.id)
+          const { x, y } = positionForNode(node)
           const color = typeColors.colorFor(node.properties?.entity_type)
 
           // Create a properly typed RawNodeType

@@ -29,9 +29,14 @@ import { createServer } from 'vite'
 const here = dirname(fileURLToPath(import.meta.url))
 const appRoot = join(here, '..', '..')
 const outFile = join(here, '..', 'generated', 'prerender-pages.json')
+const pageTreeFile = join(here, '..', 'generated', 'page-tree.json')
 
 interface SourceModule {
-  source: { getPages: () => { url: string }[] }
+  source: {
+    getPages: () => { url: string }[]
+    getPageTree: () => unknown
+    serializePageTree: (tree: unknown) => Promise<unknown>
+  }
 }
 
 interface BlogModule {
@@ -52,6 +57,13 @@ try {
     server.ssrLoadModule('/src/lib/source.ts'),
     server.ssrLoadModule('/src/lib/blog/blogCollection.ts'),
   ])) as [SourceModule, BlogModule]
+
+  const pageTreeJson = `${JSON.stringify(await source.serializePageTree(source.getPageTree()))}\n`
+  await mkdir(dirname(pageTreeFile), { recursive: true })
+  await writeFile(pageTreeFile, pageTreeJson, 'utf8')
+  console.log(
+    `[prerender-pages] page tree -> ${pageTreeFile} (${(Buffer.byteLength(pageTreeJson) / 1024).toFixed(0)} KB)`,
+  )
 
   const docPages = source.getPages().map((page) => page.url)
   const postPages = blog.publishedPosts().map((post) => blog.postPath(post))

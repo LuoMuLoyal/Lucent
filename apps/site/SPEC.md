@@ -107,6 +107,11 @@ extends the page schema so the filename fills the title in (`index.md` takes its
 folder name, `src/lib/docTitle.ts`). Before that, one author note without a
 title took the whole documentation build down.
 
+The collection is `async`: the source module is the page tree plus a loader map,
+and each page's MDX is its own chunk. The docs route calls `preload()` in the
+loader so prerender still emits the article instead of a suspense fallback.
+`/graph` reads `scripts/generated/page-tree.json` and does not import the source.
+
 ## Blog
 
 `content/blog/<date>-<slug>/index.md`, hand-written, validated by

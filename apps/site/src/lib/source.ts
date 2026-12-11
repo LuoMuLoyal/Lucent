@@ -40,6 +40,11 @@ import { titleFromFile } from './docTitle'
 const docs = defineDocs({
   dir: 'content/docs',
   docs: {
+    // Front-matter stays in this module (the page tree). Each page's compiled
+    // MDX is a separate chunk, loaded by `preload()` when that page is opened.
+    // Without `async`, every documentation page and `/graph` downloaded one
+    // ~25 MB module before anything could render.
+    async: true,
     // A file with no title used to fail the whole MDX compile, so one author
     // note (`DOCS.md`) took the documentation site down. The filename fills in.
     schema: ({ path }) =>
