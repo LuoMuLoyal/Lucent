@@ -22,7 +22,7 @@ import { createRequire } from 'node:module'
 import { realpathSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { createServer } from 'vite'
 
@@ -124,7 +124,10 @@ try {
   const requireFromFumadocs = createRequire(
     realpathSync(fileURLToPath(new URL('../../node_modules/fumadocs-core/package.json', import.meta.url))),
   )
-  const zb = (await import(requireFromFumadocs.resolve('zbsearch'))) as ZbSearchModule
+  // `pathToFileURL`, not the bare path: Node's ESM loader only accepts a URL, and
+  // a Windows path (`D:\...`) reads as the scheme `d:` and is rejected. A POSIX
+  // absolute path happens to work, which is why CI never saw this.
+  const zb = (await import(pathToFileURL(requireFromFumadocs.resolve('zbsearch')).href)) as ZbSearchModule
   // Same dummy schema the browser uses (`useStaticSearch` → `create({ schema: { _: 'string' } })`).
   // `load` replaces it with the snapshot.
   const db = zb.create({ schema: { _: 'string' } })
