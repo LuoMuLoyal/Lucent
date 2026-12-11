@@ -14,6 +14,7 @@ import { NodeBorderProgram } from '@sigma/node-border'
 import { EdgeCurvedArrowProgram, createEdgeCurveProgram } from '@sigma/edge-curve'
 
 import FocusOnNode from '@/components/graph/FocusOnNode'
+import { Spinner } from '@/components/ui/spinner'
 import LayoutsControl from '@/components/graph/LayoutsControl'
 import GraphControl from '@/components/graph/GraphControl'
 // import ThemeToggle from '@/components/ThemeToggle'
@@ -316,7 +317,7 @@ const GraphViewer = () => {
       {(isFetching || isThemeSwitching || isLayoutComputing) && (
         <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center">
           <div className="text-center">
-            <div className="border-primary mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-t-transparent"></div>
+            <Spinner className="mx-auto mb-2 size-8" />
             <p>
               {isThemeSwitching
                 ? 'Switching Theme...'

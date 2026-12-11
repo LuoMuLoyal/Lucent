@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZapIcon, LogOutIcon } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/Tooltip'
 import TouchDescriptionPopover from '@/components/ui/TouchDescriptionPopover'
 import AppSettings from '@/components/AppSettings'
@@ -137,11 +138,7 @@ export default function WorkspaceApp() {
       <div className="relative min-h-0 grow">
         {initializing ? (
           <div className="flex h-full items-center justify-center">
-            <div
-              className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent"
-              role="status"
-              aria-label="Loading"
-            />
+            <Spinner className="size-8" />
           </div>
         ) : (
           <ErrorBoundary>

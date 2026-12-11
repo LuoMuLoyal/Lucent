@@ -25,7 +25,7 @@ function NavigationTab({ value, currentTab, children }: NavigationTabProps) {
       value={value}
       className={cn(
         'cursor-pointer px-2 py-1 transition-all',
-        currentTab === value ? '!bg-emerald-400 !text-zinc-50' : 'hover:bg-background/60'
+        currentTab === value ? '!bg-primary !text-primary-foreground' : 'hover:bg-background/60'
       )}
     >
       {children}
@@ -90,11 +90,11 @@ export default function SiteHeader() {
           <Tooltip>
             <TooltipTrigger asChild>
               <a href={entryHomeHref(window.location.pathname)} className="flex items-center">
-                <ZapIcon className="mr-2 size-4 text-emerald-400" aria-hidden="true" />
+                <ZapIcon className="text-primary mr-2 size-4" aria-hidden="true" />
                 <span className="font-bold md:inline-block">{SiteInfo.name}</span>
                 {webuiTitle && (
                   <>
-                    <span className="mx-1 text-xs text-gray-500 dark:text-gray-400" aria-hidden="true">|</span>
+                    <span className="mx-1 text-muted-foreground text-xs" aria-hidden="true">|</span>
                     <span className="text-sm font-medium">{webuiTitle}</span>
                   </>
                 )}
@@ -113,7 +113,7 @@ export default function SiteHeader() {
       <div className="flex h-10 flex-1 items-center justify-center">
         <TabsNavigation />
         {isGuestMode && (
-          <div className="ml-2 self-center px-2 py-1 text-xs bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 rounded-md">
+          <div className="bg-warning/15 text-warning ml-2 self-center rounded-md px-2 py-1 text-xs">
             {t('login.guestMode', 'Guest Mode')}
           </div>
         )}
@@ -125,7 +125,7 @@ export default function SiteHeader() {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-xs text-gray-500 dark:text-gray-400 mr-1 cursor-default">
+                  <span className="text-muted-foreground text-xs mr-1 cursor-default">
                     v{versionDisplay}
                   </span>
                 </TooltipTrigger>

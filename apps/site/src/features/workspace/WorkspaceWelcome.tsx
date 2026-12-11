@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import Button from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/spinner'
 import AppSettings from '@/components/AppSettings'
 import CustomizedMarkdown from '@/components/customization/CustomizedMarkdown'
 import CustomizedCopyright from '@/components/customization/CustomizedCopyright'
@@ -129,11 +130,7 @@ export default function WorkspaceWelcome() {
           className="flex max-h-full w-full max-w-[520px] flex-col items-center gap-6 overflow-y-auto rounded-xl bg-white/70 p-8 text-center shadow-lg backdrop-blur dark:bg-gray-900/70"
         >
           {content.loading ? (
-            <div
-              className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent"
-              role="status"
-              aria-label="Loading"
-            />
+            <Spinner className="size-8" />
           ) : (
             <>
               {content.logoUrl && failedLogoUrl !== content.logoUrl && (

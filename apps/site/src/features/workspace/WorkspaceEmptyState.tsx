@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Spinner } from '@/components/ui/spinner'
 import CustomizedMarkdown from '@/components/customization/CustomizedMarkdown'
 import { useCustomizedContent } from '@/components/customization/useCustomizedContent'
 
@@ -17,11 +18,7 @@ export default function WorkspaceEmptyState() {
     // Loading placeholder — never flash the default content before knowing
     // whether a bundle is active (§8.8).
     return (
-      <div
-        className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent"
-        role="status"
-        aria-label="Loading"
-      />
+      <Spinner className="size-8" />
     )
   }
 

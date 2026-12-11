@@ -38,7 +38,7 @@ export default function WebUIAuthBoundary({ children }: { children: ReactNode })
   if (mode === 'api-key-only' || mode === 'unknown') {
     return (
       <main className="flex min-h-dvh items-center justify-center p-6">
-        <section role="alert" className="max-w-xl space-y-4">
+        <section role="alert" className="flex max-w-xl flex-col gap-4">
           <h1 className="text-xl font-semibold">{t(`webuiAuth.${mode === 'api-key-only' ? 'title' : 'unavailableTitle'}`)}</h1>
           <p>{t(`webuiAuth.${mode === 'api-key-only' ? 'guidance' : 'unavailable'}`)}</p>
           <Button onClick={() => { setChecking(true); void check() }}>

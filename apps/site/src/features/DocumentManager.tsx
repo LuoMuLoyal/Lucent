@@ -12,7 +12,14 @@ import {
   TableRow
 } from '@/components/ui/Table'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/Card'
-import EmptyCard from '@/components/ui/EmptyCard'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty'
 import Checkbox from '@/components/ui/Checkbox'
 import UploadDocumentsDialog from '@/components/documents/UploadDocumentsDialog'
 import ClearDocumentsDialog from '@/components/documents/ClearDocumentsDialog'
@@ -42,7 +49,7 @@ import { toast } from 'sonner'
 import { useBackendState } from '@/stores/state'
 import { copyToClipboard } from '@/utils/clipboard'
 
-import { RefreshCwIcon, ActivityIcon, ArrowUpIcon, ArrowDownIcon, RotateCcwIcon, CheckSquareIcon, XIcon, AlertTriangle, Info, CopyIcon } from 'lucide-react'
+import { RefreshCwIcon, ActivityIcon, ArrowUpIcon, ArrowDownIcon, RotateCcwIcon, CheckSquareIcon, XIcon, AlertTriangle, Info, CopyIcon, FilesIcon } from 'lucide-react'
 import PipelineStatusDialog from '@/components/documents/PipelineStatusDialog'
 import {
   getStatusRequestFilters,
@@ -1835,7 +1842,7 @@ export default function DocumentManager() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowFileName(!showFileName)}
-                  className="border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  className="border-border hover:bg-muted"
                 >
                   {showFileName
                     ? t('documentPanel.documentManager.hideButton')
@@ -1859,30 +1866,41 @@ export default function DocumentManager() {
             )}
             {!hasLoadedDocuments && initialLoadError !== null && (
               <div className="absolute inset-0 min-h-0 p-0">
-                <EmptyCard
-                  title={t('documentPanel.documentManager.loadErrorTitle')}
-                  description={initialLoadError}
-                  icon={AlertTriangle}
-                  action={(
+                <Empty className="h-full p-16">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <AlertTriangle aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>{t('documentPanel.documentManager.loadErrorTitle')}</EmptyTitle>
+                    <EmptyDescription>{initialLoadError}</EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
                     <Button variant="outline" onClick={handleManualRefresh} disabled={isRefreshing}>
                       <RotateCcwIcon className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
                       {t('documentPanel.documentManager.retry')}
                     </Button>
-                  )}
-                />
+                  </EmptyContent>
+                </Empty>
               </div>
             )}
             {hasLoadedDocuments && pagination.total_count === 0 && (
               <div className="absolute inset-0 min-h-0 p-0">
-                <EmptyCard
-                  title={t('documentPanel.documentManager.emptyTitle')}
-                  description={t('documentPanel.documentManager.emptyDescription')}
-                />
+                <Empty className="h-full p-16">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <FilesIcon aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>{t('documentPanel.documentManager.emptyTitle')}</EmptyTitle>
+                    <EmptyDescription>
+                      {t('documentPanel.documentManager.emptyDescription')}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </div>
             )}
             {hasLoadedDocuments && pagination.total_count > 0 && (
               <div className="absolute inset-0 flex min-h-0 flex-col p-0">
-                <div className="absolute inset-[-1px] flex flex-col p-0 border rounded-md border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div className="border-border absolute inset-[-1px] flex flex-col overflow-hidden rounded-md border p-0">
                   <TooltipProvider>
                     <Table className="w-full">
                       <TableHeader className="sticky top-0 bg-background z-10 shadow-sm">

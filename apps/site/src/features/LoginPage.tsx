@@ -270,14 +270,14 @@ const LoginPage = ({ autoActivateGuest = true }: LoginPageProps) => {
           right: 'calc(env(safe-area-inset-right) + 1rem)'
         }}
       >
-        <AppSettings className="bg-white/30 dark:bg-gray-800/30 backdrop-blur-sm rounded-md" />
+        <AppSettings className="bg-background/30 rounded-md backdrop-blur-sm" />
       </div>
       {/* The card centers in the space ABOVE the footer, so the copyright
           line sits at the page's bottom edge instead of inside the card. */}
       <div className="flex w-full flex-1 items-center justify-center">
         <Card className="w-full max-w-[480px] shadow-lg mx-4">
-          <CardHeader className="flex items-center justify-center space-y-2 pb-8 pt-6">
-            <div className="flex flex-col items-center space-y-4">
+          <CardHeader className="flex items-center justify-center gap-2 pb-8 pt-6">
+            <div className="flex flex-col items-center gap-4">
               {content.logoUrl && failedLogoUrl !== content.logoUrl && (
                 <img
                   src={content.logoUrl}
@@ -286,7 +286,7 @@ const LoginPage = ({ autoActivateGuest = true }: LoginPageProps) => {
                   onError={() => setFailedLogoUrl(content.logoUrl)}
                 />
               )}
-              <div className="text-center space-y-2">
+              <div className="flex flex-col gap-2 text-center">
                 <h1 className="text-3xl font-bold tracking-tight">{content.brandTitle}</h1>
                 <p className="text-muted-foreground text-sm">
                   {t('login.description')}
@@ -302,7 +302,7 @@ const LoginPage = ({ autoActivateGuest = true }: LoginPageProps) => {
                 className="mb-6 text-sm"
               />
             )}
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
               <div className="flex items-center gap-4">
                 <label htmlFor="username-input" className="text-sm font-medium w-16 shrink-0">
                   {t('login.username')}

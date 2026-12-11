@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { useDebounce } from '@/hooks/useDebounce'
 
 import { cn, isImeComposing } from '@/lib/utils'
@@ -218,7 +218,7 @@ export function AsyncSearch<T>({
           />
           {loading && (
             <div className="absolute top-1/2 right-2 flex -translate-y-1/2 transform items-center">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner />
             </div>
           )}
         </div>

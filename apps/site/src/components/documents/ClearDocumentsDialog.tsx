@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import Button from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/spinner'
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,7 @@ import { toast } from 'sonner'
 import { errorMessage } from '@/lib/utils'
 import { clearDocuments } from '@/api/lightrag'
 
-import { EraserIcon, AlertTriangleIcon, Loader2Icon } from 'lucide-react'
+import { EraserIcon, AlertTriangleIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 // Simple Label component
@@ -216,7 +217,7 @@ export default function ClearDocumentsDialog({ onDocumentsCleared }: ClearDocume
           >
             {isClearing ? (
               <>
-                <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                <Spinner className="mr-2" />
                 {t('documentPanel.clearDocuments.clearing')}
               </>
             ) : (
