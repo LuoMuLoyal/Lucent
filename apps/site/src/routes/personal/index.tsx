@@ -7,10 +7,19 @@ import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 const title = pageTitle('title.about')
 const description = 'The person behind Luminous and Lucent.'
 
+/**
+ * The files rail, in reading order.
+ *
+ * Same-page anchors, not routes: all four sections live in one document, so an
+ * entry that pointed at `/personal/#contact` would look like a second page. The
+ * devlog is the one real link out, and `ShellLayout` deliberately does not mark
+ * it current — it is another route, not this file.
+ */
 const files = [
-  { href: '/personal/', label: 'README.md' },
-  { href: '/blog/from-health-assistant-to-luminous/', label: 'devlog.md' },
-  { href: '/personal/#contact', label: 'CONTACT' },
+  { href: '#readme', label: 'README.md' },
+  { href: '#work', label: 'work.md' },
+  { href: '#background', label: 'background.md' },
+  { href: '#contact', label: 'CONTACT' },
 ]
 
 export const Route = createFileRoute('/personal/')({
@@ -33,41 +42,54 @@ export const Route = createFileRoute('/personal/')({
 /**
  * The personal project's page.
  *
- * Same skeleton as the landing page — kicker, title, lede, then sections with an
- * anchor each — because "the site is an IDE" only reads as structure if both
- * projects share the frame. What differs is the subject: this page is about the
- * person, so the agent's promises have no place here.
+ * Same skeleton as the landing page — `file-section`s with a `file-comment`
+ * above each and a `data-file` name — because "the site is an IDE" only reads as
+ * structure if both projects share the frame. What differs is the subject: this
+ * page is about the person, so the agent's promises have no place here.
  *
- * Sections carry `id`s so the files rail on the right can link into them, which
- * is the same contract the landing page uses.
+ * The section class is `file-section`, not a private one. The shell already
+ * carries the measure, the vertical rhythm, the heading scale and the divider
+ * between sections under that name; a second class meant restating them and
+ * drifting from them. `personal-section` therefore only adds the narrower
+ * measure this page wants.
+ *
+ * Every section is a real heading even before its copy exists — an `h1` and
+ * three `h2`s with nothing in them read as "heading, heading, heading" to a
+ * screen reader and render as an empty page in every other context.
  */
 function PersonalPage() {
   usePageTitle('title.about')
 
   return (
     <ShellLayout workspace="whoami" nav="about" files={files}>
-      <section className="personal-section hero" id="readme" data-file="README.md">
+      <section className="file-section personal-section hero" id="readme" data-file="README.md">
         <p className="file-comment">{'<!-- README.md -->'}</p>
-        <p className="hero-kicker" />
-        <h1 className="hero-title" />
+        <p className="hero-kicker">
+          <span className="pill pill-accent">LuoMuLoyal</span>
+        </p>
+        <h1 className="hero-title">LuoMuLoyal</h1>
         <p className="hero-lede" />
       </section>
 
-      <section className="personal-section" id="work" data-file="work.md">
+      <section className="file-section personal-section" id="work" data-file="work.md">
         <p className="file-comment">{'<!-- work.md -->'}</p>
-        <h2 />
+        <h2>Work</h2>
         <p />
       </section>
 
-      <section className="personal-section" id="background" data-file="background.md">
+      <section
+        className="file-section personal-section"
+        id="background"
+        data-file="background.md"
+      >
         <p className="file-comment">{'<!-- background.md -->'}</p>
-        <h2 />
+        <h2>Background</h2>
         <p />
       </section>
 
-      <section className="personal-section" id="contact" data-file="CONTACT">
+      <section className="file-section personal-section" id="contact" data-file="CONTACT">
         <p className="file-comment">{'<!-- CONTACT -->'}</p>
-        <h2 />
+        <h2>Contact</h2>
         <p />
         <p className="personal-actions" />
       </section>
