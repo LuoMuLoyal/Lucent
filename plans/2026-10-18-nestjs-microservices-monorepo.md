@@ -2,6 +2,7 @@
 title: 绞杀者式微服务改造计划
 status: active
 owner: backend
+updated: 2026-12-11
 ---
 
 # Lucent 绞杀者式微服务改造计划
@@ -53,6 +54,9 @@ owner: backend
 >
 > 本计划取代 2026-08-14 与 2026-09-30 两次已废置的 monorepo 方向（历史见迁移日志
 > 2026-09-30 与 2026-10-07）。路径与结论以当日代码为准；表结构以 `prisma/models/*.prisma` 为准。
+>
+> **2026-12-11 事实校准**：拓扑、组件与阶段序列均不改动，仅校正与当前代码不一致的描述
+> （模块数、`apps/` 已存在的独立运行时、Go 落地现状、ADR 编号）。清单见 §12。
 
 ---
 
@@ -78,6 +82,7 @@ owner: backend
 | 服务认证    | **短期 service JWT**（`sub`=服务名、`aud`=目标、`scope`）；mTLS 后置                                                                                                 |
 | ADR         | 只新增 **2 个**：绞杀者/服务边界/数据所有权、边缘/IPC/部署；其余不写 ADR                                                                                             |
 | 部署        | **Nomad 调度**（边缘由 Traefik Nomad provider 发现）+ rnacos 内部服务发现（3 节点起步）；本地 Compose；状态服务外置；不用 K8s/Swarm/PM2                              |
+| 校准（2026-12-11） | 仅校正事实基线，不改动任何裁决；差异清单见 §12 |
 
 **成功判据**：任一时刻，站内所有公开端点都有明确 owner；切换中的资源要么在旧栈、要么在
 新服务，不存在双写。**读片**可随时路由回滚；**写片**在首笔新写入前可回滚，之后以
@@ -942,6 +947,28 @@ Nomad provider 后，唯一剩下的缺口是 Nomad 不消费 Nacos，用应用�
 6. **事件顺序**：只保证 per-aggregate（推荐），不承诺全局有序。
 7. **大表复制**：`pg_dump`/批量 copy（推荐）；写冻结超预算时该表改用 logical replication。
 8. **mTLS 时点**：本次不做；P9 后随服务网格补 SPIFFE/mTLS（rnacos 本身不提供 mTLS）。
+
+---
+
+## 12. 2026-12-11 事实校准
+
+本节只记录「计划成文时」与「当前代码」之间的差异，**不新增裁决、不调整任何时点**。
+
+### 12.1 差异清单
+
+| 项 | 计划原文 | 当前代码 | 处理 |
+| --- | --- | --- | --- |
+| 模块数 | 26 个业务模块 | `apps/monolith/src/modules` 已 28（含 `connectors`、`context`） | 基线描述改为「以当日目录为准」，不写死数字 |
+| 部署单元 | 7 域 + admin BFF + `apps/ontology` | `apps/` 下另有 `orchestrator`（Go 调度层，含 go.mod/cmd/Dockerfile）与 `hypergraph`（TypeDB 超图谱）；`lumine`、`site` 属产品面，不进服务拓扑 | 拓扑补记为「7 域 + admin BFF + 3 个异构运行时（ontology / orchestrator / hypergraph）」，只做记录 |
+| 语言 | §0：Go 工具链就绪，**业务服务语言待定** | `apps/orchestrator` 已以 Go 落地 | 待决项保留；此处只标注「已有 Go 服务在仓」，供后续裁决时参考 |
+| ADR 编号 | 要求新建 ADR-0025、ADR-0026 | `adr/0025-domain-events-vs-queues.md` 已占用 0025；当前空号从 0026 起 | 两条 ADR 需按空号顺延（0026、0027） |
+| 后续计划 | 未涉及 | 11-30 连接器与 Skills、12-05 TypeDB 超图谱、12-08 相册 | 记录归属：前两者落在既有域（assistant / content）与异构运行时，相册属站点产品面；不改拓扑裁决 |
+
+### 12.2 本次未改动
+
+绞杀者模式与「旧栈全程可服务」；7 个域服务的划分与提取顺序；Traefik、RabbitMQ + outbox、gRPC、
+service JWT、每服务独立 database、Nomad + rnacos 的选型；P0.5 一次性命名硬切；共享层七个包；
+不引入 saga；P0→P9 的阶段序列与各片完成定义。
 
 ---
 
