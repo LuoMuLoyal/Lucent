@@ -1,10 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouterState } from '@tanstack/react-router'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { CliInstall } from '@/components/shell/CliInstall'
 import { IdeShell } from '@/components/shell/IdeShell'
 import { heroDownloadTarget } from '@/lib/install/heroDownload'
 import { desktopInstallerPlatforms } from '@/lib/install/installCommands'
+import { railEntryIsCurrent } from '@/lib/shell/railCurrent'
 import { site, socialPreviewImage, withBase } from '@/lib/sites'
 import { pageTitle, siteText, usePageTitle } from '@/site-i18n/pageTitle'
 
@@ -36,16 +37,36 @@ function Home() {
   usePageTitle('title.home')
   const { t } = useTranslation('site')
 
+  /* The rail as data rather than inline JSX: the entries need a current marker
+     in the prerendered HTML, and that only works if the list can be walked. */
+  const railFiles = [
+    { href: '#readme', icon: 'i-file', label: 'README.md', depth: 0 },
+    { href: '#why', icon: 'i-circle-help', label: t('home.fileWhy'), depth: 1 },
+    { href: '#worktrees', icon: 'i-blocks', label: t('home.fileFeatures'), depth: 1 },
+    { href: '#worktrees', icon: 'i-sparkles', label: t('home.fileToday'), depth: 2 },
+    { href: '#editor', icon: 'i-square-pen', label: t('home.fileLayout'), depth: 2 },
+    { href: '#agent-chat', icon: 'i-message-square', label: t('home.fileAssistant'), depth: 2 },
+    { href: '#specs', icon: 'i-file-text', label: t('home.fileGraph'), depth: 2 },
+    { href: '#install', icon: 'i-package', label: 'INSTALL.md', depth: 1 },
+    { href: '#contributing', icon: 'i-git-pull-request', label: 'CONTRIBUTING', depth: 1 },
+  ]
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+
   return (
-<IdeShell workspace="site" nav="landing" skipHref="#readme" filetree={<><a className="ft-row file" href="#readme"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>README.md</a>
-				<a className="ft-row file depth-1" href="#why"><svg className="i" aria-hidden="true"><use href="#i-circle-help" /></svg>{t('home.fileWhy')}</a>
-				<a className="ft-row file depth-1" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-blocks" /></svg>{t('home.fileFeatures')}</a>
-				<a className="ft-row file depth-2" href="#worktrees"><svg className="i" aria-hidden="true"><use href="#i-sparkles" /></svg>{t('home.fileToday')}</a>
-				<a className="ft-row file depth-2" href="#editor"><svg className="i" aria-hidden="true"><use href="#i-square-pen" /></svg>{t('home.fileLayout')}</a>
-				<a className="ft-row file depth-2" href="#agent-chat"><svg className="i" aria-hidden="true"><use href="#i-message-square" /></svg>{t('home.fileAssistant')}</a>
-				<a className="ft-row file depth-2" href="#specs"><svg className="i" aria-hidden="true"><use href="#i-file-text" /></svg>{t('home.fileGraph')}</a>
-				<a className="ft-row file depth-1" href="#install"><svg className="i" aria-hidden="true"><use href="#i-package" /></svg>INSTALL.md</a>
-				<a className="ft-row file depth-1" href="#contributing"><svg className="i" aria-hidden="true"><use href="#i-git-pull-request" /></svg>CONTRIBUTING</a></>}>
+<IdeShell workspace="site" nav="landing" skipHref="#readme" filetree={railFiles.map((file, index) => {
+  const active = railEntryIsCurrent(railFiles, pathname, index)
+  return (
+    <a
+      key={`${file.href}-${file.label}`}
+      className={`ft-row file${file.depth ? ` depth-${file.depth}` : ''}${active ? ' active' : ''}`}
+      href={file.href}
+      aria-current={active ? 'page' : undefined}
+    >
+      <svg className="i" aria-hidden="true"><use href={`#${file.icon}`} /></svg>
+      {file.label}
+    </a>
+  )
+})}>
 			<nav className="tabstrip" aria-label="Editor tabs"></nav>
 
 			<main className="editor" id="editor-scroll" aria-label="Page content">

@@ -3,6 +3,7 @@ import { useRouterState } from '@tanstack/react-router'
 
 import { IdeShell } from '@/components/shell/IdeShell'
 import { cls } from '@/components/shell/cls'
+import { railEntryIsCurrent } from '@/lib/shell/railCurrent'
 
 export interface ShellFile {
   href: string
@@ -22,16 +23,14 @@ export function ShellLayout({
   children: ReactNode
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const normalize = (path: string) => path.replace(/\/+$/, '')
-  const current = normalize(pathname)
 
   return (
     <IdeShell
       workspace={workspace}
       nav={nav}
       skipHref="#page-content"
-      filetree={files.map((file) => {
-        const active = current === normalize(file.href)
+      filetree={files.map((file, index) => {
+        const active = railEntryIsCurrent(files, pathname, index)
         return (
           <a
             key={file.href}
@@ -47,6 +46,11 @@ export function ShellLayout({
         )
       })}
     >
+      {/* The client script turns `.filetree` rows into editor tabs when this
+       * element exists (`lib/client/main.ts`). The landing page renders it via
+       * `IdeShell` directly; every other shell page went without until now. */}
+      <nav className="tabstrip" aria-label="Editor tabs"></nav>
+
       <main className="editor" id="editor-scroll" aria-label="Page content">
         <div className="page-main" id="page-content">
           {children}
