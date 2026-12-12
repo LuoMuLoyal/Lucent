@@ -156,6 +156,12 @@ const STACK_OPS = [
   'node-exporter',
 ] as const
 
+const CONTACT_EMAILS = [
+  'luomuloyal@qq.com',
+  'luomuloyal@outlook.com',
+  'luomuloyal@gmail.com',
+] as const
+
 export const Route = createFileRoute('/personal/')({
   head: () => ({
     meta: [
@@ -316,8 +322,27 @@ function PersonalPage() {
       <section className="file-section personal-section" id="contact" data-file={fileContact}>
         <p className="file-comment">{`<!-- ${fileContact} -->`}</p>
         <h2>{t('personal.contactTitle')}</h2>
-        <p />
-        <p className="personal-actions" />
+        <div className="hero-ctas">
+          {CONTACT_EMAILS.map((email) => (
+            <a key={email} className="btn" href={`mailto:${email}`}>
+              <svg className="i" aria-hidden="true">
+                <use href="#i-mail" />
+              </svg>
+              {email}
+            </a>
+          ))}
+          <a
+            className="btn"
+            href={site.githubProfile}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg className="i i-fill" aria-hidden="true">
+              <use href="#i-github" />
+            </svg>
+            LuoMuLoyal
+          </a>
+        </div>
       </section>
 
       <section className="file-section personal-section" id="path" data-file={filePath}>

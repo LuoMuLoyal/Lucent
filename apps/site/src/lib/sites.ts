@@ -43,6 +43,8 @@ export const site = {
   origin: 'https://lumi.devluo.com',
   /** Public contact. There is no community chat; mail links point here. */
   email: 'luomuloyal@outlook.com',
+  /** Owner profile — personal contact points here, not a single product repo. */
+  githubProfile: 'https://github.com/LuoMuLoyal',
   github: 'https://github.com/LuoMuLoyal/Luminous',
   /** Backend and this website. */
   lucent: 'https://github.com/LuoMuLoyal/Lucent',
