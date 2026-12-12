@@ -7,6 +7,33 @@
  * the project page; do not restate max-width here.
  */
 
+.identity-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 20px;
+}
+
+.identity-bio-chips {
+	margin-bottom: 16px;
+}
+
+.identity-bio-line {
+	margin: 0 0 12px;
+	color: var(--muted);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.identity-motto {
+	margin: 0 0 28px;
+	font-family: var(--font-sans);
+	font-weight: 700;
+	font-size: clamp(16px, 2.2vw, 20px);
+	line-height: 1.45;
+	color: var(--text);
+}
+
 .personal-actions {
 	display: flex;
 	flex-wrap: wrap;
