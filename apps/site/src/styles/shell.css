@@ -613,11 +613,24 @@ a.tree-row:hover {
 
 /* ── Sections: files ────────────────────────────────────────────────────── */
 
+/*
+ * Landing puts `.file-section`s straight in `.editor`. Blog / extensions wrap
+ * non-section markup in `.page-main` for the same measure. Personal (and any
+ * other ShellLayout page that already uses `.file-section`) must not get both:
+ * nesting applied the padding and `margin: auto` twice and shoved the column
+ * inward relative to Landing.
+ */
 .file-section,
 .page-main {
 	max-width: 860px;
 	margin: 0 auto;
 	padding: clamp(40px, 7vh, 84px) clamp(20px, 5vw, 56px);
+}
+
+.page-main:has(> .file-section) {
+	max-width: none;
+	margin: 0;
+	padding: 0;
 }
 
 .file-section {

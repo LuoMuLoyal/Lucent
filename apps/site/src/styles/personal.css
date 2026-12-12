@@ -1,25 +1,11 @@
 /* ══ PERSONAL — the /personal/ page ══ */
 
-/* Only what this page adds to `file-section`, which `shell.css` already sizes.
- *
- * The landing page argues for a product and uses the full editor measure with a
- * lot of vertical rhythm. This page is read rather than scanned, so it takes a
- * narrower column: 68ch is where a paragraph stays comfortable and three short
- * sections stop looking like an empty page.
- *
- * Nothing here restates a colour, a type size or a section divider. An earlier
- * version defined all of those under a private class and drifted from the shell
- * (a different divider colour, no top padding on the first screen), which is
- * exactly what sharing the shell's class avoids. */
-
-.personal-section {
-	max-width: 68ch;
-}
-
-/* The hero keeps the landing page's type but not its full-bleed width. */
-.personal-section.hero {
-	max-width: 68ch;
-}
+/*
+ * Measure, padding and section dividers come from `.file-section` in
+ * `shell.css` — same column as Landing. An earlier narrower `68ch` +
+ * `margin: auto` recentered the text and made the left gutter look wider than
+ * the project page; do not restate max-width here.
+ */
 
 .personal-actions {
 	display: flex;

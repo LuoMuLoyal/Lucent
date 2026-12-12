@@ -50,8 +50,8 @@ export const Route = createFileRoute('/personal/')({
  * The section class is `file-section`, not a private one. The shell already
  * carries the measure, the vertical rhythm, the heading scale and the divider
  * between sections under that name; a second class meant restating them and
- * drifting from them. `personal-section` therefore only adds the narrower
- * measure this page wants.
+ * drifting from them. Keep the same 860px column as Landing — a private
+ * max-width recenters the text and the left gutter no longer matches.
  *
  * Every section is a real heading even before its copy exists — an `h1` and
  * three `h2`s with nothing in them read as "heading, heading, heading" to a
