@@ -34,6 +34,15 @@
 	color: var(--text);
 }
 
+.stack-line {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 1.65;
+	color: var(--muted);
+	word-break: break-word;
+}
+
 .personal-actions {
 	display: flex;
 	flex-wrap: wrap;

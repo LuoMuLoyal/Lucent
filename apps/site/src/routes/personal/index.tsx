@@ -41,6 +41,121 @@ const IDENTITY_BIO_CHIPS = [
   'personal.bioBank',
 ] as const
 
+/** Framework / stack names — proper nouns, not translated. */
+const LUMINOUS_STACK = [
+  'Flutter',
+  'Dart',
+  'KMP',
+  'Kotlin',
+  'Riverpod',
+  'flutter_hooks',
+  'Forui',
+  'Drift',
+  'SQLite3MC',
+  'go_router',
+  'Dio',
+  'fpdart',
+  'freezed',
+  'fl_chart',
+  'Compose Wear OS',
+] as const
+
+const LUCENT_STACK = [
+  'TypeScript',
+  'NestJS',
+  'Fastify',
+  'Prisma',
+  'PostgreSQL',
+  'BullMQ',
+  'Redis',
+  'LangGraph',
+  'Zod',
+  'Python',
+  'FastAPI',
+  'Neo4j',
+  'TanStack Start',
+  'React',
+  'Vite',
+  'Tauri',
+  'Go',
+  'pnpm',
+  'Turborepo',
+] as const
+
+/** Personal stack inventory — joined with a separator, not pills. */
+const STACK_SEP = ' · '
+
+const STACK_LANGUAGES = [
+  'JavaScript',
+  'TypeScript',
+  'Python',
+  'Java',
+  'C',
+  'Dart',
+  'Go',
+  'Kotlin',
+  'SQL',
+  'HTML',
+  'CSS',
+  'Shell',
+] as const
+
+const STACK_FRAMEWORKS = [
+  'Flutter',
+  'uni-app',
+  'Node.js',
+  'Express',
+  'Koa',
+  'NestJS',
+  'Fastify',
+  'Vue',
+  'React',
+  'Nuxt',
+  'Next.js',
+  'TanStack Start',
+  'Vite',
+  'Tailwind',
+  'shadcn',
+  'Tauri',
+  'Riverpod',
+  'Forui',
+  'Drift',
+  'Compose Wear OS',
+  'FastAPI',
+  'LangGraph',
+  'Prisma',
+  'Zod',
+] as const
+
+const STACK_DATA = [
+  'PostgreSQL',
+  'Redis',
+  'Neo4j',
+  'RabbitMQ',
+  'BullMQ',
+  'RustFS',
+  'SQLite3MC',
+  'LightRAG',
+  'Semantica',
+  'mem0',
+  'rnacos',
+] as const
+
+const STACK_OPS = [
+  'Docker',
+  'Docker Compose',
+  'pnpm',
+  'Turborepo',
+  'Git',
+  'OTel Collector',
+  'VictoriaMetrics',
+  'VictoriaLogs',
+  'VictoriaTraces',
+  'Grafana',
+  'Jaeger',
+  'node-exporter',
+] as const
+
 export const Route = createFileRoute('/personal/')({
   head: () => ({
     meta: [
@@ -143,13 +258,59 @@ function PersonalPage() {
       <section className="file-section personal-section" id="focus" data-file={fileFocus}>
         <p className="file-comment">{`<!-- ${fileFocus} -->`}</p>
         <h2>{t('personal.focusTitle')}</h2>
-        <p />
+        <div className="beats">
+          <div className="beat">
+            <h3>
+              <a href={site.github} target="_blank" rel="noopener noreferrer">
+                Luminous
+              </a>
+            </h3>
+            <div className="identity-tags identity-bio-chips">
+              {LUMINOUS_STACK.map((name) => (
+                <span key={name} className="pill">
+                  {name}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="beat">
+            <h3>
+              <a href={site.lucent} target="_blank" rel="noopener noreferrer">
+                Lucent
+              </a>
+            </h3>
+            <div className="identity-tags identity-bio-chips">
+              {LUCENT_STACK.map((name) => (
+                <span key={name} className="pill">
+                  {name}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="file-section personal-section" id="stack" data-file={fileStack}>
         <p className="file-comment">{`<!-- ${fileStack} -->`}</p>
         <h2>{t('personal.stackTitle')}</h2>
-        <p />
+        <div className="beats">
+          <div className="beat">
+            <h3>{t('personal.stackLang')}</h3>
+            <p className="stack-line">{STACK_LANGUAGES.join(STACK_SEP)}</p>
+          </div>
+          <div className="beat">
+            <h3>{t('personal.stackFramework')}</h3>
+            <p className="stack-line">{STACK_FRAMEWORKS.join(STACK_SEP)}</p>
+          </div>
+          <div className="beat">
+            <h3>{t('personal.stackData')}</h3>
+            <p className="stack-line">{STACK_DATA.join(STACK_SEP)}</p>
+          </div>
+          <div className="beat">
+            <h3>{t('personal.stackOps')}</h3>
+            <p className="stack-line">{STACK_OPS.join(STACK_SEP)}</p>
+          </div>
+        </div>
       </section>
 
       <section className="file-section personal-section" id="contact" data-file={fileContact}>
