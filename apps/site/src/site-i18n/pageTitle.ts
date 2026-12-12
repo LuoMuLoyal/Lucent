@@ -20,6 +20,7 @@ export type PageTitleKey =
   | 'title.blog'
   | 'title.extensions'
   | 'title.about'
+  | 'title.album'
 
 /** Title for a prerendered `head`, in the instance's current language. */
 export function pageTitle(key: PageTitleKey): string {

@@ -69,6 +69,7 @@ export const PROJECTS: RailProject[] = [
     workspace: 'whoami',
     pages: [
       { id: 'about', href: '/personal/', icon: '#i-circle-help', labelKey: 'home.about' },
+      { id: 'album', href: '/personal/album/', icon: '#i-file', labelKey: 'home.album' },
     ],
   },
 ]

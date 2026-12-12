@@ -1,26 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { ShellLayout } from '@/components/shell/ShellLayout'
 import { site, socialPreviewImage } from '@/lib/sites'
-import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
+import { pageTitle, siteText, usePageTitle } from '@/site-i18n/pageTitle'
 
 const title = pageTitle('title.about')
-const description = 'The person behind Luminous and Lucent.'
-
-/**
- * The files rail, in reading order.
- *
- * Same-page anchors, not routes: all four sections live in one document, so an
- * entry that pointed at `/personal/#contact` would look like a second page. The
- * devlog is the one real link out, and `ShellLayout` deliberately does not mark
- * it current — it is another route, not this file.
- */
-const files = [
-  { href: '#readme', label: 'README.md' },
-  { href: '#work', label: 'work.md' },
-  { href: '#background', label: 'background.md' },
-  { href: '#contact', label: 'CONTACT' },
-]
+const description = siteText('personal.description')
 
 export const Route = createFileRoute('/personal/')({
   head: () => ({
@@ -40,58 +26,92 @@ export const Route = createFileRoute('/personal/')({
 })
 
 /**
- * The personal project's page.
+ * The personal project's About page.
  *
- * Same skeleton as the landing page — `file-section`s with a `file-comment`
- * above each and a `data-file` name — because "the site is an IDE" only reads as
- * structure if both projects share the frame. What differs is the subject: this
- * page is about the person, so the agent's promises have no place here.
- *
- * The section class is `file-section`, not a private one. The shell already
- * carries the measure, the vertical rhythm, the heading scale and the divider
- * between sections under that name; a second class meant restating them and
- * drifting from them. Keep the same 860px column as Landing — a private
- * max-width recenters the text and the left gutter no longer matches.
- *
- * Every section is a real heading even before its copy exists — an `h1` and
- * three `h2`s with nothing in them read as "heading, heading, heading" to a
- * screen reader and render as an empty page in every other context.
+ * Hero markup matches Landing: kicker → title → tagline → lede → CTAs. No
+ * download block — this page is the person, not the installer. Sections below
+ * are identity → focus → stack → contact → path; album is a sibling route.
  */
 function PersonalPage() {
   usePageTitle('title.about')
+  const { t } = useTranslation('site')
+
+  const fileIdentity = t('personal.fileIdentity')
+  const fileFocus = t('personal.fileFocus')
+  const fileStack = t('personal.fileStack')
+  const fileContact = t('personal.fileContact')
+  const filePath = t('personal.filePath')
+
+  const files = [
+    { href: '#identity', label: fileIdentity },
+    { href: '#focus', label: fileFocus },
+    { href: '#stack', label: fileStack },
+    { href: '#contact', label: fileContact },
+    { href: '#path', label: filePath },
+  ]
 
   return (
     <ShellLayout workspace="whoami" nav="about" files={files}>
-      <section className="file-section personal-section hero" id="readme" data-file="README.md">
-        <p className="file-comment">{'<!-- README.md -->'}</p>
+      <section
+        className="file-section personal-section hero"
+        id="identity"
+        data-file={fileIdentity}
+      >
+        <p className="file-comment">{`<!-- ${fileIdentity} -->`}</p>
         <p className="hero-kicker">
           <span className="pill pill-accent">LuoMuLoyal</span>
         </p>
         <h1 className="hero-title">LuoMuLoyal</h1>
-        <p className="hero-lede" />
+        <p className="hero-tagline">{t('personal.tagline')}</p>
+        <p className="hero-lede">
+          <Trans i18nKey="personal.lede" ns="site" components={{ strong: <strong /> }} />
+        </p>
+        <div className="hero-ctas">
+          <a className="btn" href={site.github} target="_blank" rel="noopener noreferrer">
+            <svg className="i i-fill" aria-hidden="true">
+              <use href="#i-github" />
+            </svg>
+            {t('home.viewGithub')}
+            <span className="gh-stars" hidden title="GitHub stars">
+              <svg className="i" aria-hidden="true">
+                <use href="#i-star" />
+              </svg>
+              <span data-gh-stars-count></span>
+              <span className="visually-hidden"> stars</span>
+            </span>
+          </a>
+          <a className="btn" href={`mailto:${site.email}`}>
+            <svg className="i" aria-hidden="true">
+              <use href="#i-mail" />
+            </svg>
+            {t('home.email')}
+          </a>
+        </div>
       </section>
 
-      <section className="file-section personal-section" id="work" data-file="work.md">
-        <p className="file-comment">{'<!-- work.md -->'}</p>
-        <h2>Work</h2>
+      <section className="file-section personal-section" id="focus" data-file={fileFocus}>
+        <p className="file-comment">{`<!-- ${fileFocus} -->`}</p>
+        <h2>{t('personal.focusTitle')}</h2>
         <p />
       </section>
 
-      <section
-        className="file-section personal-section"
-        id="background"
-        data-file="background.md"
-      >
-        <p className="file-comment">{'<!-- background.md -->'}</p>
-        <h2>Background</h2>
+      <section className="file-section personal-section" id="stack" data-file={fileStack}>
+        <p className="file-comment">{`<!-- ${fileStack} -->`}</p>
+        <h2>{t('personal.stackTitle')}</h2>
         <p />
       </section>
 
-      <section className="file-section personal-section" id="contact" data-file="CONTACT">
-        <p className="file-comment">{'<!-- CONTACT -->'}</p>
-        <h2>Contact</h2>
+      <section className="file-section personal-section" id="contact" data-file={fileContact}>
+        <p className="file-comment">{`<!-- ${fileContact} -->`}</p>
+        <h2>{t('personal.contactTitle')}</h2>
         <p />
         <p className="personal-actions" />
+      </section>
+
+      <section className="file-section personal-section" id="path" data-file={filePath}>
+        <p className="file-comment">{`<!-- ${filePath} -->`}</p>
+        <h2>{t('personal.pathTitle')}</h2>
+        <p />
       </section>
     </ShellLayout>
   )

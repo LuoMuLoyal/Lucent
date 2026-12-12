@@ -73,6 +73,7 @@ try {
     '/blog/',
     '/extensions/',
     '/personal/',
+    '/personal/album/',
     '/write/',
     '/note/',
     '/thread/',
