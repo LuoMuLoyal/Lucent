@@ -1064,7 +1064,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Sidecar enablement flags (flags only, no endpoints or keys).",
+            "description": "Sidecar flags plus deep health indicators (no endpoints or keys).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1079,7 +1079,7 @@
             "access-token": []
           }
         ],
-        "summary": "Get enablement of the optional assistant sidecars",
+        "summary": "Get sidecar enablement and deep health for this process",
         "tags": ["Admin"]
       }
     },
@@ -1619,6 +1619,489 @@
           }
         ],
         "summary": "Revoke an administrator role",
+        "tags": ["Admin"]
+      }
+    },
+    "/api/v1/admin/connectors": {
+      "get": {
+        "operationId": "listAdminConnectors",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["ready", "unreachable", "auth_expired", "needs_auth"]
+            }
+          },
+          {
+            "name": "enabled",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated connector summaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminConnectorListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List user-installed MCP connectors across accounts",
+        "tags": ["Admin"]
+      }
+    },
+    "/api/v1/admin/connectors/{id}": {
+      "get": {
+        "operationId": "getAdminConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connector summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminConnectorSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Connector not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get one user-installed MCP connector",
+        "tags": ["Admin"]
+      },
+      "patch": {
+        "operationId": "updateAdminConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminConnectorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated connector summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminConnectorSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Connector not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Enable, disable, or rename a user connector",
+        "tags": ["Admin"]
+      },
+      "delete": {
+        "operationId": "deleteAdminConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Connector deleted."
+          },
+          "404": {
+            "description": "Connector not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete a user-installed MCP connector",
+        "tags": ["Admin"]
+      }
+    },
+    "/api/v1/admin/connectors/{id}/probe": {
+      "post": {
+        "operationId": "probeAdminConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Probe result and updated connector.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminConnectorProbeResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Connector not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Probe a user connector and refresh its tool cache",
+        "tags": ["Admin"]
+      }
+    },
+    "/api/v1/admin/skills": {
+      "get": {
+        "operationId": "listAdminSkills",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "enabled",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated skill summaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSkillListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List user-installed assistant skills across accounts",
+        "tags": ["Admin"]
+      }
+    },
+    "/api/v1/admin/skills/{id}": {
+      "get": {
+        "operationId": "getAdminSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Skill summary (body omitted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSkillSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Skill not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get one user-installed assistant skill",
+        "tags": ["Admin"]
+      },
+      "patch": {
+        "operationId": "updateAdminSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminSkillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated skill summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSkillSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Skill not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Enable, disable, or rename a user skill",
+        "tags": ["Admin"]
+      },
+      "delete": {
+        "operationId": "deleteAdminSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Skill deleted."
+          },
+          "404": {
+            "description": "Skill not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete a user-installed assistant skill",
         "tags": ["Admin"]
       }
     },
@@ -4954,6 +5437,635 @@
         "tags": ["Medicines"]
       }
     },
+    "/api/v1/connectors": {
+      "get": {
+        "operationId": "listConnectors",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 50 and cannot exceed 100.",
+            "schema": {
+              "description": "Page size. Defaults to 50 and cannot exceed 100.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List installed connectors",
+        "tags": ["Connectors"]
+      },
+      "post": {
+        "operationId": "createConnector",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConnectorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Install a connector from the catalog or a remote URL",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/catalog": {
+      "get": {
+        "operationId": "listConnectorCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorCatalogResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Built-in connectors the user can install",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/export": {
+      "get": {
+        "operationId": "exportConnectors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorExportResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Export installed connectors as a remote-only mcpServers document",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/import": {
+      "post": {
+        "operationId": "importConnectors",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportConnectorsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorImportResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Import a Claude/Cursor/Kimi-style mcpServers document; stdio entries are rejected per-server",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/oauth/start": {
+      "post": {
+        "operationId": "startConnectorOAuth",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConnectorOAuthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOAuthStartResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Begin an OAuth authorization for one connector",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/oauth/complete": {
+      "post": {
+        "operationId": "completeConnectorOAuth",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteConnectorOAuthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOAuthCompleteResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Exchange an authorization code the client pasted or received",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/oauth/callback": {
+      "get": {
+        "operationId": "connectorOAuthCallback",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOAuthCompleteResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Browser landing path for connector OAuth",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}": {
+      "get": {
+        "operationId": "getConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get one installed connector",
+        "tags": ["Connectors"]
+      },
+      "patch": {
+        "operationId": "updateConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConnectorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update one connector",
+        "tags": ["Connectors"]
+      },
+      "delete": {
+        "operationId": "deleteConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDeletedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove one connector",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}/tools": {
+      "get": {
+        "operationId": "listConnectorTools",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorToolsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Cached tools for one connector",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}/probe": {
+      "post": {
+        "operationId": "probeConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorProbeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Probe connectivity without wiping the previous tool cache on failure",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{id}/refresh": {
+      "post": {
+        "operationId": "refreshConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pull tools/list again; keeps the previous cache when the pull fails",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/skills": {
+      "get": {
+        "operationId": "listSkills",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 50 and cannot exceed 100.",
+            "schema": {
+              "description": "Page size. Defaults to 50 and cannot exceed 100.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List installed skills",
+        "tags": ["Skills"]
+      },
+      "post": {
+        "operationId": "createSkill",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSkillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Install a skill",
+        "tags": ["Skills"]
+      }
+    },
+    "/api/v1/skills/{id}": {
+      "patch": {
+        "operationId": "updateSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSkillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update a skill",
+        "tags": ["Skills"]
+      },
+      "delete": {
+        "operationId": "deleteSkill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDeletedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove a skill",
+        "tags": ["Skills"]
+      }
+    },
     "/api/v1/user/suggestion": {
       "get": {
         "operationId": "getSuggestions",
@@ -6244,635 +7356,6 @@
         ],
         "summary": "Regenerate the last assistant message of a persisted conversation (SSE)",
         "tags": ["Assistant"]
-      }
-    },
-    "/api/v1/connectors": {
-      "get": {
-        "operationId": "listConnectors",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Page size. Defaults to 50 and cannot exceed 100.",
-            "schema": {
-              "description": "Page size. Defaults to 50 and cannot exceed 100.",
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorListResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "List installed connectors",
-        "tags": ["Connectors"]
-      },
-      "post": {
-        "operationId": "createConnector",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateConnectorRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Install a connector from the catalog or a remote URL",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/catalog": {
-      "get": {
-        "operationId": "listConnectorCatalog",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorCatalogResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Built-in connectors the user can install",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/export": {
-      "get": {
-        "operationId": "exportConnectors",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorExportResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Export installed connectors as a remote-only mcpServers document",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/import": {
-      "post": {
-        "operationId": "importConnectors",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImportConnectorsRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorImportResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Import a Claude/Cursor/Kimi-style mcpServers document; stdio entries are rejected per-server",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/oauth/start": {
-      "post": {
-        "operationId": "startConnectorOAuth",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartConnectorOAuthRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorOAuthStartResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Begin an OAuth authorization for one connector",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/oauth/complete": {
-      "post": {
-        "operationId": "completeConnectorOAuth",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CompleteConnectorOAuthRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorOAuthCompleteResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Exchange an authorization code the client pasted or received",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/oauth/callback": {
-      "get": {
-        "operationId": "connectorOAuthCallback",
-        "parameters": [
-          {
-            "name": "code",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2048
-            }
-          },
-          {
-            "name": "state",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 256
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorOAuthCompleteResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Browser landing path for connector OAuth",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/{id}": {
-      "get": {
-        "operationId": "getConnector",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Get one installed connector",
-        "tags": ["Connectors"]
-      },
-      "patch": {
-        "operationId": "updateConnector",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateConnectorRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Update one connector",
-        "tags": ["Connectors"]
-      },
-      "delete": {
-        "operationId": "deleteConnector",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorDeletedResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Remove one connector",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/{id}/tools": {
-      "get": {
-        "operationId": "listConnectorTools",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorToolsResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Cached tools for one connector",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/{id}/probe": {
-      "post": {
-        "operationId": "probeConnector",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorProbeResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Probe connectivity without wiping the previous tool cache on failure",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/connectors/{id}/refresh": {
-      "post": {
-        "operationId": "refreshConnector",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Pull tools/list again; keeps the previous cache when the pull fails",
-        "tags": ["Connectors"]
-      }
-    },
-    "/api/v1/skills": {
-      "get": {
-        "operationId": "listSkills",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Page size. Defaults to 50 and cannot exceed 100.",
-            "schema": {
-              "description": "Page size. Defaults to 50 and cannot exceed 100.",
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SkillListResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "List installed skills",
-        "tags": ["Skills"]
-      },
-      "post": {
-        "operationId": "createSkill",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSkillRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SkillResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Install a skill",
-        "tags": ["Skills"]
-      }
-    },
-    "/api/v1/skills/{id}": {
-      "patch": {
-        "operationId": "updateSkill",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSkillRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SkillResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Update a skill",
-        "tags": ["Skills"]
-      },
-      "delete": {
-        "operationId": "deleteSkill",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SkillDeletedResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Remove a skill",
-        "tags": ["Skills"]
       }
     },
     "/api/v1/user/settings": {
@@ -11027,6 +11510,371 @@
         "required": ["source", "meddraId", "meddraName", "drugs"],
         "additionalProperties": false
       },
+      "ConnectorListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorListResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "ConnectorResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "notes"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mcp"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "example": ["create_note"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toolDenyList": {
+            "nullable": true,
+            "example": ["dangerous_tool"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "nullable": true,
+            "example": 10000,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hasCredential": {
+            "type": "boolean",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
+            "example": "ready"
+          },
+          "lastError": {
+            "nullable": true,
+            "example": null,
+            "type": "string",
+            "maxLength": 500
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "example": "2026-12-13T04:00:00.000Z",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "kind",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "toolAllowList",
+          "toolDenyList",
+          "requireConfirm",
+          "timeoutMs",
+          "hasCredential",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorCatalogResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorCatalogResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "ConnectorExportResponse": {
+        "type": "object",
+        "properties": {
+          "mcpServers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "example": "https://mcp.example.com/mcp"
+                },
+                "transport": {
+                  "example": "streamable-http",
+                  "type": "string",
+                  "enum": ["streamable-http", "sse"]
+                }
+              },
+              "required": ["url"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["mcpServers"],
+        "additionalProperties": false
+      },
+      "ConnectorImportResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorImportResponseItems"
+            }
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorImportResponseRejected"
+            }
+          }
+        },
+        "required": ["items", "rejected"],
+        "additionalProperties": false
+      },
+      "ConnectorDeletedResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true],
+            "example": true
+          }
+        },
+        "required": ["deleted"],
+        "additionalProperties": false
+      },
+      "ConnectorToolsResponse": {
+        "type": "object",
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorToolsResponseTools"
+            }
+          }
+        },
+        "required": ["tools"],
+        "additionalProperties": false
+      },
+      "ConnectorProbeResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
+            "example": "ready"
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "example": 3
+          },
+          "error": {
+            "nullable": true,
+            "example": null,
+            "type": "string"
+          },
+          "toolsPreserved": {
+            "type": "boolean",
+            "example": false
+          },
+          "connector": {
+            "$ref": "#/components/schemas/ConnectorProbeResponseConnector"
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "toolCount",
+          "error",
+          "toolsPreserved",
+          "connector"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorOAuthStartResponse": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "example": "https://auth.example.com/authorize?response_type=code"
+          },
+          "state": {
+            "type": "string",
+            "example": "tK3n0Vd8Yb2Qr4Xs7Lc1Aw9Ze6"
+          }
+        },
+        "required": ["authorizationUrl", "state"],
+        "additionalProperties": false
+      },
+      "ConnectorOAuthCompleteResponse": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "enum": [true],
+            "example": true
+          },
+          "connectorId": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          }
+        },
+        "required": ["connected", "connectorId"],
+        "additionalProperties": false
+      },
+      "SkillListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillListResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "SkillResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "triage"
+          },
+          "name": {
+            "type": "string",
+            "example": "分诊"
+          },
+          "description": {
+            "type": "string",
+            "example": "先问清主诉"
+          },
+          "body": {
+            "type": "string",
+            "example": "先问清主诉，再建议下一步。"
+          },
+          "allowedTools": {
+            "nullable": true,
+            "example": ["get_user_profile"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "body",
+          "allowedTools",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "SkillDeletedResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true],
+            "example": true
+          }
+        },
+        "required": ["deleted"],
+        "additionalProperties": false
+      },
       "AdminMetricsOverview": {
         "type": "object",
         "properties": {
@@ -11058,12 +11906,18 @@
           "semantica": {
             "$ref": "#/components/schemas/AdminDependenciesSemantica"
           },
+          "mem0": {
+            "$ref": "#/components/schemas/AdminDependenciesMem0"
+          },
+          "health": {
+            "$ref": "#/components/schemas/AdminDependenciesHealth"
+          },
           "generatedAt": {
             "type": "string",
             "description": "Response generation time (ISO 8601)."
           }
         },
-        "required": ["lightrag", "semantica", "generatedAt"],
+        "required": ["lightrag", "semantica", "mem0", "health", "generatedAt"],
         "additionalProperties": false,
         "example": {
           "lightrag": {
@@ -11072,8 +11926,266 @@
           "semantica": {
             "enabled": false
           },
+          "mem0": {
+            "enabled": false
+          },
+          "health": {
+            "status": "ok",
+            "details": {
+              "app": {
+                "status": "up"
+              },
+              "database": {
+                "status": "up",
+                "durationMs": 4
+              },
+              "cache": {
+                "status": "up",
+                "durationMs": 2
+              }
+            }
+          },
           "generatedAt": "2026-01-16T08:30:00.000Z"
         }
+      },
+      "AdminConnectorListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminConnectorListResponseItems"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100
+          }
+        },
+        "required": ["items", "total", "page", "limit"],
+        "additionalProperties": false
+      },
+      "AdminConnectorSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userEmail": {
+            "nullable": true,
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "authMode": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"]
+          },
+          "lastError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "hasCredential": {
+            "type": "boolean"
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "userEmail",
+          "slug",
+          "displayName",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "hasCredential",
+          "toolCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AdminConnectorProbeResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"]
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "toolsPreserved": {
+            "type": "boolean"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/AdminConnectorProbeResponseConnector"
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "toolCount",
+          "error",
+          "toolsPreserved",
+          "connector"
+        ],
+        "additionalProperties": false
+      },
+      "AdminSkillListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSkillListResponseItems"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100
+          }
+        },
+        "required": ["items", "total", "page", "limit"],
+        "additionalProperties": false
+      },
+      "AdminSkillSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userEmail": {
+            "nullable": true,
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bodyChars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "userEmail",
+          "slug",
+          "name",
+          "description",
+          "bodyChars",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
       },
       "AdminUserListResponse": {
         "type": "object",
@@ -12454,371 +13566,6 @@
         ],
         "additionalProperties": false,
         "description": "Authenticated user settings."
-      },
-      "ConnectorListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConnectorListResponseItems"
-            }
-          }
-        },
-        "required": ["items"],
-        "additionalProperties": false
-      },
-      "ConnectorResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          },
-          "slug": {
-            "type": "string",
-            "example": "notes"
-          },
-          "displayName": {
-            "type": "string",
-            "example": "Notes"
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["mcp"]
-          },
-          "transport": {
-            "type": "string",
-            "enum": ["streamable-http", "sse"],
-            "example": "streamable-http"
-          },
-          "url": {
-            "type": "string",
-            "example": "https://mcp.example.com/mcp"
-          },
-          "authMode": {
-            "type": "string",
-            "enum": ["none", "token", "oauth"],
-            "example": "token"
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "toolAllowList": {
-            "nullable": true,
-            "example": ["create_note"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "toolDenyList": {
-            "nullable": true,
-            "example": ["dangerous_tool"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requireConfirm": {
-            "type": "boolean",
-            "example": false
-          },
-          "timeoutMs": {
-            "nullable": true,
-            "example": 10000,
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "hasCredential": {
-            "type": "boolean",
-            "example": true
-          },
-          "status": {
-            "type": "string",
-            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
-            "example": "ready"
-          },
-          "lastError": {
-            "nullable": true,
-            "example": null,
-            "type": "string",
-            "maxLength": 500
-          },
-          "lastProbedAt": {
-            "nullable": true,
-            "example": "2026-12-13T04:00:00.000Z",
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "displayName",
-          "kind",
-          "transport",
-          "url",
-          "authMode",
-          "enabled",
-          "toolAllowList",
-          "toolDenyList",
-          "requireConfirm",
-          "timeoutMs",
-          "hasCredential",
-          "status",
-          "lastError",
-          "lastProbedAt",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "ConnectorCatalogResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConnectorCatalogResponseItems"
-            }
-          }
-        },
-        "required": ["items"],
-        "additionalProperties": false
-      },
-      "ConnectorExportResponse": {
-        "type": "object",
-        "properties": {
-          "mcpServers": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "url": {
-                  "type": "string",
-                  "example": "https://mcp.example.com/mcp"
-                },
-                "transport": {
-                  "example": "streamable-http",
-                  "type": "string",
-                  "enum": ["streamable-http", "sse"]
-                }
-              },
-              "required": ["url"],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": ["mcpServers"],
-        "additionalProperties": false
-      },
-      "ConnectorImportResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConnectorImportResponseItems"
-            }
-          },
-          "rejected": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConnectorImportResponseRejected"
-            }
-          }
-        },
-        "required": ["items", "rejected"],
-        "additionalProperties": false
-      },
-      "ConnectorDeletedResponse": {
-        "type": "object",
-        "properties": {
-          "deleted": {
-            "type": "boolean",
-            "enum": [true],
-            "example": true
-          }
-        },
-        "required": ["deleted"],
-        "additionalProperties": false
-      },
-      "ConnectorToolsResponse": {
-        "type": "object",
-        "properties": {
-          "tools": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConnectorToolsResponseTools"
-            }
-          }
-        },
-        "required": ["tools"],
-        "additionalProperties": false
-      },
-      "ConnectorProbeResponse": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "example": true
-          },
-          "status": {
-            "type": "string",
-            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
-            "example": "ready"
-          },
-          "toolCount": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "example": 3
-          },
-          "error": {
-            "nullable": true,
-            "example": null,
-            "type": "string"
-          },
-          "toolsPreserved": {
-            "type": "boolean",
-            "example": false
-          },
-          "connector": {
-            "$ref": "#/components/schemas/ConnectorProbeResponseConnector"
-          }
-        },
-        "required": [
-          "ok",
-          "status",
-          "toolCount",
-          "error",
-          "toolsPreserved",
-          "connector"
-        ],
-        "additionalProperties": false
-      },
-      "ConnectorOAuthStartResponse": {
-        "type": "object",
-        "properties": {
-          "authorizationUrl": {
-            "type": "string",
-            "example": "https://auth.example.com/authorize?response_type=code"
-          },
-          "state": {
-            "type": "string",
-            "example": "tK3n0Vd8Yb2Qr4Xs7Lc1Aw9Ze6"
-          }
-        },
-        "required": ["authorizationUrl", "state"],
-        "additionalProperties": false
-      },
-      "ConnectorOAuthCompleteResponse": {
-        "type": "object",
-        "properties": {
-          "connected": {
-            "type": "boolean",
-            "enum": [true],
-            "example": true
-          },
-          "connectorId": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          }
-        },
-        "required": ["connected", "connectorId"],
-        "additionalProperties": false
-      },
-      "SkillListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SkillListResponseItems"
-            }
-          }
-        },
-        "required": ["items"],
-        "additionalProperties": false
-      },
-      "SkillResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          },
-          "slug": {
-            "type": "string",
-            "example": "triage"
-          },
-          "name": {
-            "type": "string",
-            "example": "分诊"
-          },
-          "description": {
-            "type": "string",
-            "example": "先问清主诉"
-          },
-          "body": {
-            "type": "string",
-            "example": "先问清主诉，再建议下一步。"
-          },
-          "allowedTools": {
-            "nullable": true,
-            "example": ["get_user_profile"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "name",
-          "description",
-          "body",
-          "allowedTools",
-          "enabled",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "SkillDeletedResponse": {
-        "type": "object",
-        "properties": {
-          "deleted": {
-            "type": "boolean",
-            "enum": [true],
-            "example": true
-          }
-        },
-        "required": ["deleted"],
-        "additionalProperties": false
       },
       "AssistantCapabilitiesResponse": {
         "type": "object",
@@ -14755,6 +15502,39 @@
         "required": ["role"],
         "additionalProperties": false
       },
+      "UpdateAdminConnectorRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateAdminSkillRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateAdminLegalDocumentRequest": {
         "type": "object",
         "properties": {
@@ -15298,326 +16078,6 @@
         "required": ["imageUrl"],
         "additionalProperties": false
       },
-      "SubmitFeedbackRequest": {
-        "type": "object",
-        "properties": {
-          "feedback": {
-            "type": "string",
-            "enum": ["accepted", "later", "not_applicable", "suppress"],
-            "description": "User feedback for the suggestion"
-          }
-        },
-        "required": ["feedback"],
-        "additionalProperties": false
-      },
-      "PatchRequest": {
-        "type": "object",
-        "properties": {
-          "isHealthAlertsEnabled": {
-            "type": "boolean",
-            "description": "Enable health-rule notifications."
-          },
-          "isWeeklyInsightEnabled": {
-            "type": "boolean",
-            "description": "Enable weekly longitudinal insights."
-          },
-          "isWaterRemindersEnabled": {
-            "type": "boolean",
-            "description": "Enable water shortfall notifications."
-          },
-          "isSleepReminderEnabled": {
-            "type": "boolean",
-            "description": "Enable local bedtime sleep reminders."
-          },
-          "sleepBedtimeMinutes": {
-            "nullable": true,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 1439,
-            "description": "Bedtime as minutes after local midnight."
-          },
-          "sleepWakeTimeMinutes": {
-            "nullable": true,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 1439,
-            "description": "Wake time as minutes after local midnight."
-          }
-        },
-        "additionalProperties": false
-      },
-      "GenerateSummaryRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "range": {
-            "type": "string",
-            "enum": ["last_7_days", "last_30_days", "custom"],
-            "description": "Supported report summary aggregation range."
-          },
-          "startDate": {
-            "type": "string",
-            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
-          },
-          "endDate": {
-            "type": "string",
-            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
-          }
-        },
-        "additionalProperties": false
-      },
-      "EnqueueSummaryGenerationRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "range": {
-            "type": "string",
-            "enum": ["last_7_days", "last_30_days", "custom"],
-            "description": "Supported report summary aggregation range."
-          },
-          "startDate": {
-            "type": "string",
-            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
-          },
-          "endDate": {
-            "type": "string",
-            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
-          }
-        },
-        "additionalProperties": false
-      },
-      "GenerateSummaryStreamRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "range": {
-            "type": "string",
-            "enum": ["last_7_days", "last_30_days", "custom"],
-            "description": "Supported report summary aggregation range."
-          },
-          "startDate": {
-            "type": "string",
-            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
-          },
-          "endDate": {
-            "type": "string",
-            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
-          }
-        },
-        "additionalProperties": false
-      },
-      "PreviewClinicSummaryRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "eventId": {
-            "type": "string",
-            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-          },
-          "dateFrom": {
-            "type": "string",
-            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "dateTo": {
-            "type": "string",
-            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "selectedFields": {
-            "minItems": 1,
-            "maxItems": 6,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "event_overview",
-                "symptom_changes",
-                "medication_slots",
-                "water",
-                "sleep",
-                "notes"
-              ]
-            },
-            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
-          }
-        },
-        "additionalProperties": false
-      },
-      "ShareClinicSummaryRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "eventId": {
-            "type": "string",
-            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-          },
-          "dateFrom": {
-            "type": "string",
-            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "dateTo": {
-            "type": "string",
-            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "selectedFields": {
-            "minItems": 1,
-            "maxItems": 6,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "event_overview",
-                "symptom_changes",
-                "medication_slots",
-                "water",
-                "sleep",
-                "notes"
-              ]
-            },
-            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
-          }
-        },
-        "additionalProperties": false
-      },
-      "EnqueueClinicSummaryPdfExportRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "eventId": {
-            "type": "string",
-            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-          },
-          "dateFrom": {
-            "type": "string",
-            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "dateTo": {
-            "type": "string",
-            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "selectedFields": {
-            "minItems": 1,
-            "maxItems": 6,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "event_overview",
-                "symptom_changes",
-                "medication_slots",
-                "water",
-                "sleep",
-                "notes"
-              ]
-            },
-            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
-          }
-        },
-        "additionalProperties": false
-      },
-      "DownloadClinicSummaryPdfRequest": {
-        "default": {},
-        "type": "object",
-        "properties": {
-          "eventId": {
-            "type": "string",
-            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-          },
-          "dateFrom": {
-            "type": "string",
-            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "dateTo": {
-            "type": "string",
-            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
-          },
-          "selectedFields": {
-            "minItems": 1,
-            "maxItems": 6,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "event_overview",
-                "symptom_changes",
-                "medication_slots",
-                "water",
-                "sleep",
-                "notes"
-              ]
-            },
-            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
-          }
-        },
-        "additionalProperties": false
-      },
-      "ConfirmProposalRequest": {
-        "type": "object",
-        "properties": {
-          "proposalIds": {
-            "minItems": 1,
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Proposal ids awaiting confirmation.",
-            "example": ["prop_4f8a2c9e1d"]
-          },
-          "decision": {
-            "type": "string",
-            "enum": ["approved", "rejected"],
-            "example": "approved"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "example": "已与医生确认。"
-          }
-        },
-        "required": ["proposalIds", "decision"],
-        "additionalProperties": false
-      },
-      "RenameConversationRequest": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 48,
-            "description": "New conversation title (1-48 chars). Empty or whitespace-only titles are rejected; clients keep empty names local-only.",
-            "example": "用药咨询"
-          }
-        },
-        "required": ["title"],
-        "additionalProperties": false
-      },
-      "StreamMessagesRequest": {
-        "type": "object",
-        "properties": {
-          "messages": {
-            "minItems": 1,
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StreamMessagesRequestMessages"
-            },
-            "description": "Conversation window ending with the latest user message to answer.",
-            "example": [
-              {
-                "role": "user",
-                "content": "我最近头痛，布洛芬一次应该吃多少？"
-              }
-            ]
-          },
-          "conversationId": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Optional persisted conversation id used as the LangGraph thread id. When absent the conversation runs statelessly (no checkpoint / no in-graph review).",
-            "example": "conv_9f2c1e4a7b8d4c6e"
-          }
-        },
-        "required": ["messages"],
-        "additionalProperties": false
-      },
       "CreateConnectorRequest": {
         "type": "object",
         "properties": {
@@ -15950,6 +16410,326 @@
             "type": "boolean"
           }
         },
+        "additionalProperties": false
+      },
+      "SubmitFeedbackRequest": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string",
+            "enum": ["accepted", "later", "not_applicable", "suppress"],
+            "description": "User feedback for the suggestion"
+          }
+        },
+        "required": ["feedback"],
+        "additionalProperties": false
+      },
+      "PatchRequest": {
+        "type": "object",
+        "properties": {
+          "isHealthAlertsEnabled": {
+            "type": "boolean",
+            "description": "Enable health-rule notifications."
+          },
+          "isWeeklyInsightEnabled": {
+            "type": "boolean",
+            "description": "Enable weekly longitudinal insights."
+          },
+          "isWaterRemindersEnabled": {
+            "type": "boolean",
+            "description": "Enable water shortfall notifications."
+          },
+          "isSleepReminderEnabled": {
+            "type": "boolean",
+            "description": "Enable local bedtime sleep reminders."
+          },
+          "sleepBedtimeMinutes": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439,
+            "description": "Bedtime as minutes after local midnight."
+          },
+          "sleepWakeTimeMinutes": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439,
+            "description": "Wake time as minutes after local midnight."
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenerateSummaryRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": ["last_7_days", "last_30_days", "custom"],
+            "description": "Supported report summary aggregation range."
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnqueueSummaryGenerationRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": ["last_7_days", "last_30_days", "custom"],
+            "description": "Supported report summary aggregation range."
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenerateSummaryStreamRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": ["last_7_days", "last_30_days", "custom"],
+            "description": "Supported report summary aggregation range."
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Required when range is \"custom\". ISO 8601 date string (YYYY-MM-DD)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreviewClinicSummaryRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+          },
+          "dateFrom": {
+            "type": "string",
+            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "dateTo": {
+            "type": "string",
+            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "selectedFields": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "event_overview",
+                "symptom_changes",
+                "medication_slots",
+                "water",
+                "sleep",
+                "notes"
+              ]
+            },
+            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShareClinicSummaryRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+          },
+          "dateFrom": {
+            "type": "string",
+            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "dateTo": {
+            "type": "string",
+            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "selectedFields": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "event_overview",
+                "symptom_changes",
+                "medication_slots",
+                "water",
+                "sleep",
+                "notes"
+              ]
+            },
+            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnqueueClinicSummaryPdfExportRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+          },
+          "dateFrom": {
+            "type": "string",
+            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "dateTo": {
+            "type": "string",
+            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "selectedFields": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "event_overview",
+                "symptom_changes",
+                "medication_slots",
+                "water",
+                "sleep",
+                "notes"
+              ]
+            },
+            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
+          }
+        },
+        "additionalProperties": false
+      },
+      "DownloadClinicSummaryPdfRequest": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+          },
+          "dateFrom": {
+            "type": "string",
+            "description": "Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "dateTo": {
+            "type": "string",
+            "description": "Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics)."
+          },
+          "selectedFields": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "event_overview",
+                "symptom_changes",
+                "medication_slots",
+                "water",
+                "sleep",
+                "notes"
+              ]
+            },
+            "description": "Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfirmProposalRequest": {
+        "type": "object",
+        "properties": {
+          "proposalIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Proposal ids awaiting confirmation.",
+            "example": ["prop_4f8a2c9e1d"]
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["approved", "rejected"],
+            "example": "approved"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "已与医生确认。"
+          }
+        },
+        "required": ["proposalIds", "decision"],
+        "additionalProperties": false
+      },
+      "RenameConversationRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "description": "New conversation title (1-48 chars). Empty or whitespace-only titles are rejected; clients keep empty names local-only.",
+            "example": "用药咨询"
+          }
+        },
+        "required": ["title"],
+        "additionalProperties": false
+      },
+      "StreamMessagesRequest": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreamMessagesRequestMessages"
+            },
+            "description": "Conversation window ending with the latest user message to answer.",
+            "example": [
+              {
+                "role": "user",
+                "content": "我最近头痛，布洛芬一次应该吃多少？"
+              }
+            ]
+          },
+          "conversationId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Optional persisted conversation id used as the LangGraph thread id. When absent the conversation runs statelessly (no checkpoint / no in-graph review).",
+            "example": "conv_9f2c1e4a7b8d4c6e"
+          }
+        },
+        "required": ["messages"],
         "additionalProperties": false
       },
       "UpdateSettingsRequest": {
@@ -19007,6 +19787,498 @@
         "required": ["drugbankId", "name", "labelCount", "confidenceMax"],
         "additionalProperties": false
       },
+      "ConnectorListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "notes"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mcp"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "example": ["create_note"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toolDenyList": {
+            "nullable": true,
+            "example": ["dangerous_tool"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "nullable": true,
+            "example": 10000,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hasCredential": {
+            "type": "boolean",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
+            "example": "ready"
+          },
+          "lastError": {
+            "nullable": true,
+            "example": null,
+            "type": "string",
+            "maxLength": 500
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "example": "2026-12-13T04:00:00.000Z",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "kind",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "toolAllowList",
+          "toolDenyList",
+          "requireConfirm",
+          "timeoutMs",
+          "hasCredential",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorCatalogResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "amap"
+          },
+          "slug": {
+            "type": "string",
+            "example": "amap"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "高德地图"
+          },
+          "description": {
+            "type": "string",
+            "example": "地图、天气与路径规划"
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.amap.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "tokenIn": {
+            "type": "string",
+            "enum": ["header", "query"],
+            "example": "query"
+          },
+          "tokenName": {
+            "type": "string",
+            "example": "key"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "description",
+          "transport",
+          "url",
+          "authMode",
+          "tokenIn",
+          "tokenName"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorImportResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "notes"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mcp"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "example": ["create_note"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toolDenyList": {
+            "nullable": true,
+            "example": ["dangerous_tool"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "nullable": true,
+            "example": 10000,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hasCredential": {
+            "type": "boolean",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
+            "example": "ready"
+          },
+          "lastError": {
+            "nullable": true,
+            "example": null,
+            "type": "string",
+            "maxLength": 500
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "example": "2026-12-13T04:00:00.000Z",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "kind",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "toolAllowList",
+          "toolDenyList",
+          "requireConfirm",
+          "timeoutMs",
+          "hasCredential",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectorImportResponseRejected": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "playwright"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Lucent only supports remote URL MCP servers."
+          }
+        },
+        "required": ["name", "reason"],
+        "additionalProperties": false
+      },
+      "ConnectorToolsResponseTools": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "maps_weather"
+          },
+          "description": {
+            "type": "string",
+            "example": "查询指定城市的天气"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": ["name", "description", "enabled"],
+        "additionalProperties": false
+      },
+      "ConnectorProbeResponseConnector": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "notes"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mcp"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamable-http", "sse"],
+            "example": "streamable-http"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"],
+            "example": "token"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "toolAllowList": {
+            "nullable": true,
+            "example": ["create_note"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toolDenyList": {
+            "nullable": true,
+            "example": ["dangerous_tool"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requireConfirm": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "nullable": true,
+            "example": 10000,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hasCredential": {
+            "type": "boolean",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
+            "example": "ready"
+          },
+          "lastError": {
+            "nullable": true,
+            "example": null,
+            "type": "string",
+            "maxLength": 500
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "example": "2026-12-13T04:00:00.000Z",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "kind",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "toolAllowList",
+          "toolDenyList",
+          "requireConfirm",
+          "timeoutMs",
+          "hasCredential",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "SkillListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
+          },
+          "slug": {
+            "type": "string",
+            "example": "triage"
+          },
+          "name": {
+            "type": "string",
+            "example": "分诊"
+          },
+          "description": {
+            "type": "string",
+            "example": "先问清主诉"
+          },
+          "body": {
+            "type": "string",
+            "example": "先问清主诉，再建议下一步。"
+          },
+          "allowedTools": {
+            "nullable": true,
+            "example": ["get_user_profile"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "body",
+          "allowedTools",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "AdminMetricsOverviewUsers": {
         "type": "object",
         "properties": {
@@ -19059,6 +20331,279 @@
         "required": ["enabled"],
         "additionalProperties": false,
         "description": "Semantica ontology sidecar."
+      },
+      "AdminDependenciesMem0": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether MEM0_ENABLED is on for this process."
+          }
+        },
+        "required": ["enabled"],
+        "additionalProperties": false,
+        "description": "Mem0 memory sidecar."
+      },
+      "AdminDependenciesHealth": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "error", "degraded", "shutting_down"]
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["up", "degraded", "down"]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "durationMs": {
+                  "type": "number"
+                }
+              },
+              "required": ["status"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["status", "details"],
+        "additionalProperties": false,
+        "description": "Deep health indicators (database / cache / app)."
+      },
+      "AdminConnectorListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userEmail": {
+            "nullable": true,
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "authMode": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"]
+          },
+          "lastError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "hasCredential": {
+            "type": "boolean"
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "userEmail",
+          "slug",
+          "displayName",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "hasCredential",
+          "toolCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AdminConnectorProbeResponseConnector": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userEmail": {
+            "nullable": true,
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "authMode": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"]
+          },
+          "lastError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastProbedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "hasCredential": {
+            "type": "boolean"
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "userEmail",
+          "slug",
+          "displayName",
+          "transport",
+          "url",
+          "authMode",
+          "enabled",
+          "status",
+          "lastError",
+          "lastProbedAt",
+          "hasCredential",
+          "toolCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AdminSkillListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userEmail": {
+            "nullable": true,
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bodyChars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "userEmail",
+          "slug",
+          "name",
+          "description",
+          "bodyChars",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
       },
       "AdminUserListResponseItems": {
         "type": "object",
@@ -20920,498 +22465,6 @@
         ],
         "additionalProperties": false,
         "description": "Fine-grained assistant context permissions."
-      },
-      "ConnectorListResponseItems": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          },
-          "slug": {
-            "type": "string",
-            "example": "notes"
-          },
-          "displayName": {
-            "type": "string",
-            "example": "Notes"
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["mcp"]
-          },
-          "transport": {
-            "type": "string",
-            "enum": ["streamable-http", "sse"],
-            "example": "streamable-http"
-          },
-          "url": {
-            "type": "string",
-            "example": "https://mcp.example.com/mcp"
-          },
-          "authMode": {
-            "type": "string",
-            "enum": ["none", "token", "oauth"],
-            "example": "token"
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "toolAllowList": {
-            "nullable": true,
-            "example": ["create_note"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "toolDenyList": {
-            "nullable": true,
-            "example": ["dangerous_tool"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requireConfirm": {
-            "type": "boolean",
-            "example": false
-          },
-          "timeoutMs": {
-            "nullable": true,
-            "example": 10000,
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "hasCredential": {
-            "type": "boolean",
-            "example": true
-          },
-          "status": {
-            "type": "string",
-            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
-            "example": "ready"
-          },
-          "lastError": {
-            "nullable": true,
-            "example": null,
-            "type": "string",
-            "maxLength": 500
-          },
-          "lastProbedAt": {
-            "nullable": true,
-            "example": "2026-12-13T04:00:00.000Z",
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "displayName",
-          "kind",
-          "transport",
-          "url",
-          "authMode",
-          "enabled",
-          "toolAllowList",
-          "toolDenyList",
-          "requireConfirm",
-          "timeoutMs",
-          "hasCredential",
-          "status",
-          "lastError",
-          "lastProbedAt",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "ConnectorCatalogResponseItems": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "amap"
-          },
-          "slug": {
-            "type": "string",
-            "example": "amap"
-          },
-          "displayName": {
-            "type": "string",
-            "example": "高德地图"
-          },
-          "description": {
-            "type": "string",
-            "example": "地图、天气与路径规划"
-          },
-          "transport": {
-            "type": "string",
-            "enum": ["streamable-http", "sse"],
-            "example": "streamable-http"
-          },
-          "url": {
-            "type": "string",
-            "example": "https://mcp.amap.com/mcp"
-          },
-          "authMode": {
-            "type": "string",
-            "enum": ["none", "token", "oauth"],
-            "example": "token"
-          },
-          "tokenIn": {
-            "type": "string",
-            "enum": ["header", "query"],
-            "example": "query"
-          },
-          "tokenName": {
-            "type": "string",
-            "example": "key"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "displayName",
-          "description",
-          "transport",
-          "url",
-          "authMode",
-          "tokenIn",
-          "tokenName"
-        ],
-        "additionalProperties": false
-      },
-      "ConnectorImportResponseItems": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          },
-          "slug": {
-            "type": "string",
-            "example": "notes"
-          },
-          "displayName": {
-            "type": "string",
-            "example": "Notes"
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["mcp"]
-          },
-          "transport": {
-            "type": "string",
-            "enum": ["streamable-http", "sse"],
-            "example": "streamable-http"
-          },
-          "url": {
-            "type": "string",
-            "example": "https://mcp.example.com/mcp"
-          },
-          "authMode": {
-            "type": "string",
-            "enum": ["none", "token", "oauth"],
-            "example": "token"
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "toolAllowList": {
-            "nullable": true,
-            "example": ["create_note"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "toolDenyList": {
-            "nullable": true,
-            "example": ["dangerous_tool"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requireConfirm": {
-            "type": "boolean",
-            "example": false
-          },
-          "timeoutMs": {
-            "nullable": true,
-            "example": 10000,
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "hasCredential": {
-            "type": "boolean",
-            "example": true
-          },
-          "status": {
-            "type": "string",
-            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
-            "example": "ready"
-          },
-          "lastError": {
-            "nullable": true,
-            "example": null,
-            "type": "string",
-            "maxLength": 500
-          },
-          "lastProbedAt": {
-            "nullable": true,
-            "example": "2026-12-13T04:00:00.000Z",
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "displayName",
-          "kind",
-          "transport",
-          "url",
-          "authMode",
-          "enabled",
-          "toolAllowList",
-          "toolDenyList",
-          "requireConfirm",
-          "timeoutMs",
-          "hasCredential",
-          "status",
-          "lastError",
-          "lastProbedAt",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "ConnectorImportResponseRejected": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "playwright"
-          },
-          "reason": {
-            "type": "string",
-            "example": "Lucent only supports remote URL MCP servers."
-          }
-        },
-        "required": ["name", "reason"],
-        "additionalProperties": false
-      },
-      "ConnectorToolsResponseTools": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "maps_weather"
-          },
-          "description": {
-            "type": "string",
-            "example": "查询指定城市的天气"
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": ["name", "description", "enabled"],
-        "additionalProperties": false
-      },
-      "ConnectorProbeResponseConnector": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          },
-          "slug": {
-            "type": "string",
-            "example": "notes"
-          },
-          "displayName": {
-            "type": "string",
-            "example": "Notes"
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["mcp"]
-          },
-          "transport": {
-            "type": "string",
-            "enum": ["streamable-http", "sse"],
-            "example": "streamable-http"
-          },
-          "url": {
-            "type": "string",
-            "example": "https://mcp.example.com/mcp"
-          },
-          "authMode": {
-            "type": "string",
-            "enum": ["none", "token", "oauth"],
-            "example": "token"
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "toolAllowList": {
-            "nullable": true,
-            "example": ["create_note"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "toolDenyList": {
-            "nullable": true,
-            "example": ["dangerous_tool"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requireConfirm": {
-            "type": "boolean",
-            "example": false
-          },
-          "timeoutMs": {
-            "nullable": true,
-            "example": 10000,
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "hasCredential": {
-            "type": "boolean",
-            "example": true
-          },
-          "status": {
-            "type": "string",
-            "enum": ["ready", "unreachable", "auth_expired", "needs_auth"],
-            "example": "ready"
-          },
-          "lastError": {
-            "nullable": true,
-            "example": null,
-            "type": "string",
-            "maxLength": 500
-          },
-          "lastProbedAt": {
-            "nullable": true,
-            "example": "2026-12-13T04:00:00.000Z",
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "displayName",
-          "kind",
-          "transport",
-          "url",
-          "authMode",
-          "enabled",
-          "toolAllowList",
-          "toolDenyList",
-          "requireConfirm",
-          "timeoutMs",
-          "hasCredential",
-          "status",
-          "lastError",
-          "lastProbedAt",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "SkillListResponseItems": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e"
-          },
-          "slug": {
-            "type": "string",
-            "example": "triage"
-          },
-          "name": {
-            "type": "string",
-            "example": "分诊"
-          },
-          "description": {
-            "type": "string",
-            "example": "先问清主诉"
-          },
-          "body": {
-            "type": "string",
-            "example": "先问清主诉，再建议下一步。"
-          },
-          "allowedTools": {
-            "nullable": true,
-            "example": ["get_user_profile"],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "example": "2026-12-03T04:00:00.000Z"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "name",
-          "description",
-          "body",
-          "allowedTools",
-          "enabled",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
       },
       "AssistantCapabilitiesResponseAssistantContext": {
         "type": "object",

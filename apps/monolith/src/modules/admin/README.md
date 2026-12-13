@@ -5,7 +5,7 @@ description: 管理端共享身份、角色权限判定与管理员 API。管理
 status: stable
 generated:
   by: "team:backend"
-  at: "2026-12-13T00:00:00Z"
+  at: "2026-12-13T16:20:00Z"
 x-lucent-id: mod-admin
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -38,7 +38,11 @@ x-lucent-owner: backend
 
 - `GET /api/v1/admin/metrics/overview`：`metrics:read`，只返回聚合账户和产品事件计数。
 - `GET /api/v1/admin/metrics/funnel`：`metrics:read`，委托 product owner 服务 `ProductFunnelService` 的窗口聚合（UTC 日历日、小样本抑制、计数不含用户/健康内容），保留旧 `/api/v1/user/product/funnel`。该端点放在独立的 `admin-metrics.module.ts` 而非本模块：`product` 已 import `AdminModule`（取 `AdminGuard`），反向再 import 会成环——新模块只单向依赖两者，依赖图保持无环。
-- `GET /api/v1/admin/dependencies`：`ops:read`，只返回可选 sidecar（LightRAG/Semantica）的启用开关（`LIGHTRAG_ENABLED`/`SEMANTICA_ENABLED`）与生成时间；不含 base URL、密钥或内部主机名。
+- `GET /api/v1/admin/dependencies`：`ops:read`，返回 LightRAG/Semantica/Mem0 启用开关，以及 deep health（app/database/cache）摘要；不含 base URL、密钥或内部主机名。
+- `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
+- `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`users:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
+- `GET /api/v1/admin/skills`、`GET /api/v1/admin/skills/:id`：`ops:read`，跨用户列出/查看技能摘要（只给 `bodyChars`，不回 body 正文）。
+- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`users:write`，启用/改名描述、删除；委托 `connectors` 模块 `SkillsService`，并写审计。
 - `GET /api/v1/admin/users`、`GET /api/v1/admin/users/:id`：`users:read`，只返回账户摘要，不包含健康资料；列表 `limit` 最大为 100。
 - `GET /api/v1/admin/users/:id/related`：`users:read`，聚合该用户在所有 user-owned 表的记录，按域分组（account/health/medication/records/events/suggestions/assistant/notifications/privacy/telemetry），每组返回各资源的预览 `items` 与 `total`；`limit`（≤50，默认 10）逐段生效，完整列表翻 `/admin/data/:resource?userId=…`；一行表（`user-profiles`/`user-notification`）按 `userId` 直取；敏感列同样剔除；未知用户 → 404。
 - `PATCH /api/v1/admin/users/:id/status`、`DELETE /api/v1/admin/users/:id`：`users:write`，停用/启用与软删；委托 `user` 模块 `UserAdminService`（状态/软删）与 `auth` 模块 `AuthSessionAdminService`（停用/删除后强制下线），审计记 actor/target 与前后态。自身账号与 `SUPER_ADMIN` 目标一律 403。

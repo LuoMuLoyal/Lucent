@@ -44,13 +44,36 @@ import {
 import {
   adminMetricsOverviewResponseSchema,
 } from './adapters/http/dto/admin-metrics.js';
-import { adminDependenciesResponseSchema } from './adapters/http/dto/admin-dependencies.js';
+import { adminDependenciesResponseSchema } from './adapters/http/dto/dependencies.js';
+import {
+  adminConnectorListQuerySchema,
+  adminConnectorListResponseSchema,
+  adminConnectorPatchSchema,
+  adminConnectorProbeResponseSchema,
+  adminConnectorSummarySchema,
+} from './adapters/http/dto/connectors.js';
+import type {
+  AdminConnectorListQueryDto,
+  AdminConnectorPatchDto,
+} from './adapters/http/dto/connectors.js';
+import {
+  adminSkillListQuerySchema,
+  adminSkillListResponseSchema,
+  adminSkillPatchSchema,
+  adminSkillSummarySchema,
+} from './adapters/http/dto/skills.js';
+import type {
+  AdminSkillListQueryDto,
+  AdminSkillPatchDto,
+} from './adapters/http/dto/skills.js';
 import {
   adminUserListQuerySchema,
   adminUserListResponseSchema,
   adminUserStatusUpdateSchema,
   adminUserSummarySchema,
 } from './application/ports/admin-users.js';
+import { AdminConnectorsService } from './infrastructure/persistence/connectors.service.js';
+import { AdminSkillsService } from './infrastructure/persistence/skills.service.js';
 import type { AdminAuditLogListQueryDto } from './application/ports/admin-audit-logs.js';
 import type {
   AdminUserListQueryDto,
@@ -101,6 +124,8 @@ export class AdminController {
     private readonly authSessions: AuthSessionAdminService,
     private readonly shares: AdminSharesService,
     private readonly userRelated: AdminUserRelatedService,
+    private readonly connectorsAdmin: AdminConnectorsService,
+    private readonly skillsAdmin: AdminSkillsService,
     private readonly legal: LegalAdminService,
     private readonly safetyTips: SafetyTipsAdminService,
     private readonly qaChunks: QaChunksAdminService,
@@ -147,13 +172,14 @@ export class AdminController {
   @SerializeOptions({ schema: adminDependenciesResponseSchema })
   @ApiOperation({
     operationId: 'getAdminDependencies',
-    summary: 'Get enablement of the optional assistant sidecars',
+    summary: 'Get sidecar enablement and deep health for this process',
   })
   @ApiResponse({
     status: 200,
-    description: 'Sidecar enablement flags (flags only, no endpoints or keys).',
+    description:
+      'Sidecar flags plus deep health indicators (no endpoints or keys).',
   })
-  getDependencies() {
+  async getDependencies() {
     return this.adminConsole.getDependencies();
   }
 
@@ -425,6 +451,168 @@ export class AdminController {
     }
   }
 
+  @Get('connectors')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminConnectorListResponseSchema })
+  @ApiOperation({
+    operationId: 'listAdminConnectors',
+    summary: 'List user-installed MCP connectors across accounts',
+  })
+  @ApiResponse({ status: 200, description: 'Paginated connector summaries.' })
+  async listConnectors(
+    @Query({ schema: adminConnectorListQuerySchema })
+    query: AdminConnectorListQueryDto,
+  ) {
+    return this.connectorsAdmin.list(query);
+  }
+
+  @Get('connectors/:id')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminConnectorSummarySchema })
+  @ApiOperation({
+    operationId: 'getAdminConnector',
+    summary: 'Get one user-installed MCP connector',
+  })
+  @ApiResponse({ status: 200, description: 'Connector summary.' })
+  @ApiResponse({ status: 404, description: 'Connector not found.', type: ProblemDetailsDto })
+  async getConnector(@Param('id', { schema: z.uuid() }) id: string) {
+    const connector = await this.connectorsAdmin.get(id);
+    if (connector == null) {
+      throw new NotFoundException({
+        code: 'RESOURCE_NOT_FOUND',
+        message: 'Connector not found',
+      });
+    }
+    return connector;
+  }
+
+  @Patch('connectors/:id')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('users:write')
+  @SerializeOptions({ schema: adminConnectorSummarySchema })
+  @ApiOperation({
+    operationId: 'updateAdminConnector',
+    summary: 'Enable, disable, or rename a user connector',
+  })
+  @ApiResponse({ status: 200, description: 'Updated connector summary.' })
+  @ApiResponse({ status: 404, description: 'Connector not found.', type: ProblemDetailsDto })
+  async updateConnector(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: adminConnectorPatchSchema })
+    patch: AdminConnectorPatchDto,
+  ) {
+    return this.connectorsAdmin.patch(actor.sub, id, patch);
+  }
+
+  @Post('connectors/:id/probe')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('users:write')
+  @SerializeOptions({ schema: adminConnectorProbeResponseSchema })
+  @ApiOperation({
+    operationId: 'probeAdminConnector',
+    summary: 'Probe a user connector and refresh its tool cache',
+  })
+  @ApiResponse({ status: 200, description: 'Probe result and updated connector.' })
+  @ApiResponse({ status: 404, description: 'Connector not found.', type: ProblemDetailsDto })
+  async probeConnector(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ) {
+    return this.connectorsAdmin.probe(actor.sub, id);
+  }
+
+  @Delete('connectors/:id')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('users:write')
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'deleteAdminConnector',
+    summary: 'Delete a user-installed MCP connector',
+  })
+  @ApiResponse({ status: 204, description: 'Connector deleted.' })
+  @ApiResponse({ status: 404, description: 'Connector not found.', type: ProblemDetailsDto })
+  async deleteConnector(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ) {
+    await this.connectorsAdmin.remove(actor.sub, id);
+  }
+
+  @Get('skills')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminSkillListResponseSchema })
+  @ApiOperation({
+    operationId: 'listAdminSkills',
+    summary: 'List user-installed assistant skills across accounts',
+  })
+  @ApiResponse({ status: 200, description: 'Paginated skill summaries.' })
+  async listSkills(
+    @Query({ schema: adminSkillListQuerySchema })
+    query: AdminSkillListQueryDto,
+  ) {
+    return this.skillsAdmin.list(query);
+  }
+
+  @Get('skills/:id')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminSkillSummarySchema })
+  @ApiOperation({
+    operationId: 'getAdminSkill',
+    summary: 'Get one user-installed assistant skill',
+  })
+  @ApiResponse({ status: 200, description: 'Skill summary (body omitted).' })
+  @ApiResponse({ status: 404, description: 'Skill not found.', type: ProblemDetailsDto })
+  async getSkill(@Param('id', { schema: z.uuid() }) id: string) {
+    const skill = await this.skillsAdmin.get(id);
+    if (skill == null) {
+      throw new NotFoundException({
+        code: 'RESOURCE_NOT_FOUND',
+        message: 'Skill not found',
+      });
+    }
+    return skill;
+  }
+
+  @Patch('skills/:id')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('users:write')
+  @SerializeOptions({ schema: adminSkillSummarySchema })
+  @ApiOperation({
+    operationId: 'updateAdminSkill',
+    summary: 'Enable, disable, or rename a user skill',
+  })
+  @ApiResponse({ status: 200, description: 'Updated skill summary.' })
+  @ApiResponse({ status: 404, description: 'Skill not found.', type: ProblemDetailsDto })
+  async updateSkill(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: adminSkillPatchSchema }) patch: AdminSkillPatchDto,
+  ) {
+    return this.skillsAdmin.patch(actor.sub, id, patch);
+  }
+
+  @Delete('skills/:id')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('users:write')
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'deleteAdminSkill',
+    summary: 'Delete a user-installed assistant skill',
+  })
+  @ApiResponse({ status: 204, description: 'Skill deleted.' })
+  @ApiResponse({ status: 404, description: 'Skill not found.', type: ProblemDetailsDto })
+  async deleteSkill(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ) {
+    await this.skillsAdmin.remove(actor.sub, id);
+  }
+
   @Get('audit-logs')
   @UseGuards(AdminPermissionGuard)
   @RequirePermission('audit:read')
@@ -611,7 +799,56 @@ registerResponseSchema({
   method: 'get',
   componentName: 'AdminDependencies',
   schema: adminDependenciesResponseSchema,
-  description: 'Sidecar enablement flags.',
+  description: 'Sidecar flags plus deep health indicators.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/connectors',
+  method: 'get',
+  componentName: 'AdminConnectorListResponse',
+  schema: adminConnectorListResponseSchema,
+  description: 'Paginated connector summaries.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/connectors/{id}',
+  method: 'get',
+  componentName: 'AdminConnectorSummary',
+  schema: adminConnectorSummarySchema,
+  description: 'Connector summary.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/connectors/{id}',
+  method: 'patch',
+  componentName: 'AdminConnectorSummary',
+  schema: adminConnectorSummarySchema,
+  description: 'Updated connector summary.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/connectors/{id}/probe',
+  method: 'post',
+  componentName: 'AdminConnectorProbeResponse',
+  schema: adminConnectorProbeResponseSchema,
+  description: 'Probe result and updated connector.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/skills',
+  method: 'get',
+  componentName: 'AdminSkillListResponse',
+  schema: adminSkillListResponseSchema,
+  description: 'Paginated skill summaries.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/skills/{id}',
+  method: 'get',
+  componentName: 'AdminSkillSummary',
+  schema: adminSkillSummarySchema,
+  description: 'Skill summary.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/skills/{id}',
+  method: 'patch',
+  componentName: 'AdminSkillSummary',
+  schema: adminSkillSummarySchema,
+  description: 'Updated skill summary.',
 });
 registerResponseSchema({
   path: '/api/v1/admin/users',

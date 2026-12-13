@@ -45,6 +45,8 @@ describe('AdminController', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
+      {} as never,
     );
 
     await expect(controller.getMe(user)).resolves.toEqual(identity);
@@ -58,6 +60,8 @@ describe('AdminController', () => {
     const controller = new AdminController(
       adminAccess,
       {} as unknown as AdminConsoleService,
+      {} as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -137,6 +141,8 @@ describe('AdminController', () => {
         (deps.authSessions ?? {}) as unknown as AuthSessionAdminService,
         (deps.shares ?? {}) as unknown as AdminSharesService,
         (deps.userRelated ?? {}) as unknown as AdminUserRelatedService,
+        {} as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -271,6 +277,8 @@ describe('AdminController', () => {
       return new AdminController(
         {} as unknown as AdminAccessService,
         {} as unknown as AdminConsoleService,
+        {} as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
