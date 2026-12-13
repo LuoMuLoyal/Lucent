@@ -62,10 +62,38 @@ export interface ConnectorView {
   readonly authMode: ConnectorAuthMode;
   readonly enabled: boolean;
   readonly toolAllowList: readonly string[] | null;
+  readonly toolDenyList: readonly string[] | null;
   readonly requireConfirm: boolean;
+  readonly timeoutMs: number | null;
+  readonly hasCredential: boolean;
   readonly status: ConnectorStatus;
+  readonly lastError: string | null;
+  readonly lastProbedAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export interface ConnectorProbeResult {
+  readonly ok: boolean;
+  readonly status: ConnectorStatus;
+  readonly toolCount: number;
+  readonly error: string | null;
+  readonly toolsPreserved: boolean;
+  readonly connector: ConnectorView;
+}
+
+export interface ConnectorImportResult {
+  readonly items: ConnectorView[];
+  readonly rejected: { readonly name: string; readonly reason: string }[];
+}
+
+export interface ImportServerEntry {
+  readonly url?: string | undefined;
+  readonly headers?: Record<string, string> | undefined;
+  readonly transport?: ConnectorTransport | undefined;
+  readonly type?: string | undefined;
+  readonly command?: string | undefined;
+  readonly args?: readonly string[] | undefined;
 }
 
 export interface RuntimeServerView {
@@ -89,7 +117,9 @@ export interface CreateConnectorInput {
   readonly tokenName?: string;
   readonly staticHeaders?: Record<string, string>;
   readonly toolAllowList?: readonly string[] | null;
+  readonly toolDenyList?: readonly string[] | null;
   readonly requireConfirm?: boolean;
+  readonly timeoutMs?: number | null;
   readonly oauthAuthorizationUrl?: string;
   readonly oauthTokenUrl?: string;
   readonly oauthClientId?: string;
@@ -97,6 +127,10 @@ export interface CreateConnectorInput {
   readonly oauthScopes?: readonly string[];
   readonly oauthResource?: string;
 }
+
+const LAST_ERROR_MAX = 500;
+const TIMEOUT_MIN_MS = 1_000;
+const TIMEOUT_MAX_MS = 120_000;
 
 export interface CatalogEntry {
   readonly id: string;
@@ -145,8 +179,44 @@ export class ConnectorService {
   ): ResultAsync<{ items: ConnectorView[] }, DomainFailure> {
     const capped = Math.min(limit, this.limits().maxServers);
     return settled(this.repository.list(userId, capped)).map((rows) => ({
-      items: rows.map(toView),
+      items: rows.map((row) => toView(row, this.limits().timeoutMs)),
     }));
+  }
+
+  get(userId: string, id: string): ResultAsync<ConnectorView, DomainFailure> {
+    return settled(this.repository.findOwned(userId, id)).andThen((row) =>
+      row == null
+        ? errAsync(missing())
+        : okAsync(toView(row, this.limits().timeoutMs)),
+    );
+  }
+
+  exportServers(userId: string): ResultAsync<
+    {
+      mcpServers: Record<
+        string,
+        { url: string; transport?: ConnectorTransport }
+      >;
+    },
+    DomainFailure
+  > {
+    return settled(this.repository.list(userId, this.limits().maxServers)).map(
+      (rows) => {
+        const mcpServers: Record<
+          string,
+          { url: string; transport?: ConnectorTransport }
+        > = {};
+        for (const row of rows) {
+          mcpServers[row.slug] = {
+            url: row.url,
+            ...(row.transport !== 'streamable-http'
+              ? { transport: row.transport }
+              : {}),
+          };
+        }
+        return { mcpServers };
+      },
+    );
   }
 
   catalog(): { items: CatalogEntry[] } {
@@ -207,28 +277,35 @@ export class ConnectorService {
 
   importServers(
     userId: string,
-    servers: Readonly<
-      Record<
-        string,
-        {
-          readonly url: string;
-          readonly headers?: Record<string, string> | undefined;
-          readonly transport?: ConnectorTransport | undefined;
-        }
-      >
-    >,
-  ): ResultAsync<{ items: ConnectorView[] }, DomainFailure> {
+    servers: Readonly<Record<string, ImportServerEntry>>,
+  ): ResultAsync<ConnectorImportResult, DomainFailure> {
     const entries = Object.entries(servers);
     if (entries.length === 0) {
       return errAsync(
         validation('mcpServers must contain at least one server.'),
       );
     }
+    const accepted: [string, ImportServerEntry][] = [];
+    const rejected: { name: string; reason: string }[] = [];
+    for (const [name, server] of entries) {
+      const classified = classifyImportEntry(server);
+      if (!classified.ok) {
+        rejected.push({ name, reason: classified.reason });
+        continue;
+      }
+      accepted.push([name, classified.entry]);
+    }
+    if (accepted.length === 0) {
+      return okAsync({ items: [], rejected });
+    }
     return settled(this.repository.count(userId)).andThen((count) => {
-      if (count + entries.length > this.limits().maxServers) {
+      if (count + accepted.length > this.limits().maxServers) {
         return errAsync(validation('Connector limit reached.'));
       }
-      return this.importSequential(userId, entries);
+      return this.importSequential(userId, accepted).map((items) => ({
+        items,
+        rejected,
+      }));
     });
   }
 
@@ -239,11 +316,44 @@ export class ConnectorService {
       readonly displayName?: string | undefined;
       readonly enabled?: boolean | undefined;
       readonly toolAllowList?: readonly string[] | null | undefined;
+      readonly toolDenyList?: readonly string[] | null | undefined;
       readonly requireConfirm?: boolean | undefined;
+      readonly url?: string | undefined;
+      readonly transport?: ConnectorTransport | undefined;
+      readonly timeoutMs?: number | null | undefined;
+      readonly token?: string | undefined;
     },
   ): ResultAsync<ConnectorView, DomainFailure> {
-    return settled(this.repository.update(userId, id, patch)).andThen((row) =>
-      row == null ? errAsync(missing()) : okAsync(toView(row)),
+    if (patch.url !== undefined && parseHttpUrl(patch.url) == null) {
+      return errAsync(validation('Connector URL must be http or https.'));
+    }
+    if (
+      patch.timeoutMs !== undefined &&
+      patch.timeoutMs !== null &&
+      (patch.timeoutMs < TIMEOUT_MIN_MS || patch.timeoutMs > TIMEOUT_MAX_MS)
+    ) {
+      return errAsync(
+        validation(
+          `timeoutMs must be between ${String(TIMEOUT_MIN_MS)} and ${String(TIMEOUT_MAX_MS)}.`,
+        ),
+      );
+    }
+    if (patch.token !== undefined && !this.secrets.configured()) {
+      return errAsync(
+        validation('CONNECTOR_ENCRYPTION_KEY is not configured.'),
+      );
+    }
+    const { token, ...rowPatch } = patch;
+    return settled(this.repository.update(userId, id, rowPatch)).andThen(
+      (row) => {
+        if (row == null) return errAsync(missing());
+        if (token === undefined) {
+          return okAsync(toView(row, this.limits().timeoutMs));
+        }
+        return settled(this.rotateToken(row, token)).map((updated) =>
+          toView(updated, this.limits().timeoutMs),
+        );
+      },
     );
   }
 
@@ -280,6 +390,16 @@ export class ConnectorService {
     id: string,
   ): ResultAsync<ConnectorView, DomainFailure> {
     return this.refreshRow(userId, id);
+  }
+
+  probe(
+    userId: string,
+    id: string,
+  ): ResultAsync<ConnectorProbeResult, DomainFailure> {
+    return settled(this.repository.findOwned(userId, id)).andThen((row) => {
+      if (row == null) return errAsync(missing());
+      return settled(this.runProbe(row));
+    });
   }
 
   startOAuth(
@@ -427,27 +547,24 @@ export class ConnectorService {
 
   private importSequential(
     userId: string,
-    entries: readonly [
-      string,
-      {
-        readonly url: string;
-        readonly headers?: Record<string, string> | undefined;
-        readonly transport?: ConnectorTransport | undefined;
-      },
-    ][],
-  ): ResultAsync<{ items: ConnectorView[] }, DomainFailure> {
+    entries: readonly [string, ImportServerEntry][],
+  ): ResultAsync<ConnectorView[], DomainFailure> {
     const items: ConnectorView[] = [];
     let chain: ResultAsync<unknown, DomainFailure> = okAsync(undefined);
     for (const [name, server] of entries) {
       chain = chain.andThen(() => {
+        const classified = classifyImportEntry(server);
+        if (!classified.ok) {
+          return errAsync(validation(classified.reason));
+        }
         const { authorization, rest } = splitAuthorization(
-          server.headers ?? {},
+          classified.entry.headers ?? {},
         );
         return this.create(userId, {
           slug: sanitizeSlug(name),
           displayName: name,
-          url: server.url,
-          transport: server.transport ?? 'streamable-http',
+          url: classified.entry.url,
+          transport: classified.entry.transport,
           authMode: authorization == null ? 'none' : 'token',
           ...(authorization != null ? { token: authorization } : {}),
           staticHeaders: rest,
@@ -457,7 +574,29 @@ export class ConnectorService {
         });
       });
     }
-    return chain.map(() => ({ items }));
+    return chain.map(() => items);
+  }
+
+  private async rotateToken(
+    row: ConnectorRecord,
+    token: string,
+  ): Promise<ConnectorRecord> {
+    const sealed = this.secrets.seal(
+      JSON.stringify({ accessToken: token } satisfies AccessSecret),
+    );
+    await this.repository.writeCredential(row.id, sealed);
+    const updated = await this.repository.update(row.userId, row.id, {
+      lastStatus: 'ready',
+      lastError: null,
+    });
+    return (
+      updated ?? {
+        ...row,
+        hasCredential: true,
+        lastStatus: 'ready',
+        lastError: null,
+      }
+    );
   }
 
   private insert(
@@ -502,6 +641,17 @@ export class ConnectorService {
     ) {
       return errAsync(validation('Token auth requires a token.'));
     }
+    if (
+      input.timeoutMs !== undefined &&
+      input.timeoutMs !== null &&
+      (input.timeoutMs < TIMEOUT_MIN_MS || input.timeoutMs > TIMEOUT_MAX_MS)
+    ) {
+      return errAsync(
+        validation(
+          `timeoutMs must be between ${String(TIMEOUT_MIN_MS)} and ${String(TIMEOUT_MAX_MS)}.`,
+        ),
+      );
+    }
     return settled(this.repository.count(userId)).andThen((count) => {
       if (count >= this.limits().maxServers) {
         return errAsync(validation('Connector limit reached.'));
@@ -522,6 +672,9 @@ export class ConnectorService {
     userId: string,
     input: CreateConnectorInput,
   ): Promise<ConnectorRecord> {
+    const needsAuth =
+      input.authMode === 'oauth' &&
+      (input.token == null || input.token.length === 0);
     const row = await this.repository.create({
       userId,
       slug: input.slug,
@@ -533,12 +686,15 @@ export class ConnectorService {
       tokenIn: input.tokenIn ?? 'header',
       tokenName: input.tokenName ?? 'Authorization',
       toolAllowList: input.toolAllowList ?? null,
+      toolDenyList: input.toolDenyList ?? null,
       requireConfirm: input.requireConfirm ?? false,
+      timeoutMs: input.timeoutMs ?? null,
       oauthAuthorizationUrl: input.oauthAuthorizationUrl ?? null,
       oauthTokenUrl: input.oauthTokenUrl ?? null,
       oauthClientId: input.oauthClientId ?? null,
       oauthScopes: input.oauthScopes ?? [],
       oauthResource: input.oauthResource ?? null,
+      lastStatus: needsAuth ? 'needs_auth' : 'ready',
     });
     if (input.token != null || input.oauthClientSecret != null) {
       const sealed = this.secrets.seal(
@@ -550,6 +706,7 @@ export class ConnectorService {
         } satisfies AccessSecret),
       );
       await this.repository.writeCredential(row.id, sealed);
+      return { ...row, hasCredential: true };
     }
     return row;
   }
@@ -560,27 +717,121 @@ export class ConnectorService {
   ): ResultAsync<ConnectorView, DomainFailure> {
     return settled(this.repository.findOwned(userId, id)).andThen((row) => {
       if (row == null) return errAsync(missing());
-      return settled(this.pullTools(row)).map((updated) => toView(updated));
+      return settled(this.pullTools(row)).map((updated) =>
+        toView(updated, this.limits().timeoutMs),
+      );
     });
   }
 
-  private async pullTools(row: ConnectorRecord): Promise<ConnectorRecord> {
+  private async runProbe(row: ConnectorRecord): Promise<ConnectorProbeResult> {
+    const cached = await this.repository.listTools(row.id);
+    const probedAt = new Date();
+    const authStatus = this.missingAuthStatus(row);
+    if (authStatus != null) {
+      const updated = await this.markOutcome(
+        row,
+        authStatus,
+        authStatus === 'needs_auth'
+          ? 'Sign in required.'
+          : 'Credentials expired or missing.',
+        probedAt,
+      );
+      return {
+        ok: false,
+        status: authStatus,
+        toolCount: cached.length,
+        error: updated.lastError,
+        toolsPreserved: true,
+        connector: toView(updated, this.limits().timeoutMs),
+      };
+    }
     const target = await this.targetForRow(row);
     if (target == null) {
-      const updated = await this.repository.update(row.userId, row.id, {
-        lastStatus: 'auth_expired',
-      });
-      return updated ?? { ...row, lastStatus: 'auth_expired' };
+      const updated = await this.markOutcome(
+        row,
+        'auth_expired',
+        'Credentials expired or missing.',
+        probedAt,
+      );
+      return {
+        ok: false,
+        status: 'auth_expired',
+        toolCount: cached.length,
+        error: updated.lastError,
+        toolsPreserved: true,
+        connector: toView(updated, this.limits().timeoutMs),
+      };
     }
     const listed = await this.sessions.listTools(target);
     if (!listed.ok) {
-      const updated = await this.repository.update(row.userId, row.id, {
-        lastStatus: 'unreachable',
-      });
-      return updated ?? { ...row, lastStatus: 'unreachable' };
+      const updated = await this.markOutcome(
+        row,
+        'unreachable',
+        truncateError(listed.reason),
+        probedAt,
+      );
+      return {
+        ok: false,
+        status: 'unreachable',
+        toolCount: cached.length,
+        error: updated.lastError,
+        toolsPreserved: true,
+        connector: toView(updated, this.limits().timeoutMs),
+      };
     }
-    const capped = listed.tools.slice(0, this.limits().maxTools);
-    const fetchedAt = new Date();
+    const synced = await this.writeToolCache(row, listed.tools, probedAt);
+    return {
+      ok: true,
+      status: 'ready',
+      toolCount: listed.tools.slice(0, this.limits().maxTools).length,
+      error: null,
+      toolsPreserved: false,
+      connector: toView(synced, this.limits().timeoutMs),
+    };
+  }
+
+  private async pullTools(row: ConnectorRecord): Promise<ConnectorRecord> {
+    const probedAt = new Date();
+    const authStatus = this.missingAuthStatus(row);
+    if (authStatus != null) {
+      return this.markOutcome(
+        row,
+        authStatus,
+        authStatus === 'needs_auth'
+          ? 'Sign in required.'
+          : 'Credentials expired or missing.',
+        probedAt,
+      );
+    }
+    const target = await this.targetForRow(row);
+    if (target == null) {
+      return this.markOutcome(
+        row,
+        'auth_expired',
+        'Credentials expired or missing.',
+        probedAt,
+      );
+    }
+    const listed = await this.sessions.listTools(target);
+    if (!listed.ok) {
+      // Keep the previous tool generation (DSH / Kimi): a failed sync must not
+      // wipe a still-usable cache.
+      return this.markOutcome(
+        row,
+        'unreachable',
+        truncateError(listed.reason),
+        probedAt,
+      );
+    }
+    return this.writeToolCache(row, listed.tools, probedAt);
+  }
+
+  private async writeToolCache(
+    row: ConnectorRecord,
+    tools: readonly McpToolDescription[],
+    probedAt: Date,
+  ): Promise<ConnectorRecord> {
+    const capped = tools.slice(0, this.limits().maxTools);
     await this.repository.replaceTools(
       row.id,
       capped.map((tool) => ({
@@ -596,13 +847,38 @@ export class ConnectorService {
             }),
           )
           .digest('hex'),
-        fetchedAt,
+        fetchedAt: probedAt,
       })),
     );
+    return this.markOutcome(row, 'ready', null, probedAt);
+  }
+
+  private async markOutcome(
+    row: ConnectorRecord,
+    status: ConnectorStatus,
+    error: string | null,
+    probedAt: Date,
+  ): Promise<ConnectorRecord> {
     const updated = await this.repository.update(row.userId, row.id, {
-      lastStatus: 'ready',
+      lastStatus: status,
+      lastError: error,
+      lastProbedAt: probedAt,
     });
-    return updated ?? { ...row, lastStatus: 'ready' };
+    return (
+      updated ?? {
+        ...row,
+        lastStatus: status,
+        lastError: error,
+        lastProbedAt: probedAt,
+      }
+    );
+  }
+
+  private missingAuthStatus(row: ConnectorRecord): ConnectorStatus | null {
+    if (row.authMode === 'none') return null;
+    if (row.authMode === 'oauth' && !row.hasCredential) return 'needs_auth';
+    if (!row.hasCredential) return 'auth_expired';
+    return null;
   }
 
   private async runtimeFromRow(
@@ -812,12 +1088,13 @@ export class ConnectorService {
   private async targetForRow(row: ConnectorRecord): Promise<McpTarget | null> {
     const headers = { ...row.staticHeaders };
     let url = row.url;
+    const timeoutMs = row.timeoutMs ?? this.limits().timeoutMs;
     if (row.authMode === 'none') {
       return {
         transport: row.transport,
         url,
         headers,
-        timeoutMs: this.limits().timeoutMs,
+        timeoutMs,
       };
     }
     if (row.authMode === 'oauth') {
@@ -841,7 +1118,7 @@ export class ConnectorService {
       transport: row.transport,
       url,
       headers,
-      timeoutMs: this.limits().timeoutMs,
+      timeoutMs,
     };
   }
 
@@ -973,7 +1250,7 @@ export class ConnectorService {
   }
 }
 
-function toView(row: ConnectorRecord): ConnectorView {
+function toView(row: ConnectorRecord, defaultTimeoutMs: number): ConnectorView {
   return {
     id: row.id,
     slug: row.slug,
@@ -984,16 +1261,72 @@ function toView(row: ConnectorRecord): ConnectorView {
     authMode: row.authMode,
     enabled: row.enabled,
     toolAllowList: row.toolAllowList,
+    toolDenyList: row.toolDenyList,
     requireConfirm: row.requireConfirm,
+    timeoutMs: row.timeoutMs ?? defaultTimeoutMs,
+    hasCredential: row.hasCredential,
     status: row.lastStatus,
+    lastError: row.lastError,
+    lastProbedAt: row.lastProbedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
 
 function isToolEnabled(row: ConnectorRecord, remoteName: string): boolean {
+  if (row.toolDenyList?.includes(remoteName) === true) return false;
   if (row.toolAllowList == null) return true;
   return row.toolAllowList.includes(remoteName);
+}
+
+function classifyImportEntry(server: ImportServerEntry):
+  | {
+      ok: true;
+      entry: {
+        url: string;
+        transport: ConnectorTransport;
+        headers?: Record<string, string>;
+      };
+    }
+  | { ok: false; reason: string } {
+  const type = server.type?.toLowerCase();
+  if (
+    type === 'stdio' ||
+    type === 'local' ||
+    (server.command != null && server.command.length > 0 && server.url == null)
+  ) {
+    return {
+      ok: false,
+      reason: 'Lucent only supports remote URL MCP servers.',
+    };
+  }
+  if (server.url == null || server.url.length === 0) {
+    return {
+      ok: false,
+      reason: 'Remote MCP entries need a url.',
+    };
+  }
+  if (parseHttpUrl(server.url) == null) {
+    return {
+      ok: false,
+      reason: 'Connector URL must be http or https.',
+    };
+  }
+  const transport =
+    server.transport ?? (type === 'sse' ? 'sse' : 'streamable-http');
+  return {
+    ok: true,
+    entry: {
+      url: server.url,
+      transport,
+      ...(server.headers !== undefined ? { headers: server.headers } : {}),
+    },
+  };
+}
+
+function truncateError(message: string): string {
+  if (message.length <= LAST_ERROR_MAX) return message;
+  return `${message.slice(0, LAST_ERROR_MAX - 1)}…`;
 }
 
 function parseHttpUrl(raw: string): URL | null {

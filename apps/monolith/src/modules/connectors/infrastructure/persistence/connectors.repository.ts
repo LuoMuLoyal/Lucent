@@ -16,6 +16,10 @@ import {
   type CredentialWrite,
 } from '../../domain/connector.js';
 
+const credentialPresence = {
+  credential: { select: { connectorId: true } },
+} as const;
+
 @Injectable()
 export class PrismaConnectors extends ConnectorRepository {
   constructor(private readonly prisma: PrismaService) {
@@ -27,6 +31,7 @@ export class PrismaConnectors extends ConnectorRepository {
       where: { userId },
       orderBy: { createdAt: 'asc' },
       take: limit,
+      include: credentialPresence,
     });
     return rows.map(toRecord);
   }
@@ -36,6 +41,7 @@ export class PrismaConnectors extends ConnectorRepository {
       where: { userId, enabled: true },
       orderBy: { createdAt: 'asc' },
       take: limit,
+      include: credentialPresence,
     });
     return rows.map(toRecord);
   }
@@ -47,6 +53,7 @@ export class PrismaConnectors extends ConnectorRepository {
   async findOwned(userId: string, id: string): Promise<ConnectorRecord | null> {
     const row = await this.prisma.userConnector.findFirst({
       where: { id, userId },
+      include: credentialPresence,
     });
     return row == null ? null : toRecord(row);
   }
@@ -57,6 +64,7 @@ export class PrismaConnectors extends ConnectorRepository {
   ): Promise<ConnectorRecord | null> {
     const row = await this.prisma.userConnector.findUnique({
       where: { userId_slug: { userId, slug } },
+      include: credentialPresence,
     });
     return row == null ? null : toRecord(row);
   }
@@ -81,13 +89,22 @@ export class PrismaConnectors extends ConnectorRepository {
             input.toolAllowList == null
               ? Prisma.DbNull
               : (input.toolAllowList as unknown as Prisma.InputJsonValue),
+          toolDenyList:
+            input.toolDenyList == null
+              ? Prisma.DbNull
+              : (input.toolDenyList as unknown as Prisma.InputJsonValue),
           requireConfirm: input.requireConfirm,
+          timeoutMs: input.timeoutMs,
           oauthAuthorizationUrl: input.oauthAuthorizationUrl,
           oauthTokenUrl: input.oauthTokenUrl,
           oauthClientId: input.oauthClientId,
           oauthScopes: [...input.oauthScopes],
           oauthResource: input.oauthResource,
+          ...(input.lastStatus !== undefined
+            ? { lastStatus: input.lastStatus }
+            : {}),
         },
+        include: credentialPresence,
       });
       return toRecord(row);
     } catch (error) {
@@ -121,6 +138,19 @@ export class PrismaConnectors extends ConnectorRepository {
         ...(patch.lastStatus !== undefined
           ? { lastStatus: patch.lastStatus }
           : {}),
+        ...(patch.lastError !== undefined
+          ? { lastError: patch.lastError }
+          : {}),
+        ...(patch.lastProbedAt !== undefined
+          ? { lastProbedAt: patch.lastProbedAt }
+          : {}),
+        ...(patch.url !== undefined ? { url: patch.url } : {}),
+        ...(patch.transport !== undefined
+          ? { transport: patch.transport }
+          : {}),
+        ...(patch.timeoutMs !== undefined
+          ? { timeoutMs: patch.timeoutMs }
+          : {}),
         ...(patch.toolAllowList !== undefined
           ? {
               toolAllowList:
@@ -129,7 +159,16 @@ export class PrismaConnectors extends ConnectorRepository {
                   : (patch.toolAllowList as unknown as Prisma.InputJsonValue),
             }
           : {}),
+        ...(patch.toolDenyList !== undefined
+          ? {
+              toolDenyList:
+                patch.toolDenyList == null
+                  ? Prisma.DbNull
+                  : (patch.toolDenyList as unknown as Prisma.InputJsonValue),
+            }
+          : {}),
       },
+      include: credentialPresence,
     });
     return toRecord(row);
   }
@@ -236,15 +275,20 @@ type ConnectorRow = {
   tokenName: string;
   enabled: boolean;
   toolAllowList: Prisma.JsonValue | null;
+  toolDenyList: Prisma.JsonValue | null;
   requireConfirm: boolean;
+  timeoutMs: number | null;
   oauthAuthorizationUrl: string | null;
   oauthTokenUrl: string | null;
   oauthClientId: string | null;
   oauthScopes: string[];
   oauthResource: string | null;
   lastStatus: string;
+  lastError: string | null;
+  lastProbedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  credential: { connectorId: string } | null;
 };
 
 function toRecord(row: ConnectorRow): ConnectorRecord {
@@ -261,13 +305,18 @@ function toRecord(row: ConnectorRow): ConnectorRecord {
     tokenName: row.tokenName,
     enabled: row.enabled,
     toolAllowList: asStringList(row.toolAllowList),
+    toolDenyList: asStringList(row.toolDenyList),
     requireConfirm: row.requireConfirm,
+    timeoutMs: row.timeoutMs,
     oauthAuthorizationUrl: row.oauthAuthorizationUrl,
     oauthTokenUrl: row.oauthTokenUrl,
     oauthClientId: row.oauthClientId,
     oauthScopes: row.oauthScopes,
     oauthResource: row.oauthResource,
     lastStatus: asStatus(row.lastStatus),
+    lastError: row.lastError,
+    lastProbedAt: row.lastProbedAt,
+    hasCredential: row.credential != null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -287,7 +336,13 @@ function asTokenIn(value: string): ConnectorTokenIn {
 }
 
 function asStatus(value: string): ConnectorStatus {
-  if (value === 'unreachable' || value === 'auth_expired') return value;
+  if (
+    value === 'unreachable' ||
+    value === 'auth_expired' ||
+    value === 'needs_auth'
+  ) {
+    return value;
+  }
   return 'ready';
 }
 
