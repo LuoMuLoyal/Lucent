@@ -172,6 +172,30 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     filterFields: ['userId', 'role'],
     writableFields: ['userId', 'role'],
   }),
+  defineResource({
+    key: 'user-connectors',
+    model: 'userConnector',
+    searchFields: ['slug', 'displayName', 'url'],
+    filterFields: ['userId', 'enabled', 'lastStatus'],
+    omitFields: [
+      'staticHeaders',
+      'tokenName',
+      'oauthClientId',
+      'oauthAuthorizationUrl',
+      'oauthTokenUrl',
+      'oauthResource',
+    ],
+    writableFields: ['enabled', 'displayName', 'requireConfirm'],
+  }),
+  defineResource({
+    key: 'user-skills',
+    model: 'userSkill',
+    searchFields: ['slug', 'name', 'description'],
+    filterFields: ['userId', 'enabled'],
+    // Prompt bodies stay out of the generic data browser; use the skills admin API.
+    omitFields: ['body'],
+    writableFields: ['enabled', 'name', 'description'],
+  }),
 
   // ── 1.2 Health context / medicine / records ────────────────────────────
   defineResource({
@@ -810,6 +834,8 @@ const USER_RELATED_GROUP_KEYS: readonly {
       'assistant-messages',
       'assistant-summary-histories',
       'assistant-regenerations',
+      'user-connectors',
+      'user-skills',
     ],
   },
   {

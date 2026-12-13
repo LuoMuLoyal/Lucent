@@ -7,9 +7,9 @@ import {
 
 describe('admin resource registry', () => {
   it('registers every Prisma table exactly once', () => {
-    expect(ADMIN_RESOURCES).toHaveLength(50);
-    expect(new Set(ADMIN_RESOURCES.map((r) => r.key)).size).toBe(50);
-    expect(new Set(ADMIN_RESOURCES.map((r) => r.model)).size).toBe(50);
+    expect(ADMIN_RESOURCES).toHaveLength(52);
+    expect(new Set(ADMIN_RESOURCES.map((r) => r.key)).size).toBe(52);
+    expect(new Set(ADMIN_RESOURCES.map((r) => r.model)).size).toBe(52);
   });
 
   it('keeps sensitive columns out of the writable allowlist', () => {
@@ -60,6 +60,20 @@ describe('admin resource registry', () => {
     ]) {
       expect(getAdminResource(key)?.readOnly).toBe(true);
     }
+  });
+
+  it('registers user connectors and skills without prompt/credential bodies', () => {
+    expect(getAdminResource('user-connectors')?.omitFields).toEqual(
+      expect.arrayContaining([
+        'staticHeaders',
+        'tokenName',
+        'oauthClientId',
+        'oauthAuthorizationUrl',
+        'oauthTokenUrl',
+        'oauthResource',
+      ]),
+    );
+    expect(getAdminResource('user-skills')?.omitFields).toContain('body');
   });
 
   it('returns undefined for an unknown key', () => {
