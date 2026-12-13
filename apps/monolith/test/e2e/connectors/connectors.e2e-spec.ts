@@ -100,6 +100,97 @@ describe('Connectors API (e2e)', () => {
     expect(otherItems.items).toEqual([]);
   });
 
+  it('rejects stdio import entries without failing remote ones', async () => {
+    const token = await tokenFor(userId, userEmail);
+    const response = await request(app.getHttpServer())
+      .post(`${CONNECTORS_PATH}/import`)
+      .set('Authorization', bearer(token))
+      .send({
+        mcpServers: {
+          remote_notes: {
+            url: 'http://127.0.0.1:1/mcp',
+            type: 'http',
+          },
+          playwright: {
+            command: 'npx',
+            args: ['-y', '@playwright/mcp'],
+          },
+        },
+      })
+      .expect(201);
+
+    const body = response.body as {
+      items: { slug: string; status: string; lastError: string | null }[];
+      rejected: { name: string; reason: string }[];
+    };
+    expect(body.rejected).toEqual([
+      {
+        name: 'playwright',
+        reason: 'Lucent only supports remote URL MCP servers.',
+      },
+    ]);
+    expect(body.items.map((item) => item.slug)).toContain('remote_notes');
+    for (const item of body.items) {
+      expect(
+        item.lastError === null || typeof item.lastError === 'string',
+      ).toBe(true);
+    }
+  });
+
+  it('probes a connector and exposes get/export fields', async () => {
+    const token = await tokenFor(userId, userEmail);
+    const created = await request(app.getHttpServer())
+      .post(CONNECTORS_PATH)
+      .set('Authorization', bearer(token))
+      .send({
+        slug: 'probe_target',
+        displayName: 'Probe Target',
+        url: 'http://127.0.0.1:1/mcp',
+        transport: 'streamable-http',
+        authMode: 'none',
+        toolDenyList: ['secret_tool'],
+        timeoutMs: 5_000,
+      })
+      .expect(201);
+
+    const id = created.body.id as string;
+    expect(created.body).toMatchObject({
+      hasCredential: false,
+      toolDenyList: ['secret_tool'],
+      timeoutMs: 5_000,
+      status: 'unreachable',
+    });
+    expect(
+      typeof created.body.lastError === 'string' ||
+        created.body.lastError === null,
+    ).toBe(true);
+
+    const got = await request(app.getHttpServer())
+      .get(`${CONNECTORS_PATH}/${id}`)
+      .set('Authorization', bearer(token))
+      .expect(200);
+    expect(got.body.id).toBe(id);
+
+    const probed = await request(app.getHttpServer())
+      .post(`${CONNECTORS_PATH}/${id}/probe`)
+      .set('Authorization', bearer(token))
+      .expect(201);
+    expect(probed.body).toMatchObject({
+      ok: false,
+      status: 'unreachable',
+      toolsPreserved: true,
+    });
+    expect(probed.body.connector.id).toBe(id);
+
+    const exported = await request(app.getHttpServer())
+      .get(`${CONNECTORS_PATH}/export`)
+      .set('Authorization', bearer(token))
+      .expect(200);
+    expect(exported.body.mcpServers.probe_target).toMatchObject({
+      url: 'http://127.0.0.1:1/mcp',
+    });
+  });
+
   it('hides another user skill', async () => {
     const owner = await tokenFor(userId, userEmail);
     const created = await request(app.getHttpServer())
