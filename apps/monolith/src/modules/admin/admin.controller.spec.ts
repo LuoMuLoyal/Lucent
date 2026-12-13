@@ -44,6 +44,7 @@ describe('AdminController', () => {
       {} as never,
       {} as never,
       {} as never,
+        {} as never /* ops */,
       {} as never,
       {} as never,
       {} as never,
@@ -67,6 +68,7 @@ describe('AdminController', () => {
       {} as never,
       {} as never,
       {} as never,
+        {} as never /* ops */,
       {} as never,
       {} as never,
       {} as never,
@@ -141,11 +143,12 @@ describe('AdminController', () => {
         (deps.authSessions ?? {}) as unknown as AuthSessionAdminService,
         (deps.shares ?? {}) as unknown as AdminSharesService,
         (deps.userRelated ?? {}) as unknown as AdminUserRelatedService,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
+        {} as never, // connectors
+        {} as never, // skills
+        {} as never, // ops
+        {} as never, // legal
+        {} as never, // safetyTips
+        {} as never, // qaChunks
       );
     }
 
@@ -277,15 +280,16 @@ describe('AdminController', () => {
       return new AdminController(
         {} as unknown as AdminAccessService,
         {} as unknown as AdminConsoleService,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
+        {} as never, // admins
+        {} as never, // userAdmin
+        {} as never, // authSessions
+        {} as never, // shares
+        {} as never, // userRelated
+        {} as never, // connectors
+        {} as never, // skills
+        {} as never, // ops
+        {} as never, // legal
+        {} as never, // safetyTips
         (deps.qaChunks ?? {}) as unknown as QaChunksAdminService,
       );
     }

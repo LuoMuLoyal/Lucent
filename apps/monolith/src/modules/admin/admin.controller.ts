@@ -74,6 +74,23 @@ import {
 } from './application/ports/admin-users.js';
 import { AdminConnectorsService } from './infrastructure/persistence/connectors.service.js';
 import { AdminSkillsService } from './infrastructure/persistence/skills.service.js';
+import { AdminOpsService } from './infrastructure/console/ops.service.js';
+import {
+  adminExportRetryResponseSchema,
+  adminKnowledgeImportsSummarySchema,
+  adminLightragReindexBodySchema,
+  adminLightragReindexResponseSchema,
+  adminRetentionRunBodySchema,
+  adminRetentionRunResponseSchema,
+  adminRuntimeConfigSnapshotSchema,
+  adminShareListQuerySchema,
+  adminShareListResponseSchema,
+} from './adapters/http/dto/ops.js';
+import type {
+  AdminLightragReindexBodyDto,
+  AdminRetentionRunBodyDto,
+  AdminShareListQueryDto,
+} from './adapters/http/dto/ops.js';
 import type { AdminAuditLogListQueryDto } from './application/ports/admin-audit-logs.js';
 import type {
   AdminUserListQueryDto,
@@ -126,6 +143,7 @@ export class AdminController {
     private readonly userRelated: AdminUserRelatedService,
     private readonly connectorsAdmin: AdminConnectorsService,
     private readonly skillsAdmin: AdminSkillsService,
+    private readonly ops: AdminOpsService,
     private readonly legal: LegalAdminService,
     private readonly safetyTips: SafetyTipsAdminService,
     private readonly qaChunks: QaChunksAdminService,
@@ -490,7 +508,7 @@ export class AdminController {
 
   @Patch('connectors/:id')
   @UseGuards(AdminPermissionGuard)
-  @RequirePermission('users:write')
+  @RequirePermission('ops:write')
   @SerializeOptions({ schema: adminConnectorSummarySchema })
   @ApiOperation({
     operationId: 'updateAdminConnector',
@@ -509,7 +527,7 @@ export class AdminController {
 
   @Post('connectors/:id/probe')
   @UseGuards(AdminPermissionGuard)
-  @RequirePermission('users:write')
+  @RequirePermission('ops:write')
   @SerializeOptions({ schema: adminConnectorProbeResponseSchema })
   @ApiOperation({
     operationId: 'probeAdminConnector',
@@ -526,7 +544,7 @@ export class AdminController {
 
   @Delete('connectors/:id')
   @UseGuards(AdminPermissionGuard)
-  @RequirePermission('users:write')
+  @RequirePermission('ops:write')
   @HttpCode(204)
   @ApiOperation({
     operationId: 'deleteAdminConnector',
@@ -580,7 +598,7 @@ export class AdminController {
 
   @Patch('skills/:id')
   @UseGuards(AdminPermissionGuard)
-  @RequirePermission('users:write')
+  @RequirePermission('ops:write')
   @SerializeOptions({ schema: adminSkillSummarySchema })
   @ApiOperation({
     operationId: 'updateAdminSkill',
@@ -598,7 +616,7 @@ export class AdminController {
 
   @Delete('skills/:id')
   @UseGuards(AdminPermissionGuard)
-  @RequirePermission('users:write')
+  @RequirePermission('ops:write')
   @HttpCode(204)
   @ApiOperation({
     operationId: 'deleteAdminSkill',
@@ -611,6 +629,100 @@ export class AdminController {
     @Param('id', { schema: z.uuid() }) id: string,
   ) {
     await this.skillsAdmin.remove(actor.sub, id);
+  }
+
+  @Get('runtime-config')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminRuntimeConfigSnapshotSchema })
+  @ApiOperation({
+    operationId: 'getAdminRuntimeConfig',
+    summary: 'Read the current runtime-config snapshot (prompts fingerprinted)',
+  })
+  @ApiResponse({ status: 200, description: 'Desensitized runtime-config snapshot.' })
+  getRuntimeConfig() {
+    return this.ops.getRuntimeConfigSnapshot();
+  }
+
+  @Post('ops/retention/run')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:write')
+  @SerializeOptions({ schema: adminRetentionRunResponseSchema })
+  @ApiOperation({
+    operationId: 'runAdminRetention',
+    summary: 'Preview or run data retention cleanup',
+  })
+  @ApiResponse({ status: 200, description: 'Per-category delete counts.' })
+  async runRetention(
+    @CurrentUser() actor: UserPayload,
+    @Body({ schema: adminRetentionRunBodySchema })
+    body: AdminRetentionRunBodyDto,
+  ) {
+    return this.ops.runRetention(actor.sub, body.dryRun);
+  }
+
+  @Get('ops/knowledge/imports')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminKnowledgeImportsSummarySchema })
+  @ApiOperation({
+    operationId: 'getAdminKnowledgeImports',
+    summary: 'Summarize medicine knowledge import batches',
+  })
+  @ApiResponse({ status: 200, description: 'Import status aggregates and recent rows.' })
+  knowledgeImports() {
+    return this.ops.knowledgeImportsSummary();
+  }
+
+  @Post('ops/lightrag/reindex')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:write')
+  @SerializeOptions({ schema: adminLightragReindexResponseSchema })
+  @ApiOperation({
+    operationId: 'reindexAdminLightrag',
+    summary: 'Rebuild a LightRAG workspace from chunk tables',
+  })
+  @ApiResponse({ status: 200, description: 'Ingest counts (does not wait for pipeline idle).' })
+  @ApiResponse({ status: 503, description: 'LightRAG disabled or unreachable.', type: ProblemDetailsDto })
+  async reindexLightrag(
+    @CurrentUser() actor: UserPayload,
+    @Body({ schema: adminLightragReindexBodySchema })
+    body: AdminLightragReindexBodyDto,
+  ) {
+    return this.ops.reindexLightrag(actor.sub, body);
+  }
+
+  @Post('export-requests/:id/retry')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:write')
+  @SerializeOptions({ schema: adminExportRetryResponseSchema })
+  @ApiOperation({
+    operationId: 'retryAdminExportRequest',
+    summary: 'Re-queue a failed export request',
+  })
+  @ApiResponse({ status: 200, description: 'Export request reset to pending.' })
+  @ApiResponse({ status: 404, description: 'Export request not found.', type: ProblemDetailsDto })
+  async retryExport(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ) {
+    return this.ops.retryExport(actor.sub, id);
+  }
+
+  @Get('shares/clinic-summary')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('users:read')
+  @SerializeOptions({ schema: adminShareListResponseSchema })
+  @ApiOperation({
+    operationId: 'listAdminClinicSummaryShares',
+    summary: 'List clinic-summary share links across accounts',
+  })
+  @ApiResponse({ status: 200, description: 'Paginated share summaries (no token hash).' })
+  listClinicSummaryShares(
+    @Query({ schema: adminShareListQuerySchema })
+    query: AdminShareListQueryDto,
+  ) {
+    return this.shares.list(query);
   }
 
   @Get('audit-logs')
@@ -849,6 +961,48 @@ registerResponseSchema({
   componentName: 'AdminSkillSummary',
   schema: adminSkillSummarySchema,
   description: 'Updated skill summary.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/runtime-config',
+  method: 'get',
+  componentName: 'AdminRuntimeConfigSnapshot',
+  schema: adminRuntimeConfigSnapshotSchema,
+  description: 'Desensitized runtime-config snapshot.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/ops/retention/run',
+  method: 'post',
+  componentName: 'AdminRetentionRunResponse',
+  schema: adminRetentionRunResponseSchema,
+  description: 'Retention category counts.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/ops/knowledge/imports',
+  method: 'get',
+  componentName: 'AdminKnowledgeImportsSummary',
+  schema: adminKnowledgeImportsSummarySchema,
+  description: 'Knowledge import aggregates.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/ops/lightrag/reindex',
+  method: 'post',
+  componentName: 'AdminLightragReindexResponse',
+  schema: adminLightragReindexResponseSchema,
+  description: 'LightRAG reindex counts.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/export-requests/{id}/retry',
+  method: 'post',
+  componentName: 'AdminExportRetryResponse',
+  schema: adminExportRetryResponseSchema,
+  description: 'Export retry result.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/shares/clinic-summary',
+  method: 'get',
+  componentName: 'AdminShareListResponse',
+  schema: adminShareListResponseSchema,
+  description: 'Clinic-summary share list.',
 });
 registerResponseSchema({
   path: '/api/v1/admin/users',

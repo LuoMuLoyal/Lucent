@@ -26,9 +26,9 @@ x-lucent-owner: backend
 ## 角色能力
 
 - `SUPER_ADMIN`：全部权限，含 `data:read`、`data:write`、`admin:manage`。
-- `ADMIN`：指标、用户读写、审计、内容读写、运维读取和通用数据只读（`data:read`）；不含 `data:write` 与 `admin:manage`；全队列读写。
+- `ADMIN`：指标、用户读写、审计、内容读写、运维读写（`ops:read`/`ops:write`）和通用数据只读（`data:read`）；不含 `data:write` 与 `admin:manage`；全队列读写。
 - `EDITOR`：仅内容读取与写入；无队列与通用数据权限点。
-- `VIEWER`：指标、用户、审计、内容、运维与通用数据只读（`data:read`）；全队列只读。
+- `VIEWER`：指标、用户、审计、内容、运维只读与通用数据只读（`data:read`）；全队列只读。
 
 权限在 `constants/permissions.ts` 固定；`GET /api/v1/admin/me` 返回身份资料、角色和服务器派生的权限集合。
 
@@ -39,17 +39,23 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/metrics/overview`：`metrics:read`，只返回聚合账户和产品事件计数。
 - `GET /api/v1/admin/metrics/funnel`：`metrics:read`，委托 product owner 服务 `ProductFunnelService` 的窗口聚合（UTC 日历日、小样本抑制、计数不含用户/健康内容），保留旧 `/api/v1/user/product/funnel`。该端点放在独立的 `admin-metrics.module.ts` 而非本模块：`product` 已 import `AdminModule`（取 `AdminGuard`），反向再 import 会成环——新模块只单向依赖两者，依赖图保持无环。
 - `GET /api/v1/admin/dependencies`：`ops:read`，返回 LightRAG/Semantica/Mem0 启用开关，以及 deep health（app/database/cache）摘要；不含 base URL、密钥或内部主机名。
+- `GET /api/v1/admin/runtime-config`：`ops:read`，当前 runtime-config 快照；prompt 只给指纹，不含密钥类键。
+- `POST /api/v1/admin/ops/retention/run`：`ops:write`，`dryRun`（默认 true）预览或实跑 retention 各分类删除计数。
+- `GET /api/v1/admin/ops/knowledge/imports`：`ops:read`，药品知识库导入批次状态汇总与最近 20 条。
+- `POST /api/v1/admin/ops/lightrag/reindex`：`ops:write`，从 chunk 表重建 LightRAG workspace（`qa`/`leaflet`，可 `reset`/`limit`/`dryRun`）；不等待 pipeline 跑干。
+- `POST /api/v1/admin/export-requests/:id/retry`：`ops:write`，失败/不可用导出单重回队。
+- `GET /api/v1/admin/shares/clinic-summary`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
 - `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
-- `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`users:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
+- `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`ops:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
 - `GET /api/v1/admin/skills`、`GET /api/v1/admin/skills/:id`：`ops:read`，跨用户列出/查看技能摘要（只给 `bodyChars`，不回 body 正文）。
-- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`users:write`，启用/改名描述、删除；委托 `connectors` 模块 `SkillsService`，并写审计。
+- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`ops:write`，启用/改名描述、删除；委托 `connectors` 模块 `SkillsService`，并写审计。
 - `GET /api/v1/admin/users`、`GET /api/v1/admin/users/:id`：`users:read`，只返回账户摘要，不包含健康资料；列表 `limit` 最大为 100。
 - `GET /api/v1/admin/users/:id/related`：`users:read`，聚合该用户在所有 user-owned 表的记录，按域分组（account/health/medication/records/events/suggestions/assistant/notifications/privacy/telemetry），每组返回各资源的预览 `items` 与 `total`；`limit`（≤50，默认 10）逐段生效，完整列表翻 `/admin/data/:resource?userId=…`；一行表（`user-profiles`/`user-notification`）按 `userId` 直取；敏感列同样剔除；未知用户 → 404。
 - `PATCH /api/v1/admin/users/:id/status`、`DELETE /api/v1/admin/users/:id`：`users:write`，停用/启用与软删；委托 `user` 模块 `UserAdminService`（状态/软删）与 `auth` 模块 `AuthSessionAdminService`（停用/删除后强制下线），审计记 actor/target 与前后态。自身账号与 `SUPER_ADMIN` 目标一律 403。
 - `DELETE /api/v1/admin/users/:id/sessions/:sessionId`：`users:write`，撤销指定会话（强制下线）；非本人/不存在 → 404。
 - `DELETE /api/v1/admin/users/:id/shares/:shareId`：`users:write`，撤销 clinic-summary 分享链接；不存在/非本人 → 404，重复撤销幂等 204（`admin/services/shares.service.ts` 直写，见其头注释的成环说明）。
 - `GET/PUT/DELETE /api/v1/admin/admins[/:userId]`：`admin:manage`（仅 SUPER_ADMIN），列出/授予或改派/撤销管理员角色；不能改自己角色、不能撤销最后一个 `SUPER_ADMIN`。
-- `GET /api/v1/admin/audit-logs`：`audit:read`，只返回操作者与资源摘要（含 `actorEmail`，按 `actorUserId` 联表；账号已删则为 `null`），不返回 metadata、IP 或 user-agent；列表 `limit` 最大为 100。
+- `GET /api/v1/admin/audit-logs`：`audit:read`，只返回操作者与资源摘要（含 `actorEmail`，按 `actorUserId` 联表；账号已删则为 `null`），不返回 metadata、IP 或 user-agent；列表支持 `from`/`to`（ISO）与 `limit`（最大 100）。
 - `GET/PUT /api/v1/admin/content/legal`：读写权限分别为 `content:read` / `content:write`；写路径调用 legal owner service、失效公开缓存并记录 actor 与变更摘要。
 - `GET/POST/PUT/DELETE /api/v1/admin/content/safety-tips`：读写权限分别为 `content:read` / `content:write`；写路径调用 medicines owner service、失效缓存并审计 actor 与前后摘要。
 - `GET/PUT /api/v1/admin/content/qa-chunks[/:id]`：读写权限分别为 `content:read` / `content:write`；列表支持 `page`/`limit`(≤100)/`q`(跨 `qaId`/`question`/`answer`，大小写不敏感)/`safetyLabel` 过滤（取值 `safe`/`caution`/`blocked`，对齐导入脚本的 `safety_label` CHECK 约束），写路径调用 medicines owner service 并审计 actor 与前后摘要。`qaId` 不可改（语料身份，检索索引文档名为 `qa:<qaId>:0`）；编辑只落库，assistant 检索走 LightRAG `qa` workspace，重建索引后才生效；重新导入会覆盖整表。

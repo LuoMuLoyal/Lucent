@@ -23,10 +23,12 @@ import { AdminSharesService } from './infrastructure/persistence/shares.service.
 import { AdminUserRelatedService } from './infrastructure/persistence/user-related.service.js';
 import { AdminConnectorsService } from './infrastructure/persistence/connectors.service.js';
 import { AdminSkillsService } from './infrastructure/persistence/skills.service.js';
+import { AdminOpsService } from './infrastructure/console/ops.service.js';
 import { QueuePanelAuthService } from './infrastructure/console/queue-panel-auth.service.js';
 import { QueuePanelService } from './infrastructure/console/queue-panel.service.js';
 import { AdminGuard } from './guards/admin.guard.js';
 import { AdminPermissionGuard } from './guards/admin-permission.guard.js';
+import { RetentionModule } from '../retention/retention.module.js';
 
 @Module({
   imports: [
@@ -38,6 +40,7 @@ import { AdminPermissionGuard } from './guards/admin-permission.guard.js';
     MedicinesModule,
     AssistantContentModule,
     ConnectorsModule,
+    RetentionModule,
     TerminusModule,
   ],
   controllers: [AdminController, AdminDataController],
@@ -50,6 +53,7 @@ import { AdminPermissionGuard } from './guards/admin-permission.guard.js';
     AdminUserRelatedService,
     AdminConnectorsService,
     AdminSkillsService,
+    AdminOpsService,
     QueuePanelAuthService,
     QueuePanelService,
     AdminGuard,
