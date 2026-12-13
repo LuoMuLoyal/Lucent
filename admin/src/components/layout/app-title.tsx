@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
+import { Logo } from '@/assets/logo'
 import { cn } from '@/lib/utils'
 import {
   SidebarMenu,
@@ -23,10 +24,13 @@ export function AppTitle() {
             <Link
               to='/'
               onClick={() => setOpenMobile(false)}
-              className='grid flex-1 text-start text-sm leading-tight'
+              className='grid flex-1 grid-cols-[auto_1fr] items-center gap-2 text-start text-sm leading-tight'
             >
-              <span className='truncate font-bold'>Lucent Admin</span>
-              <span className='truncate text-xs'>Management console</span>
+              <Logo className='size-5 shrink-0' />
+              <span className='grid min-w-0'>
+                <span className='truncate font-bold'>Lucent Admin</span>
+                <span className='truncate text-xs'>Management console</span>
+              </span>
             </Link>
             <ToggleSidebar />
           </div>
