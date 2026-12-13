@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useList, type CrudFilter } from '@refinedev/core'
 import { RefreshCw, Search } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -28,10 +29,16 @@ interface AdminUser {
   email: string
   nickname: string | null
   status: string
-  emailVerified: boolean
+  isEmailVerified: boolean
   createdAt: string
   lastLoginAt: string | null
   adminRole: string | null
+}
+
+function statusBadge(status: string) {
+  if (status === 'active') return <Badge variant='secondary'>Active</Badge>
+  if (status === 'suspended') return <Badge variant='destructive'>Suspended</Badge>
+  return <Badge variant='outline'>{status}</Badge>
 }
 
 export function Users() {
@@ -172,8 +179,8 @@ export function Users() {
                     </Link>
                   </TableCell>
                   <TableCell>{user.nickname ?? '—'}</TableCell>
-                  <TableCell>{user.status}</TableCell>
-                  <TableCell>{user.emailVerified ? 'Yes' : 'No'}</TableCell>
+                  <TableCell>{statusBadge(user.status)}</TableCell>
+                  <TableCell>{user.isEmailVerified ? 'Yes' : 'No'}</TableCell>
                   <TableCell>{user.adminRole ?? '—'}</TableCell>
                   <TableCell>
                     {new Date(user.createdAt).toLocaleDateString()}

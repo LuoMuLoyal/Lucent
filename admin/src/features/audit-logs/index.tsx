@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useList } from '@refinedev/core'
 import { RefreshCw } from 'lucide-react'
+import { formatAdminCell } from '@/lib/format-admin-value'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,6 +18,7 @@ import { AdminPage } from '@/components/layout/admin-page'
 interface AuditLog {
   id: string
   actorUserId: string
+  actorEmail: string | null
   action: string
   resourceType: string | null
   resourceId: string | null
@@ -84,14 +87,22 @@ export function AuditLogs() {
                     <TableCell className='whitespace-nowrap'>
                       {new Date(log.createdAt).toLocaleString()}
                     </TableCell>
-                    <TableCell className='font-mono text-xs'>
-                      {log.actorUserId}
+                    <TableCell>
+                      {log.actorEmail ? (
+                        <Link
+                          to='/users/$id'
+                          params={{ id: log.actorUserId }}
+                          className='hover:underline'
+                        >
+                          {log.actorEmail}
+                        </Link>
+                      ) : (
+                        formatAdminCell(log.actorUserId)
+                      )}
                     </TableCell>
                     <TableCell className='font-medium'>{log.action}</TableCell>
                     <TableCell>{log.resourceType ?? '—'}</TableCell>
-                    <TableCell className='font-mono text-xs'>
-                      {log.resourceId ?? '—'}
-                    </TableCell>
+                    <TableCell>{formatAdminCell(log.resourceId)}</TableCell>
                   </TableRow>
                 ))
               )}
@@ -99,10 +110,6 @@ export function AuditLogs() {
           </Table>
         </CardContent>
       </Card>
-      <p className='text-xs text-muted-foreground'>
-        Showing {logs.length} of{' '}
-        {(result.total ?? logs.length).toLocaleString()} events (latest 50).
-      </p>
     </AdminPage>
   )
 }

@@ -17,6 +17,7 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
+  Eye,
   Lock,
   Pencil,
   Plus,
@@ -24,6 +25,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import {
+  formatAdminCell,
+  humanizeFieldKey,
+  pickDisplayColumns,
+} from '@/lib/format-admin-value'
 import { useAuthStore } from '@/stores/auth-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -47,6 +53,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -64,13 +77,6 @@ const PAGE_SIZE = 25
 const MAX_COLUMNS = 8
 
 type AdminRow = Record<string, unknown>
-
-function formatCell(value: unknown): string {
-  if (value === null || value === undefined) return '—'
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
-}
 
 function rowId(row: AdminRow, idField: string): string {
   const value = row[idField] ?? row.id
@@ -99,6 +105,7 @@ export function DataBrowser() {
   const [createOpen, setCreateOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<AdminRow | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminRow | null>(null)
+  const [inspectRow, setInspectRow] = useState<AdminRow | null>(null)
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
 
@@ -122,16 +129,14 @@ export function DataBrowser() {
   const page = search.page ?? 1
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const columns = useMemo(() => {
-    const keys = new Set<string>()
-    for (const row of rows.slice(0, 50))
-      Object.keys(row).forEach((key) => keys.add(key))
-    const priority = ['id', idField, 'userId', 'createdAt', 'updatedAt'].filter(
-      (key) => keys.has(key)
-    )
-    const rest = [...keys].filter((key) => !priority.includes(key))
-    return [...priority, ...rest].slice(0, MAX_COLUMNS)
-  }, [rows, idField])
+  const columns = useMemo(
+    () =>
+      pickDisplayColumns(
+        rows.slice(0, 50).flatMap((row) => Object.keys(row)),
+        { idField, max: MAX_COLUMNS }
+      ),
+    [rows, idField]
+  )
 
   const changeResource = (key: string) => {
     void navigate({ to: '/data', search: { resource: key } })
@@ -228,6 +233,8 @@ export function DataBrowser() {
     )
   }
 
+  const actionColSpan = columns.length + 1
+
   return (
     <AdminPage
       title='Data browser'
@@ -297,9 +304,13 @@ export function DataBrowser() {
           {search.userId && (
             <p className='mt-3 text-xs text-muted-foreground'>
               Filtered by user{' '}
-              <span className='font-mono'>{search.userId}</span>
+              <span className='font-mono'>{formatAdminCell(search.userId)}</span>
             </p>
           )}
+          <p className='mt-2 text-xs text-muted-foreground'>
+            Table columns prefer readable fields; open a row to see every key.
+            Edits require `data:write` and are allowlisted server-side.
+          </p>
         </CardContent>
       </Card>
 
@@ -311,23 +322,23 @@ export function DataBrowser() {
                 <TableHead>Data</TableHead>
               ) : (
                 columns.map((column) => (
-                  <TableHead key={column}>{column}</TableHead>
+                  <TableHead key={column}>{humanizeFieldKey(column)}</TableHead>
                 ))
               )}
-              {canWrite && <TableHead className='w-24' />}
+              <TableHead className='w-28' />
             </TableRow>
           </TableHeader>
           <TableBody>
             {listQuery.isLoading ? (
               <TableRow>
-                <TableCell colSpan={columns.length + 1} className='h-24'>
+                <TableCell colSpan={actionColSpan} className='h-24'>
                   <Skeleton className='mx-auto h-5 w-2/3' />
                 </TableCell>
               </TableRow>
             ) : listQuery.isError ? (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length + 1}
+                  colSpan={actionColSpan}
                   className='h-24 text-center text-destructive'
                 >
                   Unable to load {descriptor?.label ?? resourceKey}.
@@ -336,7 +347,7 @@ export function DataBrowser() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length + 1}
+                  colSpan={actionColSpan}
                   className='h-24 text-center text-muted-foreground'
                 >
                   No rows found.
@@ -347,31 +358,41 @@ export function DataBrowser() {
                 <TableRow key={rowId(row, idField) || index}>
                   {columns.map((column) => (
                     <TableCell key={column} className='max-w-72 truncate'>
-                      {formatCell(row[column])}
+                      {formatAdminCell(row[column])}
                     </TableCell>
                   ))}
-                  {canWrite && (
-                    <TableCell>
-                      <div className='flex justify-end gap-1'>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          aria-label='Edit row'
-                          onClick={() => openEdit(row)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          aria-label='Delete row'
-                          onClick={() => setDeleteTarget(row)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  )}
+                  <TableCell>
+                    <div className='flex justify-end gap-1'>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        aria-label='Inspect row'
+                        onClick={() => setInspectRow(row)}
+                      >
+                        <Eye />
+                      </Button>
+                      {canWrite && (
+                        <>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Edit row'
+                            onClick={() => openEdit(row)}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Delete row'
+                            onClick={() => setDeleteTarget(row)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -405,6 +426,36 @@ export function DataBrowser() {
         </div>
       </div>
 
+      <Sheet
+        open={inspectRow !== null}
+        onOpenChange={(open) => !open && setInspectRow(null)}
+      >
+        <SheetContent className='overflow-y-auto sm:max-w-lg'>
+          <SheetHeader>
+            <SheetTitle>{descriptor?.label ?? resourceKey}</SheetTitle>
+            <SheetDescription>
+              Full row payload. UUID values show abbreviated in tables; here
+              every field is listed.
+            </SheetDescription>
+          </SheetHeader>
+          {inspectRow && (
+            <dl className='mt-4 grid gap-3'>
+              {Object.entries(inspectRow).map(([key, value]) => (
+                <div key={key} className='grid gap-1 border-b pb-2'>
+                  <dt className='text-xs text-muted-foreground'>
+                    {humanizeFieldKey(key)}
+                    <span className='ml-2 font-mono text-[10px] opacity-60'>
+                      {key}
+                    </span>
+                  </dt>
+                  <dd className='break-all text-sm'>{formatAdminCell(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </SheetContent>
+      </Sheet>
+
       <Dialog
         open={createOpen || editTarget !== null}
         onOpenChange={(open) => {
@@ -419,7 +470,7 @@ export function DataBrowser() {
             <DialogTitle>{editTarget ? 'Edit row' : 'New row'}</DialogTitle>
             <DialogDescription>
               {descriptor?.label} — values are validated server-side against the
-              resource allowlist.
+              resource allowlist (`data:write` required).
             </DialogDescription>
           </DialogHeader>
           <div className='grid gap-2'>
