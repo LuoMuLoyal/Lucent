@@ -20,7 +20,10 @@ import { unwrapResult } from '../../../../common/result/index.js';
 import { ConnectorService } from '../../application/connector.service.js';
 import {
   connectorCatalogSchema,
+  connectorExportSchema,
+  connectorImportResultSchema,
   connectorListSchema,
+  connectorProbeSchema,
   connectorToolsSchema,
   connectorViewSchema,
   createConnectorSchema,
@@ -76,6 +79,16 @@ export class ConnectorsController {
     return this.connectors.catalog();
   }
 
+  @Get('export')
+  @ApiOperation({
+    operationId: 'exportConnectors',
+    summary: 'Export installed connectors as a remote-only mcpServers document',
+  })
+  @SerializeOptions({ schema: connectorExportSchema })
+  async exportServers(@CurrentUser() user: UserPayload) {
+    return unwrapResult(this.connectors.exportServers(user.sub));
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -108,9 +121,13 @@ export class ConnectorsController {
         ...(body.toolAllowList !== undefined
           ? { toolAllowList: body.toolAllowList }
           : {}),
+        ...(body.toolDenyList !== undefined
+          ? { toolDenyList: body.toolDenyList }
+          : {}),
         ...(body.requireConfirm !== undefined
           ? { requireConfirm: body.requireConfirm }
           : {}),
+        ...(body.timeoutMs !== undefined ? { timeoutMs: body.timeoutMs } : {}),
         ...(body.oauthAuthorizationUrl !== undefined
           ? { oauthAuthorizationUrl: body.oauthAuthorizationUrl }
           : {}),
@@ -136,9 +153,10 @@ export class ConnectorsController {
   @Post('import')
   @ApiOperation({
     operationId: 'importConnectors',
-    summary: 'Import a Claude-style mcpServers document',
+    summary:
+      'Import a Claude/Cursor/Kimi-style mcpServers document; stdio entries are rejected per-server',
   })
-  @SerializeOptions({ schema: connectorListSchema })
+  @SerializeOptions({ schema: connectorImportResultSchema })
   async importServers(
     @CurrentUser() user: UserPayload,
     @Body({ schema: importConnectorsSchema }) body: ImportConnectorsDto,
@@ -193,6 +211,16 @@ export class ConnectorsController {
     );
   }
 
+  @Get(':id')
+  @ApiOperation({
+    operationId: 'getConnector',
+    summary: 'Get one installed connector',
+  })
+  @SerializeOptions({ schema: connectorViewSchema })
+  async getOne(@CurrentUser() user: UserPayload, @Param('id') id: string) {
+    return unwrapResult(this.connectors.get(user.sub, id));
+  }
+
   @Get(':id/tools')
   @ApiOperation({
     operationId: 'listConnectorTools',
@@ -203,10 +231,22 @@ export class ConnectorsController {
     return unwrapResult(this.connectors.tools(user.sub, id));
   }
 
+  @Post(':id/probe')
+  @ApiOperation({
+    operationId: 'probeConnector',
+    summary:
+      'Probe connectivity without wiping the previous tool cache on failure',
+  })
+  @SerializeOptions({ schema: connectorProbeSchema })
+  async probe(@CurrentUser() user: UserPayload, @Param('id') id: string) {
+    return unwrapResult(this.connectors.probe(user.sub, id));
+  }
+
   @Post(':id/refresh')
   @ApiOperation({
     operationId: 'refreshConnector',
-    summary: 'Pull tools/list again',
+    summary:
+      'Pull tools/list again; keeps the previous cache when the pull fails',
   })
   @SerializeOptions({ schema: connectorViewSchema })
   async refresh(@CurrentUser() user: UserPayload, @Param('id') id: string) {
@@ -263,11 +303,27 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
+  path: '/api/v1/connectors/export',
+  method: 'get',
+  componentName: 'ConnectorExportResponse',
+  schema: connectorExportSchema,
+  description: 'Remote-only mcpServers export.',
+});
+
+registerResponseSchema({
   path: '/api/v1/connectors/import',
   method: 'post',
-  componentName: 'ConnectorListResponse',
-  schema: connectorListSchema,
-  description: 'Imported connectors.',
+  componentName: 'ConnectorImportResponse',
+  schema: connectorImportResultSchema,
+  description: 'Imported connectors plus per-server rejections.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/connectors/{id}',
+  method: 'get',
+  componentName: 'ConnectorResponse',
+  schema: connectorViewSchema,
+  description: 'One installed connector.',
 });
 
 registerResponseSchema({
@@ -292,6 +348,14 @@ registerResponseSchema({
   componentName: 'ConnectorToolsResponse',
   schema: connectorToolsSchema,
   description: 'Cached remote tools.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/connectors/{id}/probe',
+  method: 'post',
+  componentName: 'ConnectorProbeResponse',
+  schema: connectorProbeSchema,
+  description: 'Probe outcome for one connector.',
 });
 
 registerResponseSchema({

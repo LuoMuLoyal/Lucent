@@ -19,6 +19,9 @@ const OAUTH_CODE_MAX = 2048;
 const OAUTH_STATE_MAX = 256;
 const SKILL_DESCRIPTION_MAX = 500;
 const SKILL_BODY_MAX = 32_000;
+const TIMEOUT_MIN_MS = 1_000;
+const TIMEOUT_MAX_MS = 120_000;
+const LAST_ERROR_MAX = 500;
 
 const slugSchema = z
   .string()
@@ -33,6 +36,38 @@ const allowListSchema = z
   .array(z.string().min(1).max(TOOL_NAME_MAX))
   .max(ALLOW_LIST_MAX)
   .nullable();
+
+const timeoutMsSchema = z
+  .number()
+  .int()
+  .min(TIMEOUT_MIN_MS)
+  .max(TIMEOUT_MAX_MS)
+  .nullable();
+
+const connectorStatusSchema = z.enum([
+  'ready',
+  'unreachable',
+  'auth_expired',
+  'needs_auth',
+]);
+
+/**
+ * Accepts Claude / Cursor / Kimi / OpenCode remote shapes plus stray stdio
+ * fields. The service classifies each entry; stdio-only rows land in
+ * `rejected` instead of failing the whole import.
+ */
+const importServerEntrySchema = z
+  .object({
+    url: z.string().min(1).max(URL_MAX).optional(),
+    headers: headerSchema.optional(),
+    transport: z.enum(['streamable-http', 'sse']).optional(),
+    type: z
+      .enum(['http', 'sse', 'streamable-http', 'stdio', 'local', 'remote'])
+      .optional(),
+    command: z.string().optional(),
+    args: z.array(z.string()).optional(),
+  })
+  .loose();
 
 export const listQuerySchema = z
   .object({
@@ -61,7 +96,9 @@ export const createConnectorSchema = z
     tokenName: z.string().min(1).max(CATALOG_ID_MAX).optional(),
     staticHeaders: headerSchema.optional(),
     toolAllowList: allowListSchema.optional(),
+    toolDenyList: allowListSchema.optional(),
     requireConfirm: z.boolean().optional(),
+    timeoutMs: timeoutMsSchema.optional(),
     oauthAuthorizationUrl: z.string().min(1).max(URL_MAX).optional(),
     oauthTokenUrl: z.string().min(1).max(URL_MAX).optional(),
     oauthClientId: z.string().min(1).max(CLIENT_ID_MAX).optional(),
@@ -79,16 +116,7 @@ export type CreateConnectorDto = z.infer<typeof createConnectorSchema>;
 export const importConnectorsSchema = z
   .object({
     mcpServers: z
-      .record(
-        z.string().min(1).max(CATALOG_ID_MAX),
-        z
-          .object({
-            url: z.string().min(1).max(URL_MAX),
-            headers: headerSchema.optional(),
-            transport: z.enum(['streamable-http', 'sse']).optional(),
-          })
-          .strict(),
-      )
+      .record(z.string().min(1).max(CATALOG_ID_MAX), importServerEntrySchema)
       .refine(
         (servers) => Object.keys(servers).length <= SERVERS_PER_IMPORT_MAX,
         {
@@ -105,7 +133,12 @@ export const patchConnectorSchema = z
     displayName: z.string().min(1).max(DISPLAY_NAME_MAX).optional(),
     enabled: z.boolean().optional(),
     toolAllowList: allowListSchema.optional(),
+    toolDenyList: allowListSchema.optional(),
     requireConfirm: z.boolean().optional(),
+    url: z.string().min(1).max(URL_MAX).optional(),
+    transport: z.enum(['streamable-http', 'sse']).optional(),
+    timeoutMs: timeoutMsSchema.optional(),
+    token: z.string().min(1).max(SECRET_MAX).optional(),
   })
   .strict();
 
@@ -177,16 +210,59 @@ export const connectorViewSchema = z.object({
     .array(z.string())
     .nullable()
     .meta({ example: ['create_note'] }),
+  toolDenyList: z
+    .array(z.string())
+    .nullable()
+    .meta({ example: ['dangerous_tool'] }),
   requireConfirm: z.boolean().meta({ example: false }),
-  status: z
-    .enum(['ready', 'unreachable', 'auth_expired'])
-    .meta({ example: 'ready' }),
+  timeoutMs: z.number().int().nullable().meta({ example: 10_000 }),
+  hasCredential: z.boolean().meta({ example: true }),
+  status: connectorStatusSchema.meta({ example: 'ready' }),
+  lastError: z.string().max(LAST_ERROR_MAX).nullable().meta({ example: null }),
+  lastProbedAt: z
+    .string()
+    .nullable()
+    .meta({ example: '2026-12-13T04:00:00.000Z' }),
   createdAt: z.string().meta({ example: '2026-12-03T04:00:00.000Z' }),
   updatedAt: z.string().meta({ example: '2026-12-03T04:00:00.000Z' }),
 });
 
 export const connectorListSchema = z.object({
   items: z.array(connectorViewSchema),
+});
+
+export const connectorImportResultSchema = z.object({
+  items: z.array(connectorViewSchema),
+  rejected: z.array(
+    z.object({
+      name: z.string().meta({ example: 'playwright' }),
+      reason: z
+        .string()
+        .meta({ example: 'Lucent only supports remote URL MCP servers.' }),
+    }),
+  ),
+});
+
+export const connectorProbeSchema = z.object({
+  ok: z.boolean().meta({ example: true }),
+  status: connectorStatusSchema.meta({ example: 'ready' }),
+  toolCount: z.number().int().meta({ example: 3 }),
+  error: z.string().nullable().meta({ example: null }),
+  toolsPreserved: z.boolean().meta({ example: false }),
+  connector: connectorViewSchema,
+});
+
+export const connectorExportSchema = z.object({
+  mcpServers: z.record(
+    z.string(),
+    z.object({
+      url: z.string().meta({ example: 'https://mcp.example.com/mcp' }),
+      transport: z
+        .enum(['streamable-http', 'sse'])
+        .optional()
+        .meta({ example: 'streamable-http' }),
+    }),
+  ),
 });
 
 export const connectorCatalogSchema = z.object({
