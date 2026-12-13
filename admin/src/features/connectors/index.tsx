@@ -67,7 +67,7 @@ export function Connectors() {
   const search = useSearch({ from: '/_authenticated/connectors/' })
   const navigate = useNavigate()
   const canWrite = useAuthStore((state) =>
-    (state.auth.user?.permissions ?? []).includes('users:write')
+    (state.auth.user?.permissions ?? []).includes('ops:write')
   )
   const [query, setQuery] = useState(search.q ?? '')
   const [status, setStatus] = useState<string>(search.status ?? 'all')

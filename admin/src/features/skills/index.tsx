@@ -51,7 +51,7 @@ export function Skills() {
   const search = useSearch({ from: '/_authenticated/skills/' })
   const navigate = useNavigate()
   const canWrite = useAuthStore((state) =>
-    (state.auth.user?.permissions ?? []).includes('users:write')
+    (state.auth.user?.permissions ?? []).includes('ops:write')
   )
   const [query, setQuery] = useState(search.q ?? '')
   const [enabled, setEnabled] = useState<string>(search.enabled ?? 'all')

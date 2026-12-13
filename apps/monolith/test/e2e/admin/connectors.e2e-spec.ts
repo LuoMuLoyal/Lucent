@@ -116,7 +116,7 @@ describe('Admin connectors and skills API (e2e)', () => {
     );
   });
 
-  it('disables a connector with users:write', async () => {
+  it('disables a connector with ops:write', async () => {
     const response = await request(app.getHttpServer())
       .patch(`${CONNECTORS_PATH}/${connectorId}`)
       .set('Authorization', bearer(opsToken))
