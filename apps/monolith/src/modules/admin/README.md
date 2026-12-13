@@ -38,7 +38,7 @@ x-lucent-owner: backend
 
 - `GET /api/v1/admin/metrics/overview`：`metrics:read`，只返回聚合账户和产品事件计数。
 - `GET /api/v1/admin/metrics/funnel`：`metrics:read`，委托 product owner 服务 `ProductFunnelService` 的窗口聚合（UTC 日历日、小样本抑制、计数不含用户/健康内容），保留旧 `/api/v1/user/product/funnel`。该端点放在独立的 `admin-metrics.module.ts` 而非本模块：`product` 已 import `AdminModule`（取 `AdminGuard`），反向再 import 会成环——新模块只单向依赖两者，依赖图保持无环。
-- `GET /api/v1/admin/dependencies`：`ops:read`，返回 LightRAG/Semantica/Mem0 启用开关，以及 deep health（app/database/cache）摘要；不含 base URL、密钥或内部主机名。
+- `GET /api/v1/admin/dependencies`：`ops:read`，返回 LightRAG/Semantica/Mem0 启用开关、`capabilities`（env toggle/choice 目录解析结果，见 `config/capabilities/catalog.ts`），以及 deep health（app/database/cache）摘要；不含 base URL、密钥或内部主机名。受 `ADMIN_API_ENABLED` 门控（false 时整模块不装载）。
 - `GET /api/v1/admin/runtime-config`：`ops:read`，当前 runtime-config 快照；prompt 只给指纹，不含密钥类键。
 - `POST /api/v1/admin/ops/retention/run`：`ops:write`，`dryRun`（默认 true）预览或实跑 retention 各分类删除计数。
 - `GET /api/v1/admin/ops/knowledge/imports`：`ops:read`，药品知识库导入批次状态汇总与最近 20 条。

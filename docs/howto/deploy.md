@@ -15,11 +15,11 @@ x-lucent-owner: backend
 
 三台机器各跑一份仓库内 compose,各读各的 `.env`:
 
-| 机器   | 角色                 | 工作目录                 | compose                   | 服务                                                        |
-| ------ | -------------------- | ------------------------ | ------------------------- | ----------------------------------------------------------- |
-| 主站   | Lucent + 数据 + 检索 | `/opt/lucent`            | `compose.yaml`            | `postgres` `redis` `app` `lightrag` `node-exporter`         |
-| 图库机 | 英文侧 OAG           | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                         |
-| 监控机 | 指标/日志/追踪       | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces` |
+| 机器   | 角色                      | 工作目录                 | compose                   | 服务                                                                  |
+| ------ | ------------------------- | ------------------------ | ------------------------- | --------------------------------------------------------------------- |
+| 主站   | Lucent + 数据 (+可选检索) | `/opt/lucent`            | `compose.yaml`            | core：`postgres` `redis` `app`；可选 profile 见 `compose.yaml` 头注释 |
+| 图库机 | 英文侧 OAG                | `/opt/lucent-neo4j`      | `compose.graph.yaml`      | `neo4j` `semantica`                                                   |
+| 监控机 | 指标/日志/追踪            | `/opt/lucent-monitoring` | `compose.monitoring.yaml` | `victoriametrics` `grafana` `victorialogs` `victoriatraces`           |
 
 > 🔒 **本文用占位符,不写真实地址。** `<主站IP>` / `<图库IP>` / `<监控IP>` 与各端口
 > 的安全组规则属运维信息,在服务器侧 `.env` 与私有运维笔记中维护(仓库可能公开)。
@@ -49,8 +49,7 @@ x-lucent-owner: backend
    mkdir -p /opt/lucent && cd /opt/lucent
    cp -r /path/to/compose.yaml /path/to/compose .
    cp .env.production.example .env && vim .env      # 填值,清单见 §四
-   mkdir -p infra/lightrag
-   cp infra/lightrag/.env.example infra/lightrag/.env && vim infra/lightrag/.env
+   # 若启用 LightRAG：mkdir -p infra/lightrag && cp infra/lightrag/.env.example infra/lightrag/.env
    ```
 
    > ⚠️ **`compose/` 目录必须一起拷。** `compose.yaml` 只是一份 `include:` 清单,
@@ -61,27 +60,31 @@ x-lucent-owner: backend
 3. **拉镜像**(tag 是 multi-arch,Docker 自动选本机架构那一层):
 
    ```bash
-   docker compose pull postgres redis lightrag node-exporter app
+   docker compose pull postgres redis app
+   # 按需：docker compose --profile rustfs --profile lightrag --profile observability pull
    ```
 
-4. **给两个数据库建 `vector` 扩展**(镜像自带 `vector`,但扩展是按库启用的):
+4. **给 `lucent` 库建 `vector` 扩展**(镜像自带 `vector`,但扩展是按库启用的):
 
    ```bash
    docker compose up -d postgres && sleep 10
-   docker compose exec postgres psql -U lucent -d lucent   -c 'CREATE EXTENSION IF NOT EXISTS vector;'
-   docker compose exec postgres psql -U lucent -d lightrag -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+   docker compose exec postgres psql -U lucent -d lucent -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+   # 启用 LightRAG 时再对 lightrag 库执行一次 CREATE EXTENSION vector
    ```
 
    > 漏掉 `lucent` 库这一步的后果:向量表建不出来,英文侧 `search_drugbank`
-   > 静默返回空。`lightrag` 库通常由 LightRAG 自己建,但显式建一次无害。
+   > 静默返回空。
 
-5. **起全部服务**:
+5. **起 core（lite）**;需要检索/对象存储/遥测时再加 profile:
 
    ```bash
    docker compose up -d
+   # 例：docker compose --profile rustfs --profile lightrag --profile observability up -d
    docker compose ps                      # 等 postgres/redis healthy
    docker logs lucent-app-1 | tail -30    # entrypoint 会跑 prisma migrate deploy
    ```
+
+   > 默认 `WORKER_MODE=full` 单进程即可；独立 worker 用 `--profile worker` 并把 app 改为 `api`。
 
 6. **验证**:
 
