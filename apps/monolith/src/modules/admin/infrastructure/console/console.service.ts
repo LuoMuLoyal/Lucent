@@ -248,6 +248,8 @@ export class AdminConsoleService {
       ...(query.resourceType === undefined
         ? {}
         : { resourceType: query.resourceType }),
+      ...(query.from === undefined ? {} : { createdFrom: new Date(query.from) }),
+      ...(query.to === undefined ? {} : { createdTo: new Date(query.to) }),
     };
     const result = await this.auditLogService.listEntries(auditQuery);
     const actorIds = [

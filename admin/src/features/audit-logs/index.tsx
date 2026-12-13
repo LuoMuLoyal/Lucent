@@ -33,6 +33,8 @@ export function AuditLogs() {
   const [action, setAction] = useState(search.action ?? '')
   const [resourceType, setResourceType] = useState(search.resourceType ?? '')
   const [actorUserId, setActorUserId] = useState(search.actorUserId ?? '')
+  const [from, setFrom] = useState(search.from ?? '')
+  const [to, setTo] = useState(search.to ?? '')
 
   const filters = [
     ...(search.action
@@ -56,6 +58,12 @@ export function AuditLogs() {
           },
         ]
       : []),
+    ...(search.from
+      ? [{ field: 'from', operator: 'eq' as const, value: search.from }]
+      : []),
+    ...(search.to
+      ? [{ field: 'to', operator: 'eq' as const, value: search.to }]
+      : []),
   ]
 
   const { result, query } = useList<AuditLog>({
@@ -74,6 +82,8 @@ export function AuditLogs() {
         action: action.trim() || undefined,
         resourceType: resourceType.trim() || undefined,
         actorUserId: actorUserId.trim() || undefined,
+        from: from.trim() || undefined,
+        to: to.trim() || undefined,
         page: 1,
       },
     })
@@ -133,6 +143,28 @@ export function AuditLogs() {
                 maxLength={36}
                 placeholder='UUID'
                 onChange={(event) => setActorUserId(event.target.value)}
+              />
+            </div>
+            <div className='grid gap-1.5'>
+              <label className='text-sm font-medium' htmlFor='audit-from'>
+                From (ISO)
+              </label>
+              <Input
+                id='audit-from'
+                value={from}
+                placeholder='2026-12-01T00:00:00.000Z'
+                onChange={(event) => setFrom(event.target.value)}
+              />
+            </div>
+            <div className='grid gap-1.5'>
+              <label className='text-sm font-medium' htmlFor='audit-to'>
+                To (ISO)
+              </label>
+              <Input
+                id='audit-to'
+                value={to}
+                placeholder='2026-12-13T23:59:59.000Z'
+                onChange={(event) => setTo(event.target.value)}
               />
             </div>
             <Button type='submit'>

@@ -27,6 +27,8 @@ export interface AuditLogListQuery {
   userId?: string;
   action?: string;
   resourceType?: string;
+  createdFrom?: Date;
+  createdTo?: Date;
 }
 
 export interface AuditLogListItem {
@@ -96,6 +98,18 @@ export class AuditLogService {
       ...(query.resourceType === undefined
         ? {}
         : { resourceType: query.resourceType }),
+      ...(query.createdFrom === undefined && query.createdTo === undefined
+        ? {}
+        : {
+            createdAt: {
+              ...(query.createdFrom === undefined
+                ? {}
+                : { gte: query.createdFrom }),
+              ...(query.createdTo === undefined
+                ? {}
+                : { lte: query.createdTo }),
+            },
+          }),
     };
     const [entries, total] = await Promise.all([
       this.prisma.auditLog.findMany({

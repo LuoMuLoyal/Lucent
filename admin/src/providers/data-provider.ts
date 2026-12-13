@@ -88,6 +88,8 @@ export const dataProvider: DataProvider = {
             action: equalityFilter(filters, 'action'),
             resourceType: equalityFilter(filters, 'resourceType'),
             actorUserId: equalityFilter(filters, 'actorUserId'),
+            from: equalityFilter(filters, 'from'),
+            to: equalityFilter(filters, 'to'),
           },
         }
       )

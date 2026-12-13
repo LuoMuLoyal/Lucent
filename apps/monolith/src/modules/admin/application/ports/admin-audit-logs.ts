@@ -7,6 +7,8 @@ export const adminAuditLogListQuerySchema = z
     actorUserId: z.uuid().optional(),
     action: z.string().trim().min(1).max(100).optional(),
     resourceType: z.string().trim().min(1).max(100).optional(),
+    from: z.iso.datetime().optional(),
+    to: z.iso.datetime().optional(),
   })
   .strict();
 
