@@ -1,9 +1,11 @@
-import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useList } from '@refinedev/core'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Search } from 'lucide-react'
 import { formatAdminCell } from '@/lib/format-admin-value'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -26,12 +28,56 @@ interface AuditLog {
 }
 
 export function AuditLogs() {
+  const search = useSearch({ from: '/_authenticated/audit-logs/' })
+  const navigate = useNavigate()
+  const [action, setAction] = useState(search.action ?? '')
+  const [resourceType, setResourceType] = useState(search.resourceType ?? '')
+  const [actorUserId, setActorUserId] = useState(search.actorUserId ?? '')
+
+  const filters = [
+    ...(search.action
+      ? [{ field: 'action', operator: 'eq' as const, value: search.action }]
+      : []),
+    ...(search.resourceType
+      ? [
+          {
+            field: 'resourceType',
+            operator: 'eq' as const,
+            value: search.resourceType,
+          },
+        ]
+      : []),
+    ...(search.actorUserId
+      ? [
+          {
+            field: 'actorUserId',
+            operator: 'eq' as const,
+            value: search.actorUserId,
+          },
+        ]
+      : []),
+  ]
+
   const { result, query } = useList<AuditLog>({
     resource: 'audit-logs',
-    pagination: { currentPage: 1, pageSize: 50 },
+    pagination: { currentPage: search.page ?? 1, pageSize: 50 },
+    filters,
     queryOptions: { retry: false },
   })
   const logs = result.data ?? []
+
+  const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void navigate({
+      to: '/audit-logs',
+      search: {
+        action: action.trim() || undefined,
+        resourceType: resourceType.trim() || undefined,
+        actorUserId: actorUserId.trim() || undefined,
+        page: 1,
+      },
+    })
+  }
 
   return (
     <AdminPage
@@ -44,6 +90,59 @@ export function AuditLogs() {
         </Button>
       }
     >
+      <Card>
+        <CardContent className='py-4'>
+          <form
+            className='flex flex-wrap items-end gap-3'
+            onSubmit={applyFilters}
+          >
+            <div className='grid gap-1.5'>
+              <label className='text-sm font-medium' htmlFor='audit-action'>
+                Action
+              </label>
+              <Input
+                id='audit-action'
+                value={action}
+                maxLength={100}
+                placeholder='admin.connectors.update'
+                onChange={(event) => setAction(event.target.value)}
+              />
+            </div>
+            <div className='grid gap-1.5'>
+              <label
+                className='text-sm font-medium'
+                htmlFor='audit-resource-type'
+              >
+                Resource type
+              </label>
+              <Input
+                id='audit-resource-type'
+                value={resourceType}
+                maxLength={100}
+                placeholder='user_connector'
+                onChange={(event) => setResourceType(event.target.value)}
+              />
+            </div>
+            <div className='grid gap-1.5'>
+              <label className='text-sm font-medium' htmlFor='audit-actor'>
+                Actor user ID
+              </label>
+              <Input
+                id='audit-actor'
+                value={actorUserId}
+                maxLength={36}
+                placeholder='UUID'
+                onChange={(event) => setActorUserId(event.target.value)}
+              />
+            </div>
+            <Button type='submit'>
+              <Search />
+              Apply
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className='p-0'>
           <Table>

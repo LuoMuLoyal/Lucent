@@ -130,6 +130,8 @@ if (!rootElement.innerHTML) {
                     edit: '/content/qa-chunks/:id',
                   },
                   { name: 'funnel', list: '/metrics/funnel' },
+                  { name: 'connectors', list: '/connectors' },
+                  { name: 'skills', list: '/skills' },
                   { name: 'dependencies', list: '/dependencies' },
                 ]}
                 options={{

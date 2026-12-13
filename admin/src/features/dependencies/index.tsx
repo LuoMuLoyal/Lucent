@@ -4,20 +4,39 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { AdminPage } from '@/components/layout/admin-page'
 
-interface DependencyStatus {
+interface SidecarStatus {
   enabled: boolean
 }
 
+interface HealthIndicator {
+  status: 'up' | 'down'
+  message?: string
+  durationMs?: number
+}
+
 interface Dependencies {
-  lightrag: DependencyStatus
-  semantica: DependencyStatus
+  lightrag: SidecarStatus
+  semantica: SidecarStatus
+  mem0: SidecarStatus
+  health: {
+    status: 'ok' | 'error' | 'shutting_down'
+    details: Record<string, HealthIndicator>
+  }
   generatedAt: string
 }
 
-const dependencies: Array<{
-  key: keyof Omit<Dependencies, 'generatedAt'>
+const sidecars: Array<{
+  key: keyof Pick<Dependencies, 'lightrag' | 'semantica' | 'mem0'>
   title: string
   detail: string
 }> = [
@@ -30,6 +49,11 @@ const dependencies: Array<{
     key: 'semantica',
     title: 'Semantica',
     detail: 'Ontology / medicine knowledge sidecar (SEMANTICA_ENABLED).',
+  },
+  {
+    key: 'mem0',
+    title: 'Mem0',
+    detail: 'Long-term memory sidecar for assistant context (MEM0_ENABLED).',
   },
 ]
 
@@ -46,8 +70,18 @@ function isDependencyStatus(
   return (
     value.lightrag !== undefined &&
     value.semantica !== undefined &&
+    value.mem0 !== undefined &&
+    value.health !== undefined &&
     value.generatedAt !== undefined
   )
+}
+
+function healthBadgeVariant(
+  status: string
+): 'secondary' | 'destructive' | 'outline' {
+  if (status === 'ok' || status === 'up') return 'secondary'
+  if (status === 'error' || status === 'down') return 'destructive'
+  return 'outline'
 }
 
 export function Dependencies() {
@@ -57,11 +91,16 @@ export function Dependencies() {
     queryOptions: { retry: false },
   })
   const status = isDependencyStatus(result.data) ? result.data : undefined
+  const healthEntries = status
+    ? Object.entries(status.health.details).sort(([a], [b]) =>
+        a.localeCompare(b)
+      )
+    : []
 
   return (
     <AdminPage
       title='Dependencies'
-      description='Read-only sidecar enablement for this deployment'
+      description='Sidecar enablement and deep health for this deployment'
       actions={
         <Button variant='outline' onClick={() => void query.refetch()}>
           <RefreshCw />
@@ -69,8 +108,8 @@ export function Dependencies() {
         </Button>
       }
     >
-      <div className='grid gap-4 sm:grid-cols-2'>
-        {dependencies.map((dependency) => (
+      <div className='grid gap-4 sm:grid-cols-3'>
+        {sidecars.map((dependency) => (
           <Card key={dependency.key}>
             <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
               <CardTitle className='text-base'>{dependency.title}</CardTitle>
@@ -95,6 +134,68 @@ export function Dependencies() {
         ))}
       </div>
 
+      <Card>
+        <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+          <CardTitle className='text-base'>Deep health</CardTitle>
+          {query.isLoading || !status ? (
+            <Skeleton className='h-5 w-16' />
+          ) : (
+            <Badge variant={healthBadgeVariant(status.health.status)}>
+              {status.health.status}
+            </Badge>
+          )}
+        </CardHeader>
+        <CardContent className='p-0'>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Indicator</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Duration</TableHead>
+                <TableHead>Message</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {query.isLoading || !status ? (
+                <TableRow>
+                  <TableCell colSpan={4} className='h-20'>
+                    <Skeleton className='mx-auto h-5 w-2/3' />
+                  </TableCell>
+                </TableRow>
+              ) : healthEntries.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className='h-20 text-center text-muted-foreground'
+                  >
+                    No health indicators reported.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                healthEntries.map(([name, indicator]) => (
+                  <TableRow key={name}>
+                    <TableCell className='font-medium'>{name}</TableCell>
+                    <TableCell>
+                      <Badge variant={healthBadgeVariant(indicator.status)}>
+                        {indicator.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className='tabular-nums text-xs'>
+                      {typeof indicator.durationMs === 'number'
+                        ? `${indicator.durationMs} ms`
+                        : '—'}
+                    </TableCell>
+                    <TableCell className='max-w-md truncate text-sm text-muted-foreground'>
+                      {indicator.message ?? '—'}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
       {query.isError && (
         <Card>
           <CardContent className='py-6 text-sm text-destructive'>
@@ -105,8 +206,8 @@ export function Dependencies() {
 
       {status && (
         <p className='text-xs text-muted-foreground'>
-          Read from the runtime config snapshot at request time (environment
-          fallback) · {new Date(status.generatedAt).toLocaleString()}
+          Runtime config snapshot plus Terminus deep health ·{' '}
+          {new Date(status.generatedAt).toLocaleString()}
         </p>
       )}
     </AdminPage>

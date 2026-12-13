@@ -21,6 +21,8 @@ const accessRuleByUrl: Record<string, AccessRule> = {
   '/content/legal': 'content:read',
   '/content/safety-tips': 'content:read',
   '/content/qa-chunks': 'content:read',
+  '/connectors': 'ops:read',
+  '/skills': 'ops:read',
   '/dependencies': 'ops:read',
   '/admin/queues': hasAnyQueueReadPermission,
 }

@@ -150,6 +150,16 @@ export const DATA_RESOURCES: DataResource[] = [
     label: 'Assistant regenerations',
     group: 'Assistant',
   },
+  {
+    key: 'user-connectors',
+    label: 'User connectors',
+    group: 'Assistant',
+  },
+  {
+    key: 'user-skills',
+    label: 'User skills',
+    group: 'Assistant',
+  },
 
   // Notifications & privacy
   {

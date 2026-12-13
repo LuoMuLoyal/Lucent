@@ -6,8 +6,10 @@ import {
   FileText,
   ListChecks,
   MessageSquareText,
+  Plug,
   ScrollText,
   Shield,
+  Sparkles,
   TrendingUp,
   UserRound,
   Utensils,
@@ -53,6 +55,8 @@ export const sidebarData: SidebarData = {
     {
       title: 'Operations',
       items: [
+        { title: 'Connectors', url: '/connectors', icon: Plug },
+        { title: 'Skills', url: '/skills', icon: Sparkles },
         { title: 'Dependencies', url: '/dependencies', icon: Cable },
         // Served by the backend on the same origin, outside the SPA router.
         // bull-board cannot send `Authorization`, so the access token travels

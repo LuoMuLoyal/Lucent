@@ -16,6 +16,17 @@ const permissionsByResource: Record<string, Record<string, string>> = {
     delete: 'admin:manage',
   },
   'audit-logs': { list: 'audit:read' },
+  connectors: {
+    list: 'ops:read',
+    edit: 'users:write',
+    delete: 'users:write',
+  },
+  skills: {
+    list: 'ops:read',
+    edit: 'users:write',
+    delete: 'users:write',
+  },
+  dependencies: { list: 'ops:read' },
   legal: {
     list: 'content:read',
     show: 'content:read',

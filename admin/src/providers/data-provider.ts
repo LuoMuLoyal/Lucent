@@ -83,7 +83,12 @@ export const dataProvider: DataProvider = {
       const response = await api.get<ListResult<RecordData>>(
         '/admin/audit-logs',
         {
-          params,
+          params: {
+            ...params,
+            action: equalityFilter(filters, 'action'),
+            resourceType: equalityFilter(filters, 'resourceType'),
+            actorUserId: equalityFilter(filters, 'actorUserId'),
+          },
         }
       )
       return {
