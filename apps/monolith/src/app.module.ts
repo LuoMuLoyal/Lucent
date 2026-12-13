@@ -91,6 +91,10 @@ import {
 const isTestRuntime =
   process.env[EnvKey.NODE_ENV] === 'test' && isRunningFromSource();
 
+/** Bootstrap-stage gates (ConfigService is not ready before DI). */
+const isAdminApiEnabled = process.env[EnvKey.ADMIN_API_ENABLED] !== 'false';
+const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -143,8 +147,7 @@ const isTestRuntime =
     RetentionModule,
     MailModule,
     AuthModule,
-    AdminModule,
-    AdminMetricsModule,
+    ...(isAdminApiEnabled ? [AdminModule, AdminMetricsModule] : []),
     AccountModule,
     MedicinesModule,
     ContextModule,
@@ -157,8 +160,8 @@ const isTestRuntime =
     LlmRuntimeModule,
     AssistantModule,
     // MCP 是对外协议出口（`/api/v1/mcp`），与 assistant 的会话流程分开：
-    // 由 MCP_ENABLED 独立开关，路由在它自己的 onModuleInit 里注册。
-    McpModule,
+    // MCP_ENABLED=true 才装载模块；关则为不进入 DI 图。
+    ...(isMcpEnabled ? [McpModule] : []),
     AnalysisModule,
     SuggestionModule,
     SettingsModule,
