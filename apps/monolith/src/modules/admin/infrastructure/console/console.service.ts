@@ -1,14 +1,30 @@
 import { Prisma, UserStatus } from '#generated/prisma/client.js';
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  HealthCheckService,
+  type HealthCheckResult,
+  type HealthIndicatorFunction,
+} from '@nestjs/terminus';
 import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
+import {
+  AppInfoHealthIndicator,
+  CacheHealthIndicator,
+  DatabaseHealthIndicator,
+} from '../../../../common/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import type { AuditLogListQuery } from '../../../audit-log/index.js';
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import type { AdminAuditLogListQueryDto } from '../../application/ports/admin-audit-logs.js';
 import type { AdminUserListQueryDto } from '../../application/ports/admin-users.js';
+import type { AdminDependenciesResponseDto } from '../../adapters/http/dto/dependencies.js';
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
@@ -21,6 +37,10 @@ export class AdminConsoleService {
     private readonly prisma: PrismaService,
     private readonly auditLogService: AuditLogService,
     private readonly configService: ConfigService,
+    private readonly healthCheckService: HealthCheckService,
+    private readonly appInfo: AppInfoHealthIndicator,
+    private readonly database: DatabaseHealthIndicator,
+    private readonly cache: CacheHealthIndicator,
     @Optional()
     @Inject(RuntimeConfigService)
     private readonly runtimeConfig?: RuntimeConfigPort,
@@ -62,26 +82,69 @@ export class AdminConsoleService {
   }
 
   /**
-   * Enablement of the optional assistant sidecars, read from the same snapshot
-   * their clients use, with the environment as the fallback. Flags only —
-   * deliberately no base URLs or keys. Read per call so the console never
-   * reports a flag that a push has already changed.
+   * Sidecar enablement plus a deep health snapshot for the admin operations
+   * page. Flags and indicator names only — no base URLs or keys. Sidecar
+   * flags are read per call from the runtime snapshot (env fallback) so a
+   * published override is visible without restart.
    */
-  getDependencies() {
+  async getDependencies(): Promise<AdminDependenciesResponseDto> {
     const values = this.runtimeConfig?.getSnapshot().values;
+    const health = await this.runDeepHealth();
     return {
       lightrag: {
-        enabled:
-          values?.[EnvKey.LIGHTRAG_ENABLED] ??
-          this.configService.get<string>(EnvKey.LIGHTRAG_ENABLED) === 'true',
+        enabled: this.flagEnabled(EnvKey.LIGHTRAG_ENABLED, values),
       },
       semantica: {
-        enabled:
-          values?.[EnvKey.SEMANTICA_ENABLED] ??
-          this.configService.get<string>(EnvKey.SEMANTICA_ENABLED) === 'true',
+        enabled: this.flagEnabled(EnvKey.SEMANTICA_ENABLED, values),
+      },
+      mem0: {
+        enabled: this.flagEnabled(EnvKey.MEM0_ENABLED, values),
+      },
+      health: {
+        status: health.status,
+        details: Object.fromEntries(
+          Object.entries(health.details).map(([name, indicator]) => [
+            name,
+            {
+              status: indicator.status,
+              ...(typeof indicator['message'] === 'string'
+                ? { message: indicator['message'] }
+                : {}),
+              ...(typeof indicator['durationMs'] === 'number'
+                ? { durationMs: indicator['durationMs'] }
+                : {}),
+            },
+          ]),
+        ),
       },
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  private flagEnabled(
+    key: EnvKey,
+    values: Record<string, unknown> | undefined,
+  ): boolean {
+    const published = values?.[key];
+    if (typeof published === 'boolean') return published;
+    if (typeof published === 'string') return published === 'true';
+    return this.configService.get<string>(key) === 'true';
+  }
+
+  private async runDeepHealth(): Promise<HealthCheckResult> {
+    const indicators: HealthIndicatorFunction[] = [
+      () => this.appInfo.info(),
+      () => this.database.ping({ verbose: true }),
+      () => this.cache.ping({ verbose: true }),
+    ];
+    try {
+      return await this.healthCheckService.check(indicators);
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        return error.getResponse() as HealthCheckResult;
+      }
+      throw error;
+    }
   }
 
   async listUsers(query: AdminUserListQueryDto) {

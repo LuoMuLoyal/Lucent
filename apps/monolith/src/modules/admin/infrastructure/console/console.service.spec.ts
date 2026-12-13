@@ -54,46 +54,69 @@ describe('AdminConsoleService', () => {
     const configService = {
       get: (key: string) => configValues[key],
     };
+    const healthCheckService = {
+      check: vi.fn().mockResolvedValue({
+        status: 'ok',
+        info: { app: { status: 'up' } },
+        error: {},
+        details: {
+          app: { status: 'up' },
+          database: { status: 'up', durationMs: 3 },
+          cache: { status: 'up', durationMs: 1 },
+        },
+      }),
+    };
+    const appInfo = { info: vi.fn() };
+    const database = { ping: vi.fn() };
+    const cache = { ping: vi.fn() };
     service = new AdminConsoleService(
       prisma as unknown as PrismaService,
       auditLogService as unknown as AuditLogService,
       configService as unknown as ConfigService,
+      healthCheckService as never,
+      appInfo as never,
+      database as never,
+      cache as never,
       runtime,
     );
   });
 
-  it('reports the sidecar enablement flags without endpoints or keys', () => {
+  it('reports sidecar flags and deep health without endpoints or keys', async () => {
     configValues = {
       [EnvKey.LIGHTRAG_ENABLED]: 'true',
       [EnvKey.SEMANTICA_ENABLED]: 'false',
+      [EnvKey.MEM0_ENABLED]: 'false',
     };
 
-    const status = service.getDependencies();
+    const status = await service.getDependencies();
 
     expect(status.lightrag.enabled).toBe(true);
     expect(status.semantica.enabled).toBe(false);
+    expect(status.mem0.enabled).toBe(false);
+    expect(status.health.status).toBe('ok');
+    expect(status.health.details.database?.status).toBe('up');
     expect(typeof status.generatedAt).toBe('string');
-    expect(Object.keys(status)).toEqual([
-      'lightrag',
-      'semantica',
-      'generatedAt',
-    ]);
+    expect(JSON.stringify(status)).not.toContain('redis://');
+    expect(JSON.stringify(status)).not.toContain('postgres');
   });
 
-  it('reports the flags published in the snapshot over the environment', () => {
+  it('reports the flags published in the snapshot over the environment', async () => {
     configValues = {
       [EnvKey.LIGHTRAG_ENABLED]: 'true',
       [EnvKey.SEMANTICA_ENABLED]: 'true',
+      [EnvKey.MEM0_ENABLED]: 'true',
     };
     runtimeValues = {
       [EnvKey.LIGHTRAG_ENABLED]: false,
       [EnvKey.SEMANTICA_ENABLED]: false,
+      [EnvKey.MEM0_ENABLED]: false,
     };
 
-    const status = service.getDependencies();
+    const status = await service.getDependencies();
 
     expect(status.lightrag.enabled).toBe(false);
     expect(status.semantica.enabled).toBe(false);
+    expect(status.mem0.enabled).toBe(false);
   });
 
   it('returns aggregate metrics without user-level details', async () => {
