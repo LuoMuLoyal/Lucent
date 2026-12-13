@@ -7,6 +7,7 @@ import {
   ListChecks,
   MessageSquareText,
   ScrollText,
+  Shield,
   TrendingUp,
   UserRound,
   Utensils,
@@ -22,6 +23,7 @@ export const sidebarData: SidebarData = {
       items: [
         { title: 'Overview', url: '/', icon: Activity },
         { title: 'Users', url: '/users', icon: UserRound },
+        { title: 'Administrators', url: '/admins', icon: Shield },
         { title: 'Data browser', url: '/data', icon: Database },
         { title: 'Audit logs', url: '/audit-logs', icon: ScrollText },
       ],

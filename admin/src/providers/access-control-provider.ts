@@ -4,7 +4,17 @@ import { useAuthStore } from '@/stores/auth-store'
 
 const permissionsByResource: Record<string, Record<string, string>> = {
   metrics: { list: 'metrics:read', show: 'metrics:read' },
-  users: { list: 'users:read', show: 'users:read' },
+  users: {
+    list: 'users:read',
+    show: 'users:read',
+    edit: 'users:write',
+    delete: 'users:write',
+  },
+  admins: {
+    list: 'admin:manage',
+    edit: 'admin:manage',
+    delete: 'admin:manage',
+  },
   'audit-logs': { list: 'audit:read' },
   legal: {
     list: 'content:read',

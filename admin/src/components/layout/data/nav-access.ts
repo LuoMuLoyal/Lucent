@@ -15,6 +15,7 @@ const accessRuleByUrl: Record<string, AccessRule> = {
   '/': 'metrics:read',
   '/metrics/funnel': 'metrics:read',
   '/users': 'users:read',
+  '/admins': 'admin:manage',
   '/data': 'data:read',
   '/audit-logs': 'audit:read',
   '/content/legal': 'content:read',
