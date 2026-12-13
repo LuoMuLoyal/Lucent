@@ -9,6 +9,7 @@ export const CONNECTOR_STATUSES = [
   'ready',
   'unreachable',
   'auth_expired',
+  'needs_auth',
 ] as const;
 
 export type ConnectorStatus = (typeof CONNECTOR_STATUSES)[number];
@@ -30,13 +31,18 @@ export interface ConnectorRecord {
   readonly tokenName: string;
   readonly enabled: boolean;
   readonly toolAllowList: readonly string[] | null;
+  readonly toolDenyList: readonly string[] | null;
   readonly requireConfirm: boolean;
+  readonly timeoutMs: number | null;
   readonly oauthAuthorizationUrl: string | null;
   readonly oauthTokenUrl: string | null;
   readonly oauthClientId: string | null;
   readonly oauthScopes: readonly string[];
   readonly oauthResource: string | null;
   readonly lastStatus: ConnectorStatus;
+  readonly lastError: string | null;
+  readonly lastProbedAt: Date | null;
+  readonly hasCredential: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -71,12 +77,15 @@ export interface ConnectorWrite {
   readonly tokenIn: ConnectorTokenIn;
   readonly tokenName: string;
   readonly toolAllowList: readonly string[] | null;
+  readonly toolDenyList: readonly string[] | null;
   readonly requireConfirm: boolean;
+  readonly timeoutMs: number | null;
   readonly oauthAuthorizationUrl: string | null;
   readonly oauthTokenUrl: string | null;
   readonly oauthClientId: string | null;
   readonly oauthScopes: readonly string[];
   readonly oauthResource: string | null;
+  readonly lastStatus?: ConnectorStatus;
 }
 
 export interface CredentialWrite {
@@ -94,8 +103,14 @@ export interface ConnectorPatch {
   readonly displayName?: string | undefined;
   readonly enabled?: boolean | undefined;
   readonly toolAllowList?: readonly string[] | null | undefined;
+  readonly toolDenyList?: readonly string[] | null | undefined;
   readonly requireConfirm?: boolean | undefined;
   readonly lastStatus?: ConnectorStatus | undefined;
+  readonly lastError?: string | null | undefined;
+  readonly lastProbedAt?: Date | null | undefined;
+  readonly url?: string | undefined;
+  readonly transport?: ConnectorTransport | undefined;
+  readonly timeoutMs?: number | null | undefined;
 }
 
 export class ConnectorSlugConflict extends Error {

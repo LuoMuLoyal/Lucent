@@ -20,14 +20,21 @@ model UserConnector {
   tokenName             String   @default("Authorization") @map("token_name")
   enabled               Boolean  @default(true)
   toolAllowList         Json?    @map("tool_allow_list") @db.JsonB
+  /// Tools never offered to the model even when the allow-list is open (Kimi disabledTools).
+  toolDenyList          Json?    @map("tool_deny_list") @db.JsonB
   requireConfirm        Boolean  @default(false) @map("require_confirm")
+  /// Per-connector MCP timeout; null means the runtime default.
+  timeoutMs             Int?     @map("timeout_ms")
   oauthAuthorizationUrl String?  @map("oauth_authorization_url")
   oauthTokenUrl         String?  @map("oauth_token_url")
   oauthClientId         String?  @map("oauth_client_id")
   oauthScopes           String[] @default([]) @map("oauth_scopes")
   oauthResource         String?  @map("oauth_resource")
-  /// Last refresh outcome the assistant can show without calling the network.
+  /// Last refresh/probe outcome the assistant can show without calling the network.
   lastStatus            String   @default("ready") @map("last_status")
+  /// Redacted, human-readable reason for the last failed probe/refresh (DSH lastError).
+  lastError             String?  @map("last_error")
+  lastProbedAt          DateTime? @map("last_probed_at") @db.Timestamptz(3)
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
