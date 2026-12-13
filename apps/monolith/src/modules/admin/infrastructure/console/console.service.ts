@@ -21,6 +21,7 @@ import {
 import { PrismaService } from '../../../../prisma/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import type { AuditLogListQuery } from '../../../audit-log/index.js';
+import { resolveCapabilityDeclarations } from '../../../../config/capabilities/catalog.js';
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import type { AdminAuditLogListQueryDto } from '../../application/ports/admin-audit-logs.js';
 import type { AdminUserListQueryDto } from '../../application/ports/admin-users.js';
@@ -90,6 +91,18 @@ export class AdminConsoleService {
   async getDependencies(): Promise<AdminDependenciesResponseDto> {
     const values = this.runtimeConfig?.getSnapshot().values;
     const health = await this.runDeepHealth();
+    const envOverlay: Partial<Record<string, string | boolean | undefined>> = {};
+    for (const key of Object.values(EnvKey)) {
+      const value = this.configService.get<string | number | boolean>(key);
+      if (value === undefined) continue;
+      envOverlay[key] = typeof value === 'number' ? String(value) : value;
+    }
+    if (values !== undefined) {
+      for (const [key, value] of Object.entries(values)) {
+        envOverlay[key] =
+          typeof value === 'number' ? String(value) : (value as string | boolean);
+      }
+    }
     return {
       lightrag: {
         enabled: this.flagEnabled(EnvKey.LIGHTRAG_ENABLED, values),
@@ -100,6 +113,7 @@ export class AdminConsoleService {
       mem0: {
         enabled: this.flagEnabled(EnvKey.MEM0_ENABLED, values),
       },
+      capabilities: resolveCapabilityDeclarations(envOverlay),
       health: {
         status: health.status,
         details: Object.fromEntries(

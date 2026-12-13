@@ -12173,6 +12173,13 @@
           "mem0": {
             "$ref": "#/components/schemas/AdminDependenciesMem0"
           },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDependenciesCapabilities"
+            },
+            "description": "Self-host capability catalog resolved against env / runtime snapshot."
+          },
           "health": {
             "$ref": "#/components/schemas/AdminDependenciesHealth"
           },
@@ -12181,7 +12188,14 @@
             "description": "Response generation time (ISO 8601)."
           }
         },
-        "required": ["lightrag", "semantica", "mem0", "health", "generatedAt"],
+        "required": [
+          "lightrag",
+          "semantica",
+          "mem0",
+          "capabilities",
+          "health",
+          "generatedAt"
+        ],
         "additionalProperties": false,
         "example": {
           "lightrag": {
@@ -12193,6 +12207,24 @@
           "mem0": {
             "enabled": false
           },
+          "capabilities": [
+            {
+              "id": "lightrag",
+              "kind": "toggle",
+              "label": "LightRAG retrieval",
+              "envKey": "LIGHTRAG_ENABLED",
+              "declared": true,
+              "composeProfile": "lightrag"
+            },
+            {
+              "id": "storage",
+              "kind": "choice",
+              "label": "Object storage",
+              "envKey": "STORAGE_PROVIDER",
+              "declared": "s3",
+              "composeProfile": "rustfs"
+            }
+          ],
           "health": {
             "status": "ok",
             "details": {
@@ -20825,6 +20857,42 @@
         "required": ["enabled"],
         "additionalProperties": false,
         "description": "Mem0 memory sidecar."
+      },
+      "AdminDependenciesCapabilities": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["toggle", "choice"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "envKey": {
+            "type": "string"
+          },
+          "declared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "composeProfile": {
+            "type": "string"
+          },
+          "nestModule": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "kind", "label", "envKey", "declared"],
+        "additionalProperties": false
       },
       "AdminDependenciesHealth": {
         "type": "object",

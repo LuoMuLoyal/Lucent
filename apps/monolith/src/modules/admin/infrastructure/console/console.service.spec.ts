@@ -93,6 +93,9 @@ describe('AdminConsoleService', () => {
     expect(status.lightrag.enabled).toBe(true);
     expect(status.semantica.enabled).toBe(false);
     expect(status.mem0.enabled).toBe(false);
+    expect(status.capabilities.some((c) => c.id === 'lightrag' && c.declared === true)).toBe(
+      true,
+    );
     expect(status.health.status).toBe('ok');
     expect(status.health.details.database?.status).toBe('up');
     expect(typeof status.generatedAt).toBe('string');

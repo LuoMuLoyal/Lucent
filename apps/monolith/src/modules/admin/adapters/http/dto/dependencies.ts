@@ -4,10 +4,22 @@ import {
   HEALTH_INDICATOR_STATUSES,
 } from '../../../../../app.dto.js';
 
+const capabilityDeclarationSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(['toggle', 'choice']),
+    label: z.string(),
+    envKey: z.string(),
+    declared: z.union([z.boolean(), z.string()]),
+    composeProfile: z.string().optional(),
+    nestModule: z.string().optional(),
+  })
+  .strict();
+
 /**
- * Operations status for this Lucent process: sidecar enablement plus a deep
- * health snapshot. Flags and indicator names only — no base URLs, keys or
- * internal hostnames.
+ * Operations status for this Lucent process: sidecar enablement, capability
+ * declarations (env toggle/choice), plus a deep health snapshot. Flags and
+ * indicator names only — no base URLs, keys or internal hostnames.
  */
 export const adminDependenciesResponseSchema = z
   .object({
@@ -32,6 +44,11 @@ export const adminDependenciesResponseSchema = z
           .describe('Whether MEM0_ENABLED is on for this process.'),
       })
       .describe('Mem0 memory sidecar.'),
+    capabilities: z
+      .array(capabilityDeclarationSchema)
+      .describe(
+        'Self-host capability catalog resolved against env / runtime snapshot.',
+      ),
     health: z
       .object({
         status: z.enum(HEALTH_CHECK_STATUSES),
@@ -54,6 +71,24 @@ export const adminDependenciesResponseSchema = z
       lightrag: { enabled: true },
       semantica: { enabled: false },
       mem0: { enabled: false },
+      capabilities: [
+        {
+          id: 'lightrag',
+          kind: 'toggle',
+          label: 'LightRAG retrieval',
+          envKey: 'LIGHTRAG_ENABLED',
+          declared: true,
+          composeProfile: 'lightrag',
+        },
+        {
+          id: 'storage',
+          kind: 'choice',
+          label: 'Object storage',
+          envKey: 'STORAGE_PROVIDER',
+          declared: 's3',
+          composeProfile: 'rustfs',
+        },
+      ],
       health: {
         status: 'ok',
         details: {
