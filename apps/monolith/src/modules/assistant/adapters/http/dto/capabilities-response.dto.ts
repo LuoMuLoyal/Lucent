@@ -119,7 +119,7 @@ export const assistantCapabilitiesDataSchema = z.object({
       z.object({
         slug: z.string(),
         displayName: z.string(),
-        status: z.enum(['ready', 'unreachable', 'auth_expired']),
+        status: z.enum(['ready', 'unreachable', 'auth_expired', 'needs_auth']),
         tools: z.array(
           z.object({
             name: z.string(),

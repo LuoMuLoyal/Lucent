@@ -346,7 +346,7 @@ export class AssistantToolService {
     if (server == null) {
       return unavailable(call.name, slug, 'unknown_connector');
     }
-    if (server.status === 'auth_expired') {
+    if (server.status === 'auth_expired' || server.status === 'needs_auth') {
       return unavailable(call.name, slug, 'auth_expired');
     }
     if (server.status === 'unreachable') {

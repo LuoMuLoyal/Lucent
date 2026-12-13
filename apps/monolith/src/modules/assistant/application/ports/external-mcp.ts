@@ -22,7 +22,7 @@ export interface ResolvedServer {
   readonly connectorId: string;
   readonly slug: string;
   readonly displayName: string;
-  readonly status: 'ready' | 'unreachable' | 'auth_expired';
+  readonly status: 'ready' | 'unreachable' | 'auth_expired' | 'needs_auth';
   readonly timeoutMs: number;
   readonly tools: readonly RemoteToolDescriptor[];
   readonly requireConfirm: boolean;

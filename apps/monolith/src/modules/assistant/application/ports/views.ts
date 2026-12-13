@@ -48,7 +48,7 @@ export interface AssistantCapabilitiesView {
   externalServers: {
     slug: string;
     displayName: string;
-    status: 'ready' | 'unreachable' | 'auth_expired';
+    status: 'ready' | 'unreachable' | 'auth_expired' | 'needs_auth';
     tools: { name: string; enabled: boolean }[];
   }[];
   skills: {
