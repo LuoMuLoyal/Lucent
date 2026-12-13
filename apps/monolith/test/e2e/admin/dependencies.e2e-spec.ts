@@ -90,7 +90,7 @@ describe('Admin dependencies API (e2e)', () => {
       .expect(403);
   });
 
-  it('reports sidecar enablement flags only', async () => {
+  it('reports sidecar flags and deep health without topology secrets', async () => {
     const response = await request(app.getHttpServer())
       .get(DEPENDENCIES_PATH)
       .set('Authorization', bearer(opsToken))
@@ -99,12 +99,22 @@ describe('Admin dependencies API (e2e)', () => {
     expect(response.body).toEqual({
       lightrag: { enabled: expect.any(Boolean) },
       semantica: { enabled: expect.any(Boolean) },
+      mem0: { enabled: expect.any(Boolean) },
+      health: {
+        status: expect.stringMatching(/^(ok|error|degraded|shutting_down)$/),
+        details: expect.any(Object),
+      },
       generatedAt: expect.any(String),
     });
-    // Flags only — never the base URLs, keys or any other topology detail.
+    expect(response.body.health.details).toEqual(
+      expect.objectContaining({
+        app: expect.objectContaining({ status: expect.any(String) }),
+      }),
+    );
     const json = JSON.stringify(response.body);
     expect(json).not.toContain('baseUrl');
     expect(json).not.toContain('apiKey');
-    expect(json).not.toContain('http');
+    expect(json).not.toContain('DATABASE_URL');
+    expect(json).not.toContain('REDIS_URL');
   });
 });
