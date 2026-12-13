@@ -17,7 +17,7 @@ interface AdminMetrics {
     suspended: number
     newLast30Days: number
   }
-  productEventsLast24Hours: number
+  productEventLogLast24Hours: number
 }
 
 export function Dashboard() {
@@ -87,7 +87,7 @@ export function Dashboard() {
             />
             <MetricCard
               title='Product events · 24 hours'
-              value={metrics?.productEventsLast24Hours}
+              value={metrics?.productEventLogLast24Hours}
               icon={Activity}
               loading={query.isLoading}
             />
