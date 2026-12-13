@@ -19,6 +19,9 @@ services:
   #   - **不挂 app 的业务端口**:worker 收不到任何 /api 请求,容器里也没有
   #     路由表(app.init() 而非 listen,见 src/main.ts)。
   worker:
+    # 非必须：app 默认 WORKER_MODE=full 单进程即可。规模化拆分时：
+    # `docker compose --profile worker up -d`，并把 app 设为 WORKER_MODE=api。
+    profiles: ['worker']
     build:
       context: .
       dockerfile: Dockerfile

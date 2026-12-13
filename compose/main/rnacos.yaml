@@ -13,6 +13,8 @@ services:
   # 控制台不预建 namespace:首次启用前要在控制台建好与 app 的 RNACOS_NAMESPACE
   # 同名的空间并发布文档,否则 app 只会读到「配置不存在」而一直用 env 基线。
   rnacos:
+    # 对齐 RNACOS_ENABLED：lite 默认不起；`docker compose --profile rnacos up -d`
+    profiles: ['rnacos']
     image: ${RNACOS_IMAGE:?RNACOS_IMAGE is required — pin a version, e.g. qingpan/rnacos:v0.8.7}
     restart: unless-stopped
     environment:

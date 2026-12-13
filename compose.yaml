@@ -1,9 +1,20 @@
 # Lucent Compose — 主站(华为云 鲲鹏)
 # ---------------------------------------------------------------------------
 # 本文件**只描述主站**:app 与它自己的数据/检索依赖。图库机(Neo4j + semantica)
-# 在 `compose.graph.yaml`,监控机在 `compose.monitoring.yaml` —— 三份各跑一台,
-# 用**文件名**就能判断该起哪些服务,不需要再靠显式服务名或 profile 去挑。
+# 在 `compose.graph.yaml`,监控机在 `compose.monitoring.yaml` —— 三份各跑一台。
 # 三台机器的角色与链路见 docs/reference/deployment.md,操作步骤见 docs/howto/deploy.md。
+#
+# 自托管 lite：`docker compose up -d` 只起 **core**（postgres / redis / app）。
+# 可选件用 profile，并与 app 侧 env 对齐（见 apps/monolith/.../capabilities/catalog.ts）：
+#   --profile rustfs        ↔ STORAGE_PROVIDER=s3
+#   --profile lightrag      ↔ LIGHTRAG_ENABLED=true
+#   --profile mem0          ↔ MEM0_ENABLED=true
+#   --profile rnacos        ↔ RNACOS_ENABLED=true
+#   --profile mq            ↔ RABBITMQ_URL=…
+#   --profile observability ↔ OTEL / node-exporter
+#   --profile worker        ↔ 独立 worker（否则 WORKER_MODE=full 单进程）
+#   --profile orchestrator  ↔ 既有编排器（保留）
+#   --profile sentinel      ↔ Redis Sentinel（保留）
 #
 # 为什么一台一份文件(而不是一份文件两处部署):
 #   主站起 postgres/redis/app/lightrag/node-exporter,图库机起 neo4j/semantica,

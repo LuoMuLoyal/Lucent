@@ -11,6 +11,8 @@ services:
   #
   # 配置与运维(热加载、回滚、排错顺序)见 monitoring/otel-collector/README.md。
   otel-collector:
+    # lite 默认可不起；需要遥测接缝时：`docker compose --profile observability up -d`
+    profiles: ['observability']
     # 固定版本,不用 latest:processor 的字段在 minor 版本间有改名,浮动 tag 会让
     # "昨天还能跑的配置今天校验失败"。
     image: otel/opentelemetry-collector-contrib:0.115.1

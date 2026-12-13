@@ -8,6 +8,8 @@ services:
   # 15672 管理台尤其不能对全网开放(它握有 broker 全部权限的登录入口)。
   # 未配置 TLS 时 AMQP 明文传输,链路加密是后续项(见 docs/TODO.md)。
   rabbitmq:
+    # 对齐可选跨服务事件：lite 默认不起；`docker compose --profile mq up -d`
+    profiles: ['mq']
     image: rabbitmq:4-management-alpine
     restart: unless-stopped
     environment:

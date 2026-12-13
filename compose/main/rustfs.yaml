@@ -11,6 +11,9 @@ services:
   # 端口与暴露面依据 `compose.yaml` 文件头的同一原则:9000 由安全组收口,9001(管理控制台)
   # **绝不放行 0.0.0.0/0** —— 它握有根凭据登录入口,只放行运维 IP。
   rustfs:
+    # 对齐 STORAGE_PROVIDER=s3：local/cos/oss 时可不启；
+    # `docker compose --profile rustfs up -d`
+    profiles: ['rustfs']
     image: rustfs/rustfs:1.0.6
     restart: unless-stopped
     environment:

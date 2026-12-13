@@ -12,6 +12,8 @@ services:
   # PGDocStatusStorage)在 sidecar env 里选定:纯 SQL 表,不需要 AGE,也不需要
   # 新数据库服务;它们落在同一 PG 的独立 database(lightrag),不进 Prisma 迁移域。
   lightrag:
+    # 对齐 LIGHTRAG_ENABLED：lite 默认不起；`docker compose --profile lightrag up -d`
+    profiles: ['lightrag']
     image: ${LIGHTRAG_IMAGE:-ghcr.io/hkuds/lightrag:latest}
     restart: unless-stopped
     env_file:

@@ -11,6 +11,8 @@ services:
   # 注意:它没有换成 host 网络 —— 换了才能拿到宿主机真实的网络指标,但那是另一个
   # 取舍,与下面 9100 是否发布无关。
   node-exporter:
+    # 与 otel-collector 同属 observability 剖面。
+    profiles: ['observability']
     image: prom/node-exporter:v1.9.1
     restart: unless-stopped
     ports:
