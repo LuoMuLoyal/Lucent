@@ -18,6 +18,8 @@ export const adminAuditLogItemSchema = z
   .object({
     id: z.string(),
     actorUserId: z.string(),
+    /** Resolved from `users.email` when the actor row still exists. */
+    actorEmail: z.email().nullable(),
     action: z.string(),
     resourceType: z.string().nullable(),
     resourceId: z.string().nullable(),

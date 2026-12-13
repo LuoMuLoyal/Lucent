@@ -5,7 +5,7 @@ description: 管理端共享身份、角色权限判定与管理员 API。管理
 status: stable
 generated:
   by: "team:backend"
-  at: "2026-12-04T00:00:00Z"
+  at: "2026-12-13T00:00:00Z"
 x-lucent-id: mod-admin
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -45,7 +45,7 @@ x-lucent-owner: backend
 - `DELETE /api/v1/admin/users/:id/sessions/:sessionId`：`users:write`，撤销指定会话（强制下线）；非本人/不存在 → 404。
 - `DELETE /api/v1/admin/users/:id/shares/:shareId`：`users:write`，撤销 clinic-summary 分享链接；不存在/非本人 → 404，重复撤销幂等 204（`admin/services/shares.service.ts` 直写，见其头注释的成环说明）。
 - `GET/PUT/DELETE /api/v1/admin/admins[/:userId]`：`admin:manage`（仅 SUPER_ADMIN），列出/授予或改派/撤销管理员角色；不能改自己角色、不能撤销最后一个 `SUPER_ADMIN`。
-- `GET /api/v1/admin/audit-logs`：`audit:read`，只返回操作者与资源摘要，不返回 metadata、IP 或 user-agent；列表 `limit` 最大为 100。
+- `GET /api/v1/admin/audit-logs`：`audit:read`，只返回操作者与资源摘要（含 `actorEmail`，按 `actorUserId` 联表；账号已删则为 `null`），不返回 metadata、IP 或 user-agent；列表 `limit` 最大为 100。
 - `GET/PUT /api/v1/admin/content/legal`：读写权限分别为 `content:read` / `content:write`；写路径调用 legal owner service、失效公开缓存并记录 actor 与变更摘要。
 - `GET/POST/PUT/DELETE /api/v1/admin/content/safety-tips`：读写权限分别为 `content:read` / `content:write`；写路径调用 medicines owner service、失效缓存并审计 actor 与前后摘要。
 - `GET/PUT /api/v1/admin/content/qa-chunks[/:id]`：读写权限分别为 `content:read` / `content:write`；列表支持 `page`/`limit`(≤100)/`q`(跨 `qaId`/`question`/`answer`，大小写不敏感)/`safetyLabel` 过滤（取值 `safe`/`caution`/`blocked`，对齐导入脚本的 `safety_label` CHECK 约束），写路径调用 medicines owner service 并审计 actor 与前后摘要。`qaId` 不可改（语料身份，检索索引文档名为 `qa:<qaId>:0`）；编辑只落库，assistant 检索走 LightRAG `qa` workspace，重建索引后才生效；重新导入会覆盖整表。

@@ -187,11 +187,23 @@ export class AdminConsoleService {
         : { resourceType: query.resourceType }),
     };
     const result = await this.auditLogService.listEntries(auditQuery);
+    const actorIds = [
+      ...new Set(result.items.map((entry) => entry.userId).filter(Boolean)),
+    ];
+    const actors =
+      actorIds.length === 0
+        ? []
+        : await this.prisma.user.findMany({
+            where: { id: { in: actorIds } },
+            select: { id: true, email: true },
+          });
+    const emailById = new Map(actors.map((actor) => [actor.id, actor.email]));
     return {
       ...result,
       items: result.items.map(({ userId, ...entry }) => ({
         ...entry,
         actorUserId: userId,
+        actorEmail: emailById.get(userId) ?? null,
       })),
     };
   }

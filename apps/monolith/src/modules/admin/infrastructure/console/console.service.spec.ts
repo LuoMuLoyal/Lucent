@@ -15,6 +15,9 @@ function buildPrisma() {
         findFirst: vi.fn(),
       },
     },
+    user: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     userProductEventLog: { count: vi.fn() },
     adminUser: {
       findMany: vi.fn().mockResolvedValue([]),
@@ -197,6 +200,51 @@ describe('AdminConsoleService', () => {
       userId: 'user-1',
       action: 'admin.update',
       resourceType: 'user',
+    });
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
+  });
+
+  it('attaches actor emails to audit log rows', async () => {
+    auditLogService.listEntries.mockResolvedValue({
+      items: [
+        {
+          id: 'log-1',
+          userId: 'user-1',
+          action: 'admin.update',
+          resourceType: 'user',
+          resourceId: 'target-1',
+          createdAt: '2026-01-16T08:30:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 20,
+    });
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'user-1', email: 'ops@example.com' },
+    ]);
+
+    await expect(
+      service.listAuditLogs({ page: 1, limit: 20 }),
+    ).resolves.toEqual({
+      items: [
+        {
+          id: 'log-1',
+          actorUserId: 'user-1',
+          actorEmail: 'ops@example.com',
+          action: 'admin.update',
+          resourceType: 'user',
+          resourceId: 'target-1',
+          createdAt: '2026-01-16T08:30:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 20,
+    });
+    expect(prisma.user.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ['user-1'] } },
+      select: { id: true, email: true },
     });
   });
 });
