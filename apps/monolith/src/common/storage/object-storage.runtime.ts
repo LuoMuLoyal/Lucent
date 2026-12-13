@@ -6,6 +6,7 @@
  * - `TencentCosStorageRuntime` (production / test)
  * - `S3StorageRuntime`          (S3-compatible, self-hosted RustFS)
  * - `AliyunOssStorageRuntime`   (Alibaba Cloud OSS dedicated SDK)
+ * - `LocalStorageRuntime`       (filesystem, self-host lite)
  *
  * The `StorageModule` binds exactly one implementation to this abstract
  * token based on the `STORAGE_PROVIDER` environment variable.
@@ -15,7 +16,7 @@
 export type SignedUrlAudience = 'client' | 'external';
 
 /** Provider identifier returned in API responses. */
-export type StorageProvider = 'tencent-cos' | 's3' | 'ali-oss';
+export type StorageProvider = 'tencent-cos' | 's3' | 'ali-oss' | 'local';
 
 /**
  * Provider-agnostic configuration surface consumed by feature modules.

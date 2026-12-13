@@ -81,6 +81,7 @@ import { ObjectStorageRuntime } from './object-storage.runtime.js';
 import { TencentCosStorageRuntime } from './tencent-cos.runtime.js';
 import { S3StorageRuntime } from './s3.runtime.js';
 import { AliyunOssStorageRuntime } from './aliyun-oss.runtime.js';
+import { LocalStorageRuntime } from './local.runtime.js';
 import { EnvKey } from '../../config/env/env-keys.enum.js';
 import { ConfigKey } from '../../config/env/config-keys.enum.js';
 import type { S3StorageConfig } from '../../config/services/s3-storage.config.js';
@@ -187,11 +188,14 @@ async function buildStorageModule(
           if (resolved === 'ali-oss') {
             return new AliyunOssStorageRuntime(configService);
           }
+          if (resolved === 'local') {
+            return new LocalStorageRuntime(configService);
+          }
           throw new ServiceUnavailableException({
             code: 'DEPENDENCY_UNAVAILABLE',
             message:
               `STORAGE_PROVIDER "${resolved}" is not supported. ` +
-              'Use "tencent-cos", "s3", or "ali-oss".',
+              'Use "tencent-cos", "s3", "ali-oss", or "local".',
           });
         },
         inject: [ConfigService],
@@ -238,6 +242,14 @@ describe('StorageModule', () => {
 
     expect(runtime).toBeInstanceOf(S3StorageRuntime);
     expect(runtime.provider).toBe('s3');
+  });
+
+  it('binds LocalStorageRuntime when STORAGE_PROVIDER is local', async () => {
+    const module = await buildStorageModule('local');
+    const runtime = module.get(ObjectStorageRuntime);
+
+    expect(runtime).toBeInstanceOf(LocalStorageRuntime);
+    expect(runtime.provider).toBe('local');
   });
 
   it('throws on unknown provider during module initialization', async () => {
