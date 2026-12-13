@@ -452,6 +452,12 @@ const envSchema = z.object({
   [EnvKey.ADMIN_CONSOLE_DIR]: optionalString.describe(
     '控制台构建产物目录；指向仓库外构建时使用',
   ),
+  // Admin HTTP API (`/api/v1/admin/*`). Independent of the SPA mount so a
+  // self-host can keep the API while serving the UI elsewhere, or drop both.
+  [EnvKey.ADMIN_API_ENABLED]: z
+    .enum(['true', 'false'])
+    .default('true')
+    .describe('是否装载 AdminModule（/api/v1/admin）'),
 
   // ── AI provider (secrets in .env; base URL/model also via env) ────
   // The base URLs use `optionalEmptyUri`: every env file ships the whole AI
@@ -670,11 +676,39 @@ const envSchema = z.object({
 
   // ── Storage provider selection ──────────────────────────────────
   [EnvKey.STORAGE_PROVIDER]: z
-    .enum(['s3', 'tencent-cos', 'ali-oss'])
+    .enum(['s3', 'tencent-cos', 'ali-oss', 'local'])
     .default('s3')
     .describe(
-      '对象存储实现：cos / oss / s3 / local；决定启用哪一组 STORAGE_* 密钥',
+      '对象存储实现：s3 / tencent-cos / ali-oss / local；决定启用哪一组密钥',
     ),
+  [EnvKey.STORAGE_LOCAL_DIR]: z
+    .string()
+    .default('./data/object-storage')
+    .describe('STORAGE_PROVIDER=local 时的磁盘根目录'),
+  [EnvKey.STORAGE_LOCAL_PUBLIC_BASE_URL]: z
+    .string()
+    .default('')
+    .describe(
+      'local 对象的对外基址（如 http://host:3000/local-objects）；启用 local 时必填',
+    ),
+  [EnvKey.STORAGE_LOCAL_MAX_UPLOAD_BYTES]: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(10_485_760)
+    .describe('local 单次上传体积上限（字节）'),
+  [EnvKey.STORAGE_LOCAL_UPLOAD_EXPIRES_SECONDS]: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .default(600)
+    .describe('local 上传签名有效期（秒）'),
+  [EnvKey.STORAGE_LOCAL_DOWNLOAD_EXPIRES_SECONDS]: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .default(600)
+    .describe('local 下载签名有效期（秒）'),
 
   // ── Aliyun OSS dedicated SDK (secrets in .env; defaults inline) ──
   [EnvKey.ALIYUN_OSS_ACCESS_KEY_ID]: optionalString.describe(
@@ -762,6 +796,10 @@ const envSchema = z.object({
     .describe('S3 下载签名有效期（秒）'),
 
   // ── JPush (secrets in .env; apns/apiBaseUrl non-sensitive defaults) ──
+  [EnvKey.JPUSH_ENABLED]: z
+    .enum(['true', 'false'])
+    .default('false')
+    .describe('是否启用极光推送；true 时才要求 JPUSH_APP_KEY / MASTER_SECRET'),
   [EnvKey.JPUSH_APP_KEY]: optionalString.describe(
     '极光推送 AppKey；留空则远程推送静默关闭',
   ),
@@ -1038,7 +1076,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   };
   assertProductionEnvironment(config, report);
   assertConnectorEncryptionKey(config, report);
-  assertTencentCosEnvironment(config, report);
+  assertStorageProviderEnvironment(config, report);
   assertJpushEnvironment(config, report);
   assertLightragEnvironment(config, report);
   assertSemanticaEnvironment(config, report);
@@ -1174,34 +1212,72 @@ function assertProductionEnvironment(
   }
 }
 
-function assertTencentCosEnvironment(
+/**
+ * Choice slot: only the selected STORAGE_PROVIDER's secrets are required.
+ * Leftover keys for other providers are ignored so templates can ship all
+ * blocks blank without failing validation.
+ */
+function assertStorageProviderEnvironment(
   config: EnvironmentVariables,
   report: (message: string) => void,
 ): void {
-  const requiredKeys = [
-    EnvKey.TENCENT_COS_SECRET_ID,
-    EnvKey.TENCENT_COS_SECRET_KEY,
-    EnvKey.TENCENT_COS_BUCKET,
-  ] as const;
-  const triggerKeys = [
-    EnvKey.TENCENT_COS_SECRET_ID,
-    EnvKey.TENCENT_COS_SECRET_KEY,
-    EnvKey.TENCENT_COS_BUCKET,
-  ] as const;
-  const hasAnyTencentCosConfig = triggerKeys.some((key) =>
-    (config[key] ?? '').trim(),
-  );
+  const provider = config[EnvKey.STORAGE_PROVIDER];
 
-  if (!hasAnyTencentCosConfig) {
+  if (provider === 'tencent-cos') {
+    const requiredKeys = [
+      EnvKey.TENCENT_COS_SECRET_ID,
+      EnvKey.TENCENT_COS_SECRET_KEY,
+      EnvKey.TENCENT_COS_BUCKET,
+    ] as const;
+    const missingKeys = requiredKeys.filter(
+      (key) => !(config[key] ?? '').trim(),
+    );
+    if (missingKeys.length > 0) {
+      report(
+        `STORAGE_PROVIDER=tencent-cos but missing: ${missingKeys.join(', ')}`,
+      );
+    }
     return;
   }
 
-  const missingKeys = requiredKeys.filter((key) => !(config[key] ?? '').trim());
-
-  if (missingKeys.length > 0) {
-    report(
-      `Incomplete Tencent COS environment variables: ${missingKeys.join(', ')}`,
+  if (provider === 'ali-oss') {
+    const requiredKeys = [
+      EnvKey.ALIYUN_OSS_ACCESS_KEY_ID,
+      EnvKey.ALIYUN_OSS_ACCESS_KEY_SECRET,
+      EnvKey.ALIYUN_OSS_BUCKET,
+    ] as const;
+    const missingKeys = requiredKeys.filter(
+      (key) => !(config[key] ?? '').trim(),
     );
+    if (missingKeys.length > 0) {
+      report(`STORAGE_PROVIDER=ali-oss but missing: ${missingKeys.join(', ')}`);
+    }
+    return;
+  }
+
+  if (provider === 'local') {
+    if (!config[EnvKey.STORAGE_LOCAL_PUBLIC_BASE_URL].trim()) {
+      report(
+        `STORAGE_PROVIDER=local but ${EnvKey.STORAGE_LOCAL_PUBLIC_BASE_URL} is missing`,
+      );
+    }
+    return;
+  }
+
+  // s3 (default): require access keys + bucket when any S3 secret is present,
+  // or always in production — keep soft for local/dev blank templates.
+  const s3Keys = [
+    EnvKey.STORAGE_S3_ACCESS_KEY,
+    EnvKey.STORAGE_S3_SECRET_KEY,
+    EnvKey.STORAGE_S3_BUCKET,
+  ] as const;
+  const hasAny = s3Keys.some((key) => (config[key] ?? '').trim());
+  if (!hasAny) {
+    return;
+  }
+  const missingKeys = s3Keys.filter((key) => !(config[key] ?? '').trim());
+  if (missingKeys.length > 0) {
+    report(`STORAGE_PROVIDER=s3 but incomplete: ${missingKeys.join(', ')}`);
   }
 }
 
@@ -1209,23 +1285,19 @@ function assertJpushEnvironment(
   config: EnvironmentVariables,
   report: (message: string) => void,
 ): void {
+  if (config[EnvKey.JPUSH_ENABLED] !== 'true') {
+    return;
+  }
+
   const credentialKeys = [
     EnvKey.JPUSH_APP_KEY,
     EnvKey.JPUSH_MASTER_SECRET,
   ] as const;
-  const hasAnyCredentials = credentialKeys.some((key) =>
-    (config[key] ?? '').trim(),
-  );
-
-  if (!hasAnyCredentials) {
-    return;
-  }
-
   const missingKeys = credentialKeys.filter(
     (key) => !(config[key] ?? '').trim(),
   );
   if (missingKeys.length > 0) {
-    report(`Incomplete JPush environment variables: ${missingKeys.join(', ')}`);
+    report(`JPUSH_ENABLED is true but missing: ${missingKeys.join(', ')}`);
   }
 }
 

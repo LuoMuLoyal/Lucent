@@ -5,6 +5,7 @@ import { JpushPushProvider } from './jpush.js';
 
 function buildConfig(overrides: Partial<JpushConfig> = {}): JpushConfig {
   return {
+    enabled: true,
     appKey: 'appkey-1',
     masterSecret: 'secret-1',
     apnsProduction: false,
@@ -39,6 +40,12 @@ describe('JpushPushProvider', () => {
     ).toBe(false);
   });
 
+  it('is not configured when JPUSH_ENABLED is false even with credentials', () => {
+    expect(
+      new JpushPushProvider(buildConfig({ enabled: false })).isConfigured,
+    ).toBe(false);
+  });
+
   it('warns once at construction when unconfigured in production', () => {
     const warnSpy = vi
       .spyOn(Logger.prototype, 'warn')
@@ -50,7 +57,7 @@ describe('JpushPushProvider', () => {
 
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(warnSpy.mock.calls[0]?.[0]).toContain(
-        'JPush is not configured — push delivery is silently disabled.',
+        'JPUSH_ENABLED is true but credentials are incomplete',
       );
     } finally {
       if (previousNodeEnv === undefined) {

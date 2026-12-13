@@ -27,10 +27,14 @@ export class JpushPushProvider implements PushProvider {
 
   constructor(config: JpushConfig, nodeEnv: string = 'development') {
     this.isConfigured =
-      config.appKey.trim().length > 0 && config.masterSecret.trim().length > 0;
-    if (!this.isConfigured && nodeEnv === 'production') {
+      config.enabled &&
+      config.appKey.trim().length > 0 &&
+      config.masterSecret.trim().length > 0;
+    if (!config.enabled) {
+      this.logger.log('JPush disabled (JPUSH_ENABLED is not "true").');
+    } else if (!this.isConfigured && nodeEnv === 'production') {
       this.logger.warn(
-        'JPush is not configured — push delivery is silently disabled. Fill JPUSH_APP_KEY / JPUSH_MASTER_SECRET before the 0.1.0 release.',
+        'JPUSH_ENABLED is true but credentials are incomplete — push delivery is silently disabled.',
       );
     }
     this.authorization = `Basic ${Buffer.from(

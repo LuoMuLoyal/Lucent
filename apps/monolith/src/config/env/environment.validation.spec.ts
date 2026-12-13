@@ -112,13 +112,22 @@ describe('validateEnvironment', () => {
     ).not.toThrow();
   });
 
-  it('still rejects partial COS credentials', () => {
+  it('ignores leftover COS keys unless STORAGE_PROVIDER=tencent-cos', () => {
     expect(() =>
       validateEnvironment({
         ...baseValidEnv,
+        [EnvKey.STORAGE_PROVIDER]: 's3',
         [EnvKey.TENCENT_COS_BUCKET]: 'lucent-dev',
       }),
-    ).toThrow('Incomplete Tencent COS environment variables');
+    ).not.toThrow();
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.STORAGE_PROVIDER]: 'tencent-cos',
+        [EnvKey.TENCENT_COS_BUCKET]: 'lucent-dev',
+      }),
+    ).toThrow('STORAGE_PROVIDER=tencent-cos but missing');
   });
 
   it('allows JPush to remain disabled when both credentials are absent', () => {
@@ -129,24 +138,22 @@ describe('validateEnvironment', () => {
     ).not.toThrow();
   });
 
-  it('rejects incomplete JPush credentials', () => {
+  it('rejects incomplete JPush credentials when JPUSH_ENABLED is true', () => {
     expect(() =>
       validateEnvironment({
         ...baseValidEnv,
+        [EnvKey.JPUSH_ENABLED]: 'true',
         [EnvKey.JPUSH_APP_KEY]: 'appkey-1',
       }),
-    ).toThrow(
-      `Incomplete JPush environment variables: ${EnvKey.JPUSH_MASTER_SECRET}`,
-    );
+    ).toThrow(`JPUSH_ENABLED is true but missing`);
 
     expect(() =>
       validateEnvironment({
         ...baseValidEnv,
+        [EnvKey.JPUSH_ENABLED]: 'true',
         [EnvKey.JPUSH_MASTER_SECRET]: 'secret-1',
       }),
-    ).toThrow(
-      `Incomplete JPush environment variables: ${EnvKey.JPUSH_APP_KEY}`,
-    );
+    ).toThrow(`JPUSH_ENABLED is true but missing`);
   });
 
   it('defaults LightRAG to disabled with its sidecar address pre-wired', () => {
@@ -253,5 +260,51 @@ describe('validateEnvironment', () => {
         [EnvKey.LIGHTRAG_TIMEOUT_MS]: '0',
       }),
     ).toThrow(EnvKey.LIGHTRAG_TIMEOUT_MS);
+  });
+
+  it('defaults ADMIN_API_ENABLED and JPUSH_ENABLED', () => {
+    const config = validateEnvironment({
+      ...baseValidEnv,
+      [EnvKey.DATABASE_URL]: localDatabaseUrl,
+    });
+    expect(config[EnvKey.ADMIN_API_ENABLED]).toBe('true');
+    expect(config[EnvKey.JPUSH_ENABLED]).toBe('false');
+  });
+
+  it('requires JPush credentials only when JPUSH_ENABLED is true', () => {
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.JPUSH_ENABLED]: 'false',
+        [EnvKey.JPUSH_APP_KEY]: 'only-one',
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.JPUSH_ENABLED]: 'true',
+        [EnvKey.JPUSH_APP_KEY]: 'only-one',
+      }),
+    ).toThrow('JPUSH_ENABLED is true but missing');
+  });
+
+  it('requires STORAGE_LOCAL_PUBLIC_BASE_URL when STORAGE_PROVIDER=local', () => {
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.STORAGE_PROVIDER]: 'local',
+        [EnvKey.STORAGE_LOCAL_PUBLIC_BASE_URL]: '',
+      }),
+    ).toThrow(EnvKey.STORAGE_LOCAL_PUBLIC_BASE_URL);
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.STORAGE_PROVIDER]: 'local',
+        [EnvKey.STORAGE_LOCAL_PUBLIC_BASE_URL]:
+          'http://127.0.0.1:3000/local-objects',
+      }),
+    ).not.toThrow();
   });
 });
