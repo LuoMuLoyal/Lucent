@@ -28,138 +28,175 @@ export class RetentionService {
   constructor(private readonly prisma: PrismaService) {}
 
   async cleanupExpiredData(): Promise<void> {
-    const currentTime = now();
-
-    await this.cleanupExpiredSessions(currentTime);
-    await this.cleanupOldReadNotifications(currentTime);
-    await this.cleanupExpiredFeedback(currentTime);
-    await this.cleanupExpiredProductEventLog(currentTime);
-    await this.cleanupSoftDeletedAccounts(currentTime);
+    await this.runCleanup({ dryRun: false });
   }
 
-  /** Deletes user sessions whose `expiresAt` has passed. */
-  private async cleanupExpiredSessions(currentTime: Date): Promise<void> {
-    try {
-      const result = await this.prisma.userSession.deleteMany({
-        where: { expiresAt: { lt: currentTime } },
-      });
+  /**
+   * Runs or previews every retention category. `dryRun` only counts rows that
+   * would be deleted; a real run keeps the existing best-effort behaviour
+   * (one category failing does not stop the others).
+   */
+  async runCleanup(options: {
+    dryRun: boolean;
+  }): Promise<Record<string, number>> {
+    const currentTime = now();
+    return {
+      expiredSessions: await this.cleanupExpiredSessions(
+        currentTime,
+        options.dryRun,
+      ),
+      readNotifications: await this.cleanupOldReadNotifications(
+        currentTime,
+        options.dryRun,
+      ),
+      expiredFeedback: await this.cleanupExpiredFeedback(
+        currentTime,
+        options.dryRun,
+      ),
+      productEventLog: await this.cleanupExpiredProductEventLog(
+        currentTime,
+        options.dryRun,
+      ),
+      softDeletedAccounts: await this.cleanupSoftDeletedAccounts(
+        currentTime,
+        options.dryRun,
+      ),
+    };
+  }
 
+  private async cleanupExpiredSessions(
+    currentTime: Date,
+    dryRun: boolean,
+  ): Promise<number> {
+    const where = { expiresAt: { lt: currentTime } };
+    try {
+      if (dryRun) return await this.prisma.userSession.count({ where });
+      const result = await this.prisma.userSession.deleteMany({ where });
       if (result.count > 0) {
         this.logger.log(`Deleted ${String(result.count)} expired session(s)`);
       }
+      return result.count;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup expired sessions: ${error instanceof Error ? error.message : String(error)}`,
         error instanceof Error ? error.stack : undefined,
       );
+      return 0;
     }
   }
 
-  /** Deletes read notifications older than the retention period. */
-  private async cleanupOldReadNotifications(currentTime: Date): Promise<void> {
+  private async cleanupOldReadNotifications(
+    currentTime: Date,
+    dryRun: boolean,
+  ): Promise<number> {
+    const threshold = new Date(currentTime);
+    threshold.setUTCDate(
+      threshold.getUTCDate() - FIXED_RETENTION_DAYS.readNotification,
+    );
+    const where = { isRead: true, readAt: { lt: threshold } };
     try {
-      const threshold = new Date(currentTime);
-      threshold.setUTCDate(
-        threshold.getUTCDate() - FIXED_RETENTION_DAYS.readNotification,
-      );
-
-      const result = await this.prisma.userNotification.deleteMany({
-        where: {
-          isRead: true,
-          readAt: { lt: threshold },
-        },
-      });
-
+      if (dryRun) return await this.prisma.userNotification.count({ where });
+      const result = await this.prisma.userNotification.deleteMany({ where });
       if (result.count > 0) {
         this.logger.log(
           `Deleted ${String(result.count)} read notification(s) older than ${String(FIXED_RETENTION_DAYS.readNotification)} days`,
         );
       }
+      return result.count;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup old read notifications: ${error instanceof Error ? error.message : String(error)}`,
         error instanceof Error ? error.stack : undefined,
       );
+      return 0;
     }
   }
 
-  /** Deletes expired suggestion feedback suppressions. */
-  private async cleanupExpiredFeedback(currentTime: Date): Promise<void> {
+  private async cleanupExpiredFeedback(
+    currentTime: Date,
+    dryRun: boolean,
+  ): Promise<number> {
+    const where = { expiresAt: { lt: currentTime } };
     try {
+      if (dryRun)
+        return await this.prisma.userSuggestionFeedback.count({ where });
       const result = await this.prisma.userSuggestionFeedback.deleteMany({
-        where: {
-          expiresAt: { lt: currentTime },
-        },
+        where,
       });
-
       if (result.count > 0) {
         this.logger.log(
           `Deleted ${String(result.count)} expired feedback suppression(s)`,
         );
       }
+      return result.count;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup expired feedback: ${error instanceof Error ? error.message : String(error)}`,
         error instanceof Error ? error.stack : undefined,
       );
+      return 0;
     }
   }
 
-  /** Deletes raw product events older than the 90-day retention window. */
   private async cleanupExpiredProductEventLog(
     currentTime: Date,
-  ): Promise<void> {
+    dryRun: boolean,
+  ): Promise<number> {
+    const threshold = new Date(currentTime);
+    threshold.setUTCDate(
+      threshold.getUTCDate() - FIXED_RETENTION_DAYS.rawProductEvent,
+    );
+    const where = { occurredAt: { lt: threshold } };
     try {
-      const threshold = new Date(currentTime);
-      threshold.setUTCDate(
-        threshold.getUTCDate() - FIXED_RETENTION_DAYS.rawProductEvent,
-      );
-
+      if (dryRun) return await this.prisma.userProductEventLog.count({ where });
       const result = await this.prisma.userProductEventLog.deleteMany({
-        where: { occurredAt: { lt: threshold } },
+        where,
       });
-
       if (result.count > 0) {
         this.logger.log(
           `Deleted ${String(result.count)} raw product event(s) older than ${String(FIXED_RETENTION_DAYS.rawProductEvent)} days`,
         );
       }
+      return result.count;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup expired product events: ${error instanceof Error ? error.message : String(error)}`,
         error instanceof Error ? error.stack : undefined,
       );
+      return 0;
     }
   }
 
-  /** Permanently deletes soft-deleted accounts past the retention window. */
-  private async cleanupSoftDeletedAccounts(currentTime: Date): Promise<void> {
+  private async cleanupSoftDeletedAccounts(
+    currentTime: Date,
+    dryRun: boolean,
+  ): Promise<number> {
+    const threshold = new Date(currentTime);
+    threshold.setUTCDate(
+      threshold.getUTCDate() - FIXED_RETENTION_DAYS.softDeletedAccount,
+    );
+    const where = {
+      deletedAt: { lt: threshold },
+      status: 'deleted' as const,
+    };
     try {
-      const threshold = new Date(currentTime);
-      threshold.setUTCDate(
-        threshold.getUTCDate() - FIXED_RETENTION_DAYS.softDeletedAccount,
-      );
-
+      if (dryRun) return await this.prisma.user.count({ where });
       // Delete directly with the same WHERE clause to avoid loading all
       // expired user IDs into memory and to avoid an oversized IN clause.
       // Prisma cascade deletes all related records via onDelete: Cascade.
-      const result = await this.prisma.user.deleteMany({
-        where: {
-          deletedAt: { lt: threshold },
-          status: 'deleted',
-        },
-      });
-
+      const result = await this.prisma.user.deleteMany({ where });
       if (result.count > 0) {
         this.logger.log(
           `Permanently deleted ${String(result.count)} soft-deleted account(s) past ${String(FIXED_RETENTION_DAYS.softDeletedAccount)}-day retention`,
         );
       }
+      return result.count;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup soft-deleted accounts: ${error instanceof Error ? error.message : String(error)}`,
         error instanceof Error ? error.stack : undefined,
       );
+      return 0;
     }
   }
 }
