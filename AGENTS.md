@@ -9,7 +9,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 | ------------------- | ----------------------- | ---- | ------------------------------------------ |
 | `monolith`          | `apps/monolith`         | TS   | NestJS 后端（未拆走的单体）                |
 | `semantica-service` | `apps/ontology`         | Py   | OAG 推理 sidecar（uv，FastAPI）            |
-| `shadcn-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目）       |
+| `lucent-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目）       |
 | `contracts`         | `packages/contracts/go` | Go   | 从 `openapi.json` 生成的 Go 绑定           |
 | `@lucent/site`      | `apps/site`             | TS   | 官网 + 文档站（TanStack Start 静态 SPA）   |
 | `@lucent/lumine`    | `apps/lumine`           | TS   | 药品知识工作台（Tauri 2 + TanStack Start） |
@@ -174,7 +174,7 @@ pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 ts
   成员锁不存在——只有根 `uv.lock`，改动后 `uv lock`。
 - **改 Go 绑定（`packages/contracts/go`）**：`go generate ./...`（生成器是 `go.mod` 的 `tool`
   依赖，不联网），产物 `openapi.gen.go` 已 gitignore，不提交。
-- **改 `admin/`**：它是独立 pnpm 项目（`shadcn-admin`），有自己的一套 lint/format。
+- **改 `admin/`**：它是独立 pnpm 项目（`lucent-admin`），有自己的一套 lint/format。
 - 测试跑的是 **vitest**（`vitest.config` 系列），单测与 e2e 分两个 config；
   跑单个文件用 `pnpm --filter monolith test -- path/to/file.spec.ts`。
 

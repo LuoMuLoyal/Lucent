@@ -23,7 +23,7 @@ repository root; the root scripts forward to members with `--filter`.
 | `@lucent/site`      | `apps/site`             | TS       | Landing page + documentation site (TanStack Start SPA)  |
 | `@luminary/lumine`  | `apps/lumine`           | TS       | Medicine knowledge workbench (Tauri 2 + TanStack Start) |
 | `orchestrator`      | `apps/orchestrator`     | Go       | Build/publish orchestration service                     |
-| `shadcn-admin`      | `admin`                 | TS       | React administration console (independent pnpm project) |
+| `lucent-admin`      | `admin`                 | TS       | React administration console (independent pnpm project) |
 | `contracts`         | `packages/contracts/go` | Go       | Go bindings generated from `openapi.json`               |
 | `@lucent/sync`      | `packages/sync`         | TS       | Documentation sync and site gate (library, no build)    |
 
