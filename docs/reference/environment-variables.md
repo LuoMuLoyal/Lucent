@@ -33,6 +33,9 @@ x-lucent-owner: backend
 - `ADMIN_CONSOLE_ENABLED` 只管 `/admin` SPA 挂载；`ADMIN_API_ENABLED` 控制是否装载
   `AdminModule`（`/api/v1/admin/*`）。
 
+安装器如何从这份目录生成 `.env` 与 `COMPOSE_PROFILES`，见执行计划
+[plans/2026-12-13-self-hosting.md](../../plans/2026-12-13-self-hosting.md)（未实施）。
+
 ## 配置加载方式
 
 Env 文件仅本地使用、不入库(`.env.development|production|test` 及对应 `.local` 覆盖);

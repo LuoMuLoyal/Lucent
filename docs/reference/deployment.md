@@ -19,6 +19,10 @@ x-lucent-owner: backend
 > [howto/deploy.md](../howto/deploy.md)。[ADR-0017](adr/0017-coolify-deployment.md)
 > 的 Coolify 模型与 staging(宿主 PM2 + 自建 Traefik)已退役。
 >
+> 终端用户自托管安装器（单机 lite、三个入口、Go CLI）的执行计划见
+> [plans/2026-12-13-self-hosting.md](../../plans/2026-12-13-self-hosting.md)
+> （未实施）。下文仍是现行三机模型。
+>
 > 🔒 **本文只描述形态,不写真实地址。** 公网 IP、端口暴露矩阵与安全组规则属运维信息,
 > 在**服务器侧的 `.env` 与私有运维笔记**中维护,不入库(仓库可能公开)。
 > 下文用占位符:`<主站IP>` = Lucent 主站,`<图库IP>` = 图后端机,`<监控IP>` = 监控机。

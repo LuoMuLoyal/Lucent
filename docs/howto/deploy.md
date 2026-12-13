@@ -12,6 +12,8 @@ x-lucent-owner: backend
 # How-To: 部署 Lucent
 
 部署模型与组件说明见 [reference/deployment.md](../reference/deployment.md),本文只给操作步骤。
+终端用户安装器（单机 lite、Go CLI）的执行计划见
+[plans/2026-12-13-self-hosting.md](../../plans/2026-12-13-self-hosting.md)，尚未实施；下文步骤仍是现行三机操作。
 
 三台机器各跑一份仓库内 compose,各读各的 `.env`:
 

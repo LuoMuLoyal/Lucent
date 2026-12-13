@@ -50,6 +50,7 @@ x-lucent-owner: backend
 - [build-and-publish-site.md](howto/build-and-publish-site.md) — 构建与发布文档站
 - [debug-boot-crash.md](howto/debug-boot-crash.md) — 排查启动崩溃
 - [deploy.md](howto/deploy.md) — 部署操作步骤
+- [2026-12-13-self-hosting.md](../plans/2026-12-13-self-hosting.md) — 终端用户自托管安装器（执行计划，未实施；现行步骤仍是 deploy.md）
 - [observability-deploy.md](howto/observability-deploy.md) — 可观测性后端部署
 - [run-medicine-import.md](howto/run-medicine-import.md) — 药品数据导入
 - [sync-openapi-client.md](howto/sync-openapi-client.md) — 导出契约并再生下游客户端
