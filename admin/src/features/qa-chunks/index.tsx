@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useList, useUpdate, type HttpError } from '@refinedev/core'
 import { Pencil, Search } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -65,6 +66,9 @@ const labelVariants: Record<
 }
 
 export function QaChunks() {
+  const canWrite = useAuthStore((state) =>
+    (state.auth.user?.permissions ?? []).includes('content:write')
+  )
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -223,16 +227,18 @@ export function QaChunks() {
                       {new Date(chunk.updatedAt).toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <div className='flex justify-end'>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          aria-label='Edit QA chunk'
-                          onClick={() => startEdit(chunk)}
-                        >
-                          <Pencil />
-                        </Button>
-                      </div>
+                      {canWrite ? (
+                        <div className='flex justify-end'>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Edit QA chunk'
+                            onClick={() => startEdit(chunk)}
+                          >
+                            <Pencil />
+                          </Button>
+                        </div>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))

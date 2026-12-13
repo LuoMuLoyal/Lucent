@@ -8,6 +8,7 @@ import {
 } from '@refinedev/core'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -78,6 +79,9 @@ const emptyFields: SafetyTipFields = {
 }
 
 export function SafetyTips() {
+  const canWrite = useAuthStore((state) =>
+    (state.auth.user?.permissions ?? []).includes('content:write')
+  )
   const { result, query } = useList<SafetyTip>({
     resource: 'safety-tips',
     queryOptions: { retry: false },
@@ -154,10 +158,12 @@ export function SafetyTips() {
       title='Safety tips'
       description='Bilingual medicine safety guidance'
       actions={
-        <Button onClick={startCreate}>
-          <Plus />
-          Add tip
-        </Button>
+        canWrite ? (
+          <Button onClick={startCreate}>
+            <Plus />
+            Add tip
+          </Button>
+        ) : undefined
       }
     >
       <Card>
@@ -215,24 +221,26 @@ export function SafetyTips() {
                       {tip.isActive ? 'Active' : 'Inactive'}
                     </TableCell>
                     <TableCell>
-                      <div className='flex justify-end gap-1'>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          aria-label='Edit safety tip'
-                          onClick={() => startEdit(tip)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          aria-label='Delete safety tip'
-                          onClick={() => setDeleteTarget(tip)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
+                      {canWrite ? (
+                        <div className='flex justify-end gap-1'>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Edit safety tip'
+                            onClick={() => startEdit(tip)}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Delete safety tip'
+                            onClick={() => setDeleteTarget(tip)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))

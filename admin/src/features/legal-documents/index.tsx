@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useList, useUpdate, type HttpError } from '@refinedev/core'
 import { Pencil } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -54,6 +55,9 @@ const emptyFields: LegalDocumentFields = {
 }
 
 export function LegalDocuments() {
+  const canWrite = useAuthStore((state) =>
+    (state.auth.user?.permissions ?? []).includes('content:write')
+  )
   const { result, query } = useList<LegalDocument>({
     resource: 'legal',
     queryOptions: { retry: false },
@@ -154,14 +158,16 @@ export function LegalDocuments() {
                       {new Date(document.updatedAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        aria-label={`Edit ${document.docType}`}
-                        onClick={() => editDocument(document)}
-                      >
-                        <Pencil />
-                      </Button>
+                      {canWrite ? (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          aria-label={`Edit ${document.docType}`}
+                          onClick={() => editDocument(document)}
+                        >
+                          <Pencil />
+                        </Button>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))
