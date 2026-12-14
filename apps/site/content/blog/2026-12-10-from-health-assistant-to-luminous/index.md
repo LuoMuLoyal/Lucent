@@ -25,8 +25,6 @@ tags:
 
 这一版里唯一真在解决问题的是安全辅助。它把药品说明书的禁忌拆成忌口食物、药物相互作用、特殊人群三类，每条配一句解释，比如「酒类 · 可能加重肝脏负担」。
 
-![安全辅助的禁忌分类](https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/webp/predecessor/safety.webp)
-
 后端在同一个目录的 `backend/` 里，Python。文件名是 `BaiDuOCR.py`、`medicine_ai.py`、`reminder_system.py` 这种，部署配置是 `railway.toml`，数据存在两个 sqlite 文件里。
 
 界面不算难看，但它只跑了两个月就停了。

@@ -39,8 +39,6 @@ import { fixRawHtml } from './youTubeEmbeds'
 const DEVLOG_IMAGE_SIZE: Record<string, { width: number; height: number }> = {
   'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/predecessor.webp':
     { width: 1036, height: 556 },
-  'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/webp/predecessor/safety.webp':
-    { width: 1080, height: 2400 },
   'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/first-flutter.webp':
     { width: 1036, height: 556 },
   'https://cdn.jsdelivr.net/gh/LuoMuLoyal/assets@main/luminous/history/collage/webp/getx-overview.webp':
