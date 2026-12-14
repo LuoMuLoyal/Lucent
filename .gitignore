@@ -117,10 +117,8 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # Generated docs
 /docs/reference/generated/compodoc
 
-# Obsidian
-.obsidian/workspace.json
-.obsidian/workspace-mobile.json
-.obsidian/cache
+# Obsidian vault config (local editor state; do not commit)
+.obsidian/
 
 # graphify 代码结构图谱（本机生成，不入库）
 graphify-out/

@@ -1,0 +1,273 @@
+***
+
+title: 终端用户自托管
+---
+
+# 终端用户自托管
+
+> 状态：**待实施**。2026-12-13 起草。
+>
+> **2026-12-13 修订**：仓库里此前没有独立的自托管执行计划。同日已落地的是能力目录
+> `apps/monolith/src/config/capabilities/catalog.ts`、主站 Compose profile，以及
+> `GET /api/v1/admin/dependencies` 的 `capabilities`（迁移日志
+> `docs/logs/migration-log/2026-12-13.md`）。本文件把终端用户安装器接到这份目录上，
+> 不改那些已经合并的行为。
+>
+> 目标：让终端用户在一台 Linux 上，从「有 Docker 和域名」走到「Luminous 连上自己的服务器」。
+> 实施完毕后本文件删除（AGENTS.md：计划执行完即删）。届时仍成立的部署决策写入 ADR，
+> 操作步骤写入 `docs/howto/deploy.md` 与 `docs/reference/deployment.md`。
+
+## 发行物边界
+
+自托管发行物是 **monolith + Docker Compose**。用户拿到的是一份 compose、一份 `.env`、
+一个 `COMPOSE_PROFILES`，以及（安装器完成后的）`lucent` 静态二进制。
+
+微服务拆分是另一条执行线（本仓 `plans/2026-10-18-nestjs-microservices-monorepo.md`，
+以及独立分支 `docs/microservices-plan-2026-12-revision`）。自托管不把拆分当前置，
+也不改那条分支。单机 lite 在单体进程（`WORKER_MODE=full`）上就能跑。
+
+配置事实源仍是环境变量（[ADR-0018](../docs/reference/adr/0018-config-env-only.md)）。
+安装器写 `.env`，不恢复已退役的 YAML 层。
+
+现行部署决策仍是 [ADR-0023](../docs/reference/adr/0023-three-server-compose-deployment.md)
+的三机模型：无反代、无域名、无 TLS。本计划未实施前，`docs/reference/deployment.md` 与
+`docs/howto/deploy.md` 继续描述那条路径。单机 lite 成为推荐入口时，再改 ADR 与这两份文档
+（实施顺序第 8 步）。
+
+## 一、端到端目标
+
+低门槛，一条路径走完：
+
+1. 准备一台装有 Docker 的 Linux，以及一个域名（纯内网可先用 IP；自动 HTTPS 依赖后面的反代 profile）。
+2. 运行安装器。三条入口见第三节，产物相同。
+3. 选择能力：预设（lite / standard / full）或逐项选择。
+4. 空着的密钥由安装器生成；已经写过的密钥保持原值。
+5. 创建管理员。
+6. `docker compose up -d`（安装器可以代跑，也可以只把命令印出来）。
+7. 需要图谱或知识检索时，再导入数据（[howto/run-medicine-import.md](../docs/howto/run-medicine-import.md)）。
+8. 在 Luminous 客户端填入这台服务器的地址并使用。第 8 步在客户端侧是否已支持，见第七节的未决项。
+
+## 二、现状
+
+已经有的，安装器应当复用：
+
+| 事实                                                                                       | 位置                                                                                        |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| 能力目录：`toggle` / `choice`，带 `envKey`、`composeProfile`、`choices`、`defaultDeclared` | `apps/monolith/src/config/capabilities/catalog.ts`                                          |
+| 管理 API 把目录解析进 `capabilities`                                                       | `GET /api/v1/admin/dependencies`（`apps/monolith/src/modules/admin/README.md`）             |
+| 控制台 Dependencies 页读上述接口                                                           | `admin/src/features/dependencies`（侧栏标题仍是 Dependencies）                              |
+| 主站默认只起 core：`postgres` / `redis` / `app`                                            | `compose.yaml` 文件头                                                                       |
+| 主站可选 profile                                                                           | `rustfs` `lightrag` `mem0` `rnacos` `mq` `observability` `worker` `orchestrator` `sentinel` |
+| 跨字段校验在 zod                                                                           | `apps/monolith/src/config/env/environment.validation.ts` 的 `superRefine`                   |
+| 数据库只有 PostgreSQL                                                                      | `apps/monolith/prisma/schema.prisma` 的 `provider = "postgresql"`                           |
+| 库镜像自带 `vector`，并编译 `zhparser`（`pg_trgm` 来自 contrib）                           | `docker/postgres/README.md`                                                                 |
+| 环境变量是唯一配置层                                                                       | ADR-0018                                                                                    |
+
+目录里现有槽位（2026-12-13 代码）：
+
+| id              | 形态   | 主键                    | 目录上的 profile               | 默认  |
+| --------------- | ------ | ----------------------- | ------------------------------ | ----- |
+| `storage`       | choice | `STORAGE_PROVIDER`      | `rustfs`（与选项无关，见缺口） | `s3`  |
+| `mail`          | choice | `MAIL_DRIVER`           | —                              | `log` |
+| `ai`            | choice | `AI_PROVIDER`           | —                              | 空    |
+| `lightrag`      | toggle | `LIGHTRAG_ENABLED`      | `lightrag`                     | 关    |
+| `semantica`     | toggle | `SEMANTICA_ENABLED`     | 无（在 `compose.graph.yaml`）  | 关    |
+| `hypergraph`    | toggle | `HYPERGRAPH_ENABLED`    | 无（在 `compose.graph.yaml`）  | 关    |
+| `mem0`          | toggle | `MEM0_ENABLED`          | `mem0`                         | 关    |
+| `rnacos`        | toggle | `RNACOS_ENABLED`        | `rnacos`                       | 关    |
+| `mcp`           | toggle | `MCP_ENABLED`           | —                              | 关    |
+| `admin_api`     | toggle | `ADMIN_API_ENABLED`     | —                              | 开    |
+| `admin_console` | toggle | `ADMIN_CONSOLE_ENABLED` | —                              | 开    |
+| `jpush`         | toggle | `JPUSH_ENABLED`         | —                              | 关    |
+| `otel`          | toggle | `OTEL_ENABLED`          | `observability`                | 开    |
+| `langfuse`      | toggle | `LANGFUSE_ENABLED`      | —                              | 关    |
+| `metrics`       | toggle | `METRICS_ENABLED`       | —                              | 开    |
+
+`compose.yaml` 里还有 `mq`、`worker`、`orchestrator`、`sentinel` 四个 profile 没有对应槽位。
+一致性检查要能表达「有意不进安装器」的豁免，否则第 1 步的 CI 会对不上。
+
+图组件今天不在主站 profile 里：`compose.graph.yaml` 整文件是一台图库机，包含
+`compose/graph/neo4j.yaml`、`compose/graph/semantica.yaml`、`compose/graph/hypergraph.yaml`。
+本体图谱（Neo4j + semantica）与知识超图谱（TypeDB）并存，`compose.graph.yaml` 写明两者互不替代。
+Neo4j 内存基线是 heap 512m + pagecache 256m（`compose/graph/neo4j.yaml`，RSS 约 1.2 GiB）。
+
+管理员脚本 `pnpm admin:seed`（`apps/monolith/scripts/admin/seed-admin.ts`）要求邮箱对应的用户
+已经 `active` 且邮箱已验证，然后 upsert 管理员角色。它不创建用户。
+
+镜像入口是根目录 `entrypoint.sh`：先 `prisma migrate deploy`，再启动 Nest。没有 `doctor` 子命令。
+应用镜像与数据库镜像由 `release.yml` / `release-db.yml` 推到发布者自己的 registry，
+`LUCENT_IMAGE` 与 `LUCENT_DB_IMAGE` 在 compose 里是必填插值。
+
+## 三、三个入口，同一份产物
+
+三条路都从第六节的目录生成，写出同一类文件：
+
+- 仓库根 `.env`（Compose 插值与 app `env_file` 共用这一份）
+- 其中的 `COMPOSE_PROFILES`（Compose 从项目 `.env` 读取，`docker compose up -d` 不必再手写 `--profile`）
+- 该 profile 若有独立 `env_file`，同一生成器一并写出。今天 LightRAG 读 `infra/lightrag/.env`，
+  Mem0 读自己的模板；只翻 app 的 `*_ENABLED` 而 sidecar 仍是空模板，服务起不来
+
+### a. 直接改文件（先做，另外两条的底）
+
+整理一份最小模板 `.env.lite.example`：只列 lite 预设下必填的键，并带 `COMPOSE_PROFILES`。
+现有 `.env.production.example` 仍是三机主站的完整运维模板，不把它删掉或改成问答稿。
+
+手改之后用 `doctor` 检查（实施顺序第 3 步）。doctor 通过，文件就和 CLI / Web 写出的文件同一标准。
+
+### b. CLI `lucent init`（主推荐路径）
+
+交互问答：
+
+- 预设 **lite / standard / full**，或改为逐项选择
+- 图谱开或关，以及开哪些（semantica / hypergraph / LightRAG；前两者并存，不是互斥）
+- 对象存储：`local` 或 `s3`（`s3` 带 `rustfs` profile；`local` 不带）
+- Postgres：内置服务，或外部实例（只接受带 `vector` 与 `zhparser` 的 PostgreSQL；见第七节）
+- 依赖要求 AI 时，询问 provider 与 key（`AI_PROVIDER` 今天的取值是 `openai-compatible` 或空）
+
+然后：生成仍为空的密钥、写文件、检查端口占用与可用内存、可选执行 `docker compose up -d`。
+
+非交互：`lucent init --preset lite --yes`。
+
+幂等：再次运行时，已有密钥保持原值，尤其是加密密钥（`CONNECTOR_ENCRYPTION_KEY`，以及目录标了
+`secret` 且已有值的键）。只给空的、标了可自动生成的项补值。已存在的管理员不重复创建。
+
+### c. Web：`lucent init --web`
+
+同一个二进制在 `127.0.0.1` 上起一个临时表单，写完与 CLI 相同的文件后进程退出。
+表单只绑定回环。不另做安装器容器，不挂载 `docker.sock`。
+
+### 预设（写入目录的 `presets`，第 1 步编码）
+
+| 预设         | 内容                                                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **lite**     | 当前 core：内置 Postgres、Redis、`WORKER_MODE=full` 的 app。`STORAGE_PROVIDER=local`，`MAIL_DRIVER=log`，AI 关，图谱 / LightRAG / Mem0 / rnacos 关。管理 API 与控制台开。密钥生成。 |
+| **standard** | lite，加上 `STORAGE_PROVIDER=s3`（profile `rustfs`）、AI provider，以及 `LIGHTRAG_ENABLED`（profile `lightrag`，并写 sidecar env）。有域名时再开反代 profile。                      |
+| **full**     | standard，加上用户选中的图组件 profile、Mem0，以及反代与自动 HTTPS。                                                                                                                |
+
+lite 对应当今 `docker compose up -d` 的默认行为，差别是存储默认从目录里的 `s3` 改为 `local`，
+这样不选对象存储也能启动。这个默认只出现在 lite 预设与 `.env.lite.example`；
+不在本计划里改 catalog 的 `defaultDeclared`（那是代码默认，留给第 1 步一起定）。
+
+直接改文件在第 1 步（模板）和第 3 步（doctor）之后可用。CLI 是第 4 步，Web 是第 6 步。
+
+## 四、运行时：控制台「能力」页
+
+在现有 Dependencies 页上呈现状态与健康，数据仍来自 `GET /api/v1/admin/dependencies` 的
+`capabilities` 与 deep health。面向终端用户时这一页称「能力」。
+
+- 基础设施开关（要起停容器、改 profile 的项）：页面展示相对当前 `.env` 的差异，以及建议执行的命令。进程内不重启容器，不挂 Docker socket。
+- 界面可写的只有非密钥、且不需要重建容器的运行时项。密钥、连接串、provider 装配留在 `.env`（与 ADR-0018、以及 rnacos 只承载非密钥热键的现行边界一致）。
+- 同一项若被环境变量与运行时覆盖同时影响，界面标出覆盖关系。优先级在第九节。
+
+## 五、CLI 技术选型
+
+Go，单个静态二进制。目标机器不需要 Node。交叉编译直接覆盖 amd64 / arm64。
+
+仓库里已有的 Go 是 `packages/contracts/go` 与 `apps/orchestrator`（队列配额，独立镜像）。
+`lucent` 安装器是第三个模块，建议放在 `apps/cli`，加入 `go.work`。它不与编排器共用二进制，
+也不随 `LUCENT_IMAGE` 发版。
+
+| 用途     | 库                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| 命令     | [cobra](https://github.com/spf13/cobra)                                                           |
+| 交互问答 | [charmbracelet/huh](https://github.com/charmbracelet/huh)（bubbletea 仅在问答不够时再引入）       |
+| Web 表单 | `net/http` + `html/template` + [htmx](https://htmx.org/)（或少量原生 JS）+ 无类名 CSS（Pico.css） |
+| 静态资源 | `embed` 进二进制，不引入前端框架、不单独构建 SPA                                                  |
+
+分发：GitHub Releases + goreleaser + 一行 `install.sh`。
+
+## 六、单一事实源
+
+扩展 `catalog.ts`。每个槽位在现有字段之外增加：
+
+```ts
+fields: Array<{
+  envKey: string;
+  required: boolean;
+  secret: boolean;
+  autoGenerate: boolean;
+}>;
+/** choice 槽位按取值决定 profile；local 不带 rustfs，s3 带 rustfs。 */
+profilesByChoice?: Record<string, string[]>;
+requires?: string[];
+conflicts?: string[];
+resourceHint?: { memory?: string; ports?: number[] };
+group: string;
+```
+
+目录级 `presets`：`lite` / `standard` / `full` 各列出槽位取值。
+
+`semantica` 与 `hypergraph` 不写入 `conflicts`（图库 compose 标明二者并存）。
+第一条 `requires`：LightRAG 依赖 AI provider。sidecar 自己的模型键在 `infra/lightrag/.env`，
+与 app 的 `AI_*` 是两套变量；`requires` 表达依赖，生成器仍要写 sidecar 那份文件。
+
+生成脚本把目录，以及 env zod schema 的 `z.toJSONSchema()`，写到一份提交进库的 `capabilities.json`。
+CI 检查这份 JSON 与代码、compose profile 名、`.env` 模板键一致。profile 有意不进安装器时在目录或豁免列表里写明。
+
+Go CLI 在构建时 `embed` 该 JSON（`go:embed` 不能读模块外的文件，构建前拷入 `apps/cli` 或由生成器写两处中的一处，CI 仍只认同一内容）。
+JSON 负责问答、必填项和 profile 推导。
+
+最终校验不在 Go 里重做。写完 `.env` 之后执行：
+
+```bash
+docker run --rm --env-file .env <lucent image> doctor
+```
+
+`doctor` 走现有 zod（含 `superRefine` 的跨字段规则），打印问题后退出，不跑迁移、不监听端口。
+实现上给 `entrypoint.sh` 一个在 `prisma migrate deploy` 之前返回的分支。
+复杂规则只维护在 `environment.validation.ts`。
+
+## 七、已知缺口
+
+1. **数据库只有 PostgreSQL。** Prisma provider 与 `vector` / `zhparser` 扩展绑在这一种库上。安装器只提供「内置 Postgres」与「外部 Postgres」。外部实例必须能 `CREATE EXTENSION vector` 与 `zhparser`。不提供 MySQL / SQLite。今天 `postgres` 服务在 core 里、没有 profile；选外部时必须能不启动内置库（给该服务加 profile，lite 预设默认包含它）。
+2. **图组件在主站 compose 之外。** Neo4j、semantica、hypergraph 要变成主站 profile，或变成单机可以 `include` 的 addon，使一台机器能按 `COMPOSE_PROFILES` 拉起。内存提示至少带上 Neo4j 已有基线（heap 512m + pagecache 256m）。
+3. **目录没有「按取值选 profile」和依赖。** `storage` 的 `composeProfile` 固定为 `rustfs`，`local` 也会对上这个 profile。`requires` / `conflicts` / `profilesByChoice` 都还没有。
+4. **没有首次创建管理员。** 只有 `scripts/admin/seed-admin.ts`，且要求用户事先存在并完成邮箱验证。lite 的 `MAIL_DRIVER=log` 发不出验证信。需要一条空库引导：创建 `active`、视为已验证的账号并授予管理员，不依赖 SMTP。镜像入口今天会迁移，不会创建这个账号。
+5. **部署文档是三机、无 TLS。** 主路径改为单机 lite。增加反代 profile，自动 HTTPS。Caddy 与 Traefik 二选一；单机 lite 推荐 Caddy（一份 Caddyfile 即自动证书）。Traefik 留给以后的 Coolify 模板，不在第一版 profile 里再嵌一套。接入反代后再把 `TRUST_PROXY` 设为 true（`.env.production.example` 已写明：没有反代时设 true 会让客户端伪造 `X-Forwarded-For`）。
+6. **`LUCENT_IMAGE` 指向发布者私有 registry。** 终端用户路径需要公开的多架构镜像。数据库镜像 `LUCENT_DB_IMAGE` 同样是私有 registry 的必填项；semantica、hypergraph 今天也不是公开多架构镜像。第 7 步把这条路径真正依赖的镜像公开，否则 `compose up` 在别人的机器上拉不下来。
+7. **图谱与知识检索需要灌数据。** 步骤见 `docs/howto/run-medicine-import.md`。安装器把这一步标成可选后置，不在 `up` 的关键路径上阻塞。
+8. **未决：Luminous 能否在运行时填写服务器地址。** 本仓没有 Luminous 客户端。本仓的 `apps/lumine` 用构建期 `VITE_LUCENT_API_BASE`（默认 `http://127.0.0.1:3000`），注释写明与 Luminous 的 `LUCENT_PROD_BASE_URL` 一样由构建注入。运行时由用户填写地址是否已支持，要到 Luminous 仓库确认后再把第 8 步从「未决」改成操作说明。
+
+## 八、实施顺序
+
+1. 扩展 catalog（字段、预设、测试）、导出 `capabilities.json`、CI 与 compose profile / `.env` 模板对账，并生成 `.env.lite.example`。
+2. 图组件进入主站 compose 的 profile（或单机可 include 的 addon）；内置 Postgres 改为可关闭。
+3. `doctor` 命令（镜像入口，复用 zod）。到这里，直接改文件的路径闭合。
+4. Go CLI `lucent init`（含 `--preset` / `--yes`、密钥幂等、端口与内存检查、可选 `compose up`）。
+5. 首次创建管理员。
+6. `lucent init --web`。
+7. 公开多架构镜像；反代 profile 与自动 HTTPS。这一步之前，端到端路径只在能拉到私有镜像的环境里成立，入口仍是 HTTP。
+8. 更新 `docs/reference/deployment.md`、`docs/howto/deploy.md` 与环境变量说明：单机 lite 成为主路径，三机保留为放大部署。部署决策有变时另写或修订 ADR。
+
+之后可选：Coolify / Runtipi 的一键模板。模板只包装同一份 compose，不把 Coolify 控制平面重新设为部署模型（[ADR-0017](../docs/reference/adr/0017-coolify-deployment.md) 已退役）。
+
+## 九、风险
+
+| 风险                              | 处置                                                                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.env` 与界面各写一份，漂移       | 优先级：基础设施与密钥以 `.env` 为准；界面只改运行时热键。被覆盖的项在「能力」页标出。参照 Immich 配置文件与 Mattermost 的系统控制台：环境给出的值在界面上可见、可辨认，避免两处静默不一致。 |
+| 再次运行安装器把密钥重新生成      | 幂等规则写死：已有值不改。`CONNECTOR_ENCRYPTION_KEY` 一变，已存的连接器凭据就解不开。doctor 不负责轮换密钥。                                                                                 |
+| 依赖开了一半                      | `requires` 在生成时就拒绝（开 LightRAG 却没有 AI provider 写不出文件）。doctor 用 zod 再挡一层。界面上的基础设施变更只给 diff 和命令，不在容器已起、配置未齐时自动重启。                     |
+| doctor 与 catalog / JSON 各说各话 | CI 对账 JSON、profile 与模板。跨字段规则只存在于 zod；Go 不复制 `superRefine`。doctor 失败时以 zod 的报错为最终结论。                                                                        |
+
+## 十、参考
+
+安装器与 Compose 剖面：
+
+- [Appwrite 安装](https://appwrite.io/docs/advanced/self-hosting/installation)
+- [Dify Docker（`COMPOSE_PROFILES`）](https://github.com/langgenius/dify/tree/main/docker)
+- [RAGFlow Docker](https://github.com/infiniflow/ragflow/tree/main/docker)
+- [Docker Compose profiles](https://docs.docker.com/compose/how-tos/profiles/)
+- [Supabase 自托管](https://supabase.com/docs/guides/self-hosting/docker)
+- [Twenty 自托管配置](https://docs.twenty.com/developers/self-host/capabilities/setup)
+- [Immich 配置文件](https://docs.immich.app/install/config-file)
+- [Nextcloud 安装向导](https://docs.nextcloud.com/server/latest/admin_manual/installation/installation_wizard.html)
+- [Mastodon 安装](https://docs.joinmastodon.org/admin/install/)
+- [Coolify Compose](https://coolify.io/docs/knowledge-base/docker/compose)
+
+实现：
+
+- [zod JSON Schema](https://zod.dev/json-schema)（`z.toJSONSchema()`）
+- [cobra](https://github.com/spf13/cobra)
+- [huh](https://github.com/charmbracelet/huh)
+- [htmx](https://htmx.org/)
