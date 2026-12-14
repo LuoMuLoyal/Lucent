@@ -28,9 +28,8 @@ export const Route = createFileRoute('/personal/album/')({
 /**
  * Personal album — a sibling of About under the Personal project rail.
  *
- * Skeleton only: the photo grid lands later (see the album plan). Same shell
- * frame as the other project pages so switching left-rail entries stays an
- * ordinary navigation.
+ * Skeleton only: the photo grid lands later. Same shell frame as the other
+ * project pages so switching left-rail entries stays an ordinary navigation.
  */
 function AlbumPage() {
   usePageTitle('title.album')

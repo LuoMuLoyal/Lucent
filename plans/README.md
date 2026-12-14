@@ -30,4 +30,7 @@ YYYY-MM-DD-short-task-name.md
 3. Move durable decisions into the owning docs.
 4. Delete the plan file once it stops being the active execution source.
 
-已完成的计划按约定直接删除
+已完成的计划按约定直接删除。
+
+**其它文档不要链到具体的 `plans/*.md`。** 计划是临时执行源，路径会随删除消失；
+需要对外可引用的结论写进 ADR、howto、迁移日志或模块 README，而不是「见某份计划」。
