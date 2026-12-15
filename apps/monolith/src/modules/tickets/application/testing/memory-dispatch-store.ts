@@ -47,7 +47,7 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
 
   findOpenTicket(ticketId: string): Promise<AgentTicketRecord | null> {
     const ticket = this.tickets.get(ticketId);
-    if (ticket == null || ticket.stage === 'ended') {
+    if (ticket == null || ticket.stage !== 'open') {
       return Promise.resolve(null);
     }
     return Promise.resolve(ticket);
@@ -276,7 +276,7 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
         continue;
       }
       const ticket = this.tickets.get(sub.ticketId);
-      if (ticket != null && ticket.stage !== 'ended') {
+      if (ticket != null && ticket.stage === 'open') {
         ids.push(sub.ticketId);
       }
     }
@@ -492,5 +492,50 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
 
   workerSessionId(ticketId: string): string | null {
     return this.tickets.get(ticketId)?.workerSessionId ?? null;
+  }
+
+  listRunningAssignmentsStartedBefore(
+    before: Date,
+  ): Promise<readonly AgentAssignmentRecord[]> {
+    return Promise.resolve(
+      [...this.assignments.values()].filter(
+        (a) =>
+          a.status === 'running' &&
+          a.startedAt != null &&
+          a.startedAt.getTime() < before.getTime(),
+      ),
+    );
+  }
+
+  blockTicket(ticketId: string, reason: string): Promise<void> {
+    const ticket = this.tickets.get(ticketId);
+    if (ticket == null) {
+      return Promise.resolve();
+    }
+    this.tickets.set(ticketId, {
+      ...ticket,
+      stage: 'blocked',
+      endedReason: reason,
+      updatedAt: new Date(),
+    });
+    return Promise.resolve();
+  }
+
+  ticketStage(ticketId: string): string | null {
+    return this.tickets.get(ticketId)?.stage ?? null;
+  }
+
+  /** Test helper: force Assignment.startedAt into the past. */
+  backdateAssignmentStart(assignmentId: string, startedAt: Date): void {
+    const existing = this.assignments.get(assignmentId);
+    if (existing == null) {
+      return;
+    }
+    this.assignments.set(assignmentId, {
+      ...existing,
+      status: 'running',
+      startedAt,
+      updatedAt: new Date(),
+    });
   }
 }

@@ -45,7 +45,7 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
 
   async findOpenTicket(ticketId: string): Promise<AgentTicketRecord | null> {
     const row = await this.prisma.agentTicket.findFirst({
-      where: { id: ticketId, stage: { not: 'ended' } },
+      where: { id: ticketId, stage: 'open' },
     });
     return row == null ? null : mapTicket(row);
   }
@@ -246,7 +246,7 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
       where: {
         threadId,
         kind: 'followup',
-        ticket: { stage: { not: 'ended' } },
+        ticket: { stage: 'open' },
       },
       select: { ticketId: true },
     });
@@ -355,6 +355,29 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
       },
     });
     return mapAssignment(row);
+  }
+
+  async listRunningAssignmentsStartedBefore(
+    before: Date,
+  ): Promise<readonly AgentAssignmentRecord[]> {
+    const rows = await this.prisma.agentAssignment.findMany({
+      where: {
+        status: 'running',
+        startedAt: { lt: before },
+      },
+      orderBy: { startedAt: 'asc' },
+    });
+    return rows.map(mapAssignment);
+  }
+
+  async blockTicket(ticketId: string, reason: string): Promise<void> {
+    await this.prisma.agentTicket.update({
+      where: { id: ticketId },
+      data: {
+        stage: 'blocked',
+        endedReason: reason,
+      },
+    });
   }
 }
 

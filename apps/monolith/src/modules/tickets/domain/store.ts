@@ -131,4 +131,11 @@ export abstract class AgentDispatchStore {
     readonly report: Readonly<Record<string, unknown>>;
     readonly end?: boolean;
   }): Promise<AgentAssignmentRecord>;
+
+  /** Running assignments whose startedAt is strictly before `before`. */
+  abstract listRunningAssignmentsStartedBefore(
+    before: Date,
+  ): Promise<readonly AgentAssignmentRecord[]>;
+
+  abstract blockTicket(ticketId: string, reason: string): Promise<void>;
 }
