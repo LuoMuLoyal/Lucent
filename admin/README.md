@@ -52,6 +52,8 @@ The SPA is served by the Lucent backend at `/admin` from the same origin as the 
 
 Screens backed by a Lucent endpoint live under **Overview**, **Accounts** (users, administrators, clinic-summary shares, data browser), **Content**, **Metrics & audit**, and **Operations** (connectors, skills, dependencies, queues). Each entry is hidden when the signed-in administrator lacks the permission its endpoint requires. Write controls are also hidden without the matching write permission; the API still re-checks every mutation.
 
+The Operations sidebar adds a Notifications page: a batch form (title, content, optional action route, push switch) that selects recipients individually or by account filter (max 100), reports per-recipient outcomes, and lists push deliveries with a Retry action for `failed` rows (ops:write).
+
 Users can receive an admin-sent `system_announcement` with optional JPush push and an operations-triggered manual Today-analysis refresh when the administrator holds `ops:write`; both actions are available on the user detail page.
 
 Users, shares, skills, connectors and audit logs use server-side pagination with the shadcn `Pagination` footer (page kept in the URL). The data browser supports `sort`/`order`, offers an export-retry action for failed or unavailable `export-requests` rows when the administrator holds `ops:write`, and exposes the read-only wake-scheduling, DrugBank extension, Onsides, layout, domain-event and medicine-notify-mark resources. Dependencies renders capability declarations, the runtime snapshot values, and LightRAG reindex controls for both the `qa` and `leaflet` workspaces with an optional ingest limit.

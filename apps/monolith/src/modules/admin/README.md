@@ -44,7 +44,9 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/ops/knowledge/imports`：`ops:read`，药品知识库导入批次状态汇总与最近 20 条。
 - `POST /api/v1/admin/ops/lightrag/reindex`：`ops:write`，从 chunk 表重建 LightRAG workspace（`qa`/`leaflet`，可 `reset`/`limit`/`dryRun`）；不等待 pipeline 跑干。
 - `POST /api/v1/admin/export-requests/:id/retry`：`ops:write`，失败/不可用导出单重回队。
-- `POST /api/v1/admin/notifications/send`：`ops:write`，为最多 100 个未删除用户创建 `system_announcement` 站内通知并可选择 JPush 推送；任一收件人不存在则整批 404，写入走 notifications owner，逐收件人返回 created/failed 与 push sent/not_configured/failed/skipped，审计 `admin.notifications.send`（只记计数与 push 开关，不记正文）。
+- `POST /api/v1/admin/notifications/send`：`ops:write`，为最多 100 个未删除用户创建 `system_announcement` 站内通知并可选择 JPush 推送，同时落批次与逐收件人推送投递记录；任一收件人不存在则整批 404，写入走 notifications owner，逐收件人返回 created/failed 与 push sent/not_configured/failed/skipped，审计 `admin.notifications.send`（只记计数与 push 开关，不记正文）。
+- `GET /api/v1/admin/notifications/push-deliveries`：`ops:read`，分页列出管理端通知的推送投递记录（可按 `status`/`batchId`/`userId` 过滤），含用户邮箱、批次标题、尝试次数与最近错误。
+- `POST /api/v1/admin/notifications/push-deliveries/:id/retry`：`ops:write`，只重试 `failed` 的推送投递（`sent`/`not_configured`/`skipped`/`pending` → 400；未知 → 404），只重发 JPush，不重建站内通知；结果回写状态、尝试次数与错误并审计 `admin.notifications.push.retry`。每次发送（含 `push:false`）会落 `AdminNotificationBatch` 与逐收件人 `AdminPushDelivery`（`push` 关闭时状态 `skipped`）。
 - `POST /api/v1/admin/analysis/:userId/refresh`：`ops:write`，代一个用户发起今日分析手动刷新（可带 `date`）；复用 AnalysisService/AnalysisQueueService 的冷却、源版本与预算约束，审计 `admin.analysis.refresh`。该端点在 AdminOpsModule 中单独挂载，AnalysisModule 因此导出 AnalysisService、AnalysisQueueService 与 materialization token。
 - `GET /api/v1/admin/shares/clinic-summary`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
 - `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
