@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { AgentDispatchEngine } from '../domain/engine.js';
-import type { ReceiveResult, ReceiveTriggerInput } from '../domain/model.js';
+import type { ReceiveResult, ReceiveTriggerInput } from '../../domain/model.js';
+import { AgentDispatchEngine } from './dispatch-engine.js';
 
 /**
  * Coordinates periodic and on-demand passes that advance due dispatch work.
  *
  * Aligns with dsh-superagent-prototype `passes.ts`: coalesce concurrent
- * callers, never wake a model from the idle tick. Sources call
- * {@link receive}; the BullMQ scheduler calls {@link request}.
+ * callers, never wake a model from the idle tick. Source adapters call
+ * {@link receive}; the BullMQ queue adapter calls {@link request}.
  */
 @Injectable()
 export class TicketPasses {
@@ -68,7 +68,6 @@ export class TicketPasses {
     if (this.closing) {
       return;
     }
-    // Phase A: no outbox effects yet — only evaluateDue (still model-free).
     await this.engine.evaluateDue();
   }
 }

@@ -18,6 +18,21 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 
 不引入 DSH 进程，不 fork 原型仓库。`apps/orchestrator`（Go）是队列配额，与本模块无关。
 
+## 分层（ADR-0024）
+
+依赖只向内：`adapters → application → domain`；`infrastructure` 实现 port。
+
+| 层             | 放什么                           | 本模块路径                                          |
+| -------------- | -------------------------------- | --------------------------------------------------- |
+| domain         | 类型、仓库 port、纯策略（无 IO） | `domain/model`、`domain/store`、`domain/policies/*` |
+| application    | 用例服务、出站 port、默认实现    | `application/services/*`、`application/ports/*`     |
+| adapters       | 入站：队列 tick、Source ACL      | `adapters/queue`、`adapters/sources`                |
+| infrastructure | Prisma 等出站实现                | `infrastructure/persistence`                        |
+
+- **不要**把编排类（Engine / Passes）放进 `domain/`。
+- **不要**让 `domain` 依赖 Nest、Prisma 或 `application`。
+- 测试用内存 Store 放在 `application/testing/`，不是 production infrastructure。
+
 ## 边界
 
 | 做                                                                | 不做                            |
@@ -29,11 +44,11 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 
 ## 运行时
 
-- `TicketPassesQueue` 在消费角色注册 BullMQ `every: 2000ms` 任务（队列名
-  `lucent-ticket-passes`）。
-- 每 tick 调用 `TicketPasses.request` → `AgentDispatchEngine.evaluateDue`。
-- Phase A 的 `evaluateDue` 为空实现（零模型）；Gate / Eval / Assessor 后续阶段补。
-- `receive` 已可用：按 `(userId, source, sourceEventId)` 幂等写入 Trigger，并 upsert Thread。
+- `TicketPassesQueue` 在消费角色注册 BullMQ `every: 2000ms`（`lucent-ticket-passes`）。
+- 每 tick：`TicketPasses.request` → `AgentDispatchEngine.evaluateDue`。
+- Gate（`domain/policies/gate`）无模型；Assessor 默认规则实现（`RuleDispatchAssessor`），仍无 LLM。
+- `receive` 按 `(userId, source, sourceEventId)` 幂等写入 Trigger，并 upsert Thread。
+- `ReminderDueSource` 是入站适配器；默认 Gate 关掉 proactive，提醒 due 会被 `filtered`。
 
 ## 表
 
@@ -43,5 +58,5 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 ## 硬规则
 
 - Subscription 只传事件，不授予执行权（后续阶段）。
-- 禁止用 sleep / 轮询 / 「等消息」撑会话（Assessor 提示词与守卫后续阶段）。
+- 禁止用 sleep / 轮询 / 「等消息」撑会话。
 - 本模块约定写在 README 与迁移日志，**不进 ADR**。

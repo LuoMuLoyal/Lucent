@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AgentDispatchEngine } from '../domain/engine.js';
+import type { AgentDispatchEngine } from './dispatch-engine.js';
 import { TicketPasses } from './passes.js';
 
 function buildEngine(
@@ -24,7 +24,6 @@ describe('TicketPasses', () => {
       threadKey: 'reminder:1',
       payload: {},
     });
-    // receive() schedules request() → pump(); wait for the coalesced tick.
     await vi.waitFor(() => {
       expect(engine.evaluateDue).toHaveBeenCalled();
     });
@@ -43,7 +42,6 @@ describe('TicketPasses', () => {
       threadKey: 'reminder:1',
       payload: {},
     });
-    // Give any accidental request a chance to schedule.
     await Promise.resolve();
 
     expect(engine.evaluateDue).not.toHaveBeenCalled();

@@ -1,8 +1,8 @@
 /**
  * SuperAgent-shaped wake dispatch domain types.
  *
- * No Prisma, no Nest. The Engine mutates these shapes through a Store port;
- * adapters map them to rows.
+ * No Prisma, no Nest, no IO. Application services mutate these shapes through
+ * {@link AgentDispatchStore}; infrastructure maps them to rows.
  */
 
 export const AGENT_SOURCES = [

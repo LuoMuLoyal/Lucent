@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
-import type { TicketPasses } from '../../application/passes.js';
+import type { TicketPasses } from '../../application/services/passes.js';
 import { TICKET_PASSES_EVERY_MS, TicketPassesQueue } from './passes-queue.js';
 
 interface CapturedQueue {

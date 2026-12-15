@@ -3,7 +3,7 @@ import type { Queue } from 'bullmq';
 
 import { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
 import { QUEUE_NAMES } from '../../../../common/queue/queue-names.js';
-import { TicketPasses } from '../../application/passes.js';
+import { TicketPasses } from '../../application/services/passes.js';
 
 /** BullMQ queue for the high-frequency ticket pass tick. */
 export const TICKET_PASSES_QUEUE_NAME = QUEUE_NAMES.ticketPasses;

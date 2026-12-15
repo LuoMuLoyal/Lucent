@@ -2,8 +2,13 @@ import { Module } from '@nestjs/common';
 
 import { PrismaModule } from '../../prisma/index.js';
 import { TicketPassesQueue } from './adapters/queue/passes-queue.js';
-import { TicketPasses } from './application/passes.js';
-import { AgentDispatchEngine } from './domain/engine.js';
+import { ReminderDueSource } from './adapters/sources/reminder-due.js';
+import { DispatchAssessor } from './application/ports/assessor.js';
+import { DispatchPolicyReader } from './application/ports/policy-reader.js';
+import { AgentDispatchEngine } from './application/services/dispatch-engine.js';
+import { DefaultDispatchPolicyReader } from './application/services/default-policy-reader.js';
+import { TicketPasses } from './application/services/passes.js';
+import { RuleDispatchAssessor } from './application/services/rule-assessor.js';
 import { AgentDispatchStore } from './domain/store.js';
 import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-store.js';
 
@@ -12,14 +17,15 @@ import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-st
   providers: [
     PrismaAgentDispatchStore,
     { provide: AgentDispatchStore, useExisting: PrismaAgentDispatchStore },
-    {
-      provide: AgentDispatchEngine,
-      useFactory: (store: AgentDispatchStore) => new AgentDispatchEngine(store),
-      inject: [AgentDispatchStore],
-    },
+    DefaultDispatchPolicyReader,
+    { provide: DispatchPolicyReader, useExisting: DefaultDispatchPolicyReader },
+    RuleDispatchAssessor,
+    { provide: DispatchAssessor, useExisting: RuleDispatchAssessor },
+    AgentDispatchEngine,
     TicketPasses,
     TicketPassesQueue,
+    ReminderDueSource,
   ],
-  exports: [TicketPasses, AgentDispatchEngine],
+  exports: [TicketPasses, AgentDispatchEngine, ReminderDueSource],
 })
 export class TicketsModule {}

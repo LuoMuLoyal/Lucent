@@ -3,8 +3,12 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import type {
+  AgentEvalRecord,
+  AgentTicketRecord,
   AgentThreadRecord,
   AgentTriggerRecord,
+  EvalDecision,
+  MandateVia,
   TriggerDisposition,
 } from '../../domain/model.js';
 import { AgentDispatchStore } from '../../domain/store.js';
@@ -76,6 +80,113 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
     });
     return mapTrigger(row);
   }
+
+  async listThreadIdsWithQueuedTriggers(): Promise<readonly string[]> {
+    const rows = await this.prisma.agentTrigger.findMany({
+      where: { disposition: 'queued' },
+      select: { threadId: true },
+      distinct: ['threadId'],
+    });
+    return rows.map((row) => row.threadId);
+  }
+
+  async listQueuedTriggers(
+    threadId: string,
+  ): Promise<readonly AgentTriggerRecord[]> {
+    const rows = await this.prisma.agentTrigger.findMany({
+      where: { threadId, disposition: 'queued' },
+      orderBy: { receivedAt: 'asc' },
+    });
+    return rows.map(mapTrigger);
+  }
+
+  async threadAcceptedSince(threadId: string, since: Date): Promise<boolean> {
+    const count = await this.prisma.agentTicket.count({
+      where: {
+        createdAt: { gte: since },
+        eval: { threadId },
+      },
+    });
+    return count > 0;
+  }
+
+  async markTriggersDisposition(
+    triggerIds: readonly string[],
+    disposition: TriggerDisposition,
+    filterReason?: string | null,
+  ): Promise<void> {
+    if (triggerIds.length === 0) {
+      return;
+    }
+    await this.prisma.agentTrigger.updateMany({
+      where: { id: { in: [...triggerIds] } },
+      data: {
+        disposition,
+        ...(filterReason === undefined ? {} : { filterReason }),
+      },
+    });
+  }
+
+  async createEval(input: {
+    readonly userId: string;
+    readonly threadId: string;
+    readonly triggerIds: readonly string[];
+    readonly primaryTriggerId: string;
+  }): Promise<AgentEvalRecord> {
+    const row = await this.prisma.agentEval.create({
+      data: {
+        userId: input.userId,
+        threadId: input.threadId,
+        triggerIds: [...input.triggerIds],
+        primaryTriggerId: input.primaryTriggerId,
+        status: 'open',
+      },
+    });
+    return mapEval(row);
+  }
+
+  async decideEval(input: {
+    readonly evalId: string;
+    readonly decision: EvalDecision;
+    readonly decisionReason: Readonly<Record<string, unknown>>;
+  }): Promise<AgentEvalRecord> {
+    const row = await this.prisma.agentEval.update({
+      where: { id: input.evalId },
+      data: {
+        status: 'decided',
+        decision: input.decision,
+        decisionReason: input.decisionReason as Prisma.InputJsonValue,
+        decidedAt: new Date(),
+      },
+    });
+    return mapEval(row);
+  }
+
+  async createTicket(input: {
+    readonly userId: string;
+    readonly evalId: string;
+    readonly originTriggerId: string;
+    readonly mandateVia: MandateVia;
+    readonly mandateMeta: Readonly<Record<string, unknown>> | null;
+  }): Promise<AgentTicketRecord> {
+    const metaJson =
+      input.mandateMeta == null
+        ? null
+        : (input.mandateMeta as Prisma.InputJsonValue);
+    const row = await this.prisma.agentTicket.create({
+      data: {
+        userId: input.userId,
+        evalId: input.evalId,
+        originTriggerId: input.originTriggerId,
+        mandateVia: input.mandateVia,
+        ...(metaJson == null ? {} : { mandateMeta: metaJson }),
+        assignments: {
+          create: { status: 'pending' },
+        },
+      },
+    });
+    return mapTicket(row);
+  }
 }
 
 function mapThread(row: {
@@ -121,6 +232,70 @@ function mapTrigger(row: {
     disposition: row.disposition as TriggerDisposition,
     filterReason: row.filterReason,
     receivedAt: row.receivedAt,
+  };
+}
+
+function mapEval(row: {
+  id: string;
+  userId: string;
+  threadId: string;
+  triggerIds: string[];
+  primaryTriggerId: string;
+  status: string;
+  candidateDeliveredAt: Date | null;
+  deadlineAt: Date | null;
+  decision: string | null;
+  decisionReason: unknown;
+  decidedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}): AgentEvalRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    threadId: row.threadId,
+    triggerIds: row.triggerIds,
+    primaryTriggerId: row.primaryTriggerId,
+    status: row.status as AgentEvalRecord['status'],
+    candidateDeliveredAt: row.candidateDeliveredAt,
+    deadlineAt: row.deadlineAt,
+    decision: row.decision as AgentEvalRecord['decision'],
+    decisionReason: asRecord(row.decisionReason),
+    decidedAt: row.decidedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function mapTicket(row: {
+  id: string;
+  userId: string;
+  evalId: string;
+  originTriggerId: string;
+  mandateVia: string;
+  mandateMeta: unknown;
+  stage: string;
+  workerSessionId: string | null;
+  endedAt: Date | null;
+  endedOutcome: string | null;
+  endedReason: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}): AgentTicketRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    evalId: row.evalId,
+    originTriggerId: row.originTriggerId,
+    mandateVia: row.mandateVia as MandateVia,
+    mandateMeta: asRecord(row.mandateMeta),
+    stage: row.stage as AgentTicketRecord['stage'],
+    workerSessionId: row.workerSessionId,
+    endedAt: row.endedAt,
+    endedOutcome: row.endedOutcome,
+    endedReason: row.endedReason,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   };
 }
 
