@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { SwaggerModule } from '@nestjs/swagger';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
+import yaml from 'yaml';
 
 // ESM equivalent of __dirname (scripts/ is a "type": "module" package).
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
@@ -803,27 +804,54 @@ async function main() {
     );
   }
 
-  const outputPath = path.resolve(
+  const generatedDir = path.resolve(
     workspaceRoot,
     'docs',
     'reference',
     'generated',
-    'openapi.json',
   );
+  const jsonPath = path.join(generatedDir, 'openapi.json');
+  const yamlPath = path.join(generatedDir, 'openapi.yaml');
+
   const json = `${JSON.stringify(document, null, 2)}\n`;
-  const formatted = await formatJsonWithRepoPrettier(json, outputPath, appRoot);
-  // Write via temp file + rename so the committed artifact is replaced
-  // atomically (no partial file if the export fails midway).
-  const tmpPath = `${outputPath}.tmp`;
+  const formattedJson = await formatJsonWithRepoPrettier(
+    json,
+    jsonPath,
+    appRoot,
+  );
+  // One document, two equivalent serializations: YAML is derived from the
+  // same in-memory object, never hand-edited. No anchors/aliases so consumers
+  // that parse YAML naively still see the same tree as the JSON file.
+  const formattedYaml = yaml.stringify(document, {
+    aliasDuplicateObjects: false,
+    lineWidth: 0,
+  });
+
+  // Write both via temp files before renaming, so a serializer failure never
+  // leaves one artifact updated and the other stale.
+  const outputs = [
+    { path: jsonPath, content: formattedJson },
+    { path: yamlPath, content: formattedYaml },
+  ];
+  const tmpFiles: Array<{ tmp: string; target: string }> = [];
   try {
-    fs.writeFileSync(tmpPath, toWorktreeEol(formatted, appRoot), 'utf-8');
-    fs.renameSync(tmpPath, outputPath);
+    for (const output of outputs) {
+      const tmp = `${output.path}.tmp`;
+      fs.writeFileSync(tmp, toWorktreeEol(output.content, appRoot), 'utf-8');
+      tmpFiles.push({ tmp, target: output.path });
+    }
+    for (const file of tmpFiles) {
+      fs.renameSync(file.tmp, file.target);
+    }
   } catch (error) {
-    fs.rmSync(tmpPath, { force: true });
+    for (const file of tmpFiles) {
+      fs.rmSync(file.tmp, { force: true });
+    }
     throw error;
   }
 
-  console.log(`OpenAPI spec exported to: ${outputPath}`);
+  console.log(`OpenAPI JSON exported to: ${jsonPath}`);
+  console.log(`OpenAPI YAML exported to: ${yamlPath}`);
   console.log(`Paths: ${Object.keys(document.paths).length}`);
   console.log(
     `Schemas: ${Object.keys(document.components?.schemas ?? {}).length}`,
