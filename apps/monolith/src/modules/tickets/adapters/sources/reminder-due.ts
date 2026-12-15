@@ -1,27 +1,23 @@
 import { Injectable } from '@nestjs/common';
 
+import {
+  ReminderDueIngress,
+  type ReminderDueEvent,
+} from '../../application/ports/reminder-due-ingress.js';
 import { TicketPasses } from '../../application/services/passes.js';
 import type { ReceiveResult } from '../../domain/model.js';
 
-export interface ReminderDueEvent {
-  readonly userId: string;
-  readonly reminderId: string;
-  /** ISO instant used for idempotency with the reminder delivery. */
-  readonly scheduledFor: Date;
-  readonly localHour?: number;
-  readonly label?: string | null;
-}
-
 /**
- * Reminder-due Source: turns a dispatched medicine reminder into a Trigger.
+ * Adapter: reminder-due → TicketPasses.receive (observation Trigger).
  *
- * Default Gate keeps proactive off, so these land as `filtered` until a later
- * phase opens the policy. The path exists so Pass / Eval plumbing is exercised
- * by a real producer.
+ * Default Gate keeps proactive off, so these land as `filtered` until policy
+ * opens. The path still exercises Pass / Eval plumbing from a real producer.
  */
 @Injectable()
-export class ReminderDueSource {
-  constructor(private readonly passes: TicketPasses) {}
+export class ReminderDueSource extends ReminderDueIngress {
+  constructor(private readonly passes: TicketPasses) {
+    super();
+  }
 
   async ingest(event: ReminderDueEvent): Promise<ReceiveResult | 'closing'> {
     const scheduledIso = event.scheduledFor.toISOString();
