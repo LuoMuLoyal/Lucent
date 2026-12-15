@@ -100,6 +100,7 @@ describe('Admin dependencies API (e2e)', () => {
       lightrag: { enabled: expect.any(Boolean) },
       semantica: { enabled: expect.any(Boolean) },
       mem0: { enabled: expect.any(Boolean) },
+      capabilities: expect.any(Array),
       health: {
         status: expect.stringMatching(/^(ok|error|degraded|shutting_down)$/),
         details: expect.any(Object),
