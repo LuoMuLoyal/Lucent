@@ -12,7 +12,7 @@ export interface AssessorOutcome {
 }
 
 /**
- * Rule assessor — Phase B slow path without a model call.
+ * Rule assessor — Rule slow path without a model call.
  *
  * Explicit requests are accepted. Observations are ignored (stay silent)
  * unless a later LLM assessor replaces this. Pure function: no IO.

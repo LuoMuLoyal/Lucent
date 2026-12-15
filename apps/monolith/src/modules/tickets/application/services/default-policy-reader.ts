@@ -6,7 +6,7 @@ import {
 } from '../../domain/policies/gate.js';
 import { DispatchPolicyReader } from '../ports/policy-reader.js';
 
-/** Phase B default: proactive off for every user. */
+/** Default: proactive off for every user. */
 @Injectable()
 export class DefaultDispatchPolicyReader extends DispatchPolicyReader {
   forUser(_userId: string): Promise<GatePolicy> {

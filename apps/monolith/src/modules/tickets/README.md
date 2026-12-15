@@ -48,7 +48,8 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 - 每 tick：`TicketPasses.request` → `AgentDispatchEngine.evaluateDue`。
 - Gate（`domain/policies/gate`）无模型；Assessor 默认规则实现（`RuleDispatchAssessor`），仍无 LLM。
 - `receive` 按 `(userId, source, sourceEventId)` 幂等写入 Trigger，并 upsert Thread。
-- `ReminderDueSource` 是入站适配器；默认 Gate 关掉 proactive，提醒 due 会被 `filtered`。
+- 入站端口 `ReminderDueIngress`（reminder 只依赖 port）；适配器 `ReminderDueSource`。
+- reminder 派发成功后 Optional 注入；默认 Gate 关掉 proactive，提醒 due 会被 `filtered`。
 
 ## 表
 

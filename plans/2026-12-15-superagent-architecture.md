@@ -4,7 +4,7 @@ title: SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
 # SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
-> 状态：**Phase A 已落地，Phase B 待实施**。2026-12-15 起草。
+> 状态：**Phase A–B 已落地，Phase C 待实施**。2026-12-15 起草。
 >
 > 本文件是临时执行源，**其它文档不要链到本路径**；可复用约定写进模块 README /
 > 迁移日志后删除本文件（`plans/README.md`）。**不进 ADR**——这是执行形状与分期，
@@ -110,23 +110,14 @@ Mandate / proposal 确认路径上。Router 不写「实现计划」；Worker �
 `TicketPasses`、BullMQ `lucent-ticket-passes` every 2s、模块 README。约定见
 `src/modules/tickets/README.md`。
 
-### Phase B — Fast Path + 候选 Eval（第一条主动路径）
+### Phase B — Fast Path + 候选 Eval（已落地）
 
-优先接一条真实 Source，避免空转架构：建议 **reminder 漏服 / 连续模式**（与
-2026-09-02 P2-2/P2-3 对齐）或 **record 落库后分析就绪**。
-
-- [ ] **B-1 Source 适配**  
-      上游写 Outbox/队列 → `receive(trigger)`；幂等（同 id 不重复入库）。
-- [ ] **B-2 Gate（无模型）**  
-      用户 proactive 开关、静默时段、冷却、去重；不过门直接 `filtered`。
-- [ ] **B-3 Eval 叫醒**  
-      过门后：轻量模型（或先规则+可选模型）产出 accept/ignore；accept 建 Ticket +
-      Mandate；对外只走通知 + 可点入会话 / proposal，**不静默写业务表**。
-- [ ] **B-4 同 Thread 批处理**  
-      一轮 Eval 合并排队 Trigger（原型 batch）；不是常驻 Router 批处理。
-- [ ] **B-5 提示词与守卫**  
-      Router/Orchestrator 提示：有事决策、没事结束；代码层拒绝 sleep / 超长 wait 工具
-      （若暴露）。
+- Source：`ReminderDueIngress` + `ReminderDueSource`；reminder 派发成功后
+  `Optional` 注入接入（默认 Gate 关 proactive → observation 被 `filtered`）。
+- Gate：`domain/policies/gate`（proactive / quiet hours / cooldown）。
+- Assessor：规则实现（显式请求 accept，observation ignore）；仍无 LLM。
+- 同 Thread 排队 Trigger 合成一次 Eval；accept 建 Ticket + pending Assignment。
+- B-5（模型提示词 / sleep 守卫）：延后到 LLM Assessor；规则路径无可 sleep 工具。
 
 ### Phase C — Subscription 直通
 
