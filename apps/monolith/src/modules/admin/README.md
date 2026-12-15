@@ -59,7 +59,7 @@ x-lucent-owner: backend
 - `GET/PUT /api/v1/admin/content/legal`：读写权限分别为 `content:read` / `content:write`；写路径调用 legal owner service、失效公开缓存并记录 actor 与变更摘要。
 - `GET/POST/PUT/DELETE /api/v1/admin/content/safety-tips`：读写权限分别为 `content:read` / `content:write`；写路径调用 medicines owner service、失效缓存并审计 actor 与前后摘要。
 - `GET/PUT /api/v1/admin/content/qa-chunks[/:id]`：读写权限分别为 `content:read` / `content:write`；列表支持 `page`/`limit`(≤100)/`q`(跨 `qaId`/`question`/`answer`，大小写不敏感)/`safetyLabel` 过滤（取值 `safe`/`caution`/`blocked`，对齐导入脚本的 `safety_label` CHECK 约束），写路径调用 medicines owner service 并审计 actor 与前后摘要。`qaId` 不可改（语料身份，检索索引文档名为 `qa:<qaId>:0`）；编辑只落库，assistant 检索走 LightRAG `qa` workspace，重建索引后才生效；重新导入会覆盖整表。
-- `GET/POST/PUT/DELETE /api/v1/admin/data/:resource[/:id]`：通用数据层。读需 `data:read`，写需 `data:write`（仅 `SUPER_ADMIN`）。`:resource` 是 `constants/resource-registry.ts` 的 kebab-case 键，未知键 → 404。列表支持 `page`/`limit`(≤100)/`q`/`userId`/`sort`/`order`；行按 `omitFields` 剔除敏感列。写入按 `writableFields` 白名单（未声明字段 → 400），`readOnly` 资源 → 403，软删表 `DELETE` 走 `deletedAt` 软删，唯一冲突 409、缺行 404。审计 `admin.data.{create,update,delete}` 只记字段名不记值。走 owner 端点写入的缓存失效不覆盖通用写路径，故 `legal`/`medicine-safety-tips` 优先用 `content/*` 端点。
+- `GET/POST/PUT/DELETE /api/v1/admin/data/:resource[/:id]`：通用数据层。读需 `data:read`，写需 `data:write`（仅 `SUPER_ADMIN`）。`:resource` 是 `constants/resource-registry.ts` 的 kebab-case 键，未知键 → 404。列表支持 `page`/`limit`(≤100)/`q`/`userId`/`sort`/`order`；行按 `omitFields` 剔除敏感列。写入按 `writableFields` 白名单（未声明字段 → 400），`readOnly` 资源 → 403，软删表 `DELETE` 走 `deletedAt` 软删，唯一冲突 409、缺行 404。审计 `admin.data.{create,update,delete}` 只记字段名不记值。走 owner 端点写入的缓存失效不覆盖通用写路径，故 `legal`/`medicine-safety-tips` 优先用 `content/*` 端点。`admin-users`、`user-sessions`、`user-clinic-summary-shares` 为只读，分别由 `/admin/admins`、auth 会话撤销与 clinic-share 端点承担写入；Tickets/Agent 六表、DrugBank 扩展表、Onsides、Layout、DomainEvent、UserMedicineNotifyMark 以只读方式接入浏览器。
 
 ## 队列面板（/admin/queues）
 
@@ -78,7 +78,7 @@ bull-board 面板，直接挂在 Fastify 上（不经 Nest 控制器），与 `/
 - `services/console.service.ts`：只读聚合、用户摘要和审计列表编排；由模块 barrel 导出供 API provider 调用。
 - `services/admins.service.ts`：`admin_users` 写所有者——列出/改派/撤销管理员角色，强制「不得改自己」「不得撤销最后一个 SUPER_ADMIN」两条自锁不变量。
 - `services/shares.service.ts`：撤销他人 clinic-summary 分享（直写 `user_clinic_summary_share`，绕开与 `reports` 的模块环）。
-- `constants/resource-registry.ts`：全表矩阵单一来源——51 张表各自的 kebab-case 键、Prisma 模型名、`idField`、软删/只读标志与 `searchFields`/`filterFields`/`omitFields`/`writableFields`。新增表只需在此定义。
+- `constants/resource-registry.ts`：全表矩阵单一来源——75 个资源各自的 kebab-case 键、Prisma 模型名、`idField`、软删/只读标志与 `searchFields`/`filterFields`/`omitFields`/`writableFields`。新增表只需在此定义。
 - `services/data.service.ts` / `controllers/data.controller.ts`：按注册表驱动通用 CRUD，经受控 `unknown` 转型访问 Prisma delegate，写路径先过白名单再落审计。
 - `services/user-related.service.ts`：`GET /admin/users/:id/related` 的聚合扇出——遍历 `ADMIN_USER_RELATED_GROUPS`，复用 `AdminDataService` 的过滤与脱敏，逐段返回预览。
 - 用户生命周期写（停用/软删）由 `user` 模块 `UserAdminService` 提供，会话撤销由 `auth` 模块 `AuthSessionAdminService` 提供；Admin 只负责鉴权、自身/超管守卫与 API 编排。
