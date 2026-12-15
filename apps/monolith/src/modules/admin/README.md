@@ -44,6 +44,8 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/ops/knowledge/imports`：`ops:read`，药品知识库导入批次状态汇总与最近 20 条。
 - `POST /api/v1/admin/ops/lightrag/reindex`：`ops:write`，从 chunk 表重建 LightRAG workspace（`qa`/`leaflet`，可 `reset`/`limit`/`dryRun`）；不等待 pipeline 跑干。
 - `POST /api/v1/admin/export-requests/:id/retry`：`ops:write`，失败/不可用导出单重回队。
+- `POST /api/v1/admin/notifications/send`：`ops:write`，为最多 100 个未删除用户创建 `system_announcement` 站内通知并可选择 JPush 推送；任一收件人不存在则整批 404，写入走 notifications owner，逐收件人返回 created/failed 与 push sent/not_configured/failed/skipped，审计 `admin.notifications.send`（只记计数与 push 开关，不记正文）。
+- `POST /api/v1/admin/analysis/:userId/refresh`：`ops:write`，代一个用户发起今日分析手动刷新（可带 `date`）；复用 AnalysisService/AnalysisQueueService 的冷却、源版本与预算约束，审计 `admin.analysis.refresh`。该端点在 AdminOpsModule 中单独挂载，AnalysisModule 因此导出 AnalysisService、AnalysisQueueService 与 materialization token。
 - `GET /api/v1/admin/shares/clinic-summary`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
 - `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
 - `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`ops:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
@@ -59,7 +61,7 @@ x-lucent-owner: backend
 - `GET/PUT /api/v1/admin/content/legal`：读写权限分别为 `content:read` / `content:write`；写路径调用 legal owner service、失效公开缓存并记录 actor 与变更摘要。
 - `GET/POST/PUT/DELETE /api/v1/admin/content/safety-tips`：读写权限分别为 `content:read` / `content:write`；写路径调用 medicines owner service、失效缓存并审计 actor 与前后摘要。
 - `GET/PUT /api/v1/admin/content/qa-chunks[/:id]`：读写权限分别为 `content:read` / `content:write`；列表支持 `page`/`limit`(≤100)/`q`(跨 `qaId`/`question`/`answer`，大小写不敏感)/`safetyLabel` 过滤（取值 `safe`/`caution`/`blocked`，对齐导入脚本的 `safety_label` CHECK 约束），写路径调用 medicines owner service 并审计 actor 与前后摘要。`qaId` 不可改（语料身份，检索索引文档名为 `qa:<qaId>:0`）；编辑只落库，assistant 检索走 LightRAG `qa` workspace，重建索引后才生效；重新导入会覆盖整表。
-- `GET/POST/PUT/DELETE /api/v1/admin/data/:resource[/:id]`：通用数据层。读需 `data:read`，写需 `data:write`（仅 `SUPER_ADMIN`）。`:resource` 是 `constants/resource-registry.ts` 的 kebab-case 键，未知键 → 404。列表支持 `page`/`limit`(≤100)/`q`/`userId`/`sort`/`order`；行按 `omitFields` 剔除敏感列。写入按 `writableFields` 白名单（未声明字段 → 400），`readOnly` 资源 → 403，软删表 `DELETE` 走 `deletedAt` 软删，唯一冲突 409、缺行 404。审计 `admin.data.{create,update,delete}` 只记字段名不记值。走 owner 端点写入的缓存失效不覆盖通用写路径，故 `legal`/`medicine-safety-tips` 优先用 `content/*` 端点。`admin-users`、`user-sessions`、`user-clinic-summary-shares` 为只读，分别由 `/admin/admins`、auth 会话撤销与 clinic-share 端点承担写入；Tickets/Agent 六表、DrugBank 扩展表、Onsides、Layout、DomainEvent、UserMedicineNotifyMark 以只读方式接入浏览器。
+- `GET/POST/PUT/DELETE /api/v1/admin/data/:resource[/:id]`：通用数据层。读需 `data:read`，写需 `data:write`（仅 `SUPER_ADMIN`）。`:resource` 是 `constants/resource-registry.ts` 的 kebab-case 键，未知键 → 404。列表支持 `page`/`limit`(≤100)/`q`/`userId`/`sort`/`order`；行按 `omitFields` 剔除敏感列。写入按 `writableFields` 白名单（未声明字段 → 400），`readOnly` 资源 → 403，软删表 `DELETE` 走 `deletedAt` 软删，唯一冲突 409、缺行 404。审计 `admin.data.{create,update,delete}` 只记字段名不记值。`admin-users`、`user-sessions`、`user-clinic-summary-shares`、`users`、`legal`、`medicine-safety-tips` 为只读，分别由 `/admin/admins`、auth 会话撤销、clinic-share 端点、`PATCH /admin/users/:id/status` 与软删、`/admin/content/legal`、`/admin/content/safety-tips` 承担写入（后两者负责缓存失效）；Tickets/Agent 六表、DrugBank 扩展表、Onsides、Layout、DomainEvent、UserMedicineNotifyMark 以只读方式接入浏览器。
 
 ## 队列面板（/admin/queues）
 
