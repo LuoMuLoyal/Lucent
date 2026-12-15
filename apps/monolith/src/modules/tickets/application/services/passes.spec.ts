@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AssignmentDispatcher } from './assignment-dispatcher.js';
+import type { AssignmentHealth } from './assignment-health.js';
 import type { AgentDispatchEngine } from './dispatch-engine.js';
 import { TicketPasses } from './passes.js';
 
@@ -19,11 +20,18 @@ function buildDispatcher(): AssignmentDispatcher {
   } as unknown as AssignmentDispatcher;
 }
 
+function buildHealth(): AssignmentHealth {
+  return {
+    checkStale: vi.fn().mockResolvedValue(0),
+  } as unknown as AssignmentHealth;
+}
+
 describe('TicketPasses', () => {
   it('requests a pass after storing a trigger', async () => {
     const engine = buildEngine('stored');
     const dispatcher = buildDispatcher();
-    const passes = new TicketPasses(engine, dispatcher);
+    const health = buildHealth();
+    const passes = new TicketPasses(engine, dispatcher, health);
 
     await passes.receive({
       userId: 'u1',
@@ -38,12 +46,14 @@ describe('TicketPasses', () => {
 
     expect(engine.receive).toHaveBeenCalledTimes(1);
     expect(dispatcher.deliverDue).toHaveBeenCalled();
+    expect(health.checkStale).toHaveBeenCalled();
   });
 
   it('does not request a pass on duplicate', async () => {
     const engine = buildEngine('duplicate');
     const dispatcher = buildDispatcher();
-    const passes = new TicketPasses(engine, dispatcher);
+    const health = buildHealth();
+    const passes = new TicketPasses(engine, dispatcher, health);
 
     await passes.receive({
       userId: 'u1',
@@ -61,7 +71,8 @@ describe('TicketPasses', () => {
   it('requests a pass after routing a follow-up', async () => {
     const engine = buildEngine('routed');
     const dispatcher = buildDispatcher();
-    const passes = new TicketPasses(engine, dispatcher);
+    const health = buildHealth();
+    const passes = new TicketPasses(engine, dispatcher, health);
 
     await passes.receive({
       userId: 'u1',
@@ -87,6 +98,7 @@ describe('TicketPasses', () => {
       await gate;
     });
     const deliverDue = vi.fn().mockResolvedValue(undefined);
+    const checkStale = vi.fn().mockResolvedValue(0);
     const engine = {
       receive: vi.fn(),
       evaluateDue,
@@ -94,7 +106,8 @@ describe('TicketPasses', () => {
     const dispatcher = {
       deliverDue,
     } as unknown as AssignmentDispatcher;
-    const passes = new TicketPasses(engine, dispatcher);
+    const health = { checkStale } as unknown as AssignmentHealth;
+    const passes = new TicketPasses(engine, dispatcher, health);
 
     const first = passes.pump();
     passes.request();
@@ -105,5 +118,6 @@ describe('TicketPasses', () => {
 
     expect(evaluateDue.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(deliverDue.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(checkStale.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 });

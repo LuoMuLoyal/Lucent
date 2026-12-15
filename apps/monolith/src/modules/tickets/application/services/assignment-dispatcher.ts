@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 import type { AgentTriggerRecord } from '../../domain/model.js';
 import { AgentDispatchStore } from '../../domain/store.js';
+import {
+  DispatchTelemetry,
+  NoopDispatchTelemetry,
+} from '../ports/dispatch-telemetry.js';
 import { TicketOutbox } from '../ports/ticket-outbox.js';
 import { WorkerRuntime } from '../ports/worker-runtime.js';
 
@@ -16,6 +20,7 @@ export class AssignmentDispatcher {
     private readonly store: AgentDispatchStore,
     private readonly worker: WorkerRuntime,
     private readonly outbox: TicketOutbox,
+    private readonly telemetry: DispatchTelemetry = new NoopDispatchTelemetry(),
   ) {}
 
   async deliverDue(): Promise<void> {
@@ -60,6 +65,7 @@ export class AssignmentDispatcher {
         'delivered',
         'delivered_to_assignment',
       );
+      this.telemetry.triggerDisposition('delivered');
     }
   }
 
@@ -85,6 +91,10 @@ export class AssignmentDispatcher {
       report: report.body,
       end: report.end === true,
     });
+    this.telemetry.assignmentReport(report.kind);
+    if (report.end === true) {
+      this.telemetry.assignmentEnded(userId, ticketId, started.id, report.kind);
+    }
     await this.outbox.publish({
       userId,
       ticketId,

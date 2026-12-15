@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import type { ReceiveResult, ReceiveTriggerInput } from '../../domain/model.js';
 import { AssignmentDispatcher } from './assignment-dispatcher.js';
+import { AssignmentHealth } from './assignment-health.js';
 import { AgentDispatchEngine } from './dispatch-engine.js';
 
 /**
@@ -21,6 +22,7 @@ export class TicketPasses {
   constructor(
     private readonly engine: AgentDispatchEngine,
     private readonly assignments: AssignmentDispatcher,
+    private readonly health: AssignmentHealth,
   ) {}
 
   markClosing(): void {
@@ -76,5 +78,6 @@ export class TicketPasses {
     }
     await this.engine.evaluateDue();
     await this.assignments.deliverDue();
+    await this.health.checkStale();
   }
 }

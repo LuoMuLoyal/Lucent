@@ -4,6 +4,10 @@ import type { ReceiveResult, ReceiveTriggerInput } from '../../domain/model.js';
 import { gateTrigger } from '../../domain/policies/gate.js';
 import { AgentDispatchStore } from '../../domain/store.js';
 import { DispatchAssessor } from '../ports/assessor.js';
+import {
+  DispatchTelemetry,
+  NoopDispatchTelemetry,
+} from '../ports/dispatch-telemetry.js';
 import { DispatchPolicyReader } from '../ports/policy-reader.js';
 
 export type HandbackResult =
@@ -23,6 +27,7 @@ export class AgentDispatchEngine {
     private readonly store: AgentDispatchStore,
     private readonly policies: DispatchPolicyReader,
     private readonly assessor: DispatchAssessor,
+    private readonly telemetry: DispatchTelemetry = new NoopDispatchTelemetry(),
   ) {}
 
   async receive(input: ReceiveTriggerInput): Promise<ReceiveResult> {
@@ -54,8 +59,12 @@ export class AgentDispatchEngine {
       disposition,
       receivedAt: input.receivedAt ?? new Date(),
     });
-
-    return disposition === 'routed' ? 'routed' : 'stored';
+    this.telemetry.triggerDisposition(disposition);
+    if (disposition === 'routed') {
+      this.telemetry.routed();
+      return 'routed';
+    }
+    return 'stored';
   }
 
   /**
@@ -136,6 +145,7 @@ export class AgentDispatchEngine {
         'filtered',
         admission.reason,
       );
+      this.telemetry.triggerDisposition('filtered');
       return;
     }
 
@@ -158,6 +168,8 @@ export class AgentDispatchEngine {
       decisionReason: { code: outcome.reason },
     });
     await this.store.markTriggersDisposition(triggerIds, 'decided');
+    this.telemetry.triggerDisposition('decided');
+    this.telemetry.evalDecision(outcome.decision);
 
     if (outcome.decision === 'accept') {
       const ticket = await this.store.createTicket({
@@ -175,6 +187,7 @@ export class AgentDispatchEngine {
         threadId,
         kind: 'followup',
       });
+      this.telemetry.ticketCreated(primary.userId, ticket.id);
     }
   }
 }
