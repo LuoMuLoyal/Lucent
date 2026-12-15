@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 
+import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { PrismaModule } from '../../prisma/index.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { TicketPassesQueue } from './adapters/queue/passes-queue.js';
 import { ReminderDueSource } from './adapters/sources/reminder-due.js';
 import { DispatchAssessor } from './application/ports/assessor.js';
@@ -13,27 +15,27 @@ import { AssignmentDispatcher } from './application/services/assignment-dispatch
 import { AssignmentHealth } from './application/services/assignment-health.js';
 import { AgentDispatchEngine } from './application/services/dispatch-engine.js';
 import { DefaultDispatchPolicyReader } from './application/services/default-policy-reader.js';
-import { LoggingTicketOutbox } from './application/services/logging-outbox.js';
+import { LlmDispatchAssessor } from './application/services/llm-assessor.js';
+import { LlmWorkerRuntime } from './application/services/llm-worker-runtime.js';
+import { NotificationTicketOutbox } from './application/services/notification-outbox.js';
 import { ObservabilityDispatchTelemetry } from './application/services/observability-telemetry.js';
 import { TicketPasses } from './application/services/passes.js';
-import { RuleDispatchAssessor } from './application/services/rule-assessor.js';
-import { StubWorkerRuntime } from './application/services/stub-worker-runtime.js';
 import { AgentDispatchStore } from './domain/store.js';
 import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-store.js';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, NotificationsModule, LlmRuntimeModule],
   providers: [
     PrismaAgentDispatchStore,
     { provide: AgentDispatchStore, useExisting: PrismaAgentDispatchStore },
     DefaultDispatchPolicyReader,
     { provide: DispatchPolicyReader, useExisting: DefaultDispatchPolicyReader },
-    RuleDispatchAssessor,
-    { provide: DispatchAssessor, useExisting: RuleDispatchAssessor },
-    StubWorkerRuntime,
-    { provide: WorkerRuntime, useExisting: StubWorkerRuntime },
-    LoggingTicketOutbox,
-    { provide: TicketOutbox, useExisting: LoggingTicketOutbox },
+    LlmDispatchAssessor,
+    { provide: DispatchAssessor, useExisting: LlmDispatchAssessor },
+    LlmWorkerRuntime,
+    { provide: WorkerRuntime, useExisting: LlmWorkerRuntime },
+    NotificationTicketOutbox,
+    { provide: TicketOutbox, useExisting: NotificationTicketOutbox },
     ObservabilityDispatchTelemetry,
     { provide: DispatchTelemetry, useExisting: ObservabilityDispatchTelemetry },
     AgentDispatchEngine,
