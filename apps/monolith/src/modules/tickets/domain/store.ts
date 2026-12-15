@@ -138,4 +138,7 @@ export abstract class AgentDispatchStore {
   ): Promise<readonly AgentAssignmentRecord[]>;
 
   abstract blockTicket(ticketId: string, reason: string): Promise<void>;
+
+  /** Ended Assignments whose latest report was failed (for repeat-failure gate). */
+  abstract countFailedAssignments(ticketId: string): Promise<number>;
 }

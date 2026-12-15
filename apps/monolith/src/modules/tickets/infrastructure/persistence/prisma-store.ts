@@ -379,6 +379,16 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
       },
     });
   }
+
+  async countFailedAssignments(ticketId: string): Promise<number> {
+    return this.prisma.agentAssignment.count({
+      where: {
+        ticketId,
+        status: 'ended',
+        latestReportKind: 'failed',
+      },
+    });
+  }
 }
 
 function mapThread(row: {

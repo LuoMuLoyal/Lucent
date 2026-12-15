@@ -538,4 +538,18 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
       updatedAt: new Date(),
     });
   }
+
+  countFailedAssignments(ticketId: string): Promise<number> {
+    let count = 0;
+    for (const assignment of this.assignments.values()) {
+      if (
+        assignment.ticketId === ticketId &&
+        assignment.status === 'ended' &&
+        assignment.latestReportKind === 'failed'
+      ) {
+        count += 1;
+      }
+    }
+    return Promise.resolve(count);
+  }
 }
