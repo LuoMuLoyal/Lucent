@@ -5,8 +5,9 @@
 [![Frontend: Luminous](https://img.shields.io/badge/frontend-LuoMuLoyal%2FLuminous-16a34a?logo=github)](https://github.com/LuoMuLoyal/Luminous)
 
 Lucent is the backend and web monorepo for [Luminous](https://github.com/LuoMuLoyal/Luminous), a
-personal health agent. It ships the API the client talks to, the knowledge and reasoning layer behind
-drug safety, the documentation site, and the medicine knowledge workbench.
+composable personal agent. It ships the API the client talks to, the wake-scheduling runtime,
+the knowledge and reasoning layer behind the current health and medical-information modules, the
+documentation site, and the medicine knowledge workbench.
 
 **Current version:** `0.1.0-dev` — the evolution plan lives in [ROADMAP.md](ROADMAP.md), and the
 remaining-work ledger in [docs/TODO.md](docs/TODO.md) plus [plans/](plans/).
@@ -55,6 +56,10 @@ their root too, so a rule that says `^src/common/` means `apps/monolith/src/comm
 - **AI Pipeline** — Today analysis, Report summaries, NL record candidates, meal-analysis vision,
   agent-based assistant with source-split retrieval, SSE streaming, proposal-based writes confirmed
   by the user. Models are limited to understanding, summarising, explaining and reminder copy.
+- **Wake scheduling** — a resident BullMQ pass loop and PostgreSQL state take reminders and other
+  sources through rule gates, optional LLM assessment, tickets and assignments. Model calls happen
+  only when an event or task needs them, and idle passes make no model request. See
+  `src/modules/tickets/README.md`.
 - **Proactive Suggestions** — rule engine plus arbitration / suppression / lifecycle over daily
   records, dose logs, observations and profile, materialised at write time. Every suggestion carries
   a rule identifier and version, so a card is auditable and the model only rephrases it.

@@ -5,7 +5,7 @@ description: 跨模块心智模型：分层、依赖方向与请求生命周期�
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-01T00:00:00Z'
+  at: '2026-12-15T00:00:00Z'
 x-lucent-id: lucent-architecture
 x-lucent-parent: /specs/goal-and-requirements.md
 x-lucent-owner: backend
@@ -81,6 +81,17 @@ QA 语料仅限 Assistant 对话使用。为什么是两张图而不是一张、
 相关 ADR:[ADR-0002](../reference/adr/0002-ai-pipeline-architecture.md)、
 [ADR-0005](../reference/adr/0005-meal-analysis-write-time-pipeline.md)、
 [ADR-0020](../reference/adr/0020-meal-analysis-multimodal-direct-output.md)(餐食分析 v2 取代 0005 的具体链路与读侧约定)
+
+## Agent 唤醒调度（wake）
+
+调度采用 SuperAgent 原型的事件唤醒模型。常驻的是 Nest worker 进程与 Postgres 中的任务状态；
+模型只在有候选事件或任务输入时调用。事件源把提醒到期、记录写入或用户消息写入 Trigger 与
+Thread，每 2s 的 Pass 先执行纯代码 Gate，通过后进入 Eval。配置了 chat 模型时，轻量 Assessor
+用一次 JSON 调用决定接受或忽略，未配置或调用失败时回退规则实现。接受后创建 Ticket、
+Assignment 与 followup Subscription；同一 Thread 的后续事件直接投给 Worker，跳过 Eval。
+Worker 完成一轮后写回报告，经统一 Outbox 生成站内通知；运行超时或重复失败的任务由确定性检查
+阻塞。空闲的 Pass 不调用模型，提示词也不允许用 sleep 或轮询等待消息。模块边界与表结构见
+`src/modules/tickets/README.md`。
 
 ## 领域事件模式
 

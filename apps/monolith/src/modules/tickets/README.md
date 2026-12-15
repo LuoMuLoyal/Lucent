@@ -13,8 +13,8 @@ x-lucent-owner: backend
 
 # tickets
 
-SuperAgent 形的 **wake 调度** 限界：常驻的是 Nest worker 进程与 Postgres，不是常驻
-Router LLM。无候选时 Pass 空转**零模型调用**；有排队/投递工作时才可能叫醒 chat。
+SuperAgent 原型的 **wake 调度** 限界：后台常驻的是 Nest worker 进程与 Postgres 任务状态。
+模型只在有候选事件或任务输入时调用，空闲 Pass 不产生模型请求，也没有常驻 Router 会话。
 
 不引入 DSH 进程，不 fork 原型仓库。`apps/orchestrator`（Go）是队列配额，与本模块无关。
 
@@ -73,7 +73,7 @@ Router LLM。无候选时 Pass 空转**零模型调用**；有排队/投递工�
 ## 硬规则
 
 - Subscription 只传事件，不授予执行权。
-- 禁止用 sleep / 轮询 / 「等消息」撑会话。
+- 每轮任务完成后结束，不用 sleep、轮询或等待消息维持会话。
 - 本模块约定写在 README 与迁移日志，**不进 ADR**。
 
 ## 明确不在本模块
