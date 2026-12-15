@@ -102,7 +102,7 @@ try {
 } catch {
   fail('missing the devlog article')
 }
-if (!devlog.includes('loading="lazy"') || !devlog.includes('width="1036"') || !devlog.includes('height="2400"')) {
+if (!devlog.includes('loading="lazy"') || !devlog.includes('width="1036"') || !devlog.includes('height="556"')) {
   fail('devlog images are missing lazy loading or explicit dimensions')
 }
 
