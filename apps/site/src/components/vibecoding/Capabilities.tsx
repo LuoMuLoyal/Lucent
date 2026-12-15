@@ -7,7 +7,7 @@ const sharedCards = {
 	workspaces: {
 		n: "02",
 		title: "Several things at once",
-		body: "More than one agent can work in the background.",
+		body: "Tasks can run in the background. The model is called when one needs handling.",
 	},
 	changeStream: {
 		n: "03",
@@ -30,8 +30,8 @@ const CARDS: Record<Positioning, Card[]> = {
 	control: [
 		{
 			n: "01",
-			title: "One note",
-			body: "Write a single line. That is the whole input.",
+			title: "Context from notes",
+			body: "Notes and records are kept together as working context.",
 		},
 		sharedCards.workspaces,
 		sharedCards.changeStream,
@@ -46,8 +46,8 @@ const CARDS: Record<Positioning, Card[]> = {
 	compounding: [
 		{
 			n: "01",
-			title: "One note",
-			body: "Write a single line. The next suggestion can start from it.",
+			title: "Context builds up",
+			body: "What you write stays in context and can shape the next suggestion.",
 		},
 		sharedCards.workspaces,
 		sharedCards.changeStream,
@@ -74,7 +74,7 @@ export function Capabilities({ positioning }: { positioning: Positioning }) {
 				<Reveal>
 					<p className="label-mono">Capabilities</p>
 					<h2 className="font-display mt-4 text-2xl font-normal sm:text-3xl">
-						Complete engine overview
+						What it can do
 					</h2>
 				</Reveal>
 				<Reveal delay={80}>

@@ -14,7 +14,7 @@ const parallelism = {
 	n: "03",
 	Icon: ListTree,
 	title: "Several things at once",
-	body: "More than one agent can work in the background. You still confirm each change.",
+	body: "More than one task can run at once. You still confirm each change.",
 };
 
 const COPY: Record<

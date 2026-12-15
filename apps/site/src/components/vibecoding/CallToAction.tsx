@@ -15,11 +15,11 @@ import { Subtitle } from "./Subtitle";
 
 const COPY: Record<Positioning, { heading: string; subtitle: string }> = {
 	control: {
-		heading: "Write one line.",
-		subtitle: "Download Luminous and continue from the note you already have.",
+		heading: "Keep your context.",
+		subtitle: "Download Luminous and continue from the records and notes you already have.",
 	},
 	compounding: {
-		heading: "Write one line.",
+		heading: "Let context build.",
 		subtitle: "Download Luminous. Tomorrow’s suggestion can start from what you write today.",
 	},
 };

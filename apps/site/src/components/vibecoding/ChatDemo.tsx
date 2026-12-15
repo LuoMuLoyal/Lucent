@@ -57,7 +57,7 @@ const SCRIPTS: Record<Positioning, Block[]> = {
 		{ type: "activity", text: "read your notes · knowledge graph" },
 		{
 			type: "says",
-			text: "You write one line. Luminous comes back with a conclusion, and it asks before it changes anything.",
+			text: "Luminous is a personal agent that keeps your notes and records in context. It returns a suggestion with its reason, and asks before it changes anything.",
 		},
 		...confirmExchange,
 		...choiceExchange,
@@ -72,7 +72,7 @@ const SCRIPTS: Record<Positioning, Block[]> = {
 		{ type: "activity", text: "read your notes · knowledge graph" },
 		{
 			type: "says",
-			text: "You write one line. The next suggestion can use what you already wrote, and it still asks before it changes anything.",
+			text: "Luminous is a personal agent that keeps your notes and records in context. The next suggestion can use what you already wrote, and it still asks before it changes anything.",
 		},
 		...confirmExchange,
 		{ type: "user", text: "Will you still know this tomorrow?" },

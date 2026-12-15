@@ -10,9 +10,9 @@ import { withBase } from '@/lib/sites'
 
 const subtitles: Record<Positioning, string> = {
 	control:
-		"Write one line. Luminous comes back with a conclusion, and it asks before it changes anything.",
+		"Luminous returns a conclusion with its reason, and it asks before it changes anything.",
 	compounding:
-		"Write one line. The next suggestion can use what you already wrote, and it still asks before it changes anything.",
+		"Luminous keeps what you write. The next suggestion can use it, and it still asks before it changes anything.",
 };
 
 export function Hero({ title, positioning }: { title: string; positioning: Positioning }) {

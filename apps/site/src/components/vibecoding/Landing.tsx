@@ -13,7 +13,7 @@ import { SiteHeader } from "./SiteHeader";
 import { Isolation, SpecFirst } from "./Workflow";
 
 export function Landing({
-	heroTitle = "Write one line. Get a conclusion.",
+	heroTitle = "Write a note. It stays in context.",
 	positioning = "control",
 }: {
 	heroTitle?: string;

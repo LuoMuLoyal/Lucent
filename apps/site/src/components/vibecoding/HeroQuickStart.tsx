@@ -34,7 +34,7 @@ export function HeroQuickStart() {
 
 			<StepCard
 				title="Open Luminous"
-				description="Open it and write one line."
+				description="Open it and add a note."
 			>
 				<a href={site.web} target="_blank" rel="noopener noreferrer">
 					Open in the browser
