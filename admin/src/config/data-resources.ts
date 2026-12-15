@@ -24,7 +24,7 @@ interface DataResource {
 
 export const DATA_RESOURCES: DataResource[] = [
   // Accounts & access
-  { key: 'users', label: 'Users', group: 'Accounts' },
+  { key: 'users', label: 'Users', group: 'Accounts', readOnly: true },
   {
     key: 'user-profiles',
     label: 'User profiles',
@@ -206,8 +206,18 @@ export const DATA_RESOURCES: DataResource[] = [
   },
 
   // Content
-  { key: 'legal', label: 'Legal documents', group: 'Content' },
-  { key: 'medicine-safety-tips', label: 'Safety tips', group: 'Content' },
+  {
+    key: 'legal',
+    label: 'Legal documents',
+    group: 'Content',
+    readOnly: true,
+  },
+  {
+    key: 'medicine-safety-tips',
+    label: 'Safety tips',
+    group: 'Content',
+    readOnly: true,
+  },
   { key: 'medical-qa-chunks', label: 'Medical QA chunks', group: 'Content' },
 
   // Knowledge base (written by import pipelines)

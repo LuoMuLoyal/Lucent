@@ -13,6 +13,14 @@ function knownRequestError(code: string): Error {
   return error;
 }
 
+// Writes are exercised against a writable resource; `users` is read-only in
+// the registry now (writes go through the owner-backed lifecycle endpoints).
+const writable = {
+  ...getAdminResource('users')!,
+  key: 'users',
+  readOnly: false,
+  writableFields: ['email', 'nickname'],
+};
 const users = getAdminResource('users')!;
 const userSessions = getAdminResource('user-sessions')!;
 const userSettings = getAdminResource('settings')!;
@@ -183,7 +191,7 @@ describe('AdminDataService', () => {
       user.create.mockResolvedValue({ id: 'u1', nickname: 'ada' });
 
       await expect(
-        service.create('actor-1', users, { nickname: 'ada' }),
+        service.create('actor-1', writable, { nickname: 'ada' }),
       ).resolves.toEqual({ id: 'u1', nickname: 'ada' });
       expect(user.create).toHaveBeenCalledWith({ data: { nickname: 'ada' } });
       expect(audit.log).toHaveBeenCalledWith(
@@ -200,21 +208,30 @@ describe('AdminDataService', () => {
     it('rejects an undeclared column', async () => {
       const { service, user } = buildService();
       await expect(
-        service.create('actor-1', users, { height: 180 }),
+        service.create('actor-1', writable, { height: 180 }),
       ).rejects.toMatchObject({ status: 400 });
       expect(user.create).not.toHaveBeenCalled();
     });
 
     it('rejects an omitted sensitive column', async () => {
       const { service } = buildService();
+      // A writable resource with a sensitive column: writes must still refuse
+      // the omitted field before it reaches the delegate.
+      const writableWithSecret = {
+        ...writable,
+        key: 'user-sessions',
+        omitFields: ['refreshTokenHash'],
+      };
       await expect(
-        service.create('actor-1', userSessions, { refreshTokenHash: 'x' }),
+        service.create('actor-1', writableWithSecret, {
+          refreshTokenHash: 'x',
+        }),
       ).rejects.toMatchObject({ status: 400 });
     });
 
     it('rejects an empty body', async () => {
       const { service } = buildService();
-      await expect(service.create('actor-1', users, {})).rejects.toMatchObject({
+      await expect(service.create('actor-1', writable, {})).rejects.toMatchObject({
         status: 400,
       });
     });
@@ -230,7 +247,7 @@ describe('AdminDataService', () => {
       const { service, user } = buildService();
       user.create.mockRejectedValue(knownRequestError('P2002'));
       await expect(
-        service.create('actor-1', users, { email: 'ada@example.com' }),
+        service.create('actor-1', writable, { email: 'ada@example.com' }),
       ).rejects.toMatchObject({ status: 409 });
     });
   });
@@ -240,7 +257,7 @@ describe('AdminDataService', () => {
       const { service, user, audit } = buildService();
       user.findFirst.mockResolvedValue(null);
       await expect(
-        service.update('actor-1', users, 'missing', { nickname: 'x' }),
+        service.update('actor-1', writable, 'missing', { nickname: 'x' }),
       ).resolves.toBeNull();
       expect(user.update).not.toHaveBeenCalled();
       expect(audit.log).not.toHaveBeenCalled();
@@ -252,7 +269,7 @@ describe('AdminDataService', () => {
       user.update.mockResolvedValue({ id: 'u1', nickname: 'new' });
 
       await expect(
-        service.update('actor-1', users, 'u1', { nickname: 'new' }),
+        service.update('actor-1', writable, 'u1', { nickname: 'new' }),
       ).resolves.toEqual({ id: 'u1', nickname: 'new' });
       expect(user.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
@@ -267,7 +284,7 @@ describe('AdminDataService', () => {
       user.findFirst.mockResolvedValue({ id: 'u1' });
       user.update.mockResolvedValue({ id: 'u1' });
 
-      await expect(service.remove('actor-1', users, 'u1')).resolves.toBe(true);
+      await expect(service.remove('actor-1', writable, 'u1')).resolves.toBe(true);
       expect(user.delete).not.toHaveBeenCalled();
       expect(user.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
@@ -289,7 +306,7 @@ describe('AdminDataService', () => {
     it('returns false when the row is missing', async () => {
       const { service, user } = buildService();
       user.findFirst.mockResolvedValue(null);
-      await expect(service.remove('actor-1', users, 'missing')).resolves.toBe(
+      await expect(service.remove('actor-1', writable, 'missing')).resolves.toBe(
         false,
       );
     });

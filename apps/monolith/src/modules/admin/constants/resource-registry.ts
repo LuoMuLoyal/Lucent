@@ -78,15 +78,10 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     softDelete: true,
     searchFields: ['email', 'nickname'],
     filterFields: ['status'],
-    writableFields: [
-      'email',
-      'isEmailVerified',
-      'nickname',
-      'avatar',
-      'status',
-      'emailVerifiedAt',
-      'lastLoginAt',
-    ],
+    // User lifecycle writes go through the owner-backed /admin/users/:id
+    // status/soft-delete endpoints (self and SUPER_ADMIN guards, session
+    // revocation, audit). Generic writes would bypass all of them.
+    readOnly: true,
   }),
   defineResource({
     key: 'user-profiles',
@@ -655,27 +650,18 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     model: 'legalDocument',
     searchFields: ['docType', 'titleZh', 'titleEn'],
     filterFields: ['isActive', 'docType'],
-    writableFields: [
-      'docType',
-      'titleZh',
-      'titleEn',
-      'contentZh',
-      'contentEn',
-      'isActive',
-    ],
+    // Content changes must go through /admin/content/legal so the public
+    // cache is invalidated; generic writes stay read-only here.
+    readOnly: true,
   }),
   defineResource({
     key: 'medicine-safety-tips',
     model: 'medicineSafetyTip',
     searchFields: ['contentZh', 'contentEn', 'category'],
     filterFields: ['isActive', 'category'],
-    writableFields: [
-      'contentZh',
-      'contentEn',
-      'category',
-      'sortOrder',
-      'isActive',
-    ],
+    // Use /admin/content/safety-tips for writes; generic writes bypass cache
+    // invalidation and the owner audit trail.
+    readOnly: true,
   }),
   defineResource({
     key: 'medical-qa-chunks',
