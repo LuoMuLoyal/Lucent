@@ -22,6 +22,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
 } from 'lucide-react'
@@ -32,6 +33,7 @@ import {
   humanizeFieldKey,
   pickDisplayColumns,
 } from '@/lib/format-admin-value'
+import { api, getApiErrorMessage } from '@/lib/lucent-api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -109,6 +111,7 @@ export function DataBrowser() {
   const [inspectRow, setInspectRow] = useState<AdminRow | null>(null)
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
+  const [retryingId, setRetryingId] = useState<string | null>(null)
   const [sortField, setSortField] = useState(search.sort ?? '')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(
     search.order ?? 'desc'
@@ -131,6 +134,8 @@ export function DataBrowser() {
   const createRow = useCreate<AdminRow, HttpError, AdminRow>()
   const updateRow = useUpdate<AdminRow, HttpError, AdminRow>()
   const deleteRow = useDelete<AdminRow, HttpError>()
+  const canRetryExport =
+    resourceKey === 'export-requests' && permissions.includes('ops:write')
 
   const rows = useMemo(() => result.data ?? [], [result.data])
   const total = result.total ?? rows.length
@@ -243,6 +248,19 @@ export function DataBrowser() {
         },
       }
     )
+  }
+
+  const retryExport = async (id: string) => {
+    setRetryingId(id)
+    try {
+      await api.post(`/admin/export-requests/${id}/retry`)
+      toast.success('Export request re-queued')
+      await listQuery.refetch()
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
+    } finally {
+      setRetryingId(null)
+    }
   }
 
   const actionColSpan = columns.length + 1
@@ -435,6 +453,22 @@ export function DataBrowser() {
                   ))}
                   <TableCell>
                     <div className='flex justify-end gap-1'>
+                      {canRetryExport &&
+                        (row.status === 'failed' ||
+                          row.status === 'unavailable') && (
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Retry export request'
+                            disabled={retryingId === rowId(row, idField)}
+                            onClick={() => {
+                              const id = rowId(row, idField)
+                              if (id) void retryExport(id)
+                            }}
+                          >
+                            <RotateCcw />
+                          </Button>
+                        )}
                       <Button
                         variant='ghost'
                         size='icon'
