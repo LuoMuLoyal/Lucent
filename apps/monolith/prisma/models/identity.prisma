@@ -71,6 +71,7 @@ model User {
   assistantSummaryHistories      AssistantSummaryHistory[]
   notifications                  UserNotification[]
   notificationPreference         UserNotificationSettings?
+  adminPushDeliveries            AdminPushDelivery[]
   suggestions                    UserSuggestion[]
   suggestionBaselines            UserSuggestionBaseline[]
   suggestionBaselineObservations UserSuggestionBaselineObservation[]

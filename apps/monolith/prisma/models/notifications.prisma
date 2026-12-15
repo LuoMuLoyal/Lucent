@@ -52,3 +52,40 @@ model UserNotification {
   // isRead index replaced by partial index in migration (WHERE is_read = false)
   @@map("user_notifications")
 }
+
+/// One admin-initiated notification broadcast. The in-app row and every push
+/// attempt keep a link back here so failures can be listed and retried
+/// without resending the in-app announcement.
+model AdminNotificationBatch {
+  id            String   @id @default(uuid())
+  actorUserId   String   @map("actor_user_id")
+  title         String
+  content       String
+  action        String?
+  actionPayload Json?    @map("action_payload") @db.JsonB
+  recipientCount Int     @map("recipient_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  deliveries    AdminPushDelivery[]
+
+  @@index([createdAt])
+  @@map("admin_notification_batches")
+}
+
+/// One push attempt per recipient of an admin notification batch.
+model AdminPushDelivery {
+  id           String   @id @default(uuid())
+  batchId      String   @map("batch_id")
+  userId       String   @map("user_id")
+  notificationId String? @map("notification_id")
+  status       String
+  errorMessage String?  @map("error_message")
+  attempts     Int      @default(1)
+  lastAttemptAt DateTime @default(now()) @map("last_attempt_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  batch        AdminNotificationBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, userId])
+  @@index([status, lastAttemptAt])
+  @@map("admin_push_deliveries")
+}
