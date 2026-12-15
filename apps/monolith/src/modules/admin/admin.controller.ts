@@ -128,10 +128,16 @@ import { QaChunksAdminService } from '../assistant/index.js';
 import { adminIdentityResponseSchema } from './adapters/http/dto/admin-identity.js';
 import type { AdminIdentityDto } from './adapters/http/dto/admin-identity.js';
 import {
+  adminPushDeliveryListQuerySchema,
+  adminPushDeliveryListResponseSchema,
+  adminPushRetryResponseSchema,
   adminNotificationSendResponseSchema,
   adminNotificationSendSchema,
 } from './adapters/http/dto/admin-notifications.js';
-import type { AdminNotificationSendDto } from './adapters/http/dto/admin-notifications.js';
+import type {
+  AdminNotificationSendDto,
+  AdminPushDeliveryListQueryDto,
+} from './adapters/http/dto/admin-notifications.js';
 import { AdminNotificationsService } from './infrastructure/persistence/notifications.service.js';
 
 @ApiTags('Admin')
@@ -741,6 +747,55 @@ export class AdminController {
     return this.adminNotifications.send(actor.sub, body);
   }
 
+  @Get('notifications/push-deliveries')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:read')
+  @SerializeOptions({ schema: adminPushDeliveryListResponseSchema })
+  @ApiOperation({
+    operationId: 'listAdminPushDeliveries',
+    summary: 'List admin notification push deliveries and their outcomes',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated push delivery ledger.',
+  })
+  async listPushDeliveries(
+    @Query({ schema: adminPushDeliveryListQuerySchema })
+    query: AdminPushDeliveryListQueryDto,
+  ) {
+    return this.adminNotifications.listDeliveries(query);
+  }
+
+  @Post('notifications/push-deliveries/:id/retry')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:write')
+  @HttpCode(200)
+  @SerializeOptions({ schema: adminPushRetryResponseSchema })
+  @ApiOperation({
+    operationId: 'retryAdminPushDelivery',
+    summary: 'Retry a failed admin notification push delivery',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Push delivery after the retry attempt.',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'The delivery is not in the failed state.',
+    type: ProblemDetailsDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Push delivery not found.',
+    type: ProblemDetailsDto,
+  })
+  async retryPushDelivery(
+    @CurrentUser() actor: UserPayload,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ) {
+    return this.adminNotifications.retryDelivery(actor.sub, id);
+  }
+
   @Get('shares/clinic-summary')
   @UseGuards(AdminPermissionGuard)
   @RequirePermission('users:read')
@@ -1035,6 +1090,20 @@ registerResponseSchema({
   componentName: 'AdminNotificationSendResponse',
   schema: adminNotificationSendResponseSchema,
   description: 'Per-recipient admin notification outcomes.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/notifications/push-deliveries',
+  method: 'get',
+  componentName: 'AdminPushDeliveryListResponse',
+  schema: adminPushDeliveryListResponseSchema,
+  description: 'Paginated push delivery ledger.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/notifications/push-deliveries/{id}/retry',
+  method: 'post',
+  componentName: 'AdminPushRetryResponse',
+  schema: adminPushRetryResponseSchema,
+  description: 'Push delivery after a retry attempt.',
 });
 registerResponseSchema({
   path: '/api/v1/admin/shares/clinic-summary',

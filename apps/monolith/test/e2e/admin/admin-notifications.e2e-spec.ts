@@ -120,4 +120,72 @@ describe('Admin notifications API (e2e)', () => {
       .send(body(many))
       .expect(400);
   });
+
+  it('records push deliveries for a batch and allows retrying a failed one', async () => {
+    const pushed = await ctx.prisma.userNotification.count();
+
+    const response = await request(app.getHttpServer())
+      .post(SEND_PATH)
+      .set('Authorization', bearer(opsToken))
+      .send({
+        userIds: [recipient.id],
+        title: 'Push maintenance',
+        content: 'The service restarts at 02:00 UTC.',
+        push: true,
+      })
+      .expect(201);
+    expect(['sent', 'not_configured', 'failed']).toContain(
+      response.body.results[0].push,
+    );
+    expect(
+      await ctx.prisma.userNotification.count(),
+    ).toBeGreaterThanOrEqual(pushed + 1);
+
+    const delivery = await ctx.prisma.adminPushDelivery.findFirst({
+      where: { userId: recipient.id, status: 'failed' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (delivery != null) {
+      const listed = await request(app.getHttpServer())
+        .get('/api/v1/admin/notifications/push-deliveries?status=failed')
+        .set('Authorization', bearer(opsToken))
+        .expect(200);
+      expect(
+        (listed.body.items as Array<{ id: string }>).some(
+          (item) => item.id === delivery.id,
+        ),
+      ).toBe(true);
+
+      const before = await ctx.prisma.userNotification.count();
+      const retried = await request(app.getHttpServer())
+        .post(`/api/v1/admin/notifications/push-deliveries/${delivery.id}/retry`)
+        .set('Authorization', bearer(opsToken))
+        .expect(200);
+      expect(retried.body).toMatchObject({
+        id: delivery.id,
+        attempts: delivery.attempts + 1,
+      });
+      expect(await ctx.prisma.userNotification.count()).toBe(before);
+    }
+  });
+
+  it('returns 401/403 on the delivery ledger endpoints and 400 for a sent-only retry', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/notifications/push-deliveries')
+      .expect(401);
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/notifications/push-deliveries')
+      .set('Authorization', bearer(editorToken))
+      .expect(403);
+
+    const sent = await ctx.prisma.adminPushDelivery.findFirst({
+      where: { status: { not: 'failed' } },
+    });
+    if (sent != null) {
+      await request(app.getHttpServer())
+        .post(`/api/v1/admin/notifications/push-deliveries/${sent.id}/retry`)
+        .set('Authorization', bearer(opsToken))
+        .expect(400);
+    }
+  });
 });

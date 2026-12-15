@@ -49,3 +49,70 @@ export const adminNotificationSendResponseSchema = z
 export type AdminNotificationSendResponseDto = z.infer<
   typeof adminNotificationSendResponseSchema
 >;
+
+/** Push delivery ledger statuses; `not_configured` is distinct from a real failure. */
+export const ADMIN_PUSH_DELIVERY_STATUSES = [
+  'sent',
+  'failed',
+  'not_configured',
+  'skipped',
+  'pending',
+] as const;
+
+export const adminPushDeliverySchema = z
+  .object({
+    id: z.string(),
+    batchId: z.string(),
+    userId: z.string(),
+    userEmail: z.string().nullable(),
+    title: z.string(),
+    notificationId: z.string().nullable(),
+    status: z.enum(ADMIN_PUSH_DELIVERY_STATUSES),
+    errorMessage: z.string().nullable(),
+    attempts: z.number().int().nonnegative(),
+    lastAttemptAt: z.iso.datetime(),
+    createdAt: z.iso.datetime(),
+  })
+  .strict();
+
+export type AdminPushDeliveryDto = z.infer<typeof adminPushDeliverySchema>;
+
+export const adminPushDeliveryListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+    status: z.enum(ADMIN_PUSH_DELIVERY_STATUSES).optional(),
+    batchId: z.uuid().optional(),
+    userId: z.uuid().optional(),
+  })
+  .strict();
+
+export type AdminPushDeliveryListQueryDto = z.infer<
+  typeof adminPushDeliveryListQuerySchema
+>;
+
+export const adminPushDeliveryListResponseSchema = z
+  .object({
+    items: z.array(adminPushDeliverySchema),
+    total: z.number().int().nonnegative(),
+    page: z.number().int().positive(),
+    limit: z.number().int().positive().max(100),
+  })
+  .strict();
+
+export type AdminPushDeliveryListResponseDto = z.infer<
+  typeof adminPushDeliveryListResponseSchema
+>;
+
+export const adminPushRetryResponseSchema = z
+  .object({
+    id: z.string(),
+    status: z.enum(ADMIN_PUSH_DELIVERY_STATUSES),
+    attempts: z.number().int().nonnegative(),
+    errorMessage: z.string().nullable(),
+  })
+  .strict();
+
+export type AdminPushRetryResponseDto = z.infer<
+  typeof adminPushRetryResponseSchema
+>;

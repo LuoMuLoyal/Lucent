@@ -10,7 +10,19 @@ import { AdminNotificationsService } from './notifications.service.js';
 describe('AdminNotificationsService', () => {
   function buildService() {
     const user = { findMany: vi.fn() };
-    const prisma = { user } as unknown as PrismaService;
+    const adminNotificationBatch = { create: vi.fn().mockResolvedValue({ id: 'b1' }) };
+    const adminPushDelivery = {
+      create: vi.fn().mockResolvedValue({ id: 'd1' }),
+      findMany: vi.fn(),
+      count: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+    };
+    const prisma = {
+      user,
+      adminNotificationBatch,
+      adminPushDelivery,
+    } as unknown as PrismaService;
     const notifications = { create: vi.fn() };
     const pushDelivery = { sendToUser: vi.fn() };
     const audit = { log: vi.fn().mockReturnValue(okAsync(undefined)) };
@@ -20,7 +32,16 @@ describe('AdminNotificationsService', () => {
       pushDelivery as unknown as PushDeliveryService,
       audit as unknown as AuditLogService,
     );
-    return { service, user, notifications, pushDelivery, audit };
+    return {
+      service,
+      user,
+      notifications,
+      pushDelivery,
+      audit,
+      prisma,
+      adminNotificationBatch,
+      adminPushDelivery,
+    };
   }
 
   const base = {
@@ -109,6 +130,144 @@ describe('AdminNotificationsService', () => {
     expect(second.results[0]).toMatchObject({
       push: 'failed',
       error: 'provider down',
+    });
+  });
+
+  it('records one push delivery per recipient with the push outcome', async () => {
+    const { service, user, notifications, pushDelivery, adminPushDelivery } =
+      buildService();
+    user.findMany.mockResolvedValue([{ id: 'u1' }]);
+    notifications.create.mockReturnValue(okAsync({ id: 'n1' }));
+    pushDelivery.sendToUser.mockResolvedValue({ sent: false, errorMessage: 'boom' });
+
+    await service.send('actor-1', { ...base, push: true });
+
+    expect(adminPushDelivery.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        batchId: 'b1',
+        userId: 'u1',
+        notificationId: 'n1',
+        status: 'failed',
+        errorMessage: 'boom',
+      }),
+    });
+  });
+
+  describe('push delivery retry', () => {
+    it('retries a failed delivery and increments attempts', async () => {
+      const { service, pushDelivery, adminPushDelivery, audit } = buildService();
+      adminPushDelivery.findUnique.mockResolvedValue({
+        id: 'd1',
+        batchId: 'b1',
+        userId: 'u1',
+        status: 'failed',
+        errorMessage: 'boom',
+        batch: { title: 'Maintenance', content: 'Restart', action: null },
+      });
+      adminPushDelivery.update.mockResolvedValue({
+        id: 'd1',
+        status: 'sent',
+        attempts: 2,
+        errorMessage: null,
+      });
+      pushDelivery.sendToUser.mockResolvedValue({ sent: true });
+
+      const result = await service.retryDelivery('actor-1', 'd1');
+
+      expect(pushDelivery.sendToUser).toHaveBeenCalledWith('u1', {
+        title: 'Maintenance',
+        body: 'Restart',
+        data: { action: 'system_announcement' },
+      });
+      expect(adminPushDelivery.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: expect.objectContaining({
+          status: 'sent',
+          attempts: { increment: 1 },
+          errorMessage: null,
+        }),
+      });
+      expect(result).toEqual({
+        id: 'd1',
+        status: 'sent',
+        attempts: 2,
+        errorMessage: null,
+      });
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'admin.notifications.push.retry',
+          resourceType: 'admin_push_delivery',
+          resourceId: 'd1',
+        }),
+      );
+    });
+
+    it('refuses to retry sent or not-configured deliveries', async () => {
+      const { service, pushDelivery, adminPushDelivery } = buildService();
+      for (const status of ['sent', 'not_configured', 'skipped']) {
+        adminPushDelivery.findUnique.mockResolvedValue({
+          id: 'd1',
+          batchId: 'b1',
+          userId: 'u1',
+          status,
+          batch: { title: 't', content: 'c', action: null },
+        });
+        await expect(service.retryDelivery('actor-1', 'd1')).rejects.toMatchObject({
+          status: 400,
+        });
+      }
+      expect(pushDelivery.sendToUser).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for an unknown delivery', async () => {
+      const { service, adminPushDelivery } = buildService();
+      adminPushDelivery.findUnique.mockResolvedValue(null);
+      await expect(service.retryDelivery('actor-1', 'missing')).rejects.toMatchObject({
+        status: 404,
+      });
+    });
+
+    it('lists deliveries with the joined user email and batch title', async () => {
+      const { service, adminPushDelivery } = buildService();
+      adminPushDelivery.findMany.mockResolvedValue([
+        {
+          id: 'd1',
+          batchId: 'b1',
+          userId: 'u1',
+          notificationId: 'n1',
+          status: 'failed',
+          errorMessage: 'boom',
+          attempts: 1,
+          lastAttemptAt: new Date('2026-12-15T10:00:00.000Z'),
+          createdAt: new Date('2026-12-15T09:00:00.000Z'),
+          user: { email: 'u1@example.com' },
+          batch: { title: 'Maintenance' },
+        },
+      ]);
+      adminPushDelivery.count.mockResolvedValue(1);
+
+      const result = await service.listDeliveries({
+        page: 1,
+        limit: 25,
+        status: 'failed',
+      });
+
+      expect(adminPushDelivery.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { status: 'failed' } }),
+      );
+      expect(result).toMatchObject({
+        total: 1,
+        page: 1,
+        limit: 25,
+        items: [
+          {
+            id: 'd1',
+            userEmail: 'u1@example.com',
+            title: 'Maintenance',
+            status: 'failed',
+          },
+        ],
+      });
     });
   });
 });
