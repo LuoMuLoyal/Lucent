@@ -356,6 +356,26 @@ describe('MetricsService', () => {
     });
   });
 
+  describe('ticket wake-dispatch metrics', () => {
+    it('records disposition / eval / routed / assignment with bounded labels', async () => {
+      service.recordTicketTrigger('queued');
+      service.recordTicketTrigger('routed');
+      service.recordTicketEval('accept');
+      service.recordTicketRouted();
+      service.recordTicketAssignment('ready');
+
+      const metrics = await service.getMetrics();
+      expect(metrics).toContain('ticket_triggers_total');
+      expect(metrics).toContain('disposition="queued"');
+      expect(metrics).toContain('ticket_evals_total');
+      expect(metrics).toContain('decision="accept"');
+      expect(metrics).toContain('ticket_routed_total');
+      expect(metrics).toContain('ticket_assignments_total');
+      expect(metrics).toContain('kind="ready"');
+      expect(metrics).not.toContain('userId');
+    });
+  });
+
   describe('recordToolCitationsDropped', () => {
     it('records a dropped citation list labeled only by reason', async () => {
       service.recordToolCitationsDropped('schema_mismatch');

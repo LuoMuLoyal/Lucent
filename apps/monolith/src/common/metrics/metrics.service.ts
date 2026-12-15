@@ -146,6 +146,13 @@ export class MetricsService implements OnApplicationBootstrap {
 
   private readonly auditLogWriteFailures: Counter<'action'>;
 
+  // ── Ticket wake-dispatch metrics (bounded labels only) ─────────────────
+
+  private readonly ticketTriggersTotal: Counter<'disposition'>;
+  private readonly ticketEvalsTotal: Counter<'decision'>;
+  private readonly ticketRoutedTotal: Counter;
+  private readonly ticketAssignmentsTotal: Counter<'kind'>;
+
   constructor(
     private readonly configService: ConfigService,
     @Optional()
@@ -369,6 +376,30 @@ export class MetricsService implements OnApplicationBootstrap {
       name: 'audit_log_write_failure_total',
       help: 'Total audit log write failures by action',
       labelNames: ['action'],
+      registers: [this.registry],
+    });
+
+    this.ticketTriggersTotal = new Counter<'disposition'>({
+      name: 'ticket_triggers_total',
+      help: 'Wake-dispatch triggers by disposition',
+      labelNames: ['disposition'],
+      registers: [this.registry],
+    });
+    this.ticketEvalsTotal = new Counter<'decision'>({
+      name: 'ticket_evals_total',
+      help: 'Wake-dispatch Eval decisions',
+      labelNames: ['decision'],
+      registers: [this.registry],
+    });
+    this.ticketRoutedTotal = new Counter({
+      name: 'ticket_routed_total',
+      help: 'Triggers routed to subscribed Tickets (skipped Eval)',
+      registers: [this.registry],
+    });
+    this.ticketAssignmentsTotal = new Counter<'kind'>({
+      name: 'ticket_assignments_total',
+      help: 'Assignment reports by kind',
+      labelNames: ['kind'],
       registers: [this.registry],
     });
   }
@@ -664,5 +695,29 @@ export class MetricsService implements OnApplicationBootstrap {
   recordAuditLogWriteFailure(action: string): void {
     if (!this.is_enabled()) return;
     this.auditLogWriteFailures.inc({ action });
+  }
+
+  /** Wake Trigger disposition (queued/filtered/routed/… — fixed enum only). */
+  recordTicketTrigger(disposition: string): void {
+    if (!this.is_enabled()) return;
+    this.ticketTriggersTotal.inc({ disposition });
+  }
+
+  /** Eval accept/ignore/stop/unavailable. */
+  recordTicketEval(decision: string): void {
+    if (!this.is_enabled()) return;
+    this.ticketEvalsTotal.inc({ decision });
+  }
+
+  /** Subscription fan-out that skipped Eval. */
+  recordTicketRouted(): void {
+    if (!this.is_enabled()) return;
+    this.ticketRoutedTotal.inc();
+  }
+
+  /** Assignment report kind (progress/blocked/failed/ready/dropped). */
+  recordTicketAssignment(kind: string): void {
+    if (!this.is_enabled()) return;
+    this.ticketAssignmentsTotal.inc({ kind });
   }
 }
