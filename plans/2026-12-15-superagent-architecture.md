@@ -4,7 +4,7 @@ title: SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
 # SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
-> 状态：**Phase A–D 控制流已落地（Worker 仍为 stub），Phase E 待实施**。2026-12-15 起草。
+> 状态：**Phase A–E 首期形状已落地**（Worker=stub；Router LLM / graph 适配延后）。2026-12-15 起草。
 >
 > 本文件是临时执行源，**其它文档不要链到本路径**；可复用约定写进模块 README /
 > 迁移日志后删除本文件（`plans/README.md`）。**不进 ADR**——这是执行形状与分期，
@@ -136,14 +136,14 @@ Mandate / proposal 确认路径上。Router 不写「实现计划」；Worker �
 - D-4：暂无 OpenAPI（客户端仍走既有 conversation / 通知深链）。
 - routed Trigger 投递后 disposition → `delivered`；无活跃 Assignment 时新建一条。
 
-### Phase E — 治理与观测（与产品 Proactive 共用）
+### Phase E — 治理与观测（已落地）
 
-- [ ] **E-1 频控与审计**  
-      Ticket 创建/结束进 audit-log；用户级开关；与 2026-09-02 P2-6 同一套语义。
-- [ ] **E-2 确定性健康**  
-      Assignment 超时、重复失败 → 标记 blocked + 通知人；**不用**模型 Watchdog。
-- [ ] **E-3 指标**  
-      过门率、Eval 调用次数、直通比、每 Ticket token；用于验证「没事零调用」。
+- E-1：`ticket.created` / `ticket.blocked` / `ticket.assignment.ended` → `audit_logs`；
+  用户主动开关 = Gate `proactiveEnabled`（与产品 Proactive 同语义入口）。
+- E-2：`AssignmentHealth` 将 running > 30min 标 blocked（Ticket + Assignment）并走 Outbox；
+  **无**模型 Watchdog。重复失败计数可后续叠加。
+- E-3：`ticket_triggers_total` / `ticket_evals_total` / `ticket_routed_total` /
+  `ticket_assignments_total`；token 仍跟 LLM 适配器（stub 阶段为零）。
 
 ### 明确延后（单独计划再开）
 

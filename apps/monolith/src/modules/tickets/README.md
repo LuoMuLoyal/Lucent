@@ -58,6 +58,10 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
   Trigger → `WorkerRuntime` → `TicketOutbox`。默认 stub Worker（零 LLM）+ 日志 Outbox；
   `workerSessionId = worker:{ticketId}` 仅作磁盘会话柄，**尚未**接 graph/deepagents。
   Worker **不**直接对用户发言。
+- **治理与观测：** `DispatchTelemetry` → Prometheus（`ticket_*_total`）+
+  `audit_logs`（`ticket.created` / `ticket.blocked` / `ticket.assignment.ended`）。
+  用户主动开关仍走 Gate `proactiveEnabled`。`AssignmentHealth`：running 超过 30min
+  → Assignment `blocked` + Ticket `blocked` + Outbox，**无**模型 Watchdog。
 
 ## 表
 
