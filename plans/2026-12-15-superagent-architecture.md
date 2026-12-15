@@ -4,7 +4,7 @@ title: SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
 # SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
-> 状态：**Phase A–B 已落地，Phase C 待实施**。2026-12-15 起草。
+> 状态：**Phase A–C 已落地，Phase D 待实施**。2026-12-15 起草。
 >
 > 本文件是临时执行源，**其它文档不要链到本路径**；可复用约定写进模块 README /
 > 迁移日志后删除本文件（`plans/README.md`）。**不进 ADR**——这是执行形状与分期，
@@ -119,14 +119,12 @@ Mandate / proposal 确认路径上。Router 不写「实现计划」；Worker �
 - 同 Thread 排队 Trigger 合成一次 Eval；accept 建 Ticket + pending Assignment。
 - B-5（模型提示词 / sleep 守卫）：延后到 LLM Assessor；规则路径无可 sleep 工具。
 
-### Phase C — Subscription 直通
+### Phase C — Subscription 直通（已落地）
 
-- [ ] **C-1 认领后订阅**  
-      accept 时绑定 Thread（如 originating conversation / reminder chain）。
-- [ ] **C-2 Fan-out**  
-      已订阅 Trigger **不经 Eval**，作为 Input 交给对应 Ticket 的 Assignment。
-- [ ] **C-3 Handback**  
-      Worker 可标记无关并交回 Eval（原型 handback）；避免错误认领吞消息。
+- accept → `AgentSubscription(followup)`；同 Thread 后续 Trigger `disposition=routed`，
+  `receive` 返回 `routed`，**不经 Eval**（Input 表延后；Phase D Assignment 再消费 routed）。
+- `handback(ticketId, triggerId, reason)`：误认领退回 `queued`；订阅保留。
+- `cooldownMs <= 0` 关闭同 Thread 冷却窗口。
 
 ### Phase D — Router / Worker 责任切分
 

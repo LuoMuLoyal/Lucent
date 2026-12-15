@@ -50,6 +50,9 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 - `receive` 按 `(userId, source, sourceEventId)` 幂等写入 Trigger，并 upsert Thread。
 - 入站端口 `ReminderDueIngress`（reminder 只依赖 port）；适配器 `ReminderDueSource`。
 - reminder 派发成功后 Optional 注入；默认 Gate 关掉 proactive，提醒 due 会被 `filtered`。
+- **Subscription 直通：** accept 时对 Thread 建 `followup` 订阅；后续同 Thread
+  Trigger 标 `routed`，**跳过 Eval**（返回 `ReceiveResult: routed`）。暂无独立 Input 表。
+- **Handback：** Ticket 可把误认领的 `routed` Trigger 退回 `queued` 再走 Eval；订阅保留。
 
 ## 表
 
