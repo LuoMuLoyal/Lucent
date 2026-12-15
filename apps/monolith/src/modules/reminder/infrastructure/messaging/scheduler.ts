@@ -1,11 +1,12 @@
 import { ReminderDispatcher } from '../../application/ports/delivery-services.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Cache } from 'cache-manager';
 import { I18nService } from 'nestjs-i18n';
 import { PrismaService } from '../../../../prisma/index.js';
 import { INotificationSender } from '../../../notifications/index.js';
 import { PushDeliveryService } from '../../../notifications/index.js';
+import { ReminderDueIngress } from '../../../tickets/index.js';
 import { now } from '../../../../common/index.js';
 import { formatDateOnly } from '../../../../common/index.js';
 import { resolveLocale } from '../../../../common/index.js';
@@ -101,6 +102,8 @@ export class ReminderSchedulerService extends ReminderDispatcher {
     private readonly pushDeliveryService: PushDeliveryService,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
     private readonly i18n: I18nService,
+    /** Optional: tickets wake path; absent in unit tests without TicketsModule. */
+    @Optional() private readonly dueIngress?: ReminderDueIngress,
   ) {
     super();
   }
@@ -319,6 +322,10 @@ export class ReminderSchedulerService extends ReminderDispatcher {
         `Dispatched reminder ${reminder.id} to user ${reminder.userId}`,
       );
 
+      // c2. Wake-dispatch ingress (best-effort). Default Gate filters
+      //     observations while proactive is off — path still exercises Pass.
+      await this.notifyDueIngress(reminder, scheduledFor);
+
       // d. 本地已送达（客户端幂等回写 local 行）→ 跳过 push，保证
       //    「一个事件最多一次打扰」。
       const localDelivery = await this.prisma.userReminderDelivery.findFirst({
@@ -382,6 +389,33 @@ export class ReminderSchedulerService extends ReminderDispatcher {
       this.logger.error(
         `Failed to dispatch reminder ${reminder.id}: ${this.formatError(error)}`,
         error instanceof Error ? error.stack : undefined,
+      );
+    }
+  }
+
+  /**
+   * Forward a successful in-app dispatch into tickets wake ingress.
+   * Failures must not undo delivery — log and continue.
+   */
+  private async notifyDueIngress(
+    reminder: DueReminder,
+    scheduledFor: Date,
+  ): Promise<void> {
+    if (this.dueIngress == null) {
+      return;
+    }
+    const localHour = this.getLocalTime(scheduledFor, reminder.timezone).hour;
+    try {
+      await this.dueIngress.ingest({
+        userId: reminder.userId,
+        reminderId: reminder.id,
+        scheduledFor,
+        localHour,
+        label: reminder.label,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Failed to ingest reminder due for wake dispatch (reminder=${reminder.id}): ${this.formatError(error)}`,
       );
     }
   }

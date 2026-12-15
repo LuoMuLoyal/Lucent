@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { TicketsModule } from '../tickets/tickets.module.js';
 import { ReminderController } from './adapters/http/reminder.controller.js';
 import { ReminderDeliveriesController } from './adapters/http/reminder-deliveries.controller.js';
 import { ReminderDispatchQueue } from './adapters/queue/dispatch.js';
@@ -28,7 +29,7 @@ import { PrismaReminders } from './infrastructure/persistence/reminders.js';
  * shared configuration, but the work it triggers belongs to this context.
  */
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, TicketsModule],
   controllers: [ReminderController, ReminderDeliveriesController],
   providers: [
     PrismaReminders,

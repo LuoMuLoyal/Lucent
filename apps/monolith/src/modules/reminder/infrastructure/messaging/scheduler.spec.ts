@@ -3,6 +3,7 @@ import { errAsync, okAsync } from '../../../../common/result/index.js';
 import { createDomainFailure } from '../../../../common/result/index.js';
 import type { NotificationsService } from '../../../notifications/index.js';
 import type { PushDeliveryService } from '../../../notifications/index.js';
+import type { ReminderDueIngress } from '../../../tickets/index.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 import type { Cache } from 'cache-manager';
 import type { I18nService } from 'nestjs-i18n';
@@ -110,6 +111,7 @@ describe('ReminderSchedulerService', () => {
   let pushDelivery: ReturnType<typeof buildPushDelivery>;
   let cache: ReturnType<typeof buildCache>;
   let i18n: ReturnType<typeof buildI18n>;
+  let dueIngress: { ingest: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -120,6 +122,7 @@ describe('ReminderSchedulerService', () => {
     pushDelivery = buildPushDelivery();
     cache = buildCache();
     i18n = buildI18n();
+    dueIngress = { ingest: vi.fn().mockResolvedValue('stored') };
 
     service = new ReminderSchedulerService(
       prisma as unknown as PrismaService,
@@ -127,6 +130,7 @@ describe('ReminderSchedulerService', () => {
       pushDelivery as unknown as PushDeliveryService,
       cache as unknown as Cache,
       i18n as unknown as I18nService,
+      dueIngress as unknown as ReminderDueIngress,
     );
   });
 
@@ -247,6 +251,33 @@ describe('ReminderSchedulerService', () => {
         source: 'medicine_reminder_reminder-1',
       }),
     );
+
+    // wake-dispatch ingress after successful in_app delivery
+    expect(dueIngress.ingest).toHaveBeenCalledWith({
+      userId: 'user-1',
+      reminderId: 'reminder-1',
+      scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+      localHour: 8,
+      label: 'Breakfast dose',
+    });
+  });
+
+  it('skips wake ingress when optional dependency is absent', async () => {
+    service = new ReminderSchedulerService(
+      prisma as unknown as PrismaService,
+      notifications as unknown as NotificationsService,
+      pushDelivery as unknown as PushDeliveryService,
+      cache as unknown as Cache,
+      i18n as unknown as I18nService,
+    );
+    prisma.userReminder.findMany.mockResolvedValue([
+      buildReminderRow({ label: 'Solo dose' }),
+    ]);
+
+    await service.dispatchDueReminders();
+
+    expect(notifications.createOrReplaceScoped).toHaveBeenCalled();
+    expect(dueIngress.ingest).not.toHaveBeenCalled();
   });
 
   it('uses a default label when reminder label is null', async () => {
