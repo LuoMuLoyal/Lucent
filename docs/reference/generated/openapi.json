@@ -2281,6 +2281,51 @@
         "tags": ["Admin"]
       }
     },
+    "/api/v1/admin/notifications/send": {
+      "post": {
+        "operationId": "sendAdminNotifications",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendAdminNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Per-recipient in-app and push outcomes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminNotificationSendResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "One or more recipient users were not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create an in-app system announcement for selected users with optional push",
+        "tags": ["Admin"]
+      }
+    },
     "/api/v1/admin/shares/clinic-summary": {
       "get": {
         "operationId": "listAdminClinicSummaryShares",
@@ -9014,6 +9059,309 @@
         "tags": ["Admin"]
       }
     },
+    "/api/v1/admin/analysis/{userId}/refresh": {
+      "post": {
+        "operationId": "refreshAdminUserAnalysis",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshAdminUserAnalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Generated analysis, current read state, or a pending job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnalysisRefreshReadyData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Request a manual Today-analysis refresh for one user",
+        "tags": ["Admin"]
+      }
+    },
+    "/api/v1/user/analysis": {
+      "get": {
+        "operationId": "read",
+        "parameters": [
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest persisted analysis with its read state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisReadResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Read the latest persisted Today AI analysis",
+        "tags": ["Today Analysis"]
+      }
+    },
+    "/api/v1/user/analysis/refresh": {
+      "post": {
+        "operationId": "refreshTodayAnalysis",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTodayAnalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fresh analysis, current read state, or the queued/synchronous refresh outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisRefreshReadyData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Request a bounded Today AI analysis refresh",
+        "tags": ["Today Analysis"]
+      }
+    },
+    "/api/v1/user/analysis/generate": {
+      "post": {
+        "operationId": "generate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The freshly generated analysis, or the current read state when a generation is already in flight.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AnalysisData"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AnalysisReadData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Generate authenticated user today AI analysis",
+        "tags": ["Today Analysis"]
+      }
+    },
+    "/api/v1/user/analysis/generate/async": {
+      "post": {
+        "operationId": "enqueueAnalysisGeneration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnqueueAnalysisGenerationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Job enqueued. Returns jobId, or the synchronous result/status when the queue is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisAsyncStatusData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Enqueue async today AI analysis generation",
+        "tags": ["Today Analysis"]
+      }
+    },
+    "/api/v1/user/analysis/generate/status/{jobId}": {
+      "get": {
+        "operationId": "generateStatus",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job status (pending, completed, or failed)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Poll async today analysis generation status",
+        "tags": ["Today Analysis"]
+      }
+    },
+    "/api/v1/user/analysis/recommendations": {
+      "get": {
+        "operationId": "getRecommendations",
+        "parameters": [
+          {
+            "name": "exclude",
+            "required": false,
+            "in": "query",
+            "description": "Guide IDs from the last response, used for deduplication",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cold-start onboarding guide cards.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayRecommendationResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get cold-start onboarding guide cards",
+        "tags": ["Today Analysis"]
+      }
+    },
+    "/api/v1/user/analysis/generate/stream": {
+      "post": {
+        "operationId": "generateStream",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateStreamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server-Sent Events stream without the API envelope. Each event has an \"event\" field (summary | result | error | done) and a JSON \"data\" field. Parsed event data follows AnalysisStreamResultDto.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "Each frame is UTF-8 SSE text. event=summary data={summary}; event=result data=AnalysisData; event=error data=AnalysisStreamErrorDto; event=done data={}."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Stream authenticated user today AI analysis generation",
+        "tags": ["Today Analysis"]
+      }
+    },
     "/api/v1/account": {
       "get": {
         "operationId": "getAccount",
@@ -9721,253 +10069,6 @@
         },
         "summary": "Get static environment snapshot reference data",
         "tags": ["Environment"]
-      }
-    },
-    "/api/v1/user/analysis": {
-      "get": {
-        "operationId": "read",
-        "parameters": [
-          {
-            "name": "date",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The latest persisted analysis with its read state.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnalysisReadResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Read the latest persisted Today AI analysis",
-        "tags": ["Today Analysis"]
-      }
-    },
-    "/api/v1/user/analysis/refresh": {
-      "post": {
-        "operationId": "refreshTodayAnalysis",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTodayAnalysisRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Fresh analysis, current read state, or the queued/synchronous refresh outcome.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnalysisRefreshReadyData"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Request a bounded Today AI analysis refresh",
-        "tags": ["Today Analysis"]
-      }
-    },
-    "/api/v1/user/analysis/generate": {
-      "post": {
-        "operationId": "generate",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenerateRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The freshly generated analysis, or the current read state when a generation is already in flight.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/AnalysisData"
-                    },
-                    {
-                      "$ref": "#/components/schemas/AnalysisReadData"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Generate authenticated user today AI analysis",
-        "tags": ["Today Analysis"]
-      }
-    },
-    "/api/v1/user/analysis/generate/async": {
-      "post": {
-        "operationId": "enqueueAnalysisGeneration",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnqueueAnalysisGenerationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Job enqueued. Returns jobId, or the synchronous result/status when the queue is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnalysisAsyncStatusData"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Enqueue async today AI analysis generation",
-        "tags": ["Today Analysis"]
-      }
-    },
-    "/api/v1/user/analysis/generate/status/{jobId}": {
-      "get": {
-        "operationId": "generateStatus",
-        "parameters": [
-          {
-            "name": "jobId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Job status (pending, completed, or failed)"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Poll async today analysis generation status",
-        "tags": ["Today Analysis"]
-      }
-    },
-    "/api/v1/user/analysis/recommendations": {
-      "get": {
-        "operationId": "getRecommendations",
-        "parameters": [
-          {
-            "name": "exclude",
-            "required": false,
-            "in": "query",
-            "description": "Guide IDs from the last response, used for deduplication",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Cold-start onboarding guide cards.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TodayRecommendationResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Get cold-start onboarding guide cards",
-        "tags": ["Today Analysis"]
-      }
-    },
-    "/api/v1/user/analysis/generate/stream": {
-      "post": {
-        "operationId": "generateStream",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenerateStreamRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Server-Sent Events stream without the API envelope. Each event has an \"event\" field (summary | result | error | done) and a JSON \"data\" field. Parsed event data follows AnalysisStreamResultDto.",
-            "content": {
-              "text/event-stream": {
-                "schema": {
-                  "type": "string",
-                  "description": "Each frame is UTF-8 SSE text. event=summary data={summary}; event=result data=AnalysisData; event=error data=AnalysisStreamErrorDto; event=done data={}."
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Stream authenticated user today AI analysis generation",
-        "tags": ["Today Analysis"]
       }
     },
     "/api/v1/public/app-info": {
@@ -12637,6 +12738,22 @@
         "required": ["id", "status", "queued"],
         "additionalProperties": false
       },
+      "AdminNotificationSendResponse": {
+        "type": "object",
+        "properties": {
+          "sentAt": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNotificationSendResponseResults"
+            }
+          }
+        },
+        "required": ["sentAt", "results"],
+        "additionalProperties": false
+      },
       "AdminShareListResponse": {
         "type": "object",
         "properties": {
@@ -13125,205 +13242,6 @@
           }
         }
       },
-      "HealthResponse": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": ["ok", "error", "degraded", "shutting_down"]
-          },
-          "info": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "status": {
-                  "type": "string",
-                  "enum": ["up", "degraded", "down"]
-                },
-                "message": {
-                  "type": "string"
-                },
-                "durationMs": {
-                  "type": "number"
-                },
-                "driver": {
-                  "type": "string"
-                },
-                "probe": {
-                  "type": "string"
-                },
-                "backend": {
-                  "type": "string"
-                },
-                "mode": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "env": {
-                  "type": "string"
-                },
-                "pid": {
-                  "type": "number"
-                },
-                "uptimeSeconds": {
-                  "type": "number"
-                },
-                "memoryRssBytes": {
-                  "type": "number"
-                },
-                "memoryHeapUsedBytes": {
-                  "type": "number"
-                }
-              },
-              "required": ["status"],
-              "additionalProperties": {},
-              "example": {
-                "status": "up",
-                "durationMs": 4
-              }
-            }
-          },
-          "error": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "status": {
-                  "type": "string",
-                  "enum": ["up", "degraded", "down"]
-                },
-                "message": {
-                  "type": "string"
-                },
-                "durationMs": {
-                  "type": "number"
-                },
-                "driver": {
-                  "type": "string"
-                },
-                "probe": {
-                  "type": "string"
-                },
-                "backend": {
-                  "type": "string"
-                },
-                "mode": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "env": {
-                  "type": "string"
-                },
-                "pid": {
-                  "type": "number"
-                },
-                "uptimeSeconds": {
-                  "type": "number"
-                },
-                "memoryRssBytes": {
-                  "type": "number"
-                },
-                "memoryHeapUsedBytes": {
-                  "type": "number"
-                }
-              },
-              "required": ["status"],
-              "additionalProperties": {},
-              "example": {
-                "status": "up",
-                "durationMs": 4
-              }
-            }
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "status": {
-                  "type": "string",
-                  "enum": ["up", "degraded", "down"]
-                },
-                "message": {
-                  "type": "string"
-                },
-                "durationMs": {
-                  "type": "number"
-                },
-                "driver": {
-                  "type": "string"
-                },
-                "probe": {
-                  "type": "string"
-                },
-                "backend": {
-                  "type": "string"
-                },
-                "mode": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "env": {
-                  "type": "string"
-                },
-                "pid": {
-                  "type": "number"
-                },
-                "uptimeSeconds": {
-                  "type": "number"
-                },
-                "memoryRssBytes": {
-                  "type": "number"
-                },
-                "memoryHeapUsedBytes": {
-                  "type": "number"
-                }
-              },
-              "required": ["status"],
-              "additionalProperties": {},
-              "example": {
-                "status": "up",
-                "durationMs": 4
-              }
-            }
-          }
-        },
-        "required": ["status", "info", "error", "details"],
-        "additionalProperties": false,
-        "example": {
-          "status": "ok",
-          "info": {
-            "database": {
-              "status": "up"
-            },
-            "cache": {
-              "status": "up"
-            },
-            "app": {
-              "status": "up"
-            }
-          },
-          "error": {},
-          "details": {
-            "database": {
-              "status": "up"
-            },
-            "cache": {
-              "status": "up"
-            },
-            "app": {
-              "status": "up"
-            }
-          }
-        }
-      },
       "HealthEventResponse": {
         "type": "object",
         "properties": {
@@ -13728,100 +13646,6 @@
           "mealCalorieMax",
           "mealCalorieBucket",
           "attachments",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "DoseLogListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DoseLogListResponseItems"
-            },
-            "description": "Dose logs for the date."
-          },
-          "total": {
-            "type": "number",
-            "description": "Total count of dose logs for the date."
-          }
-        },
-        "required": ["items", "total"],
-        "additionalProperties": false
-      },
-      "DoseLogResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Dose log id."
-          },
-          "healthEventId": {
-            "nullable": true,
-            "description": "Linked health event id.",
-            "type": "string"
-          },
-          "currentMedicineId": {
-            "nullable": true,
-            "description": "Linked current medicine id.",
-            "type": "string"
-          },
-          "reminderId": {
-            "nullable": true,
-            "description": "Linked reminder id for slot-aware logs.",
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["taken", "skipped", "missed", "planned"],
-            "description": "Dose log status."
-          },
-          "scheduledFor": {
-            "type": "string",
-            "description": "Scheduled date in YYYY-MM-DD format."
-          },
-          "scheduledTime": {
-            "nullable": true,
-            "description": "Scheduled slot time in HH:mm format.",
-            "type": "string"
-          },
-          "doseText": {
-            "nullable": true,
-            "description": "Dose text.",
-            "type": "string"
-          },
-          "note": {
-            "nullable": true,
-            "description": "Free-text note.",
-            "type": "string"
-          },
-          "source": {
-            "nullable": true,
-            "description": "Source.",
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "description": "Created at (ISO 8601)."
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "Updated at (ISO 8601)."
-          }
-        },
-        "required": [
-          "id",
-          "healthEventId",
-          "currentMedicineId",
-          "reminderId",
-          "status",
-          "scheduledFor",
-          "scheduledTime",
-          "doseText",
-          "note",
-          "source",
           "createdAt",
           "updatedAt"
         ],
@@ -14274,6 +14098,702 @@
         },
         "required": ["cleared", "archivedConversationId"],
         "additionalProperties": false
+      },
+      "DoseLogListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoseLogListResponseItems"
+            },
+            "description": "Dose logs for the date."
+          },
+          "total": {
+            "type": "number",
+            "description": "Total count of dose logs for the date."
+          }
+        },
+        "required": ["items", "total"],
+        "additionalProperties": false
+      },
+      "DoseLogResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Dose log id."
+          },
+          "healthEventId": {
+            "nullable": true,
+            "description": "Linked health event id.",
+            "type": "string"
+          },
+          "currentMedicineId": {
+            "nullable": true,
+            "description": "Linked current medicine id.",
+            "type": "string"
+          },
+          "reminderId": {
+            "nullable": true,
+            "description": "Linked reminder id for slot-aware logs.",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["taken", "skipped", "missed", "planned"],
+            "description": "Dose log status."
+          },
+          "scheduledFor": {
+            "type": "string",
+            "description": "Scheduled date in YYYY-MM-DD format."
+          },
+          "scheduledTime": {
+            "nullable": true,
+            "description": "Scheduled slot time in HH:mm format.",
+            "type": "string"
+          },
+          "doseText": {
+            "nullable": true,
+            "description": "Dose text.",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "description": "Free-text note.",
+            "type": "string"
+          },
+          "source": {
+            "nullable": true,
+            "description": "Source.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created at (ISO 8601)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Updated at (ISO 8601)."
+          }
+        },
+        "required": [
+          "id",
+          "healthEventId",
+          "currentMedicineId",
+          "reminderId",
+          "status",
+          "scheduledFor",
+          "scheduledTime",
+          "doseText",
+          "note",
+          "source",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReadResponse": {
+        "type": "object",
+        "properties": {
+          "analysis": {
+            "nullable": true,
+            "$ref": "#/components/schemas/AnalysisReadResponseAnalysis"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["empty", "pending", "ready", "stale", "failed"]
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "computedVersion": {
+            "type": "number"
+          },
+          "computedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "retryAfterSeconds": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "analysis",
+          "status",
+          "sourceVersion",
+          "computedVersion",
+          "computedAt",
+          "retryAfterSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "TodayRecommendationResponse": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TodayRecommendationItem"
+        },
+        "description": "Cold-start onboarding guide cards.",
+        "example": [
+          {
+            "id": "onboarding-hydration",
+            "text": "Keep a water bottle nearby to stay hydrated through the day.",
+            "category": "onboarding"
+          }
+        ]
+      },
+      "AnalysisData": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisDataBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisDataMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReadData": {
+        "type": "object",
+        "properties": {
+          "analysis": {
+            "nullable": true,
+            "$ref": "#/components/schemas/AnalysisReadDataAnalysis"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["empty", "pending", "ready", "stale", "failed"]
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "computedVersion": {
+            "type": "number"
+          },
+          "computedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "retryAfterSeconds": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "analysis",
+          "status",
+          "sourceVersion",
+          "computedVersion",
+          "computedAt",
+          "retryAfterSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisRefreshPendingData": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["pending"]
+          },
+          "jobId": {
+            "type": "string"
+          }
+        },
+        "required": ["status", "jobId"],
+        "additionalProperties": false
+      },
+      "AnalysisRefreshReadyData": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ready"]
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysis"
+          }
+        },
+        "required": ["status", "analysis"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncJobData": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          }
+        },
+        "required": ["jobId"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultData": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string"
+                  },
+                  "generatedAt": {
+                    "type": "string"
+                  },
+                  "sourceVersion": {
+                    "type": "number"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "bullets": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/AnalysisAsyncResultDataBullets"
+                    }
+                  },
+                  "actionLabel": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "confidenceNote": {
+                    "type": "string"
+                  },
+                  "briefingGenerated": {
+                    "type": "boolean"
+                  },
+                  "metrics": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/AnalysisAsyncResultDataMetrics"
+                    }
+                  }
+                },
+                "required": [
+                  "date",
+                  "generatedAt",
+                  "summary",
+                  "bullets",
+                  "actionLabel",
+                  "action",
+                  "confidenceNote",
+                  "briefingGenerated"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "analysis": {
+                    "nullable": true,
+                    "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysis"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["empty", "pending", "ready", "stale", "failed"]
+                  },
+                  "sourceVersion": {
+                    "type": "number"
+                  },
+                  "computedVersion": {
+                    "type": "number"
+                  },
+                  "computedAt": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "retryAfterSeconds": {
+                    "nullable": true,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "analysis",
+                  "status",
+                  "sourceVersion",
+                  "computedVersion",
+                  "computedAt",
+                  "retryAfterSeconds"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": ["result"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncStatusData": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["empty", "pending", "ready", "stale", "failed"],
+            "example": "pending"
+          }
+        },
+        "required": ["status"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshData": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalysisRefreshDataBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalysisRefreshDataMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadData": {
+        "type": "object",
+        "properties": {
+          "analysis": {
+            "nullable": true,
+            "$ref": "#/components/schemas/AdminAnalysisRefreshReadDataAnalysis"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["empty", "pending", "ready", "stale", "failed"]
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "computedVersion": {
+            "type": "number"
+          },
+          "computedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "retryAfterSeconds": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "analysis",
+          "status",
+          "sourceVersion",
+          "computedVersion",
+          "computedAt",
+          "retryAfterSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshPendingData": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["pending"]
+          },
+          "jobId": {
+            "type": "string"
+          }
+        },
+        "required": ["status", "jobId"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadyData": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ready"]
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/AdminAnalysisRefreshReadyDataAnalysis"
+          }
+        },
+        "required": ["status", "analysis"],
+        "additionalProperties": false
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "error", "degraded", "shutting_down"]
+          },
+          "info": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["up", "degraded", "down"]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "driver": {
+                  "type": "string"
+                },
+                "probe": {
+                  "type": "string"
+                },
+                "backend": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "env": {
+                  "type": "string"
+                },
+                "pid": {
+                  "type": "number"
+                },
+                "uptimeSeconds": {
+                  "type": "number"
+                },
+                "memoryRssBytes": {
+                  "type": "number"
+                },
+                "memoryHeapUsedBytes": {
+                  "type": "number"
+                }
+              },
+              "required": ["status"],
+              "additionalProperties": {},
+              "example": {
+                "status": "up",
+                "durationMs": 4
+              }
+            }
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["up", "degraded", "down"]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "driver": {
+                  "type": "string"
+                },
+                "probe": {
+                  "type": "string"
+                },
+                "backend": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "env": {
+                  "type": "string"
+                },
+                "pid": {
+                  "type": "number"
+                },
+                "uptimeSeconds": {
+                  "type": "number"
+                },
+                "memoryRssBytes": {
+                  "type": "number"
+                },
+                "memoryHeapUsedBytes": {
+                  "type": "number"
+                }
+              },
+              "required": ["status"],
+              "additionalProperties": {},
+              "example": {
+                "status": "up",
+                "durationMs": 4
+              }
+            }
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["up", "degraded", "down"]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "driver": {
+                  "type": "string"
+                },
+                "probe": {
+                  "type": "string"
+                },
+                "backend": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "env": {
+                  "type": "string"
+                },
+                "pid": {
+                  "type": "number"
+                },
+                "uptimeSeconds": {
+                  "type": "number"
+                },
+                "memoryRssBytes": {
+                  "type": "number"
+                },
+                "memoryHeapUsedBytes": {
+                  "type": "number"
+                }
+              },
+              "required": ["status"],
+              "additionalProperties": {},
+              "example": {
+                "status": "up",
+                "durationMs": 4
+              }
+            }
+          }
+        },
+        "required": ["status", "info", "error", "details"],
+        "additionalProperties": false,
+        "example": {
+          "status": "ok",
+          "info": {
+            "database": {
+              "status": "up"
+            },
+            "cache": {
+              "status": "up"
+            },
+            "app": {
+              "status": "up"
+            }
+          },
+          "error": {},
+          "details": {
+            "database": {
+              "status": "up"
+            },
+            "cache": {
+              "status": "up"
+            },
+            "app": {
+              "status": "up"
+            }
+          }
+        }
       },
       "ReportDashboardResponse": {
         "type": "object",
@@ -15353,293 +15873,6 @@
         "additionalProperties": false,
         "description": "One surface layout."
       },
-      "AnalysisReadResponse": {
-        "type": "object",
-        "properties": {
-          "analysis": {
-            "nullable": true,
-            "$ref": "#/components/schemas/AnalysisReadResponseAnalysis"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["empty", "pending", "ready", "stale", "failed"]
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "computedVersion": {
-            "type": "number"
-          },
-          "computedAt": {
-            "nullable": true,
-            "type": "string"
-          },
-          "retryAfterSeconds": {
-            "nullable": true,
-            "type": "number"
-          }
-        },
-        "required": [
-          "analysis",
-          "status",
-          "sourceVersion",
-          "computedVersion",
-          "computedAt",
-          "retryAfterSeconds"
-        ],
-        "additionalProperties": false
-      },
-      "TodayRecommendationResponse": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/TodayRecommendationItem"
-        },
-        "description": "Cold-start onboarding guide cards.",
-        "example": [
-          {
-            "id": "onboarding-hydration",
-            "text": "Keep a water bottle nearby to stay hydrated through the day.",
-            "category": "onboarding"
-          }
-        ]
-      },
-      "AnalysisData": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string"
-          },
-          "generatedAt": {
-            "type": "string"
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "bullets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisDataBullets"
-            }
-          },
-          "actionLabel": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string"
-          },
-          "confidenceNote": {
-            "type": "string"
-          },
-          "briefingGenerated": {
-            "type": "boolean"
-          },
-          "metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisDataMetrics"
-            }
-          }
-        },
-        "required": [
-          "date",
-          "generatedAt",
-          "summary",
-          "bullets",
-          "actionLabel",
-          "action",
-          "confidenceNote",
-          "briefingGenerated"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisReadData": {
-        "type": "object",
-        "properties": {
-          "analysis": {
-            "nullable": true,
-            "$ref": "#/components/schemas/AnalysisReadDataAnalysis"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["empty", "pending", "ready", "stale", "failed"]
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "computedVersion": {
-            "type": "number"
-          },
-          "computedAt": {
-            "nullable": true,
-            "type": "string"
-          },
-          "retryAfterSeconds": {
-            "nullable": true,
-            "type": "number"
-          }
-        },
-        "required": [
-          "analysis",
-          "status",
-          "sourceVersion",
-          "computedVersion",
-          "computedAt",
-          "retryAfterSeconds"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisRefreshPendingData": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": ["pending"]
-          },
-          "jobId": {
-            "type": "string"
-          }
-        },
-        "required": ["status", "jobId"],
-        "additionalProperties": false
-      },
-      "AnalysisRefreshReadyData": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": ["ready"]
-          },
-          "analysis": {
-            "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysis"
-          }
-        },
-        "required": ["status", "analysis"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncJobData": {
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "type": "string"
-          }
-        },
-        "required": ["jobId"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultData": {
-        "type": "object",
-        "properties": {
-          "result": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "date": {
-                    "type": "string"
-                  },
-                  "generatedAt": {
-                    "type": "string"
-                  },
-                  "sourceVersion": {
-                    "type": "number"
-                  },
-                  "summary": {
-                    "type": "string"
-                  },
-                  "bullets": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/AnalysisAsyncResultDataBullets"
-                    }
-                  },
-                  "actionLabel": {
-                    "type": "string"
-                  },
-                  "action": {
-                    "type": "string"
-                  },
-                  "confidenceNote": {
-                    "type": "string"
-                  },
-                  "briefingGenerated": {
-                    "type": "boolean"
-                  },
-                  "metrics": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/AnalysisAsyncResultDataMetrics"
-                    }
-                  }
-                },
-                "required": [
-                  "date",
-                  "generatedAt",
-                  "summary",
-                  "bullets",
-                  "actionLabel",
-                  "action",
-                  "confidenceNote",
-                  "briefingGenerated"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "analysis": {
-                    "nullable": true,
-                    "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysis"
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["empty", "pending", "ready", "stale", "failed"]
-                  },
-                  "sourceVersion": {
-                    "type": "number"
-                  },
-                  "computedVersion": {
-                    "type": "number"
-                  },
-                  "computedAt": {
-                    "nullable": true,
-                    "type": "string"
-                  },
-                  "retryAfterSeconds": {
-                    "nullable": true,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "analysis",
-                  "status",
-                  "sourceVersion",
-                  "computedVersion",
-                  "computedAt",
-                  "retryAfterSeconds"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          }
-        },
-        "required": ["result"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncStatusData": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": ["empty", "pending", "ready", "stale", "failed"],
-            "example": "pending"
-          }
-        },
-        "required": ["status"],
-        "additionalProperties": false
-      },
       "CreateDailyRecordRequest": {
         "type": "object",
         "properties": {
@@ -16047,6 +16280,46 @@
             "maximum": 50000
           }
         },
+        "additionalProperties": false
+      },
+      "SendAdminNotificationsRequest": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "action": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "actionPayload": {
+            "nullable": true
+          },
+          "push": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": ["userIds", "title", "content"],
         "additionalProperties": false
       },
       "UpdateAdminLegalDocumentRequest": {
@@ -18011,6 +18284,56 @@
         },
         "additionalProperties": false
       },
+      "RefreshAdminUserAnalysisRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefreshTodayAnalysisRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenerateRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnqueueAnalysisGenerationRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenerateStreamRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateAccountRequest": {
         "type": "object",
         "properties": {
@@ -18151,46 +18474,6 @@
           }
         },
         "required": ["code"],
-        "additionalProperties": false
-      },
-      "RefreshTodayAnalysisRequest": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
-          }
-        },
-        "additionalProperties": false
-      },
-      "GenerateRequest": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
-          }
-        },
-        "additionalProperties": false
-      },
-      "EnqueueAnalysisGenerationRequest": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
-          }
-        },
-        "additionalProperties": false
-      },
-      "GenerateStreamRequest": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "Target date in YYYY-MM-DD format. Defaults to backend current day when omitted."
-          }
-        },
         "additionalProperties": false
       },
       "CreateRequestRequest": {
@@ -21197,6 +21480,32 @@
         ],
         "additionalProperties": false
       },
+      "AdminNotificationSendResponseResults": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "notificationId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "inApp": {
+            "type": "string",
+            "enum": ["created", "failed"]
+          },
+          "push": {
+            "type": "string",
+            "enum": ["skipped", "sent", "not_configured", "failed"]
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["userId", "notificationId", "inApp", "push", "error"],
+        "additionalProperties": false
+      },
       "AdminShareListResponseItems": {
         "type": "object",
         "properties": {
@@ -22480,82 +22789,6 @@
         ],
         "additionalProperties": false
       },
-      "DoseLogListResponseItems": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Dose log id."
-          },
-          "healthEventId": {
-            "nullable": true,
-            "description": "Linked health event id.",
-            "type": "string"
-          },
-          "currentMedicineId": {
-            "nullable": true,
-            "description": "Linked current medicine id.",
-            "type": "string"
-          },
-          "reminderId": {
-            "nullable": true,
-            "description": "Linked reminder id for slot-aware logs.",
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["taken", "skipped", "missed", "planned"],
-            "description": "Dose log status."
-          },
-          "scheduledFor": {
-            "type": "string",
-            "description": "Scheduled date in YYYY-MM-DD format."
-          },
-          "scheduledTime": {
-            "nullable": true,
-            "description": "Scheduled slot time in HH:mm format.",
-            "type": "string"
-          },
-          "doseText": {
-            "nullable": true,
-            "description": "Dose text.",
-            "type": "string"
-          },
-          "note": {
-            "nullable": true,
-            "description": "Free-text note.",
-            "type": "string"
-          },
-          "source": {
-            "nullable": true,
-            "description": "Source.",
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "description": "Created at (ISO 8601)."
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "Updated at (ISO 8601)."
-          }
-        },
-        "required": [
-          "id",
-          "healthEventId",
-          "currentMedicineId",
-          "reminderId",
-          "status",
-          "scheduledFor",
-          "scheduledTime",
-          "doseText",
-          "note",
-          "source",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
       "ReminderEntryListResponseItems": {
         "type": "object",
         "properties": {
@@ -23331,6 +23564,1082 @@
           }
         },
         "required": ["role", "content", "usedTools", "createdAt"],
+        "additionalProperties": false
+      },
+      "DoseLogListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Dose log id."
+          },
+          "healthEventId": {
+            "nullable": true,
+            "description": "Linked health event id.",
+            "type": "string"
+          },
+          "currentMedicineId": {
+            "nullable": true,
+            "description": "Linked current medicine id.",
+            "type": "string"
+          },
+          "reminderId": {
+            "nullable": true,
+            "description": "Linked reminder id for slot-aware logs.",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["taken", "skipped", "missed", "planned"],
+            "description": "Dose log status."
+          },
+          "scheduledFor": {
+            "type": "string",
+            "description": "Scheduled date in YYYY-MM-DD format."
+          },
+          "scheduledTime": {
+            "nullable": true,
+            "description": "Scheduled slot time in HH:mm format.",
+            "type": "string"
+          },
+          "doseText": {
+            "nullable": true,
+            "description": "Dose text.",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "description": "Free-text note.",
+            "type": "string"
+          },
+          "source": {
+            "nullable": true,
+            "description": "Source.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created at (ISO 8601)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Updated at (ISO 8601)."
+          }
+        },
+        "required": [
+          "id",
+          "healthEventId",
+          "currentMedicineId",
+          "reminderId",
+          "status",
+          "scheduledFor",
+          "scheduledTime",
+          "doseText",
+          "note",
+          "source",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReadResponseAnalysis": {
+        "nullable": true,
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisReadResponseAnalysisBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisReadResponseAnalysisMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReadResponseAnalysisBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AnalysisReadResponseAnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AnalysisReadResponseAnalysisMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AnalysisReadResponseAnalysisMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisDataBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AnalysisDataMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AnalysisDataMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AnalysisDataMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReadDataAnalysis": {
+        "nullable": true,
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisReadDataAnalysisBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisReadDataAnalysisMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReadDataAnalysisBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AnalysisReadDataAnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AnalysisReadDataAnalysisMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AnalysisReadDataAnalysisMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisRefreshReadyDataAnalysis": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisRefreshReadyDataAnalysisBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AnalysisRefreshReadyDataAnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AnalysisRefreshReadyDataAnalysisMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AnalysisAsyncResultDataMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataAnalysis": {
+        "nullable": true,
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataAnalysisBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataAnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AnalysisAsyncResultDataAnalysisMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshDataBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshDataMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AdminAnalysisRefreshDataMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshDataMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadDataAnalysis": {
+        "nullable": true,
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalysisRefreshReadDataAnalysisBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalysisRefreshReadDataAnalysisMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadDataAnalysisBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadDataAnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AdminAnalysisRefreshReadDataAnalysisMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadDataAnalysisMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadyDataAnalysis": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalysisRefreshReadyDataAnalysisBullets"
+            }
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "confidenceNote": {
+            "type": "string"
+          },
+          "briefingGenerated": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalysisRefreshReadyDataAnalysisMetrics"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "generatedAt",
+          "summary",
+          "bullets",
+          "actionLabel",
+          "action",
+          "confidenceNote",
+          "briefingGenerated"
+        ],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadyDataAnalysisBullets": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "hydration", "sleep", "general"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadyDataAnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["medication", "water", "sleep"]
+          },
+          "observedMetric": {
+            "$ref": "#/components/schemas/AdminAnalysisRefreshReadyDataAnalysisMetricsObservedMetric"
+          }
+        },
+        "required": ["kind", "observedMetric"],
+        "additionalProperties": false
+      },
+      "AdminAnalysisRefreshReadyDataAnalysisMetricsObservedMetric": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "number"
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "number"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "windowStart",
+          "windowEnd"
+        ],
         "additionalProperties": false
       },
       "ReportDashboardResponseMetrics": {
@@ -26220,673 +27529,6 @@
           }
         },
         "required": ["percent"],
-        "additionalProperties": false
-      },
-      "AnalysisReadResponseAnalysis": {
-        "nullable": true,
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string"
-          },
-          "generatedAt": {
-            "type": "string"
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "bullets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisReadResponseAnalysisBullets"
-            }
-          },
-          "actionLabel": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string"
-          },
-          "confidenceNote": {
-            "type": "string"
-          },
-          "briefingGenerated": {
-            "type": "boolean"
-          },
-          "metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisReadResponseAnalysisMetrics"
-            }
-          }
-        },
-        "required": [
-          "date",
-          "generatedAt",
-          "summary",
-          "bullets",
-          "actionLabel",
-          "action",
-          "confidenceNote",
-          "briefingGenerated"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisReadResponseAnalysisBullets": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "hydration", "sleep", "general"]
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": ["kind", "text"],
-        "additionalProperties": false
-      },
-      "AnalysisReadResponseAnalysisMetrics": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "water", "sleep"]
-          },
-          "observedMetric": {
-            "$ref": "#/components/schemas/AnalysisReadResponseAnalysisMetricsObservedMetric"
-          }
-        },
-        "required": ["kind", "observedMetric"],
-        "additionalProperties": false
-      },
-      "AnalysisReadResponseAnalysisMetricsObservedMetric": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "nullable": true,
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": ["observed", "unknown"]
-          },
-          "coverage": {
-            "type": "string",
-            "enum": ["sufficient", "partial", "none"]
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
-            }
-          },
-          "observedCount": {
-            "type": "number"
-          },
-          "expectedCount": {
-            "nullable": true,
-            "type": "number"
-          },
-          "windowStart": {
-            "type": "string"
-          },
-          "windowEnd": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "state",
-          "coverage",
-          "sources",
-          "observedCount",
-          "expectedCount",
-          "windowStart",
-          "windowEnd"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisDataBullets": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "hydration", "sleep", "general"]
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": ["kind", "text"],
-        "additionalProperties": false
-      },
-      "AnalysisDataMetrics": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "water", "sleep"]
-          },
-          "observedMetric": {
-            "$ref": "#/components/schemas/AnalysisDataMetricsObservedMetric"
-          }
-        },
-        "required": ["kind", "observedMetric"],
-        "additionalProperties": false
-      },
-      "AnalysisDataMetricsObservedMetric": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "nullable": true,
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": ["observed", "unknown"]
-          },
-          "coverage": {
-            "type": "string",
-            "enum": ["sufficient", "partial", "none"]
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
-            }
-          },
-          "observedCount": {
-            "type": "number"
-          },
-          "expectedCount": {
-            "nullable": true,
-            "type": "number"
-          },
-          "windowStart": {
-            "type": "string"
-          },
-          "windowEnd": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "state",
-          "coverage",
-          "sources",
-          "observedCount",
-          "expectedCount",
-          "windowStart",
-          "windowEnd"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisReadDataAnalysis": {
-        "nullable": true,
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string"
-          },
-          "generatedAt": {
-            "type": "string"
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "bullets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisReadDataAnalysisBullets"
-            }
-          },
-          "actionLabel": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string"
-          },
-          "confidenceNote": {
-            "type": "string"
-          },
-          "briefingGenerated": {
-            "type": "boolean"
-          },
-          "metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisReadDataAnalysisMetrics"
-            }
-          }
-        },
-        "required": [
-          "date",
-          "generatedAt",
-          "summary",
-          "bullets",
-          "actionLabel",
-          "action",
-          "confidenceNote",
-          "briefingGenerated"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisReadDataAnalysisBullets": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "hydration", "sleep", "general"]
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": ["kind", "text"],
-        "additionalProperties": false
-      },
-      "AnalysisReadDataAnalysisMetrics": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "water", "sleep"]
-          },
-          "observedMetric": {
-            "$ref": "#/components/schemas/AnalysisReadDataAnalysisMetricsObservedMetric"
-          }
-        },
-        "required": ["kind", "observedMetric"],
-        "additionalProperties": false
-      },
-      "AnalysisReadDataAnalysisMetricsObservedMetric": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "nullable": true,
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": ["observed", "unknown"]
-          },
-          "coverage": {
-            "type": "string",
-            "enum": ["sufficient", "partial", "none"]
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
-            }
-          },
-          "observedCount": {
-            "type": "number"
-          },
-          "expectedCount": {
-            "nullable": true,
-            "type": "number"
-          },
-          "windowStart": {
-            "type": "string"
-          },
-          "windowEnd": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "state",
-          "coverage",
-          "sources",
-          "observedCount",
-          "expectedCount",
-          "windowStart",
-          "windowEnd"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisRefreshReadyDataAnalysis": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string"
-          },
-          "generatedAt": {
-            "type": "string"
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "bullets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisBullets"
-            }
-          },
-          "actionLabel": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string"
-          },
-          "confidenceNote": {
-            "type": "string"
-          },
-          "briefingGenerated": {
-            "type": "boolean"
-          },
-          "metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisMetrics"
-            }
-          }
-        },
-        "required": [
-          "date",
-          "generatedAt",
-          "summary",
-          "bullets",
-          "actionLabel",
-          "action",
-          "confidenceNote",
-          "briefingGenerated"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisRefreshReadyDataAnalysisBullets": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "hydration", "sleep", "general"]
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": ["kind", "text"],
-        "additionalProperties": false
-      },
-      "AnalysisRefreshReadyDataAnalysisMetrics": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "water", "sleep"]
-          },
-          "observedMetric": {
-            "$ref": "#/components/schemas/AnalysisRefreshReadyDataAnalysisMetricsObservedMetric"
-          }
-        },
-        "required": ["kind", "observedMetric"],
-        "additionalProperties": false
-      },
-      "AnalysisRefreshReadyDataAnalysisMetricsObservedMetric": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "nullable": true,
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": ["observed", "unknown"]
-          },
-          "coverage": {
-            "type": "string",
-            "enum": ["sufficient", "partial", "none"]
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
-            }
-          },
-          "observedCount": {
-            "type": "number"
-          },
-          "expectedCount": {
-            "nullable": true,
-            "type": "number"
-          },
-          "windowStart": {
-            "type": "string"
-          },
-          "windowEnd": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "state",
-          "coverage",
-          "sources",
-          "observedCount",
-          "expectedCount",
-          "windowStart",
-          "windowEnd"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataBullets": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "hydration", "sleep", "general"]
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": ["kind", "text"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataMetrics": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "water", "sleep"]
-          },
-          "observedMetric": {
-            "$ref": "#/components/schemas/AnalysisAsyncResultDataMetricsObservedMetric"
-          }
-        },
-        "required": ["kind", "observedMetric"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataMetricsObservedMetric": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "nullable": true,
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": ["observed", "unknown"]
-          },
-          "coverage": {
-            "type": "string",
-            "enum": ["sufficient", "partial", "none"]
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
-            }
-          },
-          "observedCount": {
-            "type": "number"
-          },
-          "expectedCount": {
-            "nullable": true,
-            "type": "number"
-          },
-          "windowStart": {
-            "type": "string"
-          },
-          "windowEnd": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "state",
-          "coverage",
-          "sources",
-          "observedCount",
-          "expectedCount",
-          "windowStart",
-          "windowEnd"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataAnalysis": {
-        "nullable": true,
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string"
-          },
-          "generatedAt": {
-            "type": "string"
-          },
-          "sourceVersion": {
-            "type": "number"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "bullets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisBullets"
-            }
-          },
-          "actionLabel": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string"
-          },
-          "confidenceNote": {
-            "type": "string"
-          },
-          "briefingGenerated": {
-            "type": "boolean"
-          },
-          "metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisMetrics"
-            }
-          }
-        },
-        "required": [
-          "date",
-          "generatedAt",
-          "summary",
-          "bullets",
-          "actionLabel",
-          "action",
-          "confidenceNote",
-          "briefingGenerated"
-        ],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataAnalysisBullets": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "hydration", "sleep", "general"]
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": ["kind", "text"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataAnalysisMetrics": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["medication", "water", "sleep"]
-          },
-          "observedMetric": {
-            "$ref": "#/components/schemas/AnalysisAsyncResultDataAnalysisMetricsObservedMetric"
-          }
-        },
-        "required": ["kind", "observedMetric"],
-        "additionalProperties": false
-      },
-      "AnalysisAsyncResultDataAnalysisMetricsObservedMetric": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "nullable": true,
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": ["observed", "unknown"]
-          },
-          "coverage": {
-            "type": "string",
-            "enum": ["sufficient", "partial", "none"]
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
-            }
-          },
-          "observedCount": {
-            "type": "number"
-          },
-          "expectedCount": {
-            "nullable": true,
-            "type": "number"
-          },
-          "windowStart": {
-            "type": "string"
-          },
-          "windowEnd": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "state",
-          "coverage",
-          "sources",
-          "observedCount",
-          "expectedCount",
-          "windowStart",
-          "windowEnd"
-        ],
         "additionalProperties": false
       },
       "CreateDailyRecordRequestAttachments": {
