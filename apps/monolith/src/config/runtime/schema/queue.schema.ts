@@ -36,6 +36,12 @@ export const queueRuntimeFields = {
     max: MAX_CONCURRENCY,
     defaultValue: 1,
   }),
+  [EnvKey.QUEUE_TICKET_PASSES_CONCURRENCY]: numberField({
+    family: 'queue',
+    min: MIN_CONCURRENCY,
+    max: MAX_CONCURRENCY,
+    defaultValue: 1,
+  }),
   [EnvKey.QUEUE_MEAL_ANALYSIS_CONCURRENCY]: numberField({
     family: 'queue',
     min: MIN_CONCURRENCY,

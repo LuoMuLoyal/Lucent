@@ -19,6 +19,8 @@ export const QUEUE_NAMES = {
   /** ADR-0025: drains `domain_events` and fans each row out to subscriber queues. */
   eventFanout: 'lucent-event-fanout',
   reminderDispatch: 'lucent-reminder-dispatch',
+  /** SuperAgent-shaped wake pass tick (every 2s, model-free when idle). */
+  ticketPasses: 'lucent-ticket-passes',
   mail: 'lucent-mail',
   mealAnalysis: 'lucent-meal-analysis',
   exportQueue: 'export',

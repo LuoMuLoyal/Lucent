@@ -57,6 +57,7 @@ import { NotificationModule } from './modules/notification/notification.module.j
 import { ProductModule } from './modules/product/product.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
 import { ConnectorsModule } from './modules/connectors/connectors.module.js';
+import { TicketsModule } from './modules/tickets/tickets.module.js';
 import { TestingModule } from './modules/testing/testing.module.js';
 import { LlmRuntimeModule } from './llm-runtime/llm-runtime.module.js';
 import { AnalysisModule } from './modules/analysis/analysis.module.js';
@@ -176,6 +177,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     // `src/modules/layouts/README.md` for why this is not `/user/layouts`.
     LayoutsModule,
     ConnectorsModule,
+    TicketsModule,
     ...(isTestRuntime ? [TestingModule] : []),
     NotificationModule,
     RouterModule.register([
