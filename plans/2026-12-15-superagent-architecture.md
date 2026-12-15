@@ -4,7 +4,7 @@ title: SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
 # SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
-> 状态：**待实施**。2026-12-15 起草。
+> 状态：**Phase A 已落地，Phase B 待实施**。2026-12-15 起草。
 >
 > 本文件是临时执行源，**其它文档不要链到本路径**；可复用约定写进模块 README /
 > 迁移日志后删除本文件（`plans/README.md`）。**不进 ADR**——这是执行形状与分期，
@@ -104,18 +104,11 @@ Mandate / proposal 确认路径上。Router 不写「实现计划」；Worker �
 
 ## 六、分阶段清单
 
-### Phase A — 骨架（无用户可见行为）
+### Phase A — 骨架（已落地）
 
-- [ ] **A-1 模块边界**  
-      决定：新建窄模块（如 `agent-runtime` / `tickets`）还是扩 `assistant`。倾向：
-      **领域类型与 Engine 命令放窄模块**，assistant adapters 只当 Worker/对话 Source。
-      常驻≠常驻模型、禁 sleep/poll、Watchdog/投机延后——写在本计划与模块 README，不单独立 ADR。
-- [ ] **A-2 Prisma 草案**  
-      Trigger / Thread / Eval / Decision / Ticket / Assignment / Subscription 最小表；
-      不与 `assistant.prisma` 混放（同 connectors 先例）。
-- [ ] **A-3 纯代码 Pass 循环**  
-      对齐原型 `passes`：定时（秒级）+ `request()` 合并；只推进 due effects /
-      `evaluateDue`；**零模型**。可挂在现有 BullMQ worker 进程，不必新 daemon。
+窄模块 `tickets`：`prisma/models/tickets.prisma`、`AgentDispatchEngine` /
+`TicketPasses`、BullMQ `lucent-ticket-passes` every 2s、模块 README。约定见
+`src/modules/tickets/README.md`。
 
 ### Phase B — Fast Path + 候选 Eval（第一条主动路径）
 
