@@ -25,6 +25,7 @@ const accessRuleByUrl: Record<string, AccessRule> = {
   '/connectors': 'ops:read',
   '/skills': 'ops:read',
   '/dependencies': 'ops:read',
+  '/notifications': 'ops:read',
   '/admin/queues': hasAnyQueueReadPermission,
 }
 

@@ -81,6 +81,7 @@ export const sidebarData: SidebarData = {
         { title: 'Connectors', url: '/connectors', icon: Plug },
         { title: 'Skills', url: '/skills', icon: Sparkles },
         { title: 'Dependencies', url: '/dependencies', icon: Cable },
+        { title: 'Notifications', url: '/notifications', icon: Bell },
         // Served by the backend on the same origin, outside the SPA router.
         // bull-board cannot send `Authorization`, so the access token travels
         // in the URL once and is swapped for a path-scoped HttpOnly cookie.

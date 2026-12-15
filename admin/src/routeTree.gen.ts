@@ -36,6 +36,7 @@ import { Route as AuthenticatedDataIndexRouteImport } from './routes/_authentica
 import { Route as AuthenticatedConnectorsIndexRouteImport } from './routes/_authenticated/connectors/index'
 import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
+import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications/index'
 import { Route as AuthenticatedAppsIndexRouteImport } from './routes/_authenticated/apps/index'
 import { Route as AuthenticatedAdminsIndexRouteImport } from './routes/_authenticated/admins/index'
 import { Route as ClerkAuthenticatedUserManagementRouteImport } from './routes/clerk/_authenticated/user-management'
@@ -192,6 +193,13 @@ const AuthenticatedAuditLogsIndexRoute =
     path: '/audit-logs/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedNotificationsIndexRoute =
+  AuthenticatedNotificationsIndexRouteImport.update({
+    id: '/notifications/',
+    path: '/notifications/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedAppsIndexRoute = AuthenticatedAppsIndexRouteImport.update({
   id: '/apps/',
   path: '/apps/',
@@ -305,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/admins/': typeof AuthenticatedAdminsIndexRoute
   '/apps/': typeof AuthenticatedAppsIndexRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
+  '/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/chats/': typeof AuthenticatedChatsIndexRoute
   '/connectors/': typeof AuthenticatedConnectorsIndexRoute
   '/data/': typeof AuthenticatedDataIndexRoute
@@ -345,6 +354,7 @@ export interface FileRoutesByTo {
   '/admins': typeof AuthenticatedAdminsIndexRoute
   '/apps': typeof AuthenticatedAppsIndexRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
+  '/notifications': typeof AuthenticatedNotificationsIndexRoute
   '/chats': typeof AuthenticatedChatsIndexRoute
   '/connectors': typeof AuthenticatedConnectorsIndexRoute
   '/data': typeof AuthenticatedDataIndexRoute
@@ -390,6 +400,7 @@ export interface FileRoutesById {
   '/_authenticated/admins/': typeof AuthenticatedAdminsIndexRoute
   '/_authenticated/apps/': typeof AuthenticatedAppsIndexRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
+  '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
   '/_authenticated/connectors/': typeof AuthenticatedConnectorsIndexRoute
   '/_authenticated/data/': typeof AuthenticatedDataIndexRoute
@@ -433,6 +444,7 @@ export interface FileRouteTypes {
     | '/admins/'
     | '/apps/'
     | '/audit-logs/'
+    | '/notifications/'
     | '/chats/'
     | '/connectors/'
     | '/data/'
@@ -473,6 +485,7 @@ export interface FileRouteTypes {
     | '/admins'
     | '/apps'
     | '/audit-logs'
+    | '/notifications'
     | '/chats'
     | '/connectors'
     | '/data'
@@ -517,6 +530,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admins/'
     | '/_authenticated/apps/'
     | '/_authenticated/audit-logs/'
+    | '/_authenticated/notifications/'
     | '/_authenticated/chats/'
     | '/_authenticated/connectors/'
     | '/_authenticated/data/'
@@ -739,6 +753,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditLogsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/notifications/': {
+      id: '/_authenticated/notifications/'
+      path: '/notifications'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof AuthenticatedNotificationsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+
     '/_authenticated/apps/': {
       id: '/_authenticated/apps/'
       path: '/apps'
@@ -878,6 +900,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminsIndexRoute: typeof AuthenticatedAdminsIndexRoute
   AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
+  AuthenticatedNotificationsIndexRoute: typeof AuthenticatedNotificationsIndexRoute
   AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
   AuthenticatedConnectorsIndexRoute: typeof AuthenticatedConnectorsIndexRoute
   AuthenticatedDataIndexRoute: typeof AuthenticatedDataIndexRoute
@@ -901,6 +924,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminsIndexRoute: AuthenticatedAdminsIndexRoute,
   AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
+  AuthenticatedNotificationsIndexRoute: AuthenticatedNotificationsIndexRoute,
   AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
   AuthenticatedConnectorsIndexRoute: AuthenticatedConnectorsIndexRoute,
   AuthenticatedDataIndexRoute: AuthenticatedDataIndexRoute,
