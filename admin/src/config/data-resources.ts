@@ -31,7 +31,12 @@ export const DATA_RESOURCES: DataResource[] = [
     group: 'Accounts',
     idField: 'userId',
   },
-  { key: 'user-sessions', label: 'User sessions', group: 'Accounts' },
+  {
+    key: 'user-sessions',
+    label: 'User sessions',
+    group: 'Accounts',
+    readOnly: true,
+  },
   { key: 'settings', label: 'User settings', group: 'Accounts' },
   { key: 'accounts', label: 'Accounts', group: 'Accounts' },
   {
@@ -39,6 +44,7 @@ export const DATA_RESOURCES: DataResource[] = [
     label: 'Admin grants',
     group: 'Accounts',
     idField: 'userId',
+    readOnly: true,
   },
 
   // Health
@@ -182,6 +188,7 @@ export const DATA_RESOURCES: DataResource[] = [
     key: 'user-clinic-summary-shares',
     label: 'Clinic summary shares',
     group: 'Notifications & privacy',
+    readOnly: true,
   },
 
   // Telemetry & logs
@@ -282,6 +289,149 @@ export const DATA_RESOURCES: DataResource[] = [
     label: 'DrugBank structures',
     group: 'Knowledge base',
     idField: 'drugbankId',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-patents',
+    label: 'DrugBank patents',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-properties',
+    label: 'DrugBank properties',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-fingerprints',
+    label: 'DrugBank fingerprints',
+    group: 'Knowledge base',
+    idField: 'drugbankId',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-drug-interactions',
+    label: 'DrugBank drug interactions',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-products',
+    label: 'DrugBank products',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-synonyms',
+    label: 'DrugBank synonyms',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-manufacturers',
+    label: 'DrugBank manufacturers',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-packagers',
+    label: 'DrugBank packagers',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-dosages',
+    label: 'DrugBank dosages',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-external-identifiers',
+    label: 'DrugBank external identifiers',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-classifications',
+    label: 'DrugBank classifications',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'drugbank-groups',
+    label: 'DrugBank groups',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'onsides-adverse-reactions',
+    label: 'Onsides adverse reactions',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+  {
+    key: 'onsides-ingredient-adverse-effects',
+    label: 'Onsides ingredient adverse effects',
+    group: 'Knowledge base',
+    readOnly: true,
+  },
+
+  // User preferences & logs (read-only)
+  {
+    key: 'layouts',
+    label: 'User layouts',
+    group: 'Accounts',
+    readOnly: true,
+  },
+  {
+    key: 'domain-events',
+    label: 'Domain events',
+    group: 'Telemetry & logs',
+    readOnly: true,
+  },
+  {
+    key: 'user-medicine-notify-marks',
+    label: 'Medicine notify marks',
+    group: 'Medication & records',
+    readOnly: true,
+  },
+
+  // Agent wake scheduling (read-only)
+  {
+    key: 'agent-threads',
+    label: 'Agent threads',
+    group: 'Wake scheduling',
+    readOnly: true,
+  },
+  {
+    key: 'agent-triggers',
+    label: 'Agent triggers',
+    group: 'Wake scheduling',
+    readOnly: true,
+  },
+  {
+    key: 'agent-evals',
+    label: 'Agent evals',
+    group: 'Wake scheduling',
+    readOnly: true,
+  },
+  {
+    key: 'agent-tickets',
+    label: 'Agent tickets',
+    group: 'Wake scheduling',
+    readOnly: true,
+  },
+  {
+    key: 'agent-assignments',
+    label: 'Agent assignments',
+    group: 'Wake scheduling',
+    readOnly: true,
+  },
+  {
+    key: 'agent-subscriptions',
+    label: 'Agent subscriptions',
+    group: 'Wake scheduling',
     readOnly: true,
   },
 ]

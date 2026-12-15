@@ -7,9 +7,9 @@ import {
 
 describe('admin resource registry', () => {
   it('registers every Prisma table exactly once', () => {
-    expect(ADMIN_RESOURCES).toHaveLength(52);
-    expect(new Set(ADMIN_RESOURCES.map((r) => r.key)).size).toBe(52);
-    expect(new Set(ADMIN_RESOURCES.map((r) => r.model)).size).toBe(52);
+    expect(ADMIN_RESOURCES).toHaveLength(75);
+    expect(new Set(ADMIN_RESOURCES.map((r) => r.key)).size).toBe(75);
+    expect(new Set(ADMIN_RESOURCES.map((r) => r.model)).size).toBe(75);
   });
 
   it('keeps sensitive columns out of the writable allowlist', () => {
@@ -59,6 +59,29 @@ describe('admin resource registry', () => {
       'drugbank-structures',
     ]) {
       expect(getAdminResource(key)?.readOnly).toBe(true);
+    }
+  });
+
+  it('keeps owner-guarded tables read-only so generic writes cannot bypass them', () => {
+    for (const key of [
+      'admin-users',
+      'user-sessions',
+      'user-clinic-summary-shares',
+      'agent-threads',
+      'agent-triggers',
+      'agent-evals',
+      'agent-tickets',
+      'agent-assignments',
+      'agent-subscriptions',
+      'layouts',
+      'domain-events',
+      'drugbank-patents',
+      'drugbank-groups',
+      'onsides-adverse-reactions',
+    ]) {
+      const resource = getAdminResource(key);
+      expect(resource?.readOnly).toBe(true);
+      expect(resource?.writableFields).toHaveLength(0);
     }
   });
 

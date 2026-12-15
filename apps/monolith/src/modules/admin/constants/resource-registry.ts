@@ -112,19 +112,9 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     omitFields: ['refreshTokenHash'],
     searchFields: ['deviceName', 'ipAddress', 'userAgent'],
     filterFields: ['userId'],
-    writableFields: [
-      'userId',
-      'deviceType',
-      'deviceName',
-      'platform',
-      'appVersion',
-      'ipAddress',
-      'userAgent',
-      'context',
-      'lastUsedAt',
-      'expiresAt',
-      'revokedAt',
-    ],
+    // Sessions are written by the auth module only; generic writes would
+    // bypass its revocation bookkeeping.
+    readOnly: true,
   }),
   defineResource({
     key: 'settings',
@@ -170,7 +160,9 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     model: 'adminUser',
     idField: 'userId',
     filterFields: ['userId', 'role'],
-    writableFields: ['userId', 'role'],
+    // Role grants go through POST/PUT/DELETE /admin/admins, which enforce
+    // the self-change and last-super-admin invariants.
+    readOnly: true,
   }),
   defineResource({
     key: 'user-connectors',
@@ -396,6 +388,39 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     filterFields: ['eventId', 'currentMedicineId'],
     writableFields: ['eventId', 'currentMedicineId'],
   }),
+  defineResource({
+    key: 'layouts',
+    model: 'layout',
+    readOnly: true,
+    searchFields: ['surface'],
+    filterFields: ['userId', 'surface'],
+  }),
+  defineResource({
+    key: 'domain-events',
+    model: 'domainEvent',
+    readOnly: true,
+    searchFields: ['eventName', 'aggregateType'],
+    filterFields: ['aggregateType', 'eventName'],
+  }),
+  defineResource({
+    key: 'user-medicine-notify-marks',
+    model: 'userMedicineNotifyMark',
+    readOnly: true,
+    filterFields: ['userId', 'currentMedicineId', 'notifyDate'],
+  }),
+  defineResource({
+    key: 'onsides-adverse-reactions',
+    model: 'onsidesAdverseReaction',
+    readOnly: true,
+    searchFields: ['meddraName', 'meddraId'],
+    filterFields: ['meddraTermType'],
+  }),
+  defineResource({
+    key: 'onsides-ingredient-adverse-effects',
+    model: 'onsidesIngredientAdverseEffect',
+    readOnly: true,
+    filterFields: ['rxnormCui', 'reactionId'],
+  }),
 
   // ── 1.3 Suggestions / analysis / assistant / notifications / export ────
   defineResource({
@@ -613,18 +638,9 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     model: 'userClinicSummaryShare',
     omitFields: ['tokenHash'],
     filterFields: ['userId', 'revokedAt'],
-    writableFields: [
-      'userId',
-      'eventId',
-      'dateFrom',
-      'dateTo',
-      'selectedFields',
-      'expiresAt',
-      'revokedAt',
-      'firstAccessedAt',
-      'lastAccessedAt',
-      'accessCount',
-    ],
+    // Shares are created by reports and revoked via the owner-backed admin
+    // endpoints; generic writes would bypass revocation and token handling.
+    readOnly: true,
   }),
   defineResource({
     key: 'user-product',
@@ -760,6 +776,131 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     readOnly: true,
     searchFields: ['inchiKey', 'formula'],
     filterFields: ['importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-patents',
+    model: 'drugbankPatent',
+    readOnly: true,
+    searchFields: ['patentNumber', 'country'],
+    filterFields: ['drugbankId', 'country', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-properties',
+    model: 'drugbankProperty',
+    readOnly: true,
+    searchFields: ['kind', 'valueText'],
+    filterFields: ['drugbankId', 'kind', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-fingerprints',
+    model: 'drugbankFingerprint',
+    idField: 'drugbankId',
+    readOnly: true,
+    searchFields: ['fingerprint'],
+    filterFields: ['drugbankId', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-drug-interactions',
+    model: 'drugbankDrugInteraction',
+    readOnly: true,
+    searchFields: ['interactsWithName', 'description'],
+    filterFields: ['drugbankId', 'interactsWithId', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-products',
+    model: 'drugbankProduct',
+    readOnly: true,
+    searchFields: ['name', 'labeller'],
+    filterFields: ['drugbankId', 'country', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-synonyms',
+    model: 'drugbankSynonym',
+    readOnly: true,
+    searchFields: ['synonym'],
+    filterFields: ['drugbankId', 'language', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-manufacturers',
+    model: 'drugbankManufacturer',
+    readOnly: true,
+    searchFields: ['name'],
+    filterFields: ['drugbankId', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-packagers',
+    model: 'drugbankPackager',
+    readOnly: true,
+    searchFields: ['name'],
+    filterFields: ['drugbankId', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-dosages',
+    model: 'drugbankDosage',
+    readOnly: true,
+    searchFields: ['form', 'route', 'strength'],
+    filterFields: ['drugbankId', 'route', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-external-identifiers',
+    model: 'drugbankExternalIdentifier',
+    readOnly: true,
+    searchFields: ['resource', 'identifier'],
+    filterFields: ['drugbankId', 'resource', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-classifications',
+    model: 'drugbankClassification',
+    readOnly: true,
+    searchFields: ['kingdom', 'superclass', 'className'],
+    filterFields: ['drugbankId', 'importRunId'],
+  }),
+  defineResource({
+    key: 'drugbank-groups',
+    model: 'drugbankGroup',
+    readOnly: true,
+    searchFields: ['groupName'],
+    filterFields: ['drugbankId', 'groupName', 'importRunId'],
+  }),
+  // ── SuperAgent wake scheduling (read-only observability) ────────────────
+  defineResource({
+    key: 'agent-threads',
+    model: 'agentThread',
+    readOnly: true,
+    searchFields: ['key', 'source'],
+    filterFields: ['userId', 'source'],
+  }),
+  defineResource({
+    key: 'agent-triggers',
+    model: 'agentTrigger',
+    readOnly: true,
+    searchFields: ['source', 'disposition'],
+    filterFields: ['userId', 'threadId', 'disposition'],
+  }),
+  defineResource({
+    key: 'agent-evals',
+    model: 'agentEval',
+    readOnly: true,
+    filterFields: ['userId', 'threadId', 'status', 'decision'],
+  }),
+  defineResource({
+    key: 'agent-tickets',
+    model: 'agentTicket',
+    readOnly: true,
+    searchFields: ['stage', 'mandateVia'],
+    filterFields: ['userId', 'evalId', 'stage', 'endedOutcome'],
+  }),
+  defineResource({
+    key: 'agent-assignments',
+    model: 'agentAssignment',
+    readOnly: true,
+    filterFields: ['ticketId', 'status'],
+  }),
+  defineResource({
+    key: 'agent-subscriptions',
+    model: 'agentSubscription',
+    readOnly: true,
+    filterFields: ['ticketId', 'threadId', 'kind'],
   }),
 ];
 
