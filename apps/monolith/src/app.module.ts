@@ -25,6 +25,7 @@ import { RuntimeConfigModule } from './config/runtime/runtime-config.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AdminMetricsModule } from './modules/admin/admin-metrics.module.js';
+import { AdminOpsModule } from './modules/admin/admin-ops.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { PrismaModule } from './prisma/index.js';
 import { CacheConfigService } from './config/services/cache.config.js';
@@ -148,7 +149,9 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     RetentionModule,
     MailModule,
     AuthModule,
-    ...(isAdminApiEnabled ? [AdminModule, AdminMetricsModule] : []),
+    ...(isAdminApiEnabled
+      ? [AdminModule, AdminMetricsModule, AdminOpsModule]
+      : []),
     AccountModule,
     MedicinesModule,
     ContextModule,

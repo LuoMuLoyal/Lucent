@@ -72,5 +72,6 @@ import { AnalysisController } from './adapters/http/controllers/analysis.control
     },
     TodayRecommendationsService,
   ],
+  exports: [AnalysisService, AnalysisQueueService, ANALYSIS_MATERIALIZATION],
 })
 export class AnalysisModule {}
