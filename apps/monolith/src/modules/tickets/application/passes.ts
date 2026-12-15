@@ -1,0 +1,74 @@
+import { Injectable, Logger } from '@nestjs/common';
+
+import { AgentDispatchEngine } from '../domain/engine.js';
+import type { ReceiveResult, ReceiveTriggerInput } from '../domain/model.js';
+
+/**
+ * Coordinates periodic and on-demand passes that advance due dispatch work.
+ *
+ * Aligns with dsh-superagent-prototype `passes.ts`: coalesce concurrent
+ * callers, never wake a model from the idle tick. Sources call
+ * {@link receive}; the BullMQ scheduler calls {@link request}.
+ */
+@Injectable()
+export class TicketPasses {
+  private readonly logger = new Logger(TicketPasses.name);
+  private pumping: Promise<void> | undefined;
+  private pumpAgain: Promise<void> | undefined;
+  private closing = false;
+
+  constructor(private readonly engine: AgentDispatchEngine) {}
+
+  markClosing(): void {
+    this.closing = true;
+  }
+
+  async receive(
+    input: ReceiveTriggerInput,
+  ): Promise<ReceiveResult | 'closing'> {
+    if (this.closing) {
+      return 'closing';
+    }
+    const result = await this.engine.receive(input);
+    if (result === 'stored') {
+      this.request();
+    }
+    return result;
+  }
+
+  /** Schedule a pass; concurrent callers coalesce into one follow-up. */
+  request(): void {
+    void this.pump().catch((error: unknown) => {
+      this.logger.error(
+        'A ticket pass failed',
+        error instanceof Error ? error.stack : String(error),
+      );
+    });
+  }
+
+  async pump(): Promise<void> {
+    if (this.closing) {
+      return;
+    }
+    if (this.pumping == null) {
+      this.pumping = this.pumpOnce().finally(() => {
+        this.pumping = undefined;
+      });
+      return this.pumping;
+    }
+    const next = (): Promise<void> => {
+      this.pumpAgain = undefined;
+      return this.pump();
+    };
+    this.pumpAgain ??= this.pumping.then(next, next);
+    return this.pumpAgain;
+  }
+
+  private async pumpOnce(): Promise<void> {
+    if (this.closing) {
+      return;
+    }
+    // Phase A: no outbox effects yet — only evaluateDue (still model-free).
+    await this.engine.evaluateDue();
+  }
+}
