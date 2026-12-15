@@ -4,20 +4,22 @@ import { getDataResource } from '@/config/data-resources'
 import { useCustom, useOne } from '@refinedev/core'
 import {
   ArrowLeft,
+  BellPlus,
   ExternalLink,
   Eye,
   Shield,
+  Sparkles,
   Trash2,
   UserX,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import {
   formatAdminCell,
   humanizeFieldKey,
   pickDisplayColumns,
 } from '@/lib/format-admin-value'
 import { api, getApiErrorMessage } from '@/lib/lucent-api'
-import { useAuthStore } from '@/stores/auth-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -29,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -56,6 +59,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { AdminPage } from '@/components/layout/admin-page'
+import { SendNotificationDialog } from './send-notification-dialog'
 
 type Row = Record<string, unknown>
 
@@ -132,6 +136,11 @@ export function UserDetail() {
   } | null>(null)
   const [revokeSessionId, setRevokeSessionId] = useState<string | null>(null)
   const [revokeShareId, setRevokeShareId] = useState<string | null>(null)
+  const canManageOps = permissions.includes('ops:write')
+  const [notifyOpen, setNotifyOpen] = useState(false)
+  const [refreshOpen, setRefreshOpen] = useState(false)
+  const [refreshDate, setRefreshDate] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
 
   const { result: user, query: userQuery } = useOne<AdminUser>({
     resource: 'users',
@@ -236,6 +245,29 @@ export function UserDetail() {
     void navigate({ to: '/data', search: { resource, userId: id } })
   }
 
+  const refreshAnalysis = async () => {
+    setRefreshing(true)
+    try {
+      const { data } = await api.post<Record<string, unknown>>(
+        `/admin/analysis/${id}/refresh`,
+        refreshDate.trim() === '' ? {} : { date: refreshDate.trim() }
+      )
+      const status =
+        typeof data.status === 'string'
+          ? data.status
+          : typeof data.analysis === 'object' && data.analysis !== null
+            ? 'generated'
+            : 'done'
+      toast.success(`Analysis refresh result: ${status}`)
+      setRefreshOpen(false)
+      await refetchAll()
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   return (
     <AdminPage
       title={user ? (user.nickname ?? user.email) : 'User'}
@@ -282,6 +314,26 @@ export function UserDetail() {
             >
               Revoke admin
             </Button>
+          )}
+          {canManageOps && (
+            <>
+              <Button
+                variant='outline'
+                disabled={busy || refreshing}
+                onClick={() => setNotifyOpen(true)}
+              >
+                <BellPlus />
+                Send notification
+              </Button>
+              <Button
+                variant='outline'
+                disabled={busy || refreshing}
+                onClick={() => setRefreshOpen(true)}
+              >
+                <Sparkles />
+                Refresh analysis
+              </Button>
+            </>
           )}
           {mutable && (
             <Button
@@ -443,7 +495,9 @@ export function UserDetail() {
                                               aria-label='Revoke session'
                                               disabled={busy}
                                               onClick={() =>
-                                                setRevokeSessionId(row.id as string)
+                                                setRevokeSessionId(
+                                                  row.id as string
+                                                )
                                               }
                                             >
                                               <Trash2 />
@@ -457,7 +511,9 @@ export function UserDetail() {
                                               aria-label='Revoke share'
                                               disabled={busy}
                                               onClick={() =>
-                                                setRevokeShareId(row.id as string)
+                                                setRevokeShareId(
+                                                  row.id as string
+                                                )
                                               }
                                             >
                                               <Trash2 />
@@ -488,7 +544,9 @@ export function UserDetail() {
         <SheetContent className='overflow-y-auto sm:max-w-lg'>
           <SheetHeader>
             <SheetTitle>{inspectRow?.title ?? 'Row'}</SheetTitle>
-            <SheetDescription>Every field returned by the API.</SheetDescription>
+            <SheetDescription>
+              Every field returned by the API.
+            </SheetDescription>
           </SheetHeader>
           {inspectRow && (
             <dl className='mt-4 grid gap-3'>
@@ -500,7 +558,9 @@ export function UserDetail() {
                       {key}
                     </span>
                   </dt>
-                  <dd className='break-all text-sm'>{formatAdminCell(value)}</dd>
+                  <dd className='text-sm break-all'>
+                    {formatAdminCell(value)}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -512,7 +572,9 @@ export function UserDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {user?.adminRole ? 'Change administrator role' : 'Grant administrator'}
+              {user?.adminRole
+                ? 'Change administrator role'
+                : 'Grant administrator'}
             </DialogTitle>
             <DialogDescription>
               Requires `admin:manage`. You cannot change your own role.
@@ -578,6 +640,50 @@ export function UserDetail() {
           if (revokeShareId) void revokeShare(revokeShareId)
         }}
       />
+      {canManageOps && (
+        <>
+          <SendNotificationDialog
+            open={notifyOpen}
+            onOpenChange={setNotifyOpen}
+            userId={id}
+            userLabel={user?.email ?? id}
+          />
+          <Dialog open={refreshOpen} onOpenChange={setRefreshOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Refresh Today analysis</DialogTitle>
+                <DialogDescription>
+                  Requests a manual analysis refresh for this user. The same
+                  daily budget and cooldown as the user-facing refresh apply;
+                  the result may be queued or current state.
+                </DialogDescription>
+              </DialogHeader>
+              <div className='grid gap-2'>
+                <Label htmlFor='analysis-refresh-date'>
+                  Date (YYYY-MM-DD, optional)
+                </Label>
+                <Input
+                  id='analysis-refresh-date'
+                  value={refreshDate}
+                  placeholder='Today in the user’s timezone'
+                  onChange={(event) => setRefreshDate(event.target.value)}
+                />
+              </div>
+              <DialogFooter>
+                <Button variant='outline' onClick={() => setRefreshOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  disabled={refreshing}
+                  onClick={() => void refreshAnalysis()}
+                >
+                  {refreshing ? 'Requesting…' : 'Refresh'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
     </AdminPage>
   )
 }
