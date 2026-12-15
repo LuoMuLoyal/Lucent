@@ -97,7 +97,7 @@ describe('AdminConsoleService', () => {
       true,
     );
     expect(status.health.status).toBe('ok');
-    expect(status.health.details.database?.status).toBe('up');
+    expect(status.health.details['database']?.status).toBe('up');
     expect(typeof status.generatedAt).toBe('string');
     expect(JSON.stringify(status)).not.toContain('redis://');
     expect(JSON.stringify(status)).not.toContain('postgres');
