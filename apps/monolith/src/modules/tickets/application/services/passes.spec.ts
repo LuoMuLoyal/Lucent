@@ -4,7 +4,7 @@ import type { AgentDispatchEngine } from './dispatch-engine.js';
 import { TicketPasses } from './passes.js';
 
 function buildEngine(
-  receiveResult: 'stored' | 'duplicate' = 'stored',
+  receiveResult: 'stored' | 'duplicate' | 'routed' = 'stored',
 ): AgentDispatchEngine {
   return {
     receive: vi.fn().mockResolvedValue(receiveResult),
@@ -45,6 +45,24 @@ describe('TicketPasses', () => {
     await Promise.resolve();
 
     expect(engine.evaluateDue).not.toHaveBeenCalled();
+  });
+
+  it('requests a pass after routing a follow-up', async () => {
+    const engine = buildEngine('routed');
+    const passes = new TicketPasses(engine);
+
+    await passes.receive({
+      userId: 'u1',
+      source: 'assistant_chat',
+      sourceEventId: 'e2',
+      threadKey: 'conversation:1',
+      payload: { kind: 'explicit_request' },
+    });
+    await vi.waitFor(() => {
+      expect(engine.evaluateDue).toHaveBeenCalled();
+    });
+
+    expect(engine.receive).toHaveBeenCalledTimes(1);
   });
 
   it('coalesces concurrent request() into follow-up pumps', async () => {

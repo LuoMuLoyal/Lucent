@@ -6,12 +6,16 @@ import { AgentDispatchStore } from '../../domain/store.js';
 import { DispatchAssessor } from '../ports/assessor.js';
 import { DispatchPolicyReader } from '../ports/policy-reader.js';
 
+export type HandbackResult =
+  'requeued' | 'not_found' | 'not_subscribed' | 'not_routed';
+
 /**
  * Application service: wake-dispatch command surface.
  *
- * `receive` persists Triggers. `evaluateDue` batches queued Triggers per
- * Thread, runs the domain Gate, then the Assessor port (rules in Phase B).
- * Accept creates a Ticket + Mandate.
+ * `receive` persists Triggers; if the Thread already has an open followup
+ * Subscription, the Trigger is marked `routed` and skips Eval.
+ * `evaluateDue` batches queued Triggers, runs Gate + Assessor; accept creates
+ * Ticket + followup Subscription. `handback` returns a routed Trigger to Eval.
  */
 @Injectable()
 export class AgentDispatchEngine {
@@ -38,28 +42,67 @@ export class AgentDispatchEngine {
       meta: input.threadMeta ?? null,
     });
 
+    const subscribers = await this.store.listOpenFollowupTicketIds(thread.id);
+    const disposition = subscribers.length > 0 ? 'routed' : 'queued';
+
     await this.store.insertTrigger({
       userId: input.userId,
       threadId: thread.id,
       source: input.source,
       sourceEventId: input.sourceEventId,
       payload: input.payload,
-      disposition: 'queued',
+      disposition,
       receivedAt: input.receivedAt ?? new Date(),
     });
 
-    return 'stored';
+    return disposition === 'routed' ? 'routed' : 'stored';
   }
 
   /**
-   * Advance due work. Empty queue → zero model calls.
-   * Phase B Assessor is rule-based (still zero LLM).
+   * Advance due Eval work. Empty queue → zero model calls.
+   * Routed Triggers are not evaluated here — they already belong to Tickets.
    */
   async evaluateDue(): Promise<void> {
     const threadIds = await this.store.listThreadIdsWithQueuedTriggers();
     for (const threadId of threadIds) {
       await this.evaluateThread(threadId);
     }
+  }
+
+  /**
+   * Ticket hands a routed Trigger back for a fresh Eval (wrong claim).
+   * Keeps the Subscription; only the Trigger returns to `queued`.
+   */
+  async handback(
+    ticketId: string,
+    triggerId: string,
+    reason: string,
+  ): Promise<HandbackResult> {
+    const ticket = await this.store.findOpenTicket(ticketId);
+    if (ticket == null) {
+      return 'not_found';
+    }
+    const trigger = await this.store.findTriggerById(triggerId);
+    if (trigger == null) {
+      return 'not_found';
+    }
+    if (trigger.disposition !== 'routed') {
+      return 'not_routed';
+    }
+    const subscribed = await this.store.hasFollowupSubscription(
+      ticketId,
+      trigger.threadId,
+    );
+    if (!subscribed) {
+      return 'not_subscribed';
+    }
+
+    await this.store.markTriggersDisposition(
+      [triggerId],
+      'queued',
+      `handback:${reason}`,
+    );
+    return 'requeued';
   }
 
   private async evaluateThread(threadId: string): Promise<void> {
@@ -70,10 +113,13 @@ export class AgentDispatchEngine {
     }
     const policy = await this.policies.forUser(primary.userId);
     const localHour = readLocalHour(primary.payload);
-    const threadAcceptedRecently = await this.store.threadAcceptedSince(
-      threadId,
-      new Date(Date.now() - policy.cooldownMs),
-    );
+    // cooldownMs <= 0 disables the window (same-ms accepts must not self-block).
+    const threadAcceptedRecently =
+      policy.cooldownMs > 0 &&
+      (await this.store.threadAcceptedSince(
+        threadId,
+        new Date(Date.now() - policy.cooldownMs),
+      ));
 
     const admission = gateTrigger({
       policy,
@@ -114,7 +160,7 @@ export class AgentDispatchEngine {
     await this.store.markTriggersDisposition(triggerIds, 'decided');
 
     if (outcome.decision === 'accept') {
-      await this.store.createTicket({
+      const ticket = await this.store.createTicket({
         userId: primary.userId,
         evalId: evaluation.id,
         originTriggerId: primary.id,
@@ -123,6 +169,11 @@ export class AgentDispatchEngine {
           basis: admission.basis,
           assessor: outcome.reason,
         },
+      });
+      await this.store.subscribe({
+        ticketId: ticket.id,
+        threadId,
+        kind: 'followup',
       });
     }
   }

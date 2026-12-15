@@ -117,4 +117,77 @@ describe('AgentDispatchEngine', () => {
     expect(store.queuedCount()).toBe(0);
     expect(store.ticketCount()).toBe(0);
   });
+
+  it('subscribes on accept and routes follow-ups without Eval', async () => {
+    const store = new MemoryAgentDispatchStore();
+    const engine = buildEngine(store);
+
+    await engine.receive({
+      userId: 'user-1',
+      source: 'assistant_chat',
+      sourceEventId: 'evt-open',
+      threadKey: 'conversation:c2',
+      payload: { kind: 'explicit_request', text: '开始' },
+    });
+    await engine.evaluateDue();
+    expect(store.ticketCount()).toBe(1);
+    expect(store.subscriptionCount()).toBe(1);
+
+    const follow = await engine.receive({
+      userId: 'user-1',
+      source: 'assistant_chat',
+      sourceEventId: 'evt-follow',
+      threadKey: 'conversation:c2',
+      payload: { kind: 'explicit_request', text: '补充一句' },
+    });
+    await engine.evaluateDue();
+
+    expect(follow).toBe('routed');
+    expect(store.routedCount()).toBe(1);
+    expect(store.queuedCount()).toBe(0);
+    expect(store.ticketCount()).toBe(1);
+  });
+
+  it('handback requeues a routed trigger for Eval', async () => {
+    const store = new MemoryAgentDispatchStore();
+    // cooldown off so the requeued follow-up can accept into a new Ticket
+    const engine = buildEngine(store, {
+      ...DEFAULT_GATE_POLICY,
+      cooldownMs: 0,
+    });
+
+    await engine.receive({
+      userId: 'user-1',
+      source: 'assistant_chat',
+      sourceEventId: 'evt-open-2',
+      threadKey: 'conversation:c3',
+      payload: { kind: 'explicit_request' },
+    });
+    await engine.evaluateDue();
+    const ticketId = store.lastTicketId();
+    if (ticketId == null) {
+      throw new TypeError('expected ticket');
+    }
+
+    await engine.receive({
+      userId: 'user-1',
+      source: 'assistant_chat',
+      sourceEventId: 'evt-wrong',
+      threadKey: 'conversation:c3',
+      payload: { kind: 'explicit_request', text: '无关' },
+    });
+    const triggerId = store.lastTriggerId();
+    if (triggerId == null) {
+      throw new TypeError('expected trigger');
+    }
+    expect(store.routedCount()).toBe(1);
+
+    const result = await engine.handback(ticketId, triggerId, 'unrelated');
+    expect(result).toBe('requeued');
+    expect(store.queuedCount()).toBe(1);
+    expect(store.routedCount()).toBe(0);
+
+    await engine.evaluateDue();
+    expect(store.ticketCount()).toBe(2);
+  });
 });

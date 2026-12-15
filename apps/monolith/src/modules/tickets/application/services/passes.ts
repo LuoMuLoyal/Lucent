@@ -30,7 +30,9 @@ export class TicketPasses {
       return 'closing';
     }
     const result = await this.engine.receive(input);
-    if (result === 'stored') {
+    // stored → may need Eval; routed already skipped Eval but Pass can still
+    // drain other threads' queues on the same tick.
+    if (result === 'stored' || result === 'routed') {
       this.request();
     }
     return result;
