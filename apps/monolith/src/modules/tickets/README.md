@@ -53,6 +53,11 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 - **Subscription 直通：** accept 时对 Thread 建 `followup` 订阅；后续同 Thread
   Trigger 标 `routed`，**跳过 Eval**（返回 `ReceiveResult: routed`）。暂无独立 Input 表。
 - **Handback：** Ticket 可把误认领的 `routed` Trigger 退回 `queued` 再走 Eval；订阅保留。
+- **Assignment / Worker / Outbox：** Pass 在 `evaluateDue` 后跑
+  `AssignmentDispatcher.deliverDue`：pending Assignment（origin Trigger）与 `routed`
+  Trigger → `WorkerRuntime` → `TicketOutbox`。默认 stub Worker（零 LLM）+ 日志 Outbox；
+  `workerSessionId = worker:{ticketId}` 仅作磁盘会话柄，**尚未**接 graph/deepagents。
+  Worker **不**直接对用户发言。
 
 ## 表
 

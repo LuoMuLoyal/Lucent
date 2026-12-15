@@ -4,7 +4,7 @@ title: SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
 # SuperAgent 架构落地（事件叫醒 · Router/Worker）
 
-> 状态：**Phase A–C 已落地，Phase D 待实施**。2026-12-15 起草。
+> 状态：**Phase A–D 控制流已落地（Worker 仍为 stub），Phase E 待实施**。2026-12-15 起草。
 >
 > 本文件是临时执行源，**其它文档不要链到本路径**；可复用约定写进模块 README /
 > 迁移日志后删除本文件（`plans/README.md`）。**不进 ADR**——这是执行形状与分期，
@@ -126,18 +126,15 @@ Mandate / proposal 确认路径上。Router 不写「实现计划」；Worker �
 - `handback(ticketId, triggerId, reason)`：误认领退回 `queued`；订阅保留。
 - `cooldownMs <= 0` 关闭同 Thread 冷却窗口。
 
-### Phase D — Router / Worker 责任切分
+### Phase D — Router / Worker 责任切分（控制流已落地）
 
-- [ ] **D-1 Router 会话**  
-      磁盘续写的轻量会话：只接单、对外说话、跨 Ticket 转述；**不绑 Bash/重工具**。
-- [ ] **D-2 Worker = 现有 runtime**  
-      Assignment 启动 graph 或 deepagents 线程（独立 thread id，勿与对话 id 混用）；
-      工具集与 proposal HITL 保持现状。
-- [ ] **D-3 对外统一出口**  
-      Worker report → Router/Outbox → 用户通道；禁止多 Worker 各自刷屏。
-- [ ] **D-4 合同**  
-      若客户端需要任务列表 / 注意力 inbox：`pnpm export:openapi` → Luminous
-      `dart run scripts/contract/bootstrap.dart`；否则仅通知深链进既有 conversation。
+- Pass：`evaluateDue` → `AssignmentDispatcher.deliverDue`。
+- D-1 轻量：`workerSessionId = worker:{ticketId}` 磁盘柄；**Router LLM 会话仍延后**。
+- D-2：`WorkerRuntime` port + `StubWorkerRuntime`（零 LLM）；换 graph/deepagents 适配器即可，
+  工具集 / proposal HITL 仍在 assistant 模块。
+- D-3：`TicketOutbox` 统一出口；默认 `LoggingTicketOutbox`；Worker 禁止直连用户通道。
+- D-4：暂无 OpenAPI（客户端仍走既有 conversation / 通知深链）。
+- routed Trigger 投递后 disposition → `delivered`；无活跃 Assignment 时新建一条。
 
 ### Phase E — 治理与观测（与产品 Proactive 共用）
 
