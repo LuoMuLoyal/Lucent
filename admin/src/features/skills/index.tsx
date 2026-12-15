@@ -3,13 +3,20 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useCustom } from '@refinedev/core'
 import { RefreshCw, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { formatAdminCell } from '@/lib/format-admin-value'
 import { api, getApiErrorMessage } from '@/lib/lucent-api'
-import { useAuthStore } from '@/stores/auth-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import {
   Select,
   SelectContent,
@@ -29,6 +36,8 @@ import {
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { AdminPage } from '@/components/layout/admin-page'
 
+const PAGE_SIZE = 25
+
 interface SkillSummary {
   id: string
   userId: string
@@ -45,6 +54,8 @@ interface SkillSummary {
 interface SkillList {
   items: SkillSummary[]
   total: number
+  page: number
+  limit: number
 }
 
 export function Skills() {
@@ -64,7 +75,7 @@ export function Skills() {
     config: {
       query: {
         page: search.page ?? 1,
-        limit: 25,
+        limit: PAGE_SIZE,
         q: search.q || undefined,
         userId: search.userId || undefined,
         enabled: search.enabled || undefined,
@@ -74,6 +85,8 @@ export function Skills() {
   })
   const items = result.data?.items ?? []
   const total = result.data?.total ?? 0
+  const page = search.page ?? 1
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -214,12 +227,14 @@ export function Skills() {
                       formatAdminCell(skill.userId)
                     )}
                   </TableCell>
-                  <TableCell className='font-mono text-xs'>{skill.slug}</TableCell>
+                  <TableCell className='font-mono text-xs'>
+                    {skill.slug}
+                  </TableCell>
                   <TableCell>{skill.name}</TableCell>
                   <TableCell className='max-w-64 truncate'>
                     {skill.description}
                   </TableCell>
-                  <TableCell className='tabular-nums text-xs'>
+                  <TableCell className='text-xs tabular-nums'>
                     {skill.bodyChars.toLocaleString()} chars
                   </TableCell>
                   <TableCell>
@@ -227,7 +242,7 @@ export function Skills() {
                       {skill.enabled ? 'Yes' : 'No'}
                     </Badge>
                   </TableCell>
-                  <TableCell className='whitespace-nowrap text-xs'>
+                  <TableCell className='text-xs whitespace-nowrap'>
                     {new Date(skill.updatedAt).toLocaleString()}
                   </TableCell>
                   <TableCell>
@@ -268,9 +283,46 @@ export function Skills() {
           </TableBody>
         </Table>
       </div>
-      <p className='text-xs text-muted-foreground'>
-        Showing {items.length} of {total.toLocaleString()} skills
-      </p>
+      <Pagination className='justify-between'>
+        <p className='text-xs text-muted-foreground'>
+          Page {Math.min(page, pageCount)} of {pageCount} ·{' '}
+          {total.toLocaleString()} skills
+        </p>
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href='#'
+              aria-disabled={page <= 1}
+              className={page <= 1 ? 'pointer-events-none opacity-50' : ''}
+              onClick={(event) => {
+                event.preventDefault()
+                if (page <= 1) return
+                void navigate({
+                  to: '/skills',
+                  search: { ...search, page: page - 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationNext
+              href='#'
+              aria-disabled={page >= pageCount}
+              className={
+                page >= pageCount ? 'pointer-events-none opacity-50' : ''
+              }
+              onClick={(event) => {
+                event.preventDefault()
+                if (page >= pageCount) return
+                void navigate({
+                  to: '/skills',
+                  search: { ...search, page: page + 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
 
       <ConfirmDialog
         open={deleteTarget !== null}

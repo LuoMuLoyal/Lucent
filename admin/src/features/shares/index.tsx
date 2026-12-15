@@ -3,13 +3,20 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useCustom } from '@refinedev/core'
 import { RefreshCw, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { formatAdminCell } from '@/lib/format-admin-value'
 import { api, getApiErrorMessage } from '@/lib/lucent-api'
-import { useAuthStore } from '@/stores/auth-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import {
   Select,
   SelectContent,
@@ -28,6 +35,8 @@ import {
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { AdminPage } from '@/components/layout/admin-page'
+
+const PAGE_SIZE = 25
 
 interface ShareSummary {
   id: string
@@ -71,7 +80,7 @@ export function Shares() {
     config: {
       query: {
         page: search.page ?? 1,
-        limit: 25,
+        limit: PAGE_SIZE,
         userId: search.userId || undefined,
         status: search.status || 'all',
       },
@@ -80,6 +89,8 @@ export function Shares() {
   })
   const items = result.data?.items ?? []
   const total = result.data?.total ?? 0
+  const page = search.page ?? 1
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -228,10 +239,10 @@ export function Shares() {
                   <TableCell className='tabular-nums'>
                     {share.accessCount}
                   </TableCell>
-                  <TableCell className='whitespace-nowrap text-xs'>
+                  <TableCell className='text-xs whitespace-nowrap'>
                     {new Date(share.expiresAt).toLocaleString()}
                   </TableCell>
-                  <TableCell className='whitespace-nowrap text-xs'>
+                  <TableCell className='text-xs whitespace-nowrap'>
                     {new Date(share.createdAt).toLocaleString()}
                   </TableCell>
                   <TableCell>
@@ -255,9 +266,46 @@ export function Shares() {
           </TableBody>
         </Table>
       </div>
-      <p className='text-xs text-muted-foreground'>
-        Showing {items.length} of {total.toLocaleString()} shares
-      </p>
+      <Pagination className='justify-between'>
+        <p className='text-xs text-muted-foreground'>
+          Page {Math.min(page, pageCount)} of {pageCount} ·{' '}
+          {total.toLocaleString()} shares
+        </p>
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href='#'
+              aria-disabled={page <= 1}
+              className={page <= 1 ? 'pointer-events-none opacity-50' : ''}
+              onClick={(event) => {
+                event.preventDefault()
+                if (page <= 1) return
+                void navigate({
+                  to: '/shares',
+                  search: { ...search, page: page - 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationNext
+              href='#'
+              aria-disabled={page >= pageCount}
+              className={
+                page >= pageCount ? 'pointer-events-none opacity-50' : ''
+              }
+              onClick={(event) => {
+                event.preventDefault()
+                if (page >= pageCount) return
+                void navigate({
+                  to: '/shares',
+                  search: { ...search, page: page + 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
 
       <ConfirmDialog
         open={revokeTarget !== null}

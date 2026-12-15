@@ -7,6 +7,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -24,6 +31,8 @@ import {
 } from '@/components/ui/table'
 import { AdminPage } from '@/components/layout/admin-page'
 
+const PAGE_SIZE = 50
+
 interface AdminUser {
   id: string
   email: string
@@ -37,7 +46,8 @@ interface AdminUser {
 
 function statusBadge(status: string) {
   if (status === 'active') return <Badge variant='secondary'>Active</Badge>
-  if (status === 'suspended') return <Badge variant='destructive'>Suspended</Badge>
+  if (status === 'suspended')
+    return <Badge variant='destructive'>Suspended</Badge>
   return <Badge variant='outline'>{status}</Badge>
 }
 
@@ -58,11 +68,14 @@ export function Users() {
 
   const { result, query: listQuery } = useList<AdminUser>({
     resource: 'users',
-    pagination: { currentPage: 1, pageSize: 50 },
+    pagination: { currentPage: search.page ?? 1, pageSize: PAGE_SIZE },
     filters,
     queryOptions: { retry: false },
   })
   const users = result.data ?? []
+  const total = result.total ?? users.length
+  const page = search.page ?? 1
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -72,6 +85,7 @@ export function Users() {
         q: query.trim() || undefined,
         status:
           status === 'all' ? undefined : (status as 'active' | 'suspended'),
+        page: 1,
       },
     })
   }
@@ -196,10 +210,46 @@ export function Users() {
           </TableBody>
         </Table>
       </div>
-      <p className='text-xs text-muted-foreground'>
-        Showing {users.length} of{' '}
-        {(result.total ?? users.length).toLocaleString()} accounts
-      </p>
+      <Pagination className='justify-between'>
+        <p className='text-xs text-muted-foreground'>
+          Page {Math.min(page, pageCount)} of {pageCount} ·{' '}
+          {total.toLocaleString()} accounts
+        </p>
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href='#'
+              aria-disabled={page <= 1}
+              className={page <= 1 ? 'pointer-events-none opacity-50' : ''}
+              onClick={(event) => {
+                event.preventDefault()
+                if (page <= 1) return
+                void navigate({
+                  to: '/users',
+                  search: { ...search, page: page - 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationNext
+              href='#'
+              aria-disabled={page >= pageCount}
+              className={
+                page >= pageCount ? 'pointer-events-none opacity-50' : ''
+              }
+              onClick={(event) => {
+                event.preventDefault()
+                if (page >= pageCount) return
+                void navigate({
+                  to: '/users',
+                  search: { ...search, page: page + 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </AdminPage>
   )
 }

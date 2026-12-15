@@ -6,6 +6,13 @@ import { formatAdminCell } from '@/lib/format-admin-value'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -16,6 +23,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { AdminPage } from '@/components/layout/admin-page'
+
+const PAGE_SIZE = 50
 
 interface AuditLog {
   id: string
@@ -68,11 +77,14 @@ export function AuditLogs() {
 
   const { result, query } = useList<AuditLog>({
     resource: 'audit-logs',
-    pagination: { currentPage: search.page ?? 1, pageSize: 50 },
+    pagination: { currentPage: search.page ?? 1, pageSize: PAGE_SIZE },
     filters,
     queryOptions: { retry: false },
   })
   const logs = result.data ?? []
+  const total = result.total ?? logs.length
+  const page = search.page ?? 1
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -241,6 +253,46 @@ export function AuditLogs() {
           </Table>
         </CardContent>
       </Card>
+      <Pagination className='justify-between'>
+        <p className='text-xs text-muted-foreground'>
+          Page {Math.min(page, pageCount)} of {pageCount} ·{' '}
+          {total.toLocaleString()} audit events
+        </p>
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href='#'
+              aria-disabled={page <= 1}
+              className={page <= 1 ? 'pointer-events-none opacity-50' : ''}
+              onClick={(event) => {
+                event.preventDefault()
+                if (page <= 1) return
+                void navigate({
+                  to: '/audit-logs',
+                  search: { ...search, page: page - 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationNext
+              href='#'
+              aria-disabled={page >= pageCount}
+              className={
+                page >= pageCount ? 'pointer-events-none opacity-50' : ''
+              }
+              onClick={(event) => {
+                event.preventDefault()
+                if (page >= pageCount) return
+                void navigate({
+                  to: '/audit-logs',
+                  search: { ...search, page: page + 1 },
+                })
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </AdminPage>
   )
 }
