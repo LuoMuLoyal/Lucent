@@ -1,0 +1,137 @@
+// Domain: SuperAgent-shaped wake dispatch (tickets module)
+// Owning module: tickets
+//
+// Resident process + Postgres store. Models are woken only for Eval / Worker
+// turns in later phases. Gate, assessor, subscription fan-out, and Router
+// sessions are not here yet — these tables are the durable skeleton.
+
+model AgentThread {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  /// Logical thread key within the user (e.g. reminder:{id}, conversation:{id}).
+  key              String
+  source           String
+  meta             Json?    @db.JsonB
+  expiredEvalCount Int      @default(0) @map("expired_eval_count")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  triggers      AgentTrigger[]
+  evals         AgentEval[]
+  subscriptions AgentSubscription[]
+
+  @@unique([userId, key])
+  @@index([userId])
+  @@map("agent_threads")
+}
+
+model AgentTrigger {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  threadId      String   @map("thread_id")
+  source        String
+  /// Source-side idempotency id (source mints a uuid when it has none).
+  sourceEventId String   @map("source_event_id")
+  payload       Json     @db.JsonB
+  /// pending | filtered | queued | in_eval | decided | routed
+  disposition   String   @default("pending")
+  filterReason  String?  @map("filter_reason")
+  receivedAt    DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread AgentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, sourceEventId])
+  @@index([threadId, disposition])
+  @@index([userId, receivedAt])
+  @@map("agent_triggers")
+}
+
+model AgentEval {
+  id                   String    @id @default(uuid())
+  userId               String    @map("user_id")
+  threadId             String    @map("thread_id")
+  /// Trigger ids in this batch (primary first).
+  triggerIds           String[]  @map("trigger_ids")
+  primaryTriggerId     String    @map("primary_trigger_id")
+  /// open | delivered | decided | expired | unavailable
+  status               String    @default("open")
+  candidateDeliveredAt DateTime? @map("candidate_delivered_at") @db.Timestamptz(3)
+  deadlineAt           DateTime? @map("deadline_at") @db.Timestamptz(3)
+  /// accept | ignore | stop | unavailable
+  decision             String?
+  decisionReason       Json?     @map("decision_reason") @db.JsonB
+  decidedAt            DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread AgentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  ticket AgentTicket?
+
+  @@index([threadId, status])
+  @@index([userId, status])
+  @@map("agent_evals")
+}
+
+model AgentTicket {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  evalId          String    @unique @map("eval_id")
+  originTriggerId String    @map("origin_trigger_id")
+  /// addressed | followup | admission | bot
+  mandateVia      String    @map("mandate_via")
+  mandateMeta     Json?     @map("mandate_meta") @db.JsonB
+  /// open | blocked | ended
+  stage           String    @default("open")
+  workerSessionId String?   @map("worker_session_id")
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(3)
+  /// merged | closed | stopped | dropped | failed
+  endedOutcome    String?   @map("ended_outcome")
+  endedReason     String?   @map("ended_reason")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eval          AgentEval           @relation(fields: [evalId], references: [id], onDelete: Cascade)
+  assignments   AgentAssignment[]
+  subscriptions AgentSubscription[]
+
+  @@index([userId, stage])
+  @@map("agent_tickets")
+}
+
+model AgentAssignment {
+  id               String    @id @default(uuid())
+  ticketId         String    @map("ticket_id")
+  /// pending | running | waiting_person | ended
+  status           String    @default("pending")
+  startedAt        DateTime? @map("started_at") @db.Timestamptz(3)
+  endedAt          DateTime? @map("ended_at") @db.Timestamptz(3)
+  /// progress | blocked | failed | ready | dropped
+  latestReportKind String?   @map("latest_report_kind")
+  latestReport     Json?     @map("latest_report") @db.JsonB
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  ticket AgentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, status])
+  @@map("agent_assignments")
+}
+
+model AgentSubscription {
+  ticketId  String   @map("ticket_id")
+  threadId  String   @map("thread_id")
+  /// followup grants resume/fan-out; context is observe-only
+  kind      String   @default("followup")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ticket AgentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  thread AgentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@id([ticketId, threadId])
+  @@index([threadId])
+  @@map("agent_subscriptions")
+}

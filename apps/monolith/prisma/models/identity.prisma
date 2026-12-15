@@ -85,6 +85,10 @@ model User {
   layouts                        Layout[]
   connectors                     UserConnector[]
   skills                         UserSkill[]
+  agentThreads                   AgentThread[]
+  agentTriggers                  AgentTrigger[]
+  agentEvals                     AgentEval[]
+  agentTickets                   AgentTicket[]
 
   // status index removed — no runtime query filters by status; PK serves all lookups
   @@map("users")
