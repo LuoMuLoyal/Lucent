@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 
 import type {
   AgentEvalRecord,
+  AgentSubscriptionRecord,
   AgentTicketRecord,
   AgentThreadRecord,
   AgentTriggerRecord,
   EvalDecision,
   MandateVia,
+  SubscriptionKind,
   TriggerDisposition,
 } from '../../domain/model.js';
 import { AgentDispatchStore } from '../../domain/store.js';
@@ -17,6 +19,7 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
   private readonly triggers = new Map<string, AgentTriggerRecord>();
   private readonly evals = new Map<string, AgentEvalRecord>();
   private readonly tickets = new Map<string, AgentTicketRecord>();
+  private readonly subscriptions = new Map<string, AgentSubscriptionRecord>();
 
   findTriggerBySourceEvent(
     userId: string,
@@ -33,6 +36,18 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
       }
     }
     return Promise.resolve(null);
+  }
+
+  findTriggerById(triggerId: string): Promise<AgentTriggerRecord | null> {
+    return Promise.resolve(this.triggers.get(triggerId) ?? null);
+  }
+
+  findOpenTicket(ticketId: string): Promise<AgentTicketRecord | null> {
+    const ticket = this.tickets.get(ticketId);
+    if (ticket == null || ticket.stage === 'ended') {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve(ticket);
   }
 
   upsertThread(input: {
@@ -217,6 +232,49 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
     return Promise.resolve(record);
   }
 
+  subscribe(input: {
+    readonly ticketId: string;
+    readonly threadId: string;
+    readonly kind: SubscriptionKind;
+  }): Promise<AgentSubscriptionRecord> {
+    const key = `${input.ticketId}\0${input.threadId}`;
+    const record: AgentSubscriptionRecord = {
+      ticketId: input.ticketId,
+      threadId: input.threadId,
+      kind: input.kind,
+      createdAt: new Date(),
+    };
+    this.subscriptions.set(key, record);
+    return Promise.resolve(record);
+  }
+
+  unsubscribe(ticketId: string, threadId: string): Promise<void> {
+    this.subscriptions.delete(`${ticketId}\0${threadId}`);
+    return Promise.resolve();
+  }
+
+  listOpenFollowupTicketIds(threadId: string): Promise<readonly string[]> {
+    const ids: string[] = [];
+    for (const sub of this.subscriptions.values()) {
+      if (sub.threadId !== threadId || sub.kind !== 'followup') {
+        continue;
+      }
+      const ticket = this.tickets.get(sub.ticketId);
+      if (ticket != null && ticket.stage !== 'ended') {
+        ids.push(sub.ticketId);
+      }
+    }
+    return Promise.resolve(ids);
+  }
+
+  hasFollowupSubscription(
+    ticketId: string,
+    threadId: string,
+  ): Promise<boolean> {
+    const sub = this.subscriptions.get(`${ticketId}\0${threadId}`);
+    return Promise.resolve(sub != null && sub.kind === 'followup');
+  }
+
   /** Test helpers. */
   queuedCount(): number {
     let count = 0;
@@ -240,5 +298,46 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
       }
     }
     return count;
+  }
+
+  routedCount(): number {
+    let count = 0;
+    for (const trigger of this.triggers.values()) {
+      if (trigger.disposition === 'routed') {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  subscriptionCount(): number {
+    return this.subscriptions.size;
+  }
+
+  /** Latest trigger id (for handback tests). Equal timestamps keep the later insert. */
+  lastTriggerId(): string | null {
+    let latest: AgentTriggerRecord | null = null;
+    for (const trigger of this.triggers.values()) {
+      if (
+        latest == null ||
+        trigger.receivedAt.getTime() >= latest.receivedAt.getTime()
+      ) {
+        latest = trigger;
+      }
+    }
+    return latest?.id ?? null;
+  }
+
+  lastTicketId(): string | null {
+    let latest: AgentTicketRecord | null = null;
+    for (const ticket of this.tickets.values()) {
+      if (
+        latest == null ||
+        ticket.createdAt.getTime() >= latest.createdAt.getTime()
+      ) {
+        latest = ticket;
+      }
+    }
+    return latest?.id ?? null;
   }
 }

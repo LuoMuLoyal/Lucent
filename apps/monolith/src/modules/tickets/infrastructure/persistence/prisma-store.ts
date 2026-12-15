@@ -4,11 +4,13 @@ import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import type {
   AgentEvalRecord,
+  AgentSubscriptionRecord,
   AgentTicketRecord,
   AgentThreadRecord,
   AgentTriggerRecord,
   EvalDecision,
   MandateVia,
+  SubscriptionKind,
   TriggerDisposition,
 } from '../../domain/model.js';
 import { AgentDispatchStore } from '../../domain/store.js';
@@ -30,6 +32,20 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
       },
     });
     return row == null ? null : mapTrigger(row);
+  }
+
+  async findTriggerById(triggerId: string): Promise<AgentTriggerRecord | null> {
+    const row = await this.prisma.agentTrigger.findUnique({
+      where: { id: triggerId },
+    });
+    return row == null ? null : mapTrigger(row);
+  }
+
+  async findOpenTicket(ticketId: string): Promise<AgentTicketRecord | null> {
+    const row = await this.prisma.agentTicket.findFirst({
+      where: { id: ticketId, stage: { not: 'ended' } },
+    });
+    return row == null ? null : mapTicket(row);
   }
 
   async upsertThread(input: {
@@ -186,6 +202,65 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
       },
     });
     return mapTicket(row);
+  }
+
+  async subscribe(input: {
+    readonly ticketId: string;
+    readonly threadId: string;
+    readonly kind: SubscriptionKind;
+  }): Promise<AgentSubscriptionRecord> {
+    const row = await this.prisma.agentSubscription.upsert({
+      where: {
+        ticketId_threadId: {
+          ticketId: input.ticketId,
+          threadId: input.threadId,
+        },
+      },
+      create: {
+        ticketId: input.ticketId,
+        threadId: input.threadId,
+        kind: input.kind,
+      },
+      update: { kind: input.kind },
+    });
+    return {
+      ticketId: row.ticketId,
+      threadId: row.threadId,
+      kind: row.kind as SubscriptionKind,
+      createdAt: row.createdAt,
+    };
+  }
+
+  async unsubscribe(ticketId: string, threadId: string): Promise<void> {
+    await this.prisma.agentSubscription.deleteMany({
+      where: { ticketId, threadId },
+    });
+  }
+
+  async listOpenFollowupTicketIds(
+    threadId: string,
+  ): Promise<readonly string[]> {
+    const rows = await this.prisma.agentSubscription.findMany({
+      where: {
+        threadId,
+        kind: 'followup',
+        ticket: { stage: { not: 'ended' } },
+      },
+      select: { ticketId: true },
+    });
+    return rows.map((row) => row.ticketId);
+  }
+
+  async hasFollowupSubscription(
+    ticketId: string,
+    threadId: string,
+  ): Promise<boolean> {
+    const row = await this.prisma.agentSubscription.findUnique({
+      where: {
+        ticketId_threadId: { ticketId, threadId },
+      },
+    });
+    return row != null && row.kind === 'followup';
   }
 }
 

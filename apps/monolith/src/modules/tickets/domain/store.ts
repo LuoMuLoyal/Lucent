@@ -1,10 +1,12 @@
 import type {
   AgentEvalRecord,
+  AgentSubscriptionRecord,
   AgentTicketRecord,
   AgentThreadRecord,
   AgentTriggerRecord,
   EvalDecision,
   MandateVia,
+  SubscriptionKind,
   TriggerDisposition,
 } from './model.js';
 
@@ -18,6 +20,12 @@ export abstract class AgentDispatchStore {
     source: string,
     sourceEventId: string,
   ): Promise<AgentTriggerRecord | null>;
+
+  abstract findTriggerById(
+    triggerId: string,
+  ): Promise<AgentTriggerRecord | null>;
+
+  abstract findOpenTicket(ticketId: string): Promise<AgentTicketRecord | null>;
 
   abstract upsertThread(input: {
     readonly userId: string;
@@ -71,4 +79,22 @@ export abstract class AgentDispatchStore {
     readonly mandateVia: MandateVia;
     readonly mandateMeta: Readonly<Record<string, unknown>> | null;
   }): Promise<AgentTicketRecord>;
+
+  abstract subscribe(input: {
+    readonly ticketId: string;
+    readonly threadId: string;
+    readonly kind: SubscriptionKind;
+  }): Promise<AgentSubscriptionRecord>;
+
+  abstract unsubscribe(ticketId: string, threadId: string): Promise<void>;
+
+  /** Open tickets with a followup subscription on this thread. */
+  abstract listOpenFollowupTicketIds(
+    threadId: string,
+  ): Promise<readonly string[]>;
+
+  abstract hasFollowupSubscription(
+    ticketId: string,
+    threadId: string,
+  ): Promise<boolean>;
 }

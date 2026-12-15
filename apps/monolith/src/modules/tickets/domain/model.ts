@@ -146,4 +146,11 @@ export interface ReceiveTriggerInput {
   readonly receivedAt?: Date;
 }
 
-export type ReceiveResult = 'stored' | 'duplicate';
+export type ReceiveResult = 'stored' | 'duplicate' | 'routed';
+
+export interface AgentSubscriptionRecord {
+  readonly ticketId: string;
+  readonly threadId: string;
+  readonly kind: SubscriptionKind;
+  readonly createdAt: Date;
+}
