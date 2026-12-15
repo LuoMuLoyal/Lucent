@@ -12781,7 +12781,18 @@
           }
         },
         "required": ["dryRun", "categories", "generatedAt"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "dryRun": true,
+          "categories": {
+            "expiredSessions": 2,
+            "readNotifications": 18,
+            "expiredFeedback": 0,
+            "productEventLog": 140,
+            "softDeletedAccounts": 1
+          },
+          "generatedAt": "2026-01-15T08:30:00.000Z"
+        }
       },
       "AdminKnowledgeImportsSummary": {
         "type": "object",
@@ -12853,7 +12864,16 @@
           "eligible",
           "generatedAt"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "workspace": "qa",
+          "dryRun": false,
+          "reset": true,
+          "deleted": 0,
+          "enqueued": 120,
+          "eligible": 120,
+          "generatedAt": "2026-01-15T08:30:00.000Z"
+        }
       },
       "AdminExportRetryResponse": {
         "type": "object",
@@ -12869,7 +12889,12 @@
           }
         },
         "required": ["id", "status", "queued"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "id": "8f1c2f7e-9d1a-4a5b-bc2d-3c4e5f6a7b8c",
+          "status": "pending",
+          "queued": true
+        }
       },
       "AdminNotificationSendResponse": {
         "type": "object",

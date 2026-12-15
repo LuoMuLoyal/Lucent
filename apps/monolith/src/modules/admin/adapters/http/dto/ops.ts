@@ -31,7 +31,20 @@ export const adminRetentionRunResponseSchema = z
     categories: z.record(z.string(), z.number().int().nonnegative()),
     generatedAt: z.string(),
   })
-  .strict();
+  .strict()
+  .meta({
+    example: {
+      dryRun: true,
+      categories: {
+        expiredSessions: 2,
+        readNotifications: 18,
+        expiredFeedback: 0,
+        productEventLog: 140,
+        softDeletedAccounts: 1,
+      },
+      generatedAt: '2026-01-15T08:30:00.000Z',
+    },
+  });
 
 export type AdminRetentionRunResponseDto = z.infer<
   typeof adminRetentionRunResponseSchema
@@ -122,7 +135,18 @@ export const adminLightragReindexResponseSchema = z
     eligible: z.number().int().nonnegative(),
     generatedAt: z.string(),
   })
-  .strict();
+  .strict()
+  .meta({
+    example: {
+      workspace: 'qa',
+      dryRun: false,
+      reset: true,
+      deleted: 0,
+      enqueued: 120,
+      eligible: 120,
+      generatedAt: '2026-01-15T08:30:00.000Z',
+    },
+  });
 
 export type AdminLightragReindexResponseDto = z.infer<
   typeof adminLightragReindexResponseSchema
@@ -134,7 +158,14 @@ export const adminExportRetryResponseSchema = z
     status: z.string(),
     queued: z.boolean(),
   })
-  .strict();
+  .strict()
+  .meta({
+    example: {
+      id: '8f1c2f7e-9d1a-4a5b-bc2d-3c4e5f6a7b8c',
+      status: 'pending',
+      queued: true,
+    },
+  });
 
 export type AdminExportRetryResponseDto = z.infer<
   typeof adminExportRetryResponseSchema
