@@ -29,6 +29,8 @@ import { QueuePanelService } from './infrastructure/console/queue-panel.service.
 import { AdminGuard } from './guards/admin.guard.js';
 import { AdminPermissionGuard } from './guards/admin-permission.guard.js';
 import { RetentionModule } from '../retention/retention.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
+import { AdminNotificationsService } from './infrastructure/persistence/notifications.service.js';
 
 @Module({
   imports: [
@@ -41,6 +43,7 @@ import { RetentionModule } from '../retention/retention.module.js';
     AssistantContentModule,
     ConnectorsModule,
     RetentionModule,
+    NotificationsModule,
     TerminusModule,
   ],
   controllers: [AdminController, AdminDataController],
@@ -54,6 +57,7 @@ import { RetentionModule } from '../retention/retention.module.js';
     AdminConnectorsService,
     AdminSkillsService,
     AdminOpsService,
+    AdminNotificationsService,
     QueuePanelAuthService,
     QueuePanelService,
     AdminGuard,

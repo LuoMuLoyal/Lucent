@@ -48,10 +48,45 @@ describe('AdminController', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never, // adminNotifications
     );
 
     await expect(controller.getMe(user)).resolves.toEqual(identity);
     expect(adminAccess.getIdentity).toHaveBeenCalledWith(user.sub);
+  });
+
+  it('sends the notification request to the admin notification service', async () => {
+    const adminNotifications = {
+      send: vi.fn().mockResolvedValue({ sentAt: 'now', results: [] }),
+    };
+    const controller = new AdminController(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      adminNotifications as never,
+    );
+    const body = {
+      userIds: ['u1'],
+      title: 'Maintenance',
+      content: 'The service restarts at 02:00 UTC.',
+      push: false,
+    };
+
+    await expect(controller.sendNotifications(user, body)).resolves.toEqual({
+      sentAt: 'now',
+      results: [],
+    });
+    expect(adminNotifications.send).toHaveBeenCalledWith(user.sub, body);
   });
 
   it('fails closed if the admin role is revoked between guard and query', async () => {
@@ -72,6 +107,7 @@ describe('AdminController', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never, // adminNotifications
     );
 
     await expect(controller.getMe(user)).rejects.toBeInstanceOf(
@@ -149,6 +185,7 @@ describe('AdminController', () => {
         {} as never, // legal
         {} as never, // safetyTips
         {} as never, // qaChunks
+        {} as never, // adminNotifications
       );
     }
 
@@ -291,6 +328,7 @@ describe('AdminController', () => {
         {} as never, // legal
         {} as never, // safetyTips
         (deps.qaChunks ?? {}) as unknown as QaChunksAdminService,
+        {} as never, // adminNotifications
       );
     }
 

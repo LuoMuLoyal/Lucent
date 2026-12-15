@@ -127,6 +127,12 @@ import { SafetyTipsAdminService } from '../medicines/index.js';
 import { QaChunksAdminService } from '../assistant/index.js';
 import { adminIdentityResponseSchema } from './adapters/http/dto/admin-identity.js';
 import type { AdminIdentityDto } from './adapters/http/dto/admin-identity.js';
+import {
+  adminNotificationSendResponseSchema,
+  adminNotificationSendSchema,
+} from './adapters/http/dto/admin-notifications.js';
+import type { AdminNotificationSendDto } from './adapters/http/dto/admin-notifications.js';
+import { AdminNotificationsService } from './infrastructure/persistence/notifications.service.js';
 
 @ApiTags('Admin')
 @ApiBearerAuth('access-token')
@@ -147,6 +153,7 @@ export class AdminController {
     private readonly legal: LegalAdminService,
     private readonly safetyTips: SafetyTipsAdminService,
     private readonly qaChunks: QaChunksAdminService,
+    private readonly adminNotifications: AdminNotificationsService,
   ) {}
 
   @Get('me')
@@ -709,6 +716,31 @@ export class AdminController {
     return this.ops.retryExport(actor.sub, id);
   }
 
+  @Post('notifications/send')
+  @UseGuards(AdminPermissionGuard)
+  @RequirePermission('ops:write')
+  @SerializeOptions({ schema: adminNotificationSendResponseSchema })
+  @ApiOperation({
+    operationId: 'sendAdminNotifications',
+    summary: 'Create an in-app system announcement for selected users with optional push',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Per-recipient in-app and push outcomes.',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'One or more recipient users were not found.',
+    type: ProblemDetailsDto,
+  })
+  async sendNotifications(
+    @CurrentUser() actor: UserPayload,
+    @Body({ schema: adminNotificationSendSchema })
+    body: AdminNotificationSendDto,
+  ) {
+    return this.adminNotifications.send(actor.sub, body);
+  }
+
   @Get('shares/clinic-summary')
   @UseGuards(AdminPermissionGuard)
   @RequirePermission('users:read')
@@ -996,6 +1028,13 @@ registerResponseSchema({
   componentName: 'AdminExportRetryResponse',
   schema: adminExportRetryResponseSchema,
   description: 'Export retry result.',
+});
+registerResponseSchema({
+  path: '/api/v1/admin/notifications/send',
+  method: 'post',
+  componentName: 'AdminNotificationSendResponse',
+  schema: adminNotificationSendResponseSchema,
+  description: 'Per-recipient admin notification outcomes.',
 });
 registerResponseSchema({
   path: '/api/v1/admin/shares/clinic-summary',
