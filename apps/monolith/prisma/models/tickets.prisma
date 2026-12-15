@@ -34,7 +34,7 @@ model AgentTrigger {
   /// Source-side idempotency id (source mints a uuid when it has none).
   sourceEventId String   @map("source_event_id")
   payload       Json     @db.JsonB
-  /// pending | filtered | queued | in_eval | decided | routed
+  /// pending | filtered | queued | in_eval | decided | routed | delivered
   disposition   String   @default("pending")
   filterReason  String?  @map("filter_reason")
   receivedAt    DateTime @default(now()) @map("received_at") @db.Timestamptz(3)

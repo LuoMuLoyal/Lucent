@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type {
+  AgentAssignmentRecord,
   AgentEvalRecord,
   AgentSubscriptionRecord,
   AgentTicketRecord,
@@ -8,6 +9,7 @@ import type {
   AgentTriggerRecord,
   EvalDecision,
   MandateVia,
+  ReportKind,
   SubscriptionKind,
   TriggerDisposition,
 } from '../../domain/model.js';
@@ -20,6 +22,7 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
   private readonly evals = new Map<string, AgentEvalRecord>();
   private readonly tickets = new Map<string, AgentTicketRecord>();
   private readonly subscriptions = new Map<string, AgentSubscriptionRecord>();
+  private readonly assignments = new Map<string, AgentAssignmentRecord>();
 
   findTriggerBySourceEvent(
     userId: string,
@@ -229,6 +232,19 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
       updatedAt: now,
     };
     this.tickets.set(record.id, record);
+    const nowAssignment = new Date();
+    const assignment: AgentAssignmentRecord = {
+      id: randomUUID(),
+      ticketId: record.id,
+      status: 'pending',
+      startedAt: null,
+      endedAt: null,
+      latestReportKind: null,
+      latestReport: null,
+      createdAt: nowAssignment,
+      updatedAt: nowAssignment,
+    };
+    this.assignments.set(assignment.id, assignment);
     return Promise.resolve(record);
   }
 
@@ -273,6 +289,115 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
   ): Promise<boolean> {
     const sub = this.subscriptions.get(`${ticketId}\0${threadId}`);
     return Promise.resolve(sub != null && sub.kind === 'followup');
+  }
+
+  listPendingAssignments(): Promise<readonly AgentAssignmentRecord[]> {
+    return Promise.resolve(
+      [...this.assignments.values()].filter((a) => a.status === 'pending'),
+    );
+  }
+
+  findActiveAssignment(
+    ticketId: string,
+  ): Promise<AgentAssignmentRecord | null> {
+    for (const assignment of this.assignments.values()) {
+      if (assignment.ticketId === ticketId && assignment.status !== 'ended') {
+        return Promise.resolve(assignment);
+      }
+    }
+    return Promise.resolve(null);
+  }
+
+  createAssignment(ticketId: string): Promise<AgentAssignmentRecord> {
+    const now = new Date();
+    const record: AgentAssignmentRecord = {
+      id: randomUUID(),
+      ticketId,
+      status: 'pending',
+      startedAt: null,
+      endedAt: null,
+      latestReportKind: null,
+      latestReport: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.assignments.set(record.id, record);
+    return Promise.resolve(record);
+  }
+
+  listThreadIdsWithRoutedTriggers(): Promise<readonly string[]> {
+    const ids = new Set<string>();
+    for (const trigger of this.triggers.values()) {
+      if (trigger.disposition === 'routed') {
+        ids.add(trigger.threadId);
+      }
+    }
+    return Promise.resolve([...ids]);
+  }
+
+  listRoutedTriggers(threadId: string): Promise<readonly AgentTriggerRecord[]> {
+    const rows = [...this.triggers.values()]
+      .filter((t) => t.threadId === threadId && t.disposition === 'routed')
+      .sort((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime());
+    return Promise.resolve(rows);
+  }
+
+  bindWorkerSession(ticketId: string, workerSessionId: string): Promise<void> {
+    const ticket = this.tickets.get(ticketId);
+    if (ticket == null) {
+      return Promise.resolve();
+    }
+    this.tickets.set(ticketId, {
+      ...ticket,
+      workerSessionId,
+      updatedAt: new Date(),
+    });
+    return Promise.resolve();
+  }
+
+  startAssignment(assignmentId: string): Promise<AgentAssignmentRecord> {
+    const existing = this.assignments.get(assignmentId);
+    if (existing == null) {
+      return Promise.reject(
+        new TypeError(`assignment not found: ${assignmentId}`),
+      );
+    }
+    if (existing.status === 'running') {
+      return Promise.resolve(existing);
+    }
+    const updated: AgentAssignmentRecord = {
+      ...existing,
+      status: 'running',
+      startedAt: existing.startedAt ?? new Date(),
+      updatedAt: new Date(),
+    };
+    this.assignments.set(updated.id, updated);
+    return Promise.resolve(updated);
+  }
+
+  reportAssignment(input: {
+    readonly assignmentId: string;
+    readonly kind: ReportKind;
+    readonly report: Readonly<Record<string, unknown>>;
+    readonly end?: boolean;
+  }): Promise<AgentAssignmentRecord> {
+    const existing = this.assignments.get(input.assignmentId);
+    if (existing == null) {
+      return Promise.reject(
+        new TypeError(`assignment not found: ${input.assignmentId}`),
+      );
+    }
+    const end = input.end === true;
+    const updated: AgentAssignmentRecord = {
+      ...existing,
+      latestReportKind: input.kind,
+      latestReport: input.report,
+      status: end ? 'ended' : existing.status,
+      endedAt: end ? new Date() : existing.endedAt,
+      updatedAt: new Date(),
+    };
+    this.assignments.set(updated.id, updated);
+    return Promise.resolve(updated);
   }
 
   /** Test helpers. */
@@ -339,5 +464,33 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
       }
     }
     return latest?.id ?? null;
+  }
+
+  assignmentCount(): number {
+    return this.assignments.size;
+  }
+
+  endedAssignmentCount(): number {
+    let count = 0;
+    for (const assignment of this.assignments.values()) {
+      if (assignment.status === 'ended') {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  deliveredCount(): number {
+    let count = 0;
+    for (const trigger of this.triggers.values()) {
+      if (trigger.disposition === 'delivered') {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  workerSessionId(ticketId: string): string | null {
+    return this.tickets.get(ticketId)?.workerSessionId ?? null;
   }
 }

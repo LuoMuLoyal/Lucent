@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import type {
+  AgentAssignmentRecord,
   AgentEvalRecord,
   AgentSubscriptionRecord,
   AgentTicketRecord,
@@ -10,6 +11,7 @@ import type {
   AgentTriggerRecord,
   EvalDecision,
   MandateVia,
+  ReportKind,
   SubscriptionKind,
   TriggerDisposition,
 } from '../../domain/model.js';
@@ -262,6 +264,98 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
     });
     return row != null && row.kind === 'followup';
   }
+
+  async listPendingAssignments(): Promise<readonly AgentAssignmentRecord[]> {
+    const rows = await this.prisma.agentAssignment.findMany({
+      where: { status: 'pending' },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(mapAssignment);
+  }
+
+  async findActiveAssignment(
+    ticketId: string,
+  ): Promise<AgentAssignmentRecord | null> {
+    const row = await this.prisma.agentAssignment.findFirst({
+      where: { ticketId, status: { not: 'ended' } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return row == null ? null : mapAssignment(row);
+  }
+
+  async createAssignment(ticketId: string): Promise<AgentAssignmentRecord> {
+    const row = await this.prisma.agentAssignment.create({
+      data: { ticketId, status: 'pending' },
+    });
+    return mapAssignment(row);
+  }
+
+  async listThreadIdsWithRoutedTriggers(): Promise<readonly string[]> {
+    const rows = await this.prisma.agentTrigger.findMany({
+      where: { disposition: 'routed' },
+      select: { threadId: true },
+      distinct: ['threadId'],
+    });
+    return rows.map((row) => row.threadId);
+  }
+
+  async listRoutedTriggers(
+    threadId: string,
+  ): Promise<readonly AgentTriggerRecord[]> {
+    const rows = await this.prisma.agentTrigger.findMany({
+      where: { threadId, disposition: 'routed' },
+      orderBy: { receivedAt: 'asc' },
+    });
+    return rows.map(mapTrigger);
+  }
+
+  async bindWorkerSession(
+    ticketId: string,
+    workerSessionId: string,
+  ): Promise<void> {
+    await this.prisma.agentTicket.update({
+      where: { id: ticketId },
+      data: { workerSessionId },
+    });
+  }
+
+  async startAssignment(assignmentId: string): Promise<AgentAssignmentRecord> {
+    const existing = await this.prisma.agentAssignment.findUnique({
+      where: { id: assignmentId },
+    });
+    if (existing == null) {
+      throw new TypeError(`assignment not found: ${assignmentId}`);
+    }
+    if (existing.status === 'running') {
+      return mapAssignment(existing);
+    }
+    const row = await this.prisma.agentAssignment.update({
+      where: { id: assignmentId },
+      data: {
+        status: 'running',
+        startedAt: existing.startedAt ?? new Date(),
+      },
+    });
+    return mapAssignment(row);
+  }
+
+  async reportAssignment(input: {
+    readonly assignmentId: string;
+    readonly kind: ReportKind;
+    readonly report: Readonly<Record<string, unknown>>;
+    readonly end?: boolean;
+  }): Promise<AgentAssignmentRecord> {
+    const end = input.end === true;
+    const row = await this.prisma.agentAssignment.update({
+      where: { id: input.assignmentId },
+      data: {
+        latestReportKind: input.kind,
+        latestReport: input.report as Prisma.InputJsonValue,
+        ...(end ? { status: 'ended', endedAt: new Date() } : {}),
+      },
+    });
+    return mapAssignment(row);
+  }
 }
 
 function mapThread(row: {
@@ -369,6 +463,31 @@ function mapTicket(row: {
     endedAt: row.endedAt,
     endedOutcome: row.endedOutcome,
     endedReason: row.endedReason,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function mapAssignment(row: {
+  id: string;
+  ticketId: string;
+  status: string;
+  startedAt: Date | null;
+  endedAt: Date | null;
+  latestReportKind: string | null;
+  latestReport: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+}): AgentAssignmentRecord {
+  return {
+    id: row.id,
+    ticketId: row.ticketId,
+    status: row.status as AgentAssignmentRecord['status'],
+    startedAt: row.startedAt,
+    endedAt: row.endedAt,
+    latestReportKind:
+      row.latestReportKind as AgentAssignmentRecord['latestReportKind'],
+    latestReport: asRecord(row.latestReport),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

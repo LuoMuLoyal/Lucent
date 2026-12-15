@@ -22,6 +22,8 @@ export const TRIGGER_DISPOSITIONS = [
   'in_eval',
   'decided',
   'routed',
+  /** Delivered to an Assignment / Worker. */
+  'delivered',
 ] as const;
 
 export type TriggerDisposition = (typeof TRIGGER_DISPOSITIONS)[number];
@@ -153,4 +155,25 @@ export interface AgentSubscriptionRecord {
   readonly threadId: string;
   readonly kind: SubscriptionKind;
   readonly createdAt: Date;
+}
+
+export interface AgentAssignmentRecord {
+  readonly id: string;
+  readonly ticketId: string;
+  readonly status: AssignmentStatus;
+  readonly startedAt: Date | null;
+  readonly endedAt: Date | null;
+  readonly latestReportKind: ReportKind | null;
+  readonly latestReport: Readonly<Record<string, unknown>> | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+/** Single outbound message — Workers never talk to users directly. */
+export interface TicketOutboundMessage {
+  readonly userId: string;
+  readonly ticketId: string;
+  readonly assignmentId: string;
+  readonly kind: ReportKind;
+  readonly body: Readonly<Record<string, unknown>>;
 }

@@ -1,4 +1,5 @@
 import type {
+  AgentAssignmentRecord,
   AgentEvalRecord,
   AgentSubscriptionRecord,
   AgentTicketRecord,
@@ -6,6 +7,7 @@ import type {
   AgentTriggerRecord,
   EvalDecision,
   MandateVia,
+  ReportKind,
   SubscriptionKind,
   TriggerDisposition,
 } from './model.js';
@@ -97,4 +99,36 @@ export abstract class AgentDispatchStore {
     ticketId: string,
     threadId: string,
   ): Promise<boolean>;
+
+  /** Pending assignments waiting for a Worker turn. */
+  abstract listPendingAssignments(): Promise<readonly AgentAssignmentRecord[]>;
+
+  /** Non-ended assignment on the ticket, if any. */
+  abstract findActiveAssignment(
+    ticketId: string,
+  ): Promise<AgentAssignmentRecord | null>;
+
+  abstract createAssignment(ticketId: string): Promise<AgentAssignmentRecord>;
+
+  abstract listThreadIdsWithRoutedTriggers(): Promise<readonly string[]>;
+
+  abstract listRoutedTriggers(
+    threadId: string,
+  ): Promise<readonly AgentTriggerRecord[]>;
+
+  abstract bindWorkerSession(
+    ticketId: string,
+    workerSessionId: string,
+  ): Promise<void>;
+
+  abstract startAssignment(
+    assignmentId: string,
+  ): Promise<AgentAssignmentRecord>;
+
+  abstract reportAssignment(input: {
+    readonly assignmentId: string;
+    readonly kind: ReportKind;
+    readonly report: Readonly<Record<string, unknown>>;
+    readonly end?: boolean;
+  }): Promise<AgentAssignmentRecord>;
 }
