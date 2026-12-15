@@ -1,0 +1,96 @@
+import { Injectable } from '@nestjs/common';
+
+import type { AgentTriggerRecord } from '../../domain/model.js';
+import { AgentDispatchStore } from '../../domain/store.js';
+import { TicketOutbox } from '../ports/ticket-outbox.js';
+import { WorkerRuntime } from '../ports/worker-runtime.js';
+
+/**
+ * Assignment delivery control flow: pending Assignments and routed Triggers → Worker → Outbox.
+ *
+ * No model calls here; {@link WorkerRuntime} owns execution (stub = zero LLM).
+ */
+@Injectable()
+export class AssignmentDispatcher {
+  constructor(
+    private readonly store: AgentDispatchStore,
+    private readonly worker: WorkerRuntime,
+    private readonly outbox: TicketOutbox,
+  ) {}
+
+  async deliverDue(): Promise<void> {
+    await this.deliverPendingAssignments();
+    await this.deliverRoutedTriggers();
+  }
+
+  private async deliverPendingAssignments(): Promise<void> {
+    const pending = await this.store.listPendingAssignments();
+    for (const assignment of pending) {
+      const ticket = await this.store.findOpenTicket(assignment.ticketId);
+      if (ticket == null) {
+        continue;
+      }
+      const origin = await this.store.findTriggerById(ticket.originTriggerId);
+      const triggers = origin == null ? [] : [origin];
+      await this.runTurn(ticket.userId, ticket.id, assignment.id, triggers);
+    }
+  }
+
+  private async deliverRoutedTriggers(): Promise<void> {
+    const threadIds = await this.store.listThreadIdsWithRoutedTriggers();
+    for (const threadId of threadIds) {
+      const routed = await this.store.listRoutedTriggers(threadId);
+      if (routed.length === 0) {
+        continue;
+      }
+      const ticketIds = await this.store.listOpenFollowupTicketIds(threadId);
+      for (const ticketId of ticketIds) {
+        const ticket = await this.store.findOpenTicket(ticketId);
+        if (ticket == null) {
+          continue;
+        }
+        let assignment = await this.store.findActiveAssignment(ticketId);
+        if (assignment == null) {
+          assignment = await this.store.createAssignment(ticketId);
+        }
+        await this.runTurn(ticket.userId, ticketId, assignment.id, routed);
+      }
+      await this.store.markTriggersDisposition(
+        routed.map((t) => t.id),
+        'delivered',
+        'delivered_to_assignment',
+      );
+    }
+  }
+
+  private async runTurn(
+    userId: string,
+    ticketId: string,
+    assignmentId: string,
+    triggers: readonly AgentTriggerRecord[],
+  ): Promise<void> {
+    const workerSessionId = `worker:${ticketId}`;
+    await this.store.bindWorkerSession(ticketId, workerSessionId);
+    const started = await this.store.startAssignment(assignmentId);
+    const report = await this.worker.run({
+      userId,
+      ticketId,
+      assignmentId: started.id,
+      workerSessionId,
+      triggers,
+    });
+    await this.store.reportAssignment({
+      assignmentId: started.id,
+      kind: report.kind,
+      report: report.body,
+      end: report.end === true,
+    });
+    await this.outbox.publish({
+      userId,
+      ticketId,
+      assignmentId: started.id,
+      kind: report.kind,
+      body: report.body,
+    });
+  }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { AssignmentDispatcher } from './assignment-dispatcher.js';
 import type { AgentDispatchEngine } from './dispatch-engine.js';
 import { TicketPasses } from './passes.js';
 
@@ -12,10 +13,17 @@ function buildEngine(
   } as unknown as AgentDispatchEngine;
 }
 
+function buildDispatcher(): AssignmentDispatcher {
+  return {
+    deliverDue: vi.fn().mockResolvedValue(undefined),
+  } as unknown as AssignmentDispatcher;
+}
+
 describe('TicketPasses', () => {
   it('requests a pass after storing a trigger', async () => {
     const engine = buildEngine('stored');
-    const passes = new TicketPasses(engine);
+    const dispatcher = buildDispatcher();
+    const passes = new TicketPasses(engine, dispatcher);
 
     await passes.receive({
       userId: 'u1',
@@ -29,11 +37,13 @@ describe('TicketPasses', () => {
     });
 
     expect(engine.receive).toHaveBeenCalledTimes(1);
+    expect(dispatcher.deliverDue).toHaveBeenCalled();
   });
 
   it('does not request a pass on duplicate', async () => {
     const engine = buildEngine('duplicate');
-    const passes = new TicketPasses(engine);
+    const dispatcher = buildDispatcher();
+    const passes = new TicketPasses(engine, dispatcher);
 
     await passes.receive({
       userId: 'u1',
@@ -45,11 +55,13 @@ describe('TicketPasses', () => {
     await Promise.resolve();
 
     expect(engine.evaluateDue).not.toHaveBeenCalled();
+    expect(dispatcher.deliverDue).not.toHaveBeenCalled();
   });
 
   it('requests a pass after routing a follow-up', async () => {
     const engine = buildEngine('routed');
-    const passes = new TicketPasses(engine);
+    const dispatcher = buildDispatcher();
+    const passes = new TicketPasses(engine, dispatcher);
 
     await passes.receive({
       userId: 'u1',
@@ -63,6 +75,7 @@ describe('TicketPasses', () => {
     });
 
     expect(engine.receive).toHaveBeenCalledTimes(1);
+    expect(dispatcher.deliverDue).toHaveBeenCalled();
   });
 
   it('coalesces concurrent request() into follow-up pumps', async () => {
@@ -73,11 +86,15 @@ describe('TicketPasses', () => {
     const evaluateDue = vi.fn().mockImplementation(async () => {
       await gate;
     });
+    const deliverDue = vi.fn().mockResolvedValue(undefined);
     const engine = {
       receive: vi.fn(),
       evaluateDue,
     } as unknown as AgentDispatchEngine;
-    const passes = new TicketPasses(engine);
+    const dispatcher = {
+      deliverDue,
+    } as unknown as AssignmentDispatcher;
+    const passes = new TicketPasses(engine, dispatcher);
 
     const first = passes.pump();
     passes.request();
@@ -87,5 +104,6 @@ describe('TicketPasses', () => {
     await passes.pump();
 
     expect(evaluateDue.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(deliverDue.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 });
