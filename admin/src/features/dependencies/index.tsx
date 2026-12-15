@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useCustom } from '@refinedev/core'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
-import { api, getApiErrorMessage } from '@/lib/lucent-api'
 import { useAuthStore } from '@/stores/auth-store'
+import { api, getApiErrorMessage } from '@/lib/lucent-api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -22,6 +23,16 @@ interface SidecarStatus {
   enabled: boolean
 }
 
+interface CapabilityDeclaration {
+  id: string
+  kind: 'toggle' | 'choice'
+  label: string
+  envKey: string
+  declared: boolean | string
+  composeProfile?: string
+  nestModule?: string
+}
+
 interface HealthIndicator {
   status: 'up' | 'down'
   message?: string
@@ -32,6 +43,7 @@ interface Dependencies {
   lightrag: SidecarStatus
   semantica: SidecarStatus
   mem0: SidecarStatus
+  capabilities: CapabilityDeclaration[]
   health: {
     status: 'ok' | 'error' | 'shutting_down'
     details: Record<string, HealthIndicator>
@@ -110,26 +122,30 @@ export function Dependencies() {
     (state.auth.user?.permissions ?? []).includes('ops:write')
   )
   const [busy, setBusy] = useState<string | null>(null)
+  const [leafletLimit, setLeafletLimit] = useState('')
 
   const { result, query } = useCustom<Partial<Dependencies>>({
     url: '/admin/dependencies',
     method: 'get',
     queryOptions: { retry: false },
   })
-  const { result: runtimeResult, query: runtimeQuery } =
-    useCustom<Partial<RuntimeSnapshot>>({
-      url: '/admin/runtime-config',
-      method: 'get',
-      queryOptions: { retry: false },
-    })
-  const { result: importsResult, query: importsQuery } =
-    useCustom<Partial<KnowledgeSummary>>({
-      url: '/admin/ops/knowledge/imports',
-      method: 'get',
-      queryOptions: { retry: false },
-    })
+  const { result: runtimeResult, query: runtimeQuery } = useCustom<
+    Partial<RuntimeSnapshot>
+  >({
+    url: '/admin/runtime-config',
+    method: 'get',
+    queryOptions: { retry: false },
+  })
+  const { result: importsResult, query: importsQuery } = useCustom<
+    Partial<KnowledgeSummary>
+  >({
+    url: '/admin/ops/knowledge/imports',
+    method: 'get',
+    queryOptions: { retry: false },
+  })
 
   const status = isDependencyStatus(result.data) ? result.data : undefined
+  const capabilities = status?.capabilities ?? []
   const runtime =
     typeof runtimeResult.data?.version === 'string'
       ? (runtimeResult.data as RuntimeSnapshot)
@@ -210,6 +226,66 @@ export function Dependencies() {
       </div>
 
       <Card>
+        <CardHeader>
+          <CardTitle className='text-base'>Capabilities</CardTitle>
+        </CardHeader>
+        <CardContent className='p-0'>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Capability</TableHead>
+                <TableHead>Kind</TableHead>
+                <TableHead>Env key</TableHead>
+                <TableHead>Declared</TableHead>
+                <TableHead>Profile / module</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {query.isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className='h-20'>
+                    <Skeleton className='mx-auto h-5 w-2/3' />
+                  </TableCell>
+                </TableRow>
+              ) : capabilities.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className='h-20 text-center text-muted-foreground'
+                  >
+                    No capability declarations reported.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                capabilities.map((capability) => (
+                  <TableRow key={capability.id}>
+                    <TableCell className='font-medium'>
+                      {capability.label}
+                      <span className='ml-2 font-mono text-xs text-muted-foreground'>
+                        {capability.id}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant='outline'>{capability.kind}</Badge>
+                    </TableCell>
+                    <TableCell className='font-mono text-xs'>
+                      {capability.envKey}
+                    </TableCell>
+                    <TableCell>{String(capability.declared)}</TableCell>
+                    <TableCell className='text-xs text-muted-foreground'>
+                      {[capability.composeProfile, capability.nestModule]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardHeader className='flex flex-row items-center justify-between space-y-0'>
           <CardTitle className='text-base'>Deep health</CardTitle>
           {query.isLoading || !status ? (
@@ -255,7 +331,7 @@ export function Dependencies() {
                         {indicator.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className='tabular-nums text-xs'>
+                    <TableCell className='text-xs tabular-nums'>
                       {typeof indicator.durationMs === 'number'
                         ? `${indicator.durationMs} ms`
                         : '—'}
@@ -302,6 +378,45 @@ export function Dependencies() {
                 }{' '}
                 prompt overrides
               </p>
+              <div className='overflow-hidden rounded-md border'>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Key</TableHead>
+                      <TableHead>Value</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {Object.entries(runtime.values ?? {}).length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={2}
+                          className='text-sm text-muted-foreground'
+                        >
+                          No non-prompt values in this snapshot.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      Object.entries(runtime.values ?? {}).map(
+                        ([key, value]) => (
+                          <TableRow key={key}>
+                            <TableCell className='font-mono text-xs'>
+                              {key}
+                            </TableCell>
+                            <TableCell className='max-w-md font-mono text-xs break-all'>
+                              {value === null || value === undefined
+                                ? '—'
+                                : typeof value === 'object'
+                                  ? JSON.stringify(value)
+                                  : String(value)}
+                            </TableCell>
+                          </TableRow>
+                        )
+                      )
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
               <p className='text-xs text-muted-foreground'>
                 Read at{' '}
                 {runtime.generatedAt
@@ -349,20 +464,22 @@ export function Dependencies() {
                       <TableRow key={row.id}>
                         <TableCell>
                           <div className='grid gap-0.5'>
-                            <span className='font-medium'>{row.sourceName}</span>
+                            <span className='font-medium'>
+                              {row.sourceName}
+                            </span>
                             <span className='font-mono text-xs text-muted-foreground'>
                               {row.sourceKey}
                             </span>
                           </div>
                         </TableCell>
                         <TableCell>{row.status}</TableCell>
-                        <TableCell className='tabular-nums text-xs'>
+                        <TableCell className='text-xs tabular-nums'>
                           {row.importedRowCount ?? '—'}
                           {row.rejectedRowCount
                             ? ` / ${row.rejectedRowCount} rejected`
                             : ''}
                         </TableCell>
-                        <TableCell className='whitespace-nowrap text-xs'>
+                        <TableCell className='text-xs whitespace-nowrap'>
                           {new Date(row.createdAt).toLocaleString()}
                         </TableCell>
                       </TableRow>
@@ -381,14 +498,31 @@ export function Dependencies() {
             <CardTitle className='text-base'>Ops actions</CardTitle>
           </CardHeader>
           <CardContent className='flex flex-wrap gap-2'>
+            <div className='grid gap-1.5'>
+              <label
+                className='text-xs text-muted-foreground'
+                htmlFor='leaflet-limit'
+              >
+                Leaflet ingest limit (optional)
+              </label>
+              <Input
+                id='leaflet-limit'
+                type='number'
+                min={1}
+                max={50000}
+                value={leafletLimit}
+                placeholder='All eligible chunks'
+                onChange={(event) => setLeafletLimit(event.target.value)}
+                className='w-48'
+              />
+            </div>
             <Button
               variant='outline'
               disabled={busy !== null}
               onClick={() =>
                 void runOps(
                   'retention-dry',
-                  () =>
-                    api.post('/admin/ops/retention/run', { dryRun: true }),
+                  () => api.post('/admin/ops/retention/run', { dryRun: true }),
                   'Retention dry-run finished'
                 )
               }
@@ -401,8 +535,7 @@ export function Dependencies() {
               onClick={() =>
                 void runOps(
                   'retention-run',
-                  () =>
-                    api.post('/admin/ops/retention/run', { dryRun: false }),
+                  () => api.post('/admin/ops/retention/run', { dryRun: false }),
                   'Retention run finished'
                 )
               }
@@ -441,6 +574,50 @@ export function Dependencies() {
               }
             >
               QA reindex (reset)
+            </Button>
+            <Button
+              variant='outline'
+              disabled={busy !== null}
+              onClick={() =>
+                void runOps(
+                  'reindex-leaflet-dry',
+                  () =>
+                    api.post('/admin/ops/lightrag/reindex', {
+                      workspace: 'leaflet',
+                      dryRun: true,
+                    }),
+                  'Leaflet reindex dry-run finished'
+                )
+              }
+            >
+              Leaflet reindex dry-run
+            </Button>
+            <Button
+              variant='destructive'
+              disabled={busy !== null}
+              onClick={() => {
+                const parsed =
+                  leafletLimit.trim() === '' ? undefined : Number(leafletLimit)
+                if (
+                  parsed !== undefined &&
+                  (!Number.isInteger(parsed) || parsed < 1 || parsed > 50000)
+                ) {
+                  toast.error('Limit must be an integer between 1 and 50000')
+                  return
+                }
+                void runOps(
+                  'reindex-leaflet',
+                  () =>
+                    api.post('/admin/ops/lightrag/reindex', {
+                      workspace: 'leaflet',
+                      reset: true,
+                      ...(parsed === undefined ? {} : { limit: parsed }),
+                    }),
+                  'Leaflet reindex enqueued'
+                )
+              }}
+            >
+              Leaflet reindex (reset)
             </Button>
           </CardContent>
         </Card>
