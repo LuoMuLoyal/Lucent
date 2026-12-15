@@ -9,10 +9,13 @@ import {
 import { TicketOutbox } from '../ports/ticket-outbox.js';
 import { WorkerRuntime } from '../ports/worker-runtime.js';
 
+/** After this many ended failed Assignments, Ticket is blocked (no model Watchdog). */
+export const ASSIGNMENT_MAX_FAILURES = 3;
+
 /**
  * Assignment delivery control flow: pending Assignments and routed Triggers → Worker → Outbox.
  *
- * No model calls here; {@link WorkerRuntime} owns execution (stub = zero LLM).
+ * No model calls here; {@link WorkerRuntime} owns execution.
  */
 @Injectable()
 export class AssignmentDispatcher {
@@ -102,5 +105,24 @@ export class AssignmentDispatcher {
       kind: report.kind,
       body: report.body,
     });
+
+    if (report.kind === 'failed' && report.end === true) {
+      const failures = await this.store.countFailedAssignments(ticketId);
+      if (failures >= ASSIGNMENT_MAX_FAILURES) {
+        await this.store.blockTicket(ticketId, 'repeated_assignment_failure');
+        this.telemetry.ticketBlocked(
+          userId,
+          ticketId,
+          'repeated_assignment_failure',
+        );
+        await this.outbox.publish({
+          userId,
+          ticketId,
+          assignmentId: started.id,
+          kind: 'blocked',
+          body: { reason: 'repeated_assignment_failure', failures },
+        });
+      }
+    }
   }
 }

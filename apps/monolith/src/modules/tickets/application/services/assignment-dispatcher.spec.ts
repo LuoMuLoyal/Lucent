@@ -115,4 +115,43 @@ describe('AssignmentDispatcher', () => {
     expect(store.endedAssignmentCount()).toBe(2);
     expect(outbox.publish).toHaveBeenCalledTimes(2);
   });
+
+  it('blocks a Ticket after repeated Assignment failures', async () => {
+    const store = new MemoryAgentDispatchStore();
+    const failingWorker = {
+      run: vi.fn().mockResolvedValue({
+        kind: 'failed',
+        end: true,
+        body: { reason: 'boom' },
+      }),
+    };
+    const outbox: TicketOutbox = {
+      publish: vi.fn().mockResolvedValue(undefined),
+    };
+    const dispatcher = new AssignmentDispatcher(
+      store,
+      failingWorker as never,
+      outbox,
+    );
+
+    const ticket = await store.createTicket({
+      userId: 'user-1',
+      evalId: 'eval-x',
+      originTriggerId: 'trig-x',
+      mandateVia: 'addressed',
+      mandateMeta: null,
+    });
+
+    for (let i = 0; i < 3; i += 1) {
+      if (i > 0) {
+        await store.createAssignment(ticket.id);
+      }
+      await dispatcher.deliverDue();
+    }
+
+    expect(store.ticketStage(ticket.id)).toBe('blocked');
+    expect(outbox.publish).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'blocked' }),
+    );
+  });
 });
