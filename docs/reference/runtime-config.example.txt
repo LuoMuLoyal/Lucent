@@ -396,6 +396,9 @@ QUEUE_CRON_CONCURRENCY=2
 # lucent-reminder-dispatch（用药提醒派发队列）的并发。
 QUEUE_REMINDER_DISPATCH_CONCURRENCY=1
 
+# lucent-ticket-passes（Agent Ticket Pass 循环）的并发。
+QUEUE_TICKET_PASSES_CONCURRENCY=1
+
 # lucent-meal-analysis（餐食图片识别队列）的并发。
 QUEUE_MEAL_ANALYSIS_CONCURRENCY=1
 

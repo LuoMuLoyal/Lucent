@@ -5,7 +5,7 @@ description: 延后项与缺口跟踪；完成即删行。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-11-25T00:00:00Z'
+  at: '2026-12-15T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -13,7 +13,7 @@ x-lucent-owner: backend
 
 本文件是唯一 TODO 台账,条目完成即删行。
 
-Last updated: 2026-11-25
+Last updated: 2026-12-15
 
 This file keeps active backend follow-up items that are intentionally deferred.
 Keep durable implementation context in the owning code comments when the TODO is tightly coupled to
@@ -22,6 +22,19 @@ random docs.
 
 **When a follow-up item is completed:** delete it from this file, and record the completion in
 today's `Lucent/docs/logs/migration-log/YYYY-MM-DD.md`(跨仓事项在各自仓库的迁移日志留痕)。
+
+## 2026-12-15 tickets 调度后续（单独计划再开）
+
+- **Watchdog Agent**（模型判断进度漂移 / 自然语言修规则）：当前由 `AssignmentHealth`
+  超时与失败累加做确定性阻塞，不引入模型 Watchdog。
+- **投机执行**（群聊/场景静默预计算）：健康场景涉及隐私与误触成本，待 Mandate 与授权边界稳固后再评估。
+- **水平分片 Router / 全局记忆跨月**：当前 `workerSessionId` 只是每 Ticket 的磁盘会话柄，
+  Router LLM 会话未落。
+- **Luminous 任务看板 UI 与 OpenAPI 任务列表**：先稳定后端任务合同，再开客户端计划。
+- **更多 Source**：record / suggestion / health_event 尚未统一为 Trigger；接入时调用
+  `TicketPasses.receive`，仍先过 Gate。
+- **Input 表与 Outbox 扩展**：routed 直通暂用 Trigger disposition；Outbox 目前只写站内通知，
+  SSE / 对话回复另接。
 
 ## 2026-10-19 rnacos 运行时配置中心（部署侧遗留）
 

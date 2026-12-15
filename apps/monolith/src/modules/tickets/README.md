@@ -1,7 +1,7 @@
 ---
 type: module-design
 title: Agent 唤醒调度（Tickets）
-description: SuperAgent 形 wake 调度：常驻进程 + Postgres；没事零模型；Trigger/Thread/Eval/Ticket 骨架。
+description: SuperAgent 形 wake 调度：常驻进程 + Postgres；没事零模型；Trigger/Thread/Eval/Ticket。
 status: draft
 generated:
   by: 'team:backend'
@@ -14,7 +14,7 @@ x-lucent-owner: backend
 # tickets
 
 SuperAgent 形的 **wake 调度** 限界：常驻的是 Nest worker 进程与 Postgres，不是常驻
-Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**一次模型调用都没有**。
+Router LLM。无候选时 Pass 空转**零模型调用**；有排队/投递工作时才可能叫醒 chat。
 
 不引入 DSH 进程，不 fork 原型仓库。`apps/orchestrator`（Go）是队列配额，与本模块无关。
 
@@ -35,33 +35,35 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 
 ## 边界
 
-| 做                                                                | 不做                            |
-| ----------------------------------------------------------------- | ------------------------------- |
-| Trigger / Thread / Eval / Ticket / Assignment / Subscription 落库 | 常驻 Router 推理循环            |
-| 每 2s Pass 纯代码推进（`evaluateDue`）                            | Watchdog Agent、投机执行        |
-| Source 调用 `TicketPasses.receive` 入队                           | 静默写业务表（写仍走 proposal） |
-| 与 assistant 分离：assistant 是 Worker/对话 Source                | 替换 graph / deepagents 执行器  |
+| 做                                                                | 不做                                  |
+| ----------------------------------------------------------------- | ------------------------------------- |
+| Trigger / Thread / Eval / Ticket / Assignment / Subscription 落库 | 常驻 Router 推理循环                  |
+| 每 2s Pass 纯代码推进 + Assignment 投递 + 健康检查                | Watchdog Agent、投机执行              |
+| Source 调用 `TicketPasses.receive` 入队                           | 静默写业务表（写仍走 proposal）       |
+| 轻量 LLM Assessor / Worker（无工具）；Outbox → 站内通知           | 本模块直连 assistant graph/deepagents |
+
+不 import `AssistantModule`：Assistant → Reminder → Tickets 会成环。工具型 Worker
+另开桥接模块再接。
 
 ## 运行时
 
-- `TicketPassesQueue` 在消费角色注册 BullMQ `every: 2000ms`（`lucent-ticket-passes`）。
-- 每 tick：`TicketPasses.request` → `AgentDispatchEngine.evaluateDue`。
-- Gate（`domain/policies/gate`）无模型；Assessor 默认规则实现（`RuleDispatchAssessor`），仍无 LLM。
-- `receive` 按 `(userId, source, sourceEventId)` 幂等写入 Trigger，并 upsert Thread。
-- 入站端口 `ReminderDueIngress`（reminder 只依赖 port）；适配器 `ReminderDueSource`。
-- reminder 派发成功后 Optional 注入；默认 Gate 关掉 proactive，提醒 due 会被 `filtered`。
-- **Subscription 直通：** accept 时对 Thread 建 `followup` 订阅；后续同 Thread
-  Trigger 标 `routed`，**跳过 Eval**（返回 `ReceiveResult: routed`）。暂无独立 Input 表。
-- **Handback：** Ticket 可把误认领的 `routed` Trigger 退回 `queued` 再走 Eval；订阅保留。
-- **Assignment / Worker / Outbox：** Pass 在 `evaluateDue` 后跑
-  `AssignmentDispatcher.deliverDue`：pending Assignment（origin Trigger）与 `routed`
-  Trigger → `WorkerRuntime` → `TicketOutbox`。默认 stub Worker（零 LLM）+ 日志 Outbox；
-  `workerSessionId = worker:{ticketId}` 仅作磁盘会话柄，**尚未**接 graph/deepagents。
-  Worker **不**直接对用户发言。
-- **治理与观测：** `DispatchTelemetry` → Prometheus（`ticket_*_total`）+
-  `audit_logs`（`ticket.created` / `ticket.blocked` / `ticket.assignment.ended`）。
-  用户主动开关仍走 Gate `proactiveEnabled`。`AssignmentHealth`：running 超过 30min
-  → Assignment `blocked` + Ticket `blocked` + Outbox，**无**模型 Watchdog。
+- `TicketPassesQueue`：BullMQ `lucent-ticket-passes`，`every: 2000ms`。
+- 每 tick：`evaluateDue` → `AssignmentDispatcher.deliverDue` → `AssignmentHealth.checkStale`。
+- Gate：`domain/policies/gate`（proactive / quiet hours / cooldown）；用户主动开关 =
+  `proactiveEnabled`。
+- Assessor：`LlmDispatchAssessor`（chat 已配置则一次 JSON 决策，否则规则）；提示含
+  sleep/轮询禁令（`WAKE_SLEEP_GUARD`）。
+- Worker：`LlmWorkerRuntime`（chat 已配置则一次 JSON 报告，否则 stub）；**无工具**。
+- Outbox：`NotificationTicketOutbox` → `INotificationSender`（类型
+  `ai_proactive_suggestion`）；Worker 不直连用户通道。
+- `receive` 按 `(userId, source, sourceEventId)` 幂等；已订阅 Thread → `routed` 跳过 Eval。
+- Handback：误认领 `routed` → 退回 `queued`。
+- 健康：running > 30min → blocked；同一 Ticket 失败 Assignment ≥ 3 次 → blocked。
+- 入站：`ReminderDueIngress` / `ReminderDueSource`；默认 Gate 关 proactive 时 observation
+  会被 `filtered`。
+- 观测：`ticket_*_total` Prometheus + `audit_logs`（`ticket.created` /
+  `ticket.blocked` / `ticket.assignment.ended`）。
+- `workerSessionId = worker:{ticketId}` 磁盘柄（非常驻 Router 会话）。
 
 ## 表
 
@@ -70,6 +72,12 @@ Router LLM。有候选事件才叫醒模型（后续阶段）；Pass 空转时**
 
 ## 硬规则
 
-- Subscription 只传事件，不授予执行权（后续阶段）。
+- Subscription 只传事件，不授予执行权。
 - 禁止用 sleep / 轮询 / 「等消息」撑会话。
 - 本模块约定写在 README 与迁移日志，**不进 ADR**。
+
+## 明确不在本模块
+
+- Watchdog Agent、投机执行、水平分片 Router。
+- OpenAPI 任务列表 / Luminous 看板（合同另开）。
+- record / suggestion 等其它 Source（按产品再接 `TicketPasses.receive`）。
