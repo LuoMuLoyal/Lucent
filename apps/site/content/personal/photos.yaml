@@ -1,0 +1,934 @@
+# Personal album catalog — owned by apps/site.
+# Image bytes live in the assets repo (personal/thumb + personal/webp);
+# this file holds captions, tags, and layout sizes. Do not put URLs here.
+#
+# photos[].id matches assets path under personal/{thumb,webp}/ without extension.
+# tags[].slug must appear under tags: above; label is what the chip shows.
+# caption: 一句人话，不加句号；可空。下面前三条是填法示例。
+
+tags:
+  road: { label: 路上 }
+  station: { label: 车站 }
+  morning: { label: 早上 }
+
+photos:
+  - id: 202506/18/074828
+    caption: '出门那条路，树荫还没散尽'
+    tags: [road, morning]
+    width: 800
+    height: 686
+  - id: 202506/18/102921
+    caption: '辛集南站，台阶晒得很白'
+    tags: [station, road]
+    width: 800
+    height: 686
+  - id: 202506/18/103437
+    caption: '候车厅里人不多，屏幕自己在亮'
+    tags: [station]
+    width: 800
+    height: 686
+  - id: 202506/18/115947
+    caption: ''
+    tags: []
+    width: 800
+    height: 686
+  - id: 202506/18/123023
+    caption: ''
+    tags: []
+    width: 800
+    height: 686
+  - id: 202506/18/123545
+    caption: ''
+    tags: []
+    width: 800
+    height: 686
+  - id: 202506/18/183616
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202506/18/183850
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/18/204006
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202506/19/100723
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202506/19/101417
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202506/19/135719
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/20/130440
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/20/202047
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/20/203124
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/20/203530
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/21/152841
+    caption: ''
+    tags: []
+    width: 800
+    height: 360
+  - id: 202506/21/153623
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202506/21/183057
+    caption: ''
+    tags: []
+    width: 361
+    height: 800
+  - id: 202506/21/191514
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202507/09/141410
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/09/141747
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202507/09/142944
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202507/09/144542
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202507/09/144908
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/09/194122
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/10/053444
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/10/064013
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/10/064031
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202507/10/064035
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/10/064118
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202507/10/084728
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/10/085304
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202507/29/184321
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202508/06/205430
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202508/06/210334
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202508/26/192028
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202508/26/194138
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202509/09/114928
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202509/09/131333
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202509/09/191551
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202509/09/200353
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202509/21/084100
+    caption: ''
+    tags: []
+    width: 364
+    height: 800
+  - id: 202509/21/150436
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202509/21/182541
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202509/21/193954
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202510/26/173426
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202510/26/181431
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202510/27/130331
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202510/27/185813
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202510/30/104357
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202511/04/121947
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202511/04/122038
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202511/04/122503
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202511/04/122512
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202511/23/133841
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202511/23/133930
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202511/25/112944
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202511/25/154951
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202512/02/203254
+    caption: ''
+    tags: []
+    width: 502
+    height: 800
+  - id: 202512/02/214332
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202512/14/192348
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202512/31/005003
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202512/31/220531
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202512/31/234102
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202601/17/140345
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202601/17/140613
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202601/27/090610
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202601/27/101507
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202601/27/104530
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202601/27/104645
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202601/27/120154
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202601/27/124803
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202602/22/202408
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202602/22/202745
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202602/22/203044
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202602/22/205729
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202602/22/210727
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202602/22/221451
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202602/22/221758
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202602/22/235022
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/071143
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/072152
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202605/16/072708
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202605/16/082704
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/112954
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/120339
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/120343
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/120619
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/121003
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/190551
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/16/210017
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202605/16/210034
+    caption: ''
+    tags: []
+    width: 800
+    height: 640
+  - id: 202605/16/211307
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202605/27/214737
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/27/214744
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202605/27/223552
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202606/20/194421
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202606/20/194702
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202606/20/212400
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202606/24/170151
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202606/24/170155
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202608/03/180750
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202608/03/181341
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202608/03/190028
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202608/03/190251
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202608/03/194646
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202608/03/202026
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202608/03/205917
+    caption: ''
+    tags: []
+    width: 360
+    height: 800
+  - id: 202608/03/221420
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202608/13/182710
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202608/13/182725
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202608/13/185427
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202609/06/204803
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202609/06/214457
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202610/04/121451
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202610/04/121658
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202610/04/135422
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/18/091933
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/18/110509
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/24/081753
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202610/24/082619
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/24/092449
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/24/093310
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/24/150946
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/24/172306
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202610/31/215902
+    caption: ''
+    tags: []
+    width: 800
+    height: 462
+  - id: 202611/10/161717
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/10/161857
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/10/163010
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/10/163857
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/10/163907
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/10/171705
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/10/171717
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/10/171901
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/13/175235
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/13/175523
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/13/182406
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/13/205833
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/083056
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/091251
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/092623
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/092633
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/14/112359
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/131011
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/131448
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/131454
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/140804
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/14/171851
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/14/175711
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/19/231135
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/19/234449
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/084422
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/091200
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/092120
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/094301
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/095118
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/095125
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/103049
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/112603
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/113941
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/120139
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/123301
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/132147
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/135828
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/140248
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/141653
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/143449
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/151345
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/161135
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/161611
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/163656
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/163729
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/173831
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/20/174211
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/174804
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/20/175246
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/21/093706
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/21/094928
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/21/095505
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/21/100008
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/21/123249
+    caption: ''
+    tags: []
+    width: 800
+    height: 600
+  - id: 202611/21/132932
+    caption: ''
+    tags: []
+    width: 600
+    height: 800
+  - id: 202611/21/210545
+    caption: ''
+    tags: []
+    width: 800
+    height: 450
