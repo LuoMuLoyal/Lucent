@@ -42,10 +42,10 @@ export const en = {
     tagline: 'Waits in the background. Wakes when something needs attention.',
     /** The lead paragraph; `<strong>` marks the two claims worth stressing. */
     lede:
-      'Luminous links your records and notes through the <strong>knowledge hypergraph</strong>. When an event needs handling, a background task returns a conclusion or suggestion with its reason attached. The interface is composed of components, and capabilities extend through connectors and skills.',
+      'Luminous links your records and notes through the <strong>knowledge hypergraph</strong>. When an event needs handling, a background task returns a conclusion or suggestion and shows the reason. The interface is composed of components, and connectors and skills extend what it can do.',
     /** Same sentence, plain text, for `meta[name=description]`. */
     description:
-      'Luminous links your records and notes through the knowledge hypergraph. When an event needs handling, a background task returns a conclusion or suggestion with its reason attached. The interface is composed of components, and capabilities extend through connectors and skills.',
+      'Luminous links your records and notes through the knowledge hypergraph. When an event needs handling, a background task returns a conclusion or suggestion and shows the reason. The interface is composed of components, and connectors and skills extend what it can do.',
     fileWhy: 'Why Luminous',
     fileFeatures: 'Features',
     fileToday: 'Today',
@@ -60,12 +60,12 @@ export const en = {
     why3Body: 'Move a card, or place the same card on another page.',
     todayTitle: 'Today',
     todayBody:
-      'The first screen is what needs you now. A suggestion, a few one-tap actions, and the note you just made.',
+      'The first screen shows what needs attention now: a suggestion, a few one-tap actions, and the note you just made.',
     todayItem1: 'The suggestion sits with the reason next to it.',
-    todayItem2: 'A tap does the thing you came to do.',
+    todayItem2: 'One tap completes the common actions.',
     todayItem3: 'The same cards can move to another page.',
     layoutTitle: 'Your layout',
-    layoutBody: 'Cards are pieces. Keep the ones you use, in the order you want.',
+    layoutBody: 'Cards can be kept, reordered, or moved to another page.',
     layout1Title: 'Your order',
     layout1Body: 'Put the cards you use where you want them.',
     layout2Title: 'One suggestion',
@@ -93,7 +93,7 @@ export const en = {
     askItem4: 'You can place the same card on another page.',
     threadTitle: 'It keeps the thread',
     threadBody:
-      'A new suggestion comes from your notes and the knowledge graph together, not from the last sentence alone.',
+      'A new suggestion draws on your notes and the knowledge graph, so it can use more than the last sentence.',
     thread1: 'Note · this morning',
     thread1Badge: 'note',
     thread2: 'Suggestion · ready',
@@ -116,7 +116,7 @@ export const en = {
     otherPlatforms: 'Other platforms & CLI',
     footerTitle: 'Open source, spec-first',
     footerBody:
-      'Luminous is a <owner>LuoMuLoyal</owner> project, licensed <license>MIT</license>. The repo is developed spec-first. The top-level specs are the product\'s ground truth, and this website is a module with a <code>SPEC.md</code>.',
+      'Luminous is a <owner>LuoMuLoyal</owner> project, licensed <license>MIT</license>. The code is developed spec-first: the top-level specs describe the product, and this website has its own <code>SPEC.md</code>.',
     footerIssues: 'Issues',
     footerContributing: 'Contributing',
     footerConduct: 'Code of Conduct',
@@ -252,9 +252,9 @@ export const zh: typeof en = {
     aboutEmail: '发邮件',
     tagline: '静默待命，适时主动',
     lede:
-      'Luminous 把你的记录和笔记通过<strong>知识超图谱</strong>关联起来。有事件需要处理时，后台任务会返回带理由的结论或建议。界面由组件组合，能力可通过连接器和技能扩展。',
+      'Luminous 把你的记录和笔记通过<strong>知识超图谱</strong>关联起来。有事件需要处理时，后台任务会给出结论或建议，并附上理由。界面由组件组合，能力可通过连接器和技能扩展。',
     description:
-      'Luminous 把你的记录和笔记通过知识超图谱关联起来。有事件需要处理时，后台任务会返回带理由的结论或建议。界面由组件组合，能力可通过连接器和技能扩展。',
+      'Luminous 把你的记录和笔记通过知识超图谱关联起来。有事件需要处理时，后台任务会给出结论或建议，并附上理由。界面由组件组合，能力可通过连接器和技能扩展。',
     fileWhy: '为什么',
     fileFeatures: '功能',
     fileToday: '今天',
@@ -268,12 +268,12 @@ export const zh: typeof en = {
     why3Title: '界面由你来排',
     why3Body: '卡片可以移动，也可以放到另一页',
     todayTitle: '今天',
-    todayBody: '第一屏是此刻要你看的：一条建议，几个一点就完成的动作，还有你刚记下的那一条',
+    todayBody: '第一屏显示此刻需要处理的事：一条建议、几个一点就完成的动作，还有你刚记下的那条记录',
     todayItem1: '建议旁边写着理由',
-    todayItem2: '点一下，就完成你来做的那件事',
+    todayItem2: '点一下就能完成常用动作',
     todayItem3: '同一张卡片可以放到另一页',
     layoutTitle: '你的布局',
-    layoutBody: '卡片是零件，留下你用的，排成你要的顺序',
+    layoutBody: '卡片可以保留、重新排序，也可以移到另一页',
     layout1Title: '你的顺序',
     layout1Body: '把常用的卡片放在你要的位置',
     layout2Title: '一条建议',
@@ -298,7 +298,7 @@ export const zh: typeof en = {
     askItem3: '可以有几件事同时进行',
     askItem4: '同一张卡片可以放到另一页',
     threadTitle: '它记得上下文',
-    threadBody: '新的建议来自你已经写下的内容，和知识超图谱放在一起，不是只看上一句话',
+    threadBody: '新的建议来自你写下的记录与知识图谱，不只依赖上一句话',
     thread1: '记录 · 今早',
     thread1Badge: '记录',
     thread2: '建议 · 待确认',
@@ -321,7 +321,7 @@ export const zh: typeof en = {
     otherPlatforms: '其他平台和命令行',
     footerTitle: '开源，规格先行',
     footerBody:
-      'Luminous 是 <owner>LuoMuLoyal</owner> 的项目，许可为 <license>MIT</license>，仓库按规格先行开发，顶层规格是产品的依据，这个网站本身也是带 <code>SPEC.md</code> 的模块',
+      'Luminous 是 <owner>LuoMuLoyal</owner> 的项目，许可为 <license>MIT</license>。代码按规格先行开发：顶层规格描述产品，这个网站也有自己的 <code>SPEC.md</code>。',
     footerIssues: '议题',
     footerContributing: '贡献',
     footerConduct: '行为准则',

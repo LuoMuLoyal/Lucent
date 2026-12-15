@@ -17,7 +17,7 @@ const confirmExchange: Block[] = [
 	{ type: "activity", text: "read your notes · knowledge graph" },
 	{
 		type: "says",
-		text: "One suggestion, from the notes you already have. Nothing is saved until you agree.",
+		text: "Here is a suggestion based on the notes you already have. Nothing is saved until you agree.",
 	},
 ];
 

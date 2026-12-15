@@ -353,7 +353,7 @@ export function Orchestration() {
 			className="scroll-mt-16 border-b border-border-muted bg-container-header-bg"
 		>
 			<div className="mx-auto max-w-[1200px] px-6 py-8 sm:py-24">
-				<p className="label-mono">Several things at once</p>
+				<p className="label-mono">Tasks in parallel</p>
 
 				{isMobile ? (
 					<div className="mt-8">
@@ -439,7 +439,7 @@ export function Orchestration() {
 						</div>
 
 						<p className="mt-6 text-xs text-text-subtle">
-							2 agents · working at once · waiting for you
+							2 tasks · running · waiting for you
 						</p>
 					</div>
 				) : (
@@ -544,7 +544,7 @@ export function Orchestration() {
 							</div>
 
 							<p className="relative z-10 mt-6 text-xs text-text-subtle">
-								3 agents · working at once · waiting for you
+								3 tasks · running · waiting for you
 							</p>
 						</div>
 					</div>

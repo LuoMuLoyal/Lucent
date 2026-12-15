@@ -8,7 +8,7 @@ const files = [{ href: withBase('/extensions/'), label: 'README.md' }]
 
 const title = pageTitle('title.extensions')
 const description =
-  'Luminous works with MCP servers and skills. Connect the tools you already use, or teach it a workflow of your own.'
+  'Connect MCP servers you already use, or add a skill to teach Luminous a workflow.'
 
 export const Route = createFileRoute('/extensions/')({
   head: () => ({
@@ -41,20 +41,20 @@ function ExtensionsPage() {
         </header>
 
         <p className="ext-lede">
-          Luminous keeps its own abilities small on purpose. When you need something it
-          was not built for, you add it: a connector to a tool that lives elsewhere, or a
-          skill that tells it how you work. Nothing has to be compiled in, and nothing
-          ships that you did not ask for.
+          Luminous is a composable personal agent. Its built-in abilities are limited on purpose.
+          When you need something it does not cover, you add a connector to an MCP server you
+          already run, or a skill that describes how a task should be done. Neither needs a
+          rebuild, and neither is installed until you add it.
         </p>
 
         <div className="ext-pillars">
           <article className="ext-pillar">
             <h2 className="ext-pillar-title">Connectors</h2>
             <p className="ext-pillar-text">
-              Reach out to an MCP server you already run or trust: a map service, an issue
-              tracker, a calendar. Luminous reads what that server offers and calls it when
-              it helps. Remote connections can ask for an explicit confirmation, so nothing
-              reaches the outside world without your say.
+              Connect an MCP server you already run or trust, such as a map service, an issue
+              tracker or a calendar. Luminous reads the tools that server offers and calls them
+              when a task needs them. A remote connection can require explicit confirmation before
+              a call leaves the app.
             </p>
             <p className="ext-pillar-meta">Remote, permissioned, revocable</p>
           </article>
@@ -62,16 +62,15 @@ function ExtensionsPage() {
           <article className="ext-pillar">
             <h2 className="ext-pillar-title">Skills</h2>
             <p className="ext-pillar-text">
-              Hand Luminous a written procedure, plain text and nothing else. It picks the
-              skill up when the moment calls for it and follows your steps, so the way you
-              handle a case becomes something the next case can reuse.
+              A skill is a written procedure in plain text, with no credentials. Luminous follows
+              it when a task matches, so a process you work out once can be used again.
             </p>
             <p className="ext-pillar-meta">Plain text, no credentials</p>
           </article>
         </div>
 
         <p className="ext-close">
-          Both are yours to keep, and both stay outside the app until you install them.
+          Both remain outside the app until you install them.
         </p>
 
         <div className="ext-actions">

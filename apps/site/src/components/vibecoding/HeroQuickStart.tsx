@@ -43,7 +43,7 @@ export function HeroQuickStart() {
 
 			<StepCard
 				title="Read the suggestion"
-				description="It is waiting, with the reason beside it. You confirm before anything is saved."
+				description="The suggestion shows its reason. Nothing is saved until you confirm."
 			/>
 		</div>
 	);

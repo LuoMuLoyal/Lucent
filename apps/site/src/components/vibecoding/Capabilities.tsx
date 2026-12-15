@@ -6,13 +6,13 @@ type Card = { n: string; title: string; body: string; tag?: string };
 const sharedCards = {
 	workspaces: {
 		n: "02",
-		title: "Several things at once",
-		body: "Tasks can run in the background. The model is called when one needs handling.",
+		title: "Parallel tasks",
+		body: "Tasks can run in parallel. The model is called when one needs handling.",
 	},
 	changeStream: {
 		n: "03",
 		title: "Your layout",
-		body: "Keep the cards you use, in the order you want.",
+		body: "Keep the cards you use and put them in the order you want.",
 	},
 	questions: {
 		n: "04",
@@ -31,7 +31,7 @@ const CARDS: Record<Positioning, Card[]> = {
 		{
 			n: "01",
 			title: "Context from notes",
-			body: "Notes and records are kept together as working context.",
+			body: "Luminous keeps notes and records together as working context.",
 		},
 		sharedCards.workspaces,
 		sharedCards.changeStream,

@@ -5,7 +5,7 @@ export const siteMetadata = {
 	path: "/write/",
 	title: "Luminous — a composable agent of sparse records and a knowledge hypergraph",
 	description:
-		"Luminous links your records and notes through the knowledge hypergraph. When an event needs handling, a background task returns a conclusion or suggestion with its reason attached. The interface is composed of components, and capabilities extend through connectors and skills.",
+		"Luminous links your records and notes through the knowledge hypergraph. When an event needs handling, a background task returns a conclusion or suggestion and shows the reason. The interface is composed of components, and connectors and skills extend what it can do.",
 	openGraphImagePath: socialPreviewImage,
 } as const;
 

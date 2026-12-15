@@ -7,13 +7,13 @@ const transparency = {
 	n: "01",
 	Icon: View,
 	title: "See the reason",
-	body: "A suggestion shows why it is there. You can read that before you do anything else.",
+	body: "Each suggestion shows its reason, which you can read before acting.",
 };
 
 const parallelism = {
 	n: "03",
 	Icon: ListTree,
-	title: "Several things at once",
+	title: "Parallel tasks",
 	body: "More than one task can run at once. You still confirm each change.",
 };
 
@@ -56,7 +56,7 @@ const COPY: Record<
 			{
 				n: "04",
 				Icon: BookOpenText,
-				title: "Tomorrow still has today",
+				title: "Later suggestions use it",
 				body: "The next suggestion can use what you already wrote.",
 			},
 		],

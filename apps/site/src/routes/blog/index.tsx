@@ -6,7 +6,7 @@ import { formatPostDate, readingTimeMinutes } from '@/lib/blog/postMeta'
 import { site, socialPreviewImage, withBase } from '@/lib/sites'
 import { pageTitle, usePageTitle } from '@/site-i18n/pageTitle'
 
-const description = 'Updates, tutorials, and insights from the Luminous team.'
+const description = 'Posts about Luminous and Lucent.'
 const title = pageTitle('title.blog')
 
 export const Route = createFileRoute('/blog/')({

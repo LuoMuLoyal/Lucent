@@ -19,7 +19,7 @@ const COPY: Record<Positioning, { heading: string; subtitle: string }> = {
 		subtitle: "Download Luminous and continue from the records and notes you already have.",
 	},
 	compounding: {
-		heading: "Let context build.",
+		heading: "Start from what you have.",
 		subtitle: "Download Luminous. Tomorrow’s suggestion can start from what you write today.",
 	},
 };

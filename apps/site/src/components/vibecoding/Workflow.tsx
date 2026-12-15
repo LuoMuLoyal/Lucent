@@ -6,7 +6,7 @@ const specFirstCopy: Record<Positioning, { heading: string; subtitle: string }> 
 	control: {
 		heading: "It keeps the thread.",
 		subtitle:
-			"A suggestion is drawn from the note you wrote and the knowledge graph. You see it before anything is saved.",
+			"A suggestion draws on your notes and the knowledge graph. You see it before anything is saved.",
 	},
 	compounding: {
 		heading: "It keeps the thread.",
@@ -58,12 +58,12 @@ export function Isolation() {
 		<section id="isolation" className="scroll-mt-16 border-b border-border-muted">
 			<div className="mx-auto grid max-w-[1200px] items-start gap-12 px-6 py-12 sm:py-24 md:grid-cols-2">
 				<Reveal delay={90} className="md:order-2">
-					<p className="label-mono">02 / Several things at once</p>
+					<p className="label-mono">02 / Parallel work</p>
 					<h2 className="font-display mt-5 text-2xl leading-tight font-normal sm:text-3xl">
-						Several things at once.&nbsp;
+						Parallel work.&nbsp;
 					</h2>
 					<Subtitle className="mt-6">
-						More than one agent can work in the background. Each change still waits until you agree.
+						More than one task can run in the background. Each change still waits until you agree.
 					</Subtitle>
 				</Reveal>
 				<Reveal className="md:order-1">
