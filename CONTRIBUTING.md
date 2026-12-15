@@ -94,7 +94,7 @@ see [docs/reference/deployment.md](docs/reference/deployment.md) for the model a
 
 When controller or DTO code changes:
 
-1. Run `pnpm export:openapi` to regenerate `docs/reference/generated/openapi.json`, then commit the file.
+1. Run `pnpm export:openapi` to regenerate `docs/reference/generated/openapi.json` and the equivalent `openapi.yaml`, then commit both files.
 2. In the Luminous repo, regenerate the Flutter client:
    ```bash
    cd ../Luminous

@@ -20,7 +20,7 @@ x-lucent-owner: backend
 - **NestJS** — Lucent 后端框架。参见 [[explanation/architecture]]。
 - **Prisma** — Lucent ORM 与 schema 工具。参见 [[explanation/architecture]]。
 - **ADR** — Architecture Decision Record，见 [[reference/adr/README]]。
-- **OpenAPI** — 后端 API 合同，导出为 `docs/reference/generated/openapi.json`。
+- **OpenAPI** — 后端 API 合同，导出为 `docs/reference/generated/openapi.json` 与等价的 `openapi.yaml`。
 - **AI Pipeline** — Lucent AI 管道分层：Context / Copy / Generator / Policy / Persistence。参见
   [[explanation/architecture]]。
 - **Meal Analysis** — 餐食图片异步写入时分析管道。v2 起为一次多模态调用直出

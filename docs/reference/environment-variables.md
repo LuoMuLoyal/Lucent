@@ -84,7 +84,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 - `pnpm start:dev` / `start:test:dev` / `start:prod` — development / test / production 运行时
 - `pnpm test` / `test:ci` / `test:e2e` — 单测、eslint-plugins 测试与 e2e(CI 变体串行执行)
 - `pnpm test:runtime:start` / `test:runtime:stop` — 全栈 lane 的 test 运行时启动/停止
-- `pnpm export:openapi` — build 后导出 `docs/reference/generated/openapi.json`(生成物,禁手改)
+- `pnpm export:openapi` — build 后导出 `docs/reference/generated/openapi.json` 与 `openapi.yaml`(生成物,禁手改)
 - `pnpm dev:stack:down` / `dev:stack:reset` — 停止 / 重建本地 Docker dev 栈
 - `pnpm db:reset:dev` / `db:reset:test` — 重置对应数据库(`prisma migrate reset --force`)
 - `pnpm import:medicine:all` — 药品知识库默认导入序列(数据源细节见模块 README 与导入脚本)

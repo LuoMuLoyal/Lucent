@@ -26,8 +26,9 @@ x-lucent-owner: backend
 pnpm export:openapi
 ```
 
-先 `pnpm build`，再导出 `docs/reference/generated/openapi.json`。该文件已跟踪在 git 中（标记为
-`linguist-generated`），**不手动编辑**；API 变更后重新导出并提交。生成机制与补登记见
+先 `pnpm build`，再同时导出 `docs/reference/generated/openapi.json` 与等价的 `openapi.yaml`
+（同一份内存文档的两种序列化；下游客户端仍读 JSON）。两者已跟踪在 git 中，**不手动编辑**；
+API 变更后重新导出并提交。生成机制与补登记见
 [contract-generation-and-errors](../explanation/contract-generation-and-errors.md)。
 
 ### operationId 写在哪里
@@ -102,4 +103,4 @@ pnpm --filter @luminary/lumine contract
 
 - [Luminous/docs/reference/openapi-client.md](../../../Luminous/docs/reference/openapi-client.md) —
   生成物边界与使用规则（跨仓）
-- `docs/reference/generated/openapi.json` — 合同唯一事实源（生成物，禁手改）
+- `docs/reference/generated/openapi.json` / `openapi.yaml` — 合同唯一事实源的双格式产物（生成物，禁手改）

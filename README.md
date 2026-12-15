@@ -115,7 +115,7 @@ date before the Flutter lane starts.
 | Context map           | [docs/reference/context-map.md](docs/reference/context-map.md)                                           |
 | Environment variables | [docs/reference/environment-variables.md](docs/reference/environment-variables.md)                       |
 | Deployment            | [docs/reference/deployment.md](docs/reference/deployment.md)                                             |
-| API contract          | `docs/reference/generated/openapi.json` (generated, tracked)                                             |
+| API contract          | `docs/reference/generated/openapi.{json,yaml}` (generated, tracked)                                      |
 | ADRs                  | [docs/reference/adr/](docs/reference/adr/)                                                               |
 | Docs index            | [docs/README.md](docs/README.md)                                                                         |
 | Changelog             | [CHANGELOG.md](CHANGELOG.md)                                                                             |
@@ -129,7 +129,7 @@ date before the Flutter lane starts.
 ## Source Of Truth
 
 - API contract: controller / DTO code plus a local generated
-  `docs/reference/generated/openapi.json` export.
+  `docs/reference/generated/openapi.json` (also written as `openapi.yaml`) export.
 - Database model: `apps/monolith/prisma/schema.prisma`.
 - Runtime configuration: [docs/reference/environment-variables.md](docs/reference/environment-variables.md).
 - Medicine data imports: `apps/monolith/src/modules/medicines/README.md`.
@@ -141,7 +141,7 @@ Hand-written endpoint mocks are intentionally not maintained. Regenerate OpenAPI
 pnpm export:openapi
 ```
 
-Before merging API contract changes, export a fresh local `docs/reference/generated/openapi.json` and
+Before merging API contract changes, export fresh local `docs/reference/generated/openapi.json` / `openapi.yaml` and
 regenerate both clients:
 
 ```bash
@@ -159,8 +159,8 @@ Generated artifact policy in this repo:
 
 - `apps/monolith/generated/prisma/` is intentionally local-only and stays ignored. Regenerate it from
   `prisma/schema.prisma` plus migrations through the normal Prisma flow instead of committing it.
-- `docs/reference/generated/openapi.json` is tracked in git (marked as `linguist-generated`).
-  Regenerate it with `pnpm export:openapi` after API changes, then commit.
+- `docs/reference/generated/openapi.json` (marked as `linguist-generated`) and the equivalent
+  `openapi.yaml` are tracked in git. Regenerate both with `pnpm export:openapi` after API changes, then commit.
 - `apps/site/content/docs/{lucent,luminous}/`, `apps/site/.source/` and
   `apps/lumine/src-tauri/{target,gen}/` are build products and stay ignored.
 
@@ -387,7 +387,7 @@ Reference / howto:
 - [docs/reference/glossary.md](docs/reference/glossary.md) — 术语表
 - [docs/reference/assistant-safety.md](docs/reference/assistant-safety.md) — AI 医疗安全红线
 - [docs/reference/adr/](docs/reference/adr/) — Architecture Decision Records
-- `docs/reference/generated/` — 生成物(openapi.json、compodoc,禁手改)
+- `docs/reference/generated/` — 生成物(openapi.json、openapi.yaml、compodoc,禁手改)
 - [docs/howto/](docs/howto/) — 操作指南
 - [docs/logs/migration-log/](docs/logs/migration-log/) — 按日变更账本
 - 模块边界与契约:`apps/monolith/src/modules/<m>/README.md`(与代码同址)

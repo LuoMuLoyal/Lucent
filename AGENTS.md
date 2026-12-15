@@ -52,7 +52,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   - 引用计划文件时注明「实施完毕文件已删」，否则 `--verify` 报孤儿引用。
   - 条目描述变更范围与验证结论，不写需要持续同步的精确数字（如测试总数）。
   - 归档：`git mv` 到 `docs/archive/<YYYY-MM>/`（当月一个文件夹，文件名不变）。
-- **生成物**：`docs/reference/generated/openapi.json` 与 `docs/reference/generated/compodoc/`
+- **生成物**：`docs/reference/generated/openapi.json`、`docs/reference/generated/openapi.yaml` 与 `docs/reference/generated/compodoc/`
   由 `pnpm export:openapi` / `pnpm docs:compodoc` 产出，**禁止手改**。
 - **ADR**（`docs/reference/adr/NNNN-title.md`）是**可改写的文档**，不是追加账本：
   - 决策仍然成立但表述与代码不符 → **就地改正**，并把 `generated.at` 推到当天；
