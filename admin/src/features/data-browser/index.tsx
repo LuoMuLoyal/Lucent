@@ -13,6 +13,7 @@ import {
   useUpdate,
   type CrudFilter,
   type HttpError,
+  type CrudSorting,
 } from '@refinedev/core'
 import {
   ChevronLeft,
@@ -25,12 +26,12 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import {
   formatAdminCell,
   humanizeFieldKey,
   pickDisplayColumns,
 } from '@/lib/format-admin-value'
-import { useAuthStore } from '@/stores/auth-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -108,6 +109,10 @@ export function DataBrowser() {
   const [inspectRow, setInspectRow] = useState<AdminRow | null>(null)
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
+  const [sortField, setSortField] = useState(search.sort ?? '')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(
+    search.order ?? 'desc'
+  )
 
   const filters: CrudFilter[] = [
     { field: 'q', operator: 'contains', value: search.q || undefined },
@@ -118,6 +123,9 @@ export function DataBrowser() {
     resource: resourceKey,
     pagination: { currentPage: search.page ?? 1, pageSize: PAGE_SIZE },
     filters,
+    sorters: search.sort
+      ? ([{ field: search.sort, order: search.order ?? 'desc' }] as CrudSorting)
+      : [],
     queryOptions: { retry: false },
   })
   const createRow = useCreate<AdminRow, HttpError, AdminRow>()
@@ -139,6 +147,8 @@ export function DataBrowser() {
   )
 
   const changeResource = (key: string) => {
+    setSortField('')
+    setSortOrder('desc')
     void navigate({ to: '/data', search: { resource: key } })
   }
 
@@ -150,6 +160,8 @@ export function DataBrowser() {
         resource: resourceKey,
         q: query.trim() || undefined,
         userId: search.userId || undefined,
+        sort: sortField.trim() || undefined,
+        order: sortField.trim() ? sortOrder : undefined,
         page: 1,
       },
     })
@@ -301,10 +313,70 @@ export function DataBrowser() {
               Apply
             </Button>
           </form>
+          <form
+            className='mt-3 flex flex-wrap items-end gap-3'
+            onSubmit={(event) => {
+              event.preventDefault()
+              void navigate({
+                to: '/data',
+                search: {
+                  ...search,
+                  resource: resourceKey,
+                  sort: sortField.trim() || undefined,
+                  order: sortField.trim() ? sortOrder : undefined,
+                  page: 1,
+                },
+              })
+            }}
+          >
+            <div className='grid gap-1.5'>
+              <label className='text-sm font-medium' htmlFor='data-sort-field'>
+                Sort field
+              </label>
+              <Input
+                id='data-sort-field'
+                value={sortField}
+                maxLength={60}
+                placeholder='createdAt'
+                onChange={(event) => setSortField(event.target.value)}
+                className='w-56'
+              />
+            </div>
+            <div className='grid gap-1.5'>
+              <label className='text-sm font-medium' htmlFor='data-sort-order'>
+                Order
+              </label>
+              <Select
+                value={sortOrder}
+                onValueChange={(value) =>
+                  setSortOrder(value === 'asc' ? 'asc' : 'desc')
+                }
+              >
+                <SelectTrigger id='data-sort-order' className='w-32'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='desc'>Newest first</SelectItem>
+                  <SelectItem value='asc'>Oldest first</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type='submit' variant='outline'>
+              Sort
+            </Button>
+            {search.sort && (
+              <p className='text-xs text-muted-foreground'>
+                Sorted by <span className='font-mono'>{search.sort}</span> ('
+                {search.order ?? 'desc'})
+              </p>
+            )}
+          </form>
           {search.userId && (
             <p className='mt-3 text-xs text-muted-foreground'>
               Filtered by user{' '}
-              <span className='font-mono'>{formatAdminCell(search.userId)}</span>
+              <span className='font-mono'>
+                {formatAdminCell(search.userId)}
+              </span>
             </p>
           )}
           <p className='mt-2 text-xs text-muted-foreground'>
@@ -448,7 +520,9 @@ export function DataBrowser() {
                       {key}
                     </span>
                   </dt>
-                  <dd className='break-all text-sm'>{formatAdminCell(value)}</dd>
+                  <dd className='text-sm break-all'>
+                    {formatAdminCell(value)}
+                  </dd>
                 </div>
               ))}
             </dl>

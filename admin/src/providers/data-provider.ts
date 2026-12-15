@@ -56,8 +56,9 @@ function equalityFilter(filters: unknown, field: string): string | undefined {
 
 export const dataProvider: DataProvider = {
   getApiUrl: () => api.defaults.baseURL ?? '/api/v1',
-  getList: async ({ resource, pagination, filters }) => {
+  getList: async ({ resource, pagination, filters, sorters }) => {
     const params = pageParams(pagination)
+    const sorter = sorters?.[0]
 
     if (resource === 'metrics') {
       const response = await api.get<RecordData>('/admin/metrics/overview')
@@ -131,6 +132,9 @@ export const dataProvider: DataProvider = {
             ...params,
             q: textFilter(filters, ['q']),
             userId: equalityFilter(filters, 'userId'),
+            ...(sorter?.field
+              ? { sort: sorter.field, order: sorter.order ?? 'desc' }
+              : {}),
           },
         }
       )
