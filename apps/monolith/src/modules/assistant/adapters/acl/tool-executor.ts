@@ -542,10 +542,17 @@ export class AssistantToolService {
       // 的 source/mode 都在 toolArgs 里，只按 userMessage 建 key 会让同一条消息下
       // 两次参数不同的调用互相命中缓存，返回另一次的结果。
       const payload = parseSearchPayload(context.userMessage, this.logger);
+      const modelScope =
+        context.modelBinding == null
+          ? 'legacy'
+          : context.modelBinding.source === 'user'
+            ? `user:${context.userId}:${context.modelBinding.bindingKey}`
+            : `operator:${context.modelBinding.configVersion}`;
       const keySeed = JSON.stringify({
         query: payload.query.trim().toLowerCase(),
         filters: payload.filters,
         args: context.toolArgs ?? {},
+        modelScope,
       });
       const cacheKey = `${TOOL_CACHE_KEY_PREFIX}:${toolName}:${context.locale}:${makeShortHash(keySeed)}`;
 
