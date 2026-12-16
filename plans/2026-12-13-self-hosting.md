@@ -222,8 +222,9 @@ docker run --rm --env-file .env <lucent image> doctor
 2. **图组件主站 profile（已落地 2026-12-16）。** 仍待：安装器把 profile 与 BYO URL 写进问答；内存提示带上 Neo4j 基线。
 3. **目录「按取值选 profile」与依赖（部分已落地）。** 2026-12-16 起 `catalog.ts` 已有
    `profilesByChoice` / `requires` / `conflicts` / `backendOwnership`；`storage` 仅
-   `s3→rustfs`；`PUSH_PROVIDER` / `OTEL_EXPORTER_MODE` / LightRAG sidecar 后端菜单已声明。
-   仍缺：导出 `capabilities.json`、CI 与 compose 对账、preset 字段、安装器消费。
+   `s3→rustfs`；`PUSH_PROVIDER` / `OTEL_EXPORTER_MODE` / LightRAG sidecar 后端菜单已声明；
+   邮件已抽 `MailTransportPort`（`log` / `smtp`）。仍缺：导出 `capabilities.json`、
+   CI 与 compose 对账、preset 字段、安装器消费；AI 多协议加深。
 4. **没有首次创建管理员。** 只有 `scripts/admin/seed-admin.ts`，且要求用户事先存在并完成邮箱验证。lite 的 `MAIL_DRIVER=log` 发不出验证信。需要一条空库引导：创建 `active`、视为已验证的账号并授予管理员，不依赖 SMTP。镜像入口今天会迁移，不会创建这个账号。
 5. **部署文档是三机、无 TLS。** 主路径改为单机 lite。增加反代 profile，自动 HTTPS。Caddy 与 Traefik 二选一；单机 lite 推荐 Caddy（一份 Caddyfile 即自动证书）。Traefik 留给以后的 Coolify 模板，不在第一版 profile 里再嵌一套。接入反代后再把 `TRUST_PROXY` 设为 true（`.env.production.example` 已写明：没有反代时设 true 会让客户端伪造 `X-Forwarded-For`）。
 6. **`LUCENT_IMAGE` 指向发布者私有 registry。** 终端用户路径需要公开的多架构镜像。数据库镜像 `LUCENT_DB_IMAGE` 同样是私有 registry 的必填项；semantica、hypergraph 今天也不是公开多架构镜像。第 7 步把这条路径真正依赖的镜像公开，否则 `compose up` 在别人的机器上拉不下来。
