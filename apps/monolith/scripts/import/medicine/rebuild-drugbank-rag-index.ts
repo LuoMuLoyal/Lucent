@@ -5,7 +5,8 @@
  *
  * Two-phase architecture:
  *   1. --rebuild (default): chunk narrative fields from drugbank_drugs → write drugbank_passage_chunks
- *   2. --embed:            load chunks → PGVectorStore.addDocuments() → drugbank_passage_embeddings
+ *   2. --embed:            load chunks → VECTOR_PROVIDER store.addDocuments()
+ *                          (pgvector table / milvus|qdrant|chroma collection)
  *
  * Use --limit for smoke tests; it does not trigger a full import.
  */
@@ -185,16 +186,18 @@ async function rebuild(client, options) {
 // ─── Embedding phase ──────────────────────────────────────────
 
 async function embedChunks(client, options) {
-  const embeddingStore = await createEmbeddingStore(EMBEDDING_TABLE);
-  if (!embeddingStore) {
+  const handle = await createEmbeddingStore(EMBEDDING_TABLE);
+  if (!handle) {
     return { embedded: 0 };
   }
-  const { store, pool } = embeddingStore;
+  const { store, provider, clear, dispose } = handle;
 
   try {
     if (options.embedForce) {
-      console.log('Clearing existing embeddings (--embed-force)...');
-      await pool.query(`DELETE FROM "${EMBEDDING_TABLE}"`);
+      console.log(
+        `Clearing existing embeddings (--embed-force, VECTOR_PROVIDER=${provider})...`,
+      );
+      await clear();
     }
 
     // Load all chunks from drugbank_passage_chunks
@@ -250,7 +253,7 @@ async function embedChunks(client, options) {
     const embedded = await embedDocuments(store, docs, options.embedBatchSize);
     return { embedded };
   } finally {
-    await pool.end();
+    await dispose();
   }
 }
 
@@ -267,11 +270,16 @@ Options:
   --limit <n>             Max source rows to process (default: all)
   --dry-run               Count chunks without writing
   --skip-rebuild          Skip chunk rebuild and only embed
-  --embed                 Run embedding phase
+  --embed                 Run embedding phase (honours VECTOR_PROVIDER)
   --embed-limit <n>       Max chunks to embed (default: all)
   --embed-batch-size <n>  Batch size for embedding (default: 10; provider cap)
   --embed-force           Clear existing embeddings before re-embedding
   --help, -h              Show this help
+
+Embedding backend (env, same as runtime VectorStoreFactory):
+  VECTOR_PROVIDER=pgvector|milvus|qdrant|chroma|none  (default pgvector)
+  MILVUS_URL / QDRANT_URL / CHROMA_URL when using an external store
+
 
 Examples:
   node rebuild-drugbank-rag-index.ts --limit 100 --embed --embed-limit 100

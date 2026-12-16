@@ -167,19 +167,18 @@ async function insertChunksBatch(
 // ─── Embedding ────────────────────────────────────────────────
 
 /**
- * Creates a PGVectorStore from environment configuration.
- * Returns { store, pool } or null if embedding is not configured.
+ * Creates a Lucent passage vector store from environment configuration.
+ * Returns a handle `{ provider, store, clear, dispose }` or null when
+ * embeddings / VECTOR_PROVIDER=none / required URL is missing.
  *
- * 读的四个变量与运行时（`LlmRuntimeService.createEmbeddingModel` +
- * `VectorStoreFactory`）**必须一致**，否则灌进去的向量检索不出来：
+ * Must stay aligned with runtime `VectorStoreFactory` via shared
+ * `createLucentVectorStore` — otherwise ingest writes one backend and
+ * search reads another.
  *
- * - `AI_EMBEDDING_DIMENSION` 必须读且必须透传给 `OpenAIEmbeddings`。
- *   文本向量模型普遍支持动态降维且**默认输出不等于你要的维度**
- *   （`text-embedding-v4` 支持 64–2048，不传 `dimensions` 时返回 **1024**）。
- *   只建表不声明维度会得到无类型 `vector` 列，运行时按 768 建 HNSW 索引，
- *   两侧对不上即报维度不匹配。运行时一直是透传的，脚本这边曾经漏掉。
- * - 维度也必须传给 `ensureTableInDatabase`，列才会建成 `vector(n)`——
- *   无类型列建不了 HNSW 索引，检索退化为全表扫描。
+ * - `VECTOR_PROVIDER` — pgvector|milvus|qdrant|chroma|none (default pgvector)
+ * - `AI_EMBEDDING_*` — same keys as `LlmRuntimeService.createEmbeddingModel`
+ * - `AI_EMBEDDING_DIMENSION` must be passed through (dynamic-dim models
+ *   default to something else, e.g. text-embedding-v4 → 1024)
  */
 async function createEmbeddingStore(tableName) {
   const apiKey = process.env.AI_EMBEDDING_API_KEY?.trim();
@@ -201,21 +200,22 @@ async function createEmbeddingStore(tableName) {
     );
   }
   if (dimensions == null) {
-    // 不中断：不是所有 provider 都需要显式维度。但这里必须响一声——静默按模型
-    // 默认维度建表，正是"灌进去检索不出来"的成因。
     console.warn(
-      'AI_EMBEDDING_DIMENSION is not set; the table will be created with an untyped vector column and no HNSW index.',
+      'AI_EMBEDDING_DIMENSION is not set; pgvector tables may be untyped / without HNSW.',
     );
   }
 
-  const { OpenAIEmbeddings } = await import('@langchain/openai');
-  const { PGVectorStore } = await import('@langchain/pgvector');
-  const { Pool } = await import('pg');
-
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error('DATABASE_URL is not configured for embedding.');
+  const provider = process.env.VECTOR_PROVIDER?.trim() || 'pgvector';
+  if (provider === 'none') {
+    console.error(
+      'VECTOR_PROVIDER=none — passage embedding is disabled. Set VECTOR_PROVIDER to pgvector|milvus|qdrant|chroma.',
+    );
+    return null;
   }
+
+  const { OpenAIEmbeddings } = await import('@langchain/openai');
+  const { createLucentVectorStore } =
+    await import('../../src/modules/assistant/adapters/acl/tools/vector/vector-store.create.ts');
 
   const embeddings = new OpenAIEmbeddings({
     apiKey,
@@ -224,55 +224,27 @@ async function createEmbeddingStore(tableName) {
     ...(dimensions != null ? { dimensions } : {}),
   });
 
-  const pool = new Pool({ connectionString, max: 2 });
-
-  const store = new PGVectorStore(embeddings, {
-    pool,
-    tableName,
-    columns: {
-      idColumnName: 'id',
-      vectorColumnName: 'embedding',
-      contentColumnName: 'document',
-      metadataColumnName: 'cmetadata',
-    },
-    distanceStrategy: 'cosine',
+  const handle = await createLucentVectorStore({
+    provider,
+    collectionName: tableName,
+    embeddings,
+    dimensions,
+    databaseUrl: process.env.DATABASE_URL,
+    milvusUrl: process.env.MILVUS_URL,
+    milvusUsername: process.env.MILVUS_USERNAME,
+    milvusPassword: process.env.MILVUS_PASSWORD,
+    qdrantUrl: process.env.QDRANT_URL,
+    qdrantApiKey: process.env.QDRANT_API_KEY,
+    chromaUrl: process.env.CHROMA_URL,
+    log: (message) => console.log(message),
+    warn: (message) => console.warn(message),
   });
 
-  await store.ensureTableInDatabase(dimensions ?? undefined);
-
-  if (dimensions != null) {
-    // 与 VectorStoreFactory 一致：索引需要具体维度类型，缺了就退化成全表扫描。
-    // createHnswIndex 内部吞异常只打 console.error，所以自己再确认一次。
-    await store.createHnswIndex({ dimensions });
-    const indexed = await hasVectorIndex(pool, tableName);
-    if (!indexed) {
-      console.warn(
-        `HNSW index missing on "${tableName}"; vector search will fall back to a sequential scan.`,
-      );
-    }
+  if (!handle) {
+    return null;
   }
 
-  return { store, pool };
-}
-
-/** 索引是否真的建成了——用于把 createHnswIndex 吞掉的失败暴露出来。 */
-async function hasVectorIndex(pool, tableName) {
-  try {
-    const result = await pool.query(
-      `SELECT count(*)::text AS count
-         FROM pg_indexes
-        WHERE schemaname = current_schema()
-          AND tablename = $1
-          AND indexdef ILIKE '%USING hnsw%'`,
-      [tableName],
-    );
-    return Number(result.rows[0]?.count ?? '0') > 0;
-  } catch (error) {
-    console.warn(
-      `Could not verify HNSW index on "${tableName}": ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return false;
-  }
+  return handle;
 }
 
 /**
@@ -287,7 +259,7 @@ async function hasVectorIndex(pool, tableName) {
  * 至于"重试仍然失败要不要当作致命"——这里选择致命。嵌入是幂等且可重跑的，
  * 而带着空洞的索引在检索侧表现为"有些内容就是搜不到"，没有报错可循。
  *
- * @param {object} store  — PGVectorStore instance
+ * @param {object} store  — LucentVectorStore (addDocuments)
  * @param {object[]} docs — Array of { pageContent, metadata }
  * @param {number} batchSize
  * @returns {Promise<number>} total embedded count

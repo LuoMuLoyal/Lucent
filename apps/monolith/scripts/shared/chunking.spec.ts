@@ -28,6 +28,7 @@ const ENV_KEYS = [
   'AI_EMBEDDING_MODEL',
   'AI_EMBEDDING_DIMENSION',
   'DATABASE_URL',
+  'VECTOR_PROVIDER',
 ] as const;
 
 const saved: Record<string, string | undefined> = {};
@@ -39,6 +40,7 @@ beforeEach(() => {
   process.env.AI_EMBEDDING_MODEL = 'text-embedding-v4';
   process.env.AI_EMBEDDING_DIMENSION = '768';
   process.env.DATABASE_URL = 'postgresql://u:p@127.0.0.1:5432/db';
+  process.env.VECTOR_PROVIDER = 'pgvector';
 });
 
 afterEach(() => {
@@ -82,11 +84,25 @@ async function loadWithStubs(options: {
       query = poolQuery;
       end = vi.fn().mockResolvedValue(undefined);
     },
+    Client: class {
+      connect = vi.fn().mockResolvedValue(undefined);
+      query = poolQuery;
+      end = vi.fn().mockResolvedValue(undefined);
+    },
   }));
 
   const mod = await import('./chunking.ts');
   return { mod, embeddingsCtor, ensureTable, createHnswIndex };
 }
+
+describe('createEmbeddingStore — VECTOR_PROVIDER=none', () => {
+  it('returns null when VECTOR_PROVIDER=none', async () => {
+    process.env.VECTOR_PROVIDER = 'none';
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { mod } = await loadWithStubs({});
+    await expect(mod.createEmbeddingStore('t')).resolves.toBeNull();
+  });
+});
 
 describe('createEmbeddingStore — dimension must be declared and sent', () => {
   it('passes AI_EMBEDDING_DIMENSION to the embeddings client', async () => {
