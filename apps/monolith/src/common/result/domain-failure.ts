@@ -113,6 +113,12 @@ const DOMAIN_FAILURE_KIND_BY_CODE: Record<
   MODEL_OAUTH_FAILED: 'authentication',
   MODEL_NOT_USABLE: 'conflict',
   MODEL_INPUT_UNSUPPORTED: 'validation',
+  MODEL_AUTH_REJECTED: 'authorization',
+  MODEL_RATE_LIMITED: 'rate_limited',
+  MODEL_REQUEST_REJECTED: 'validation',
+  MODEL_CONTEXT_EXCEEDED: 'validation',
+  MODEL_UPSTREAM_UNAVAILABLE: 'dependency',
+  MODEL_UPSTREAM_TIMEOUT: 'dependency',
   MODEL_ENDPOINT_BLOCKED: 'validation',
   INTERNAL_ERROR: 'internal',
 };

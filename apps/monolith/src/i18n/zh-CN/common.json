@@ -125,5 +125,17 @@
   "problem_model_endpoint_blocked_title": "模型端点不可用",
   "problem_model_endpoint_blocked_detail": "请使用公网 http/https 端点，或由运维允许私网端点。",
   "problem_model_input_unsupported_title": "模型不接受该输入类型",
-  "problem_model_input_unsupported_detail": "当前所选模型未声明支持图片输入，请改用支持图片的模型或移除附件。"
+  "problem_model_input_unsupported_detail": "当前所选模型未声明支持图片输入，请改用支持图片的模型或移除附件。",
+  "problem_model_auth_rejected_title": "模型授权被拒绝",
+  "problem_model_auth_rejected_detail": "提供商拒绝或撤销了该模型的凭据，请到模型设置更新凭据或重新授权。",
+  "problem_model_rate_limited_title": "模型限流",
+  "problem_model_rate_limited_detail": "提供商对该模型限流，请稍后重试。",
+  "problem_model_request_rejected_title": "模型拒绝了请求",
+  "problem_model_request_rejected_detail": "提供商认为该请求对当前模型配置无效。",
+  "problem_model_context_exceeded_title": "上下文超过上限",
+  "problem_model_context_exceeded_detail": "对话超过该模型的上下文窗口，请缩短输入或选择更大上下文的模型。",
+  "problem_model_upstream_unavailable_title": "模型上游不可用",
+  "problem_model_upstream_unavailable_detail": "提供商端点暂时不可用，请稍后重试。",
+  "problem_model_upstream_timeout_title": "模型请求超时",
+  "problem_model_upstream_timeout_detail": "提供商未在时限内响应，请重试。"
 }

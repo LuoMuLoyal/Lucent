@@ -69,3 +69,62 @@ describe('classifyProviderFailure', () => {
     },
   );
 });
+
+describe('classifyProviderFailure (user-configured model)', () => {
+  it('maps rejected credentials to MODEL_AUTH_REJECTED, not an operator credential problem', () => {
+    const failure = classifyProviderFailure({
+      providerSource: 'user',
+      upstreamStatus: 401,
+      message: 'Unauthorized',
+    });
+    expect(failure).toMatchObject({
+      code: 'MODEL_AUTH_REJECTED',
+      kind: 'authorization',
+      retryable: false,
+    });
+  });
+
+  it('distinguishes rate limits, timeouts, context overflow, reasoning and image rejections', () => {
+    expect(
+      classifyProviderFailure({
+        providerSource: 'user',
+        upstreamStatus: 429,
+        message: 'Too many requests',
+      }),
+    ).toMatchObject({ code: 'MODEL_RATE_LIMITED', retryable: true });
+    expect(
+      classifyProviderFailure({
+        providerSource: 'user',
+        message: 'request timed out',
+      }),
+    ).toMatchObject({ code: 'MODEL_UPSTREAM_TIMEOUT', retryable: true });
+    expect(
+      classifyProviderFailure({
+        providerSource: 'user',
+        upstreamStatus: 400,
+        message: 'maximum context length exceeded',
+      }),
+    ).toMatchObject({ code: 'MODEL_CONTEXT_EXCEEDED', retryable: false });
+    expect(
+      classifyProviderFailure({
+        providerSource: 'user',
+        upstreamStatus: 400,
+        message: 'unsupported parameter reasoning_effort',
+      }),
+    ).toMatchObject({ code: 'MODEL_REASONING_UNSUPPORTED', retryable: false });
+    expect(
+      classifyProviderFailure({
+        providerSource: 'user',
+        upstreamStatus: 400,
+        message: 'image input is not supported by this model',
+      }),
+    ).toMatchObject({ code: 'MODEL_INPUT_UNSUPPORTED', retryable: false });
+    expect(
+      classifyProviderFailure({
+        providerSource: 'user',
+        upstreamStatus: 400,
+        message: 'model does not exist',
+      }),
+    ).toMatchObject({ code: 'MODEL_REQUEST_REJECTED', retryable: false });
+  });
+});

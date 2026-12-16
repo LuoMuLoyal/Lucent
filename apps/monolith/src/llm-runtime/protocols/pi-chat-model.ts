@@ -413,7 +413,7 @@ export class PiAiChatModel extends BaseChatModel {
         ...(temperature != null ? { temperature } : {}),
       });
     } catch (error) {
-      throw normalizePiError(error);
+      throw normalizePiError(error, this.binding.source);
     }
     for await (const event of piStream) {
       if (event.type === 'text_delta') {
@@ -449,6 +449,7 @@ export class PiAiChatModel extends BaseChatModel {
       } else if (event.type === 'error') {
         throw new PiUpstreamError(
           event.error.errorMessage ?? 'Model request failed',
+          this.binding.source,
         );
       } else if (event.type === 'done') {
         const usage = event.message.usage;
@@ -492,16 +493,19 @@ export class PiAiChatModel extends BaseChatModel {
         ...(temperature != null ? { temperature } : {}),
       });
     } catch (error) {
-      throw normalizePiError(error);
+      throw normalizePiError(error, this.binding.source);
     }
     let final: AssistantMessage;
     try {
       final = await piStream.result();
     } catch (error) {
-      throw normalizePiError(error);
+      throw normalizePiError(error, this.binding.source);
     }
     if (final.stopReason === 'error' || final.stopReason === 'aborted') {
-      throw new PiUpstreamError(final.errorMessage ?? 'Model request failed');
+      throw new PiUpstreamError(
+        final.errorMessage ?? 'Model request failed',
+        this.binding.source,
+      );
     }
     const text = final.content
       .filter(
@@ -541,15 +545,41 @@ export class PiAiChatModel extends BaseChatModel {
 }
 
 export class PiUpstreamError extends Error {
-  constructor(message: string) {
+  readonly providerSource: 'operator' | 'user';
+  readonly upstreamStatus: number | null;
+
+  constructor(message: string, source: 'operator' | 'user' = 'operator') {
     super(message);
     this.name = PiUpstreamError.name;
+    this.providerSource = source;
+    this.upstreamStatus = parseUpstreamStatus(message);
   }
 }
 
-function normalizePiError(error: unknown): Error {
-  if (error instanceof Error) return error;
-  return new PiUpstreamError(String(error));
+function parseUpstreamStatus(message: string): number | null {
+  const match =
+    /(?:status[=: ]+|HTTP\s+)(\d{3})\b/iu.exec(message) ??
+    /\((\d{3})\)/u.exec(message);
+  const raw = match?.[1];
+  if (raw == null) return null;
+  const status = Number(raw);
+  return status >= 400 && status <= 599 ? status : null;
+}
+
+function normalizePiError(
+  error: unknown,
+  source: 'operator' | 'user' = 'operator',
+): Error {
+  if (error instanceof Error) {
+    const status = (error as { status?: unknown }).status;
+    const message =
+      typeof status === 'number' &&
+      !/status[=: ]|HTTP\s+\(?\d{3}/iu.test(error.message)
+        ? `${error.message} (HTTP ${String(status)})`
+        : error.message;
+    return new PiUpstreamError(message, source);
+  }
+  return new PiUpstreamError(String(error), source);
 }
 
 export function createPiChatModel(

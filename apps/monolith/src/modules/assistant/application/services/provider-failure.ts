@@ -1,4 +1,7 @@
-import type { DomainFailureCode } from '../../../../common/result/domain-failure.js';
+import type {
+  DomainFailureCode,
+  DomainFailureKind,
+} from '../../../../common/result/domain-failure.js';
 import {
   HTTP_STATUS_BAD_REQUEST,
   HTTP_STATUS_FORBIDDEN,
@@ -14,6 +17,7 @@ import {
 /** A provider failure normalized into a domain-level dependency failure. */
 export interface ProviderFailure {
   code: DomainFailureCode;
+  kind: DomainFailureKind;
   /**
    * Log-only explanation. Never sent to the client: outbound `detail` comes
    * from the `ProblemCatalog` bilingual registry, and passing a hardcoded
@@ -48,12 +52,18 @@ export function classifyProviderFailure(
 ): ProviderFailure | null {
   if (error == null || typeof error !== 'object') return null;
 
+  const source = (error as { providerSource?: unknown }).providerSource;
+  if (source === 'user') {
+    return classifyUserModelFailure(error);
+  }
+
   const status = extractStatus(error);
   if (status == null) return null;
 
   if (status === HTTP_STATUS_TOO_MANY_REQUESTS) {
     return {
       code: 'DEPENDENCY_UNAVAILABLE',
+      kind: 'dependency',
       detail: 'The assistant model is rate limited. Please try again shortly.',
       retryable: true,
     };
@@ -64,6 +74,7 @@ export function classifyProviderFailure(
   ) {
     return {
       code: 'DEPENDENCY_TIMEOUT',
+      kind: 'dependency',
       detail: 'The assistant model did not respond in time.',
       retryable: true,
     };
@@ -71,6 +82,7 @@ export function classifyProviderFailure(
   if (status >= HTTP_STATUS_INTERNAL_SERVER_ERROR) {
     return {
       code: 'DEPENDENCY_BAD_GATEWAY',
+      kind: 'dependency',
       detail: 'The assistant model is temporarily unavailable.',
       retryable: true,
     };
@@ -84,6 +96,7 @@ export function classifyProviderFailure(
     // Retrying an identical request cannot help.
     return {
       code: 'DEPENDENCY_UNAVAILABLE',
+      kind: 'dependency',
       detail:
         'The assistant model rejected the request. It may be misconfigured or no longer available.',
       retryable: false,
@@ -95,6 +108,7 @@ export function classifyProviderFailure(
     // a generic server error so the cause is visible in diagnostics.
     return {
       code: 'DEPENDENCY_UNAVAILABLE',
+      kind: 'dependency',
       detail:
         'The assistant model rejected our credentials or exhausted its quota.',
       retryable: true,
@@ -104,10 +118,130 @@ export function classifyProviderFailure(
   return null;
 }
 
+/** User-configured model failures point at configuration/retry semantics. */
+function classifyUserModelFailure(error: object): ProviderFailure {
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof (error as { message?: unknown }).message === 'string'
+        ? (error as { message: string }).message
+        : '';
+  const message = rawMessage.toLowerCase();
+  const status =
+    extractStatus(error) ??
+    (error as { upstreamStatus?: unknown }).upstreamStatus;
+  const statusCode = typeof status === 'number' ? status : null;
+
+  if (
+    /context length|context_length|maximum context|too many tokens|context window|token limit/u.test(
+      message,
+    )
+  ) {
+    return {
+      code: 'MODEL_CONTEXT_EXCEEDED',
+      kind: 'validation',
+      detail:
+        'User model rejected the request because the context window was exceeded.',
+      retryable: false,
+    };
+  }
+  if (
+    /reasoning[_ ]?effort|thinking level|unsupported reasoning|invalid reasoning/u.test(
+      message,
+    )
+  ) {
+    return {
+      code: 'MODEL_REASONING_UNSUPPORTED',
+      kind: 'validation',
+      detail: 'User model rejected the requested reasoning effort.',
+      retryable: false,
+    };
+  }
+  if (
+    /image/u.test(message) &&
+    /(not support|unsupported|not accept|invalid)|does not support/u.test(
+      message,
+    )
+  ) {
+    return {
+      code: 'MODEL_INPUT_UNSUPPORTED',
+      kind: 'validation',
+      detail: 'User model rejected image input.',
+      retryable: false,
+    };
+  }
+  if (/outbound target blocked|endpoint blocked/u.test(message)) {
+    return {
+      code: 'MODEL_ENDPOINT_BLOCKED',
+      kind: 'validation',
+      detail: 'User model endpoint was blocked by the outbound guard.',
+      retryable: false,
+    };
+  }
+  if (statusCode === 401 || statusCode === 403) {
+    return {
+      code: 'MODEL_AUTH_REJECTED',
+      kind: 'authorization',
+      detail: 'User model credential was rejected or revoked.',
+      retryable: false,
+    };
+  }
+  if (statusCode === 429) {
+    return {
+      code: 'MODEL_RATE_LIMITED',
+      kind: 'rate_limited',
+      detail: 'User model provider rate-limited the request.',
+      retryable: true,
+    };
+  }
+  if (
+    statusCode === 408 ||
+    statusCode === 504 ||
+    /timeout|timed out|abort/u.test(message)
+  ) {
+    return {
+      code: 'MODEL_UPSTREAM_TIMEOUT',
+      kind: 'dependency',
+      detail: 'User model request timed out.',
+      retryable: true,
+    };
+  }
+  if (statusCode != null && statusCode >= 500) {
+    return {
+      code: 'MODEL_UPSTREAM_UNAVAILABLE',
+      kind: 'dependency',
+      detail: 'User model upstream is temporarily unavailable.',
+      retryable: true,
+    };
+  }
+  if (
+    statusCode === 400 ||
+    statusCode === 404 ||
+    statusCode === 422 ||
+    /model.*not found|does not exist|unsupported parameter/u.test(message)
+  ) {
+    return {
+      code: 'MODEL_REQUEST_REJECTED',
+      kind: 'validation',
+      detail: 'User model rejected the request or model id.',
+      retryable: false,
+    };
+  }
+  return {
+    code: 'MODEL_UPSTREAM_UNAVAILABLE',
+    kind: 'dependency',
+    detail: 'User model request failed.',
+    retryable: true,
+  };
+}
+
 /** Reads the HTTP status off the shapes LangChain/OpenAI clients throw. */
 function extractStatus(error: object): number | null {
   const direct = (error as { status?: unknown }).status;
   if (typeof direct === 'number') return direct;
+
+  const upstreamStatus = (error as { upstreamStatus?: unknown }).upstreamStatus;
+  if (typeof upstreamStatus === 'number') return upstreamStatus;
 
   const fromResponse = (error as { response?: { status?: unknown } }).response
     ?.status;
@@ -115,6 +249,13 @@ function extractStatus(error: object): number | null {
 
   const statusCode = (error as { statusCode?: unknown }).statusCode;
   if (typeof statusCode === 'number') return statusCode;
+
+  if (error instanceof Error) {
+    const match =
+      /(?:status[=: ]+|HTTP\s+)(\d{3})\b/iu.exec(error.message) ??
+      /\((\d{3})\)/u.exec(error.message);
+    if (match?.[1] != null) return Number(match[1]);
+  }
 
   return null;
 }

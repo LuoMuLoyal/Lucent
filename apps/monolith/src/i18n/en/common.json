@@ -125,5 +125,17 @@
   "problem_model_endpoint_blocked_title": "Model endpoint is not allowed",
   "problem_model_endpoint_blocked_detail": "Use a public http or https endpoint, or ask the operator to allow private endpoints.",
   "problem_model_input_unsupported_title": "Model does not accept this input",
-  "problem_model_input_unsupported_detail": "The selected model does not declare support for image input. Choose a model with image input or remove the attachments."
+  "problem_model_input_unsupported_detail": "The selected model does not declare support for image input. Choose a model with image input or remove the attachments.",
+  "problem_model_auth_rejected_title": "Model authorization rejected",
+  "problem_model_auth_rejected_detail": "The provider rejected or revoked the credential for this model. Update the credential or reauthorize in model settings.",
+  "problem_model_rate_limited_title": "Model rate limited",
+  "problem_model_rate_limited_detail": "The provider rate-limited this model. Try again shortly.",
+  "problem_model_request_rejected_title": "Model rejected the request",
+  "problem_model_request_rejected_detail": "The provider rejected the request as invalid for this model configuration.",
+  "problem_model_context_exceeded_title": "Context window exceeded",
+  "problem_model_context_exceeded_detail": "The conversation exceeds this model context window. Shorten the input or choose a larger-context model.",
+  "problem_model_upstream_unavailable_title": "Model upstream unavailable",
+  "problem_model_upstream_unavailable_detail": "The provider endpoint is temporarily unavailable. Try again shortly.",
+  "problem_model_upstream_timeout_title": "Model request timed out",
+  "problem_model_upstream_timeout_detail": "The provider did not respond in time. Try again."
 }

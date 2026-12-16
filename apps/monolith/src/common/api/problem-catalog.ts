@@ -453,6 +453,42 @@ const definitions = {
     detailKey: 'common.problem_model_not_usable_detail',
     retryable: false,
   },
+  MODEL_AUTH_REJECTED: {
+    status: 403,
+    titleKey: 'common.problem_model_auth_rejected_title',
+    detailKey: 'common.problem_model_auth_rejected_detail',
+    retryable: false,
+  },
+  MODEL_RATE_LIMITED: {
+    status: 429,
+    titleKey: 'common.problem_model_rate_limited_title',
+    detailKey: 'common.problem_model_rate_limited_detail',
+    retryable: true,
+  },
+  MODEL_REQUEST_REJECTED: {
+    status: 400,
+    titleKey: 'common.problem_model_request_rejected_title',
+    detailKey: 'common.problem_model_request_rejected_detail',
+    retryable: false,
+  },
+  MODEL_CONTEXT_EXCEEDED: {
+    status: 400,
+    titleKey: 'common.problem_model_context_exceeded_title',
+    detailKey: 'common.problem_model_context_exceeded_detail',
+    retryable: false,
+  },
+  MODEL_UPSTREAM_UNAVAILABLE: {
+    status: 503,
+    titleKey: 'common.problem_model_upstream_unavailable_title',
+    detailKey: 'common.problem_model_upstream_unavailable_detail',
+    retryable: true,
+  },
+  MODEL_UPSTREAM_TIMEOUT: {
+    status: 504,
+    titleKey: 'common.problem_model_upstream_timeout_title',
+    detailKey: 'common.problem_model_upstream_timeout_detail',
+    retryable: true,
+  },
   MODEL_INPUT_UNSUPPORTED: {
     status: 400,
     titleKey: 'common.problem_model_input_unsupported_title',

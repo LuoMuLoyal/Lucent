@@ -28,7 +28,7 @@ export function toDomainFailure(error: unknown): DomainFailure {
   const provider = classifyProviderFailure(error);
   if (provider != null) {
     return createDomainFailure({
-      kind: 'dependency',
+      kind: provider.kind,
       code: provider.code,
       // The classifier exists to pick a code and a retry hint. Its prose was
       // also passed as `detail`, which overrides the registered bilingual
