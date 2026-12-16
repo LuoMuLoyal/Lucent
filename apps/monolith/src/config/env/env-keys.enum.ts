@@ -179,6 +179,13 @@ export enum EnvKey {
   METRICS_USER = 'METRICS_USER',
   METRICS_PASSWORD = 'METRICS_PASSWORD',
   OTEL_ENABLED = 'OTEL_ENABLED',
+  /**
+   * Where the app's OTLP traffic is expected to land from a compose view:
+   * `bundled` starts the main-host `observability` profile (local collector);
+   * `external` means the operator points `OTEL_EXPORTER_OTLP_ENDPOINT` at
+   * their own collector / SaaS and skips that profile.
+   */
+  OTEL_EXPORTER_MODE = 'OTEL_EXPORTER_MODE',
   OTEL_EXPORTER_OTLP_ENDPOINT = 'OTEL_EXPORTER_OTLP_ENDPOINT',
   OTEL_SERVICE_NAME = 'OTEL_SERVICE_NAME',
   OTEL_RESOURCE_ATTRIBUTES = 'OTEL_RESOURCE_ATTRIBUTES',
@@ -200,6 +207,13 @@ export enum EnvKey {
   MIN_CLIENT_VERSION = 'MIN_CLIENT_VERSION',
   LATEST_VERSION = 'LATEST_VERSION',
   DOWNLOAD_URL = 'DOWNLOAD_URL',
+  /** Push implementation: `none` | `log` | `jpush`. */
+  PUSH_PROVIDER = 'PUSH_PROVIDER',
+  /**
+   * Legacy toggle kept for existing .env files. Prefer `PUSH_PROVIDER`.
+   * When `PUSH_PROVIDER` is `none` (default) and this is `true`, JPush is
+   * still selected during the migration window.
+   */
   JPUSH_ENABLED = 'JPUSH_ENABLED',
   JPUSH_APP_KEY = 'JPUSH_APP_KEY',
   JPUSH_MASTER_SECRET = 'JPUSH_MASTER_SECRET',

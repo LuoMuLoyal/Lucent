@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { EnvKey } from '../env/env-keys.enum.js';
 import {
   CAPABILITY_CATALOG,
+  CAPABILITY_EXEMPT_COMPOSE_PROFILES,
+  collectActiveComposeProfiles,
   resolveCapabilityDeclarations,
+  resolveSlotComposeProfiles,
 } from './catalog.js';
 
 describe('capability catalog', () => {
@@ -13,18 +16,88 @@ describe('capability catalog', () => {
     expect(CAPABILITY_CATALOG.some((s) => s.kind === 'choice')).toBe(true);
   });
 
+  it('keeps exempt compose profiles out of catalog slot profiles', () => {
+    const catalogProfiles = new Set<string>();
+    for (const slot of CAPABILITY_CATALOG) {
+      if (slot.composeProfile) {
+        catalogProfiles.add(slot.composeProfile);
+      }
+      for (const mapping of Object.values(slot.profilesByChoice ?? {})) {
+        for (const name of resolveSlotComposeProfiles(
+          { ...slot, profilesByChoice: { x: mapping }, kind: 'choice' },
+          'x',
+        )) {
+          catalogProfiles.add(name);
+        }
+      }
+    }
+    for (const exempt of CAPABILITY_EXEMPT_COMPOSE_PROFILES) {
+      expect(catalogProfiles.has(exempt)).toBe(false);
+    }
+  });
+
   it('resolves toggles and choices from env overlay', () => {
     const declared = resolveCapabilityDeclarations({
       [EnvKey.LIGHTRAG_ENABLED]: 'true',
       [EnvKey.STORAGE_PROVIDER]: 'local',
-      [EnvKey.JPUSH_ENABLED]: 'false',
+      [EnvKey.PUSH_PROVIDER]: 'none',
       [EnvKey.ADMIN_API_ENABLED]: 'true',
+      [EnvKey.OTEL_ENABLED]: 'true',
+      [EnvKey.OTEL_EXPORTER_MODE]: 'external',
     });
 
     expect(declared.find((c) => c.id === 'lightrag')?.declared).toBe(true);
     expect(declared.find((c) => c.id === 'storage')?.declared).toBe('local');
-    expect(declared.find((c) => c.id === 'jpush')?.declared).toBe(false);
+    expect(declared.find((c) => c.id === 'storage')?.composeProfile).toBe(
+      undefined,
+    );
+    expect(declared.find((c) => c.id === 'push')?.declared).toBe('none');
     expect(declared.find((c) => c.id === 'admin_api')?.declared).toBe(true);
+    expect(declared.find((c) => c.id === 'otel_exporter')?.composeProfile).toBe(
+      undefined,
+    );
+  });
+
+  it('maps storage s3 and bundled otel to compose profiles', () => {
+    const declared = resolveCapabilityDeclarations({
+      [EnvKey.STORAGE_PROVIDER]: 's3',
+      [EnvKey.OTEL_ENABLED]: 'true',
+      [EnvKey.OTEL_EXPORTER_MODE]: 'bundled',
+      [EnvKey.WORKER_MODE]: 'worker',
+    });
+
+    expect(declared.find((c) => c.id === 'storage')?.composeProfile).toBe(
+      'rustfs',
+    );
+    expect(declared.find((c) => c.id === 'otel_exporter')?.composeProfile).toBe(
+      'observability',
+    );
+    expect(declared.find((c) => c.id === 'worker_mode')?.composeProfile).toBe(
+      'worker',
+    );
+    expect(collectActiveComposeProfiles(declared)).toEqual(
+      expect.arrayContaining(['rustfs', 'observability', 'worker']),
+    );
+  });
+
+  it('omits otel profile when SDK is off even if exporter is bundled', () => {
+    const otelOff = resolveCapabilityDeclarations({
+      [EnvKey.OTEL_ENABLED]: 'false',
+      [EnvKey.OTEL_EXPORTER_MODE]: 'bundled',
+    });
+    const exporter = otelOff.find((c) => c.id === 'otel_exporter');
+    expect(exporter?.declared).toBe('bundled');
+    expect(exporter?.composeProfile).toBeUndefined();
+    expect(exporter?.requires).toEqual(['otel']);
+  });
+
+  it('declares LightRAG sidecar backends', () => {
+    const slot = CAPABILITY_CATALOG.find((s) => s.id === 'lightrag');
+    expect(slot?.backendOwnership).toBe('sidecar');
+    expect(slot?.sidecarBackends?.map((b) => b.id)).toEqual([
+      'pg-table',
+      'neo4j-graph',
+    ]);
   });
 
   it('accepts boolean snapshot overrides for toggles', () => {

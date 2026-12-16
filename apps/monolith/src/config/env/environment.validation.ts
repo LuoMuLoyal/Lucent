@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { decodeSecretBoxKey } from '../../common/helpers/infra/secret-box.js';
 import type { core } from 'zod';
+import { resolvePushProviderId } from '../services/push-selection.js';
 import { EnvKey } from './env-keys.enum.js';
 import { DEFAULT_SERVICE_NAME } from './observability.resource.js';
 import type { RuntimeFieldSpec } from '../runtime/schema/field-spec.js';
@@ -157,9 +158,15 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .describe('是否启用 OpenTelemetry 指标与链路；关闭后仍保留日志'),
-  // 一律指向**本机 OTel Collector** 的基地址（`http://<collector>:4318`），
-  // 不指向任何具体后端：后端只由 Collector 的 exporter 决定。也给完整 URL（以
-  // `/v1/traces` 结尾）留了口子，那是增量迁移期指向非标准后端时的写法，见
+  [EnvKey.OTEL_EXPORTER_MODE]: z
+    .enum(['bundled', 'external'])
+    .default('bundled')
+    .describe(
+      'OTLP 出口形态：bundled 起主站 observability profile（本机 collector）；external 则自备 collector/SaaS，只填 OTEL_EXPORTER_OTLP_ENDPOINT',
+    ),
+  // bundled：通常指向本机 OTel Collector（`http://<collector>:4318`），后端由
+  // Collector 的 exporter 决定。external：直接指向运维自有 OTLP 入口。
+  // 也给完整 URL（以 `/v1/traces` 结尾）留了口子，见
   // `observability.endpoint.ts` 的 `resolveTracesEndpoint`。
   [EnvKey.OTEL_EXPORTER_OTLP_ENDPOINT]: optionalEmptyUri.describe(
     'OTLP 导出端点；留空表示只采集不导出',
@@ -795,11 +802,19 @@ const envSchema = z.object({
     .default(600)
     .describe('S3 下载签名有效期（秒）'),
 
-  // ── JPush (secrets in .env; apns/apiBaseUrl non-sensitive defaults) ──
+  // ── Push provider (JPush secrets when selected) ─────────────────
+  [EnvKey.PUSH_PROVIDER]: z
+    .enum(['none', 'log', 'jpush'])
+    .default('none')
+    .describe(
+      '推送实现：none 关闭 / log 仅记日志 / jpush 极光；选 jpush 时才要求密钥',
+    ),
   [EnvKey.JPUSH_ENABLED]: z
     .enum(['true', 'false'])
     .default('false')
-    .describe('是否启用极光推送；true 时才要求 JPUSH_APP_KEY / MASTER_SECRET'),
+    .describe(
+      '遗留开关：PUSH_PROVIDER 为 none 且本项为 true 时仍选用 jpush；新部署请用 PUSH_PROVIDER',
+    ),
   [EnvKey.JPUSH_APP_KEY]: optionalString.describe(
     '极光推送 AppKey；留空则远程推送静默关闭',
   ),
@@ -1311,7 +1326,12 @@ function assertJpushEnvironment(
   config: EnvironmentVariables,
   report: (message: string) => void,
 ): void {
-  if (config[EnvKey.JPUSH_ENABLED] !== 'true') {
+  if (
+    resolvePushProviderId({
+      [EnvKey.PUSH_PROVIDER]: config[EnvKey.PUSH_PROVIDER],
+      [EnvKey.JPUSH_ENABLED]: config[EnvKey.JPUSH_ENABLED],
+    }) !== 'jpush'
+  ) {
     return;
   }
 
@@ -1323,7 +1343,9 @@ function assertJpushEnvironment(
     (key) => !(config[key] ?? '').trim(),
   );
   if (missingKeys.length > 0) {
-    report(`JPUSH_ENABLED is true but missing: ${missingKeys.join(', ')}`);
+    report(
+      `PUSH_PROVIDER=jpush (or legacy JPUSH_ENABLED) but missing: ${missingKeys.join(', ')}`,
+    );
   }
 }
 

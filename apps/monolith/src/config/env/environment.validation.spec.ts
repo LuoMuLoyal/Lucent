@@ -138,22 +138,32 @@ describe('validateEnvironment', () => {
     ).not.toThrow();
   });
 
-  it('rejects incomplete JPush credentials when JPUSH_ENABLED is true', () => {
+  it('rejects incomplete JPush credentials when PUSH_PROVIDER is jpush', () => {
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.PUSH_PROVIDER]: 'jpush',
+        [EnvKey.JPUSH_APP_KEY]: 'appkey-1',
+      }),
+    ).toThrow(`PUSH_PROVIDER=jpush (or legacy JPUSH_ENABLED) but missing`);
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.PUSH_PROVIDER]: 'jpush',
+        [EnvKey.JPUSH_MASTER_SECRET]: 'secret-1',
+      }),
+    ).toThrow(`PUSH_PROVIDER=jpush (or legacy JPUSH_ENABLED) but missing`);
+  });
+
+  it('still rejects incomplete credentials for legacy JPUSH_ENABLED', () => {
     expect(() =>
       validateEnvironment({
         ...baseValidEnv,
         [EnvKey.JPUSH_ENABLED]: 'true',
         [EnvKey.JPUSH_APP_KEY]: 'appkey-1',
       }),
-    ).toThrow(`JPUSH_ENABLED is true but missing`);
-
-    expect(() =>
-      validateEnvironment({
-        ...baseValidEnv,
-        [EnvKey.JPUSH_ENABLED]: 'true',
-        [EnvKey.JPUSH_MASTER_SECRET]: 'secret-1',
-      }),
-    ).toThrow(`JPUSH_ENABLED is true but missing`);
+    ).toThrow(`PUSH_PROVIDER=jpush (or legacy JPUSH_ENABLED) but missing`);
   });
 
   it('defaults LightRAG to disabled with its sidecar address pre-wired', () => {
@@ -262,20 +272,22 @@ describe('validateEnvironment', () => {
     ).toThrow(EnvKey.LIGHTRAG_TIMEOUT_MS);
   });
 
-  it('defaults ADMIN_API_ENABLED and JPUSH_ENABLED', () => {
+  it('defaults ADMIN_API_ENABLED, PUSH_PROVIDER, and JPUSH_ENABLED', () => {
     const config = validateEnvironment({
       ...baseValidEnv,
       [EnvKey.DATABASE_URL]: localDatabaseUrl,
     });
     expect(config[EnvKey.ADMIN_API_ENABLED]).toBe('true');
+    expect(config[EnvKey.PUSH_PROVIDER]).toBe('none');
     expect(config[EnvKey.JPUSH_ENABLED]).toBe('false');
+    expect(config[EnvKey.OTEL_EXPORTER_MODE]).toBe('bundled');
   });
 
-  it('requires JPush credentials only when JPUSH_ENABLED is true', () => {
+  it('requires JPush credentials only when jpush is selected', () => {
     expect(() =>
       validateEnvironment({
         ...baseValidEnv,
-        [EnvKey.JPUSH_ENABLED]: 'false',
+        [EnvKey.PUSH_PROVIDER]: 'none',
         [EnvKey.JPUSH_APP_KEY]: 'only-one',
       }),
     ).not.toThrow();
@@ -283,10 +295,10 @@ describe('validateEnvironment', () => {
     expect(() =>
       validateEnvironment({
         ...baseValidEnv,
-        [EnvKey.JPUSH_ENABLED]: 'true',
+        [EnvKey.PUSH_PROVIDER]: 'jpush',
         [EnvKey.JPUSH_APP_KEY]: 'only-one',
       }),
-    ).toThrow('JPUSH_ENABLED is true but missing');
+    ).toThrow('PUSH_PROVIDER=jpush (or legacy JPUSH_ENABLED) but missing');
   });
 
   it('requires STORAGE_LOCAL_PUBLIC_BASE_URL when STORAGE_PROVIDER=local', () => {

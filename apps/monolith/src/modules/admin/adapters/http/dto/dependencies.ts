@@ -4,6 +4,15 @@ import {
   HEALTH_INDICATOR_STATUSES,
 } from '../../../../../app.dto.js';
 
+const sidecarBackendSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    envKeys: z.array(z.string()),
+    note: z.string().optional(),
+  })
+  .strict();
+
 const capabilityDeclarationSchema = z
   .object({
     id: z.string(),
@@ -12,7 +21,13 @@ const capabilityDeclarationSchema = z
     envKey: z.string(),
     declared: z.union([z.boolean(), z.string()]),
     composeProfile: z.string().optional(),
+    composeProfiles: z.array(z.string()).optional(),
     nestModule: z.string().optional(),
+    backendOwnership: z.enum(['lucent', 'sidecar']).optional(),
+    choices: z.array(z.string()).optional(),
+    requires: z.array(z.string()).optional(),
+    conflicts: z.array(z.string()).optional(),
+    sidecarBackends: z.array(sidecarBackendSchema).optional(),
   })
   .strict();
 
@@ -79,6 +94,7 @@ export const adminDependenciesResponseSchema = z
           envKey: 'LIGHTRAG_ENABLED',
           declared: true,
           composeProfile: 'lightrag',
+          backendOwnership: 'sidecar',
         },
         {
           id: 'storage',
@@ -87,6 +103,17 @@ export const adminDependenciesResponseSchema = z
           envKey: 'STORAGE_PROVIDER',
           declared: 's3',
           composeProfile: 'rustfs',
+          backendOwnership: 'lucent',
+          choices: ['s3', 'tencent-cos', 'ali-oss', 'local'],
+        },
+        {
+          id: 'push',
+          kind: 'choice',
+          label: 'Push provider',
+          envKey: 'PUSH_PROVIDER',
+          declared: 'none',
+          backendOwnership: 'lucent',
+          choices: ['none', 'log', 'jpush'],
         },
       ],
       health: {

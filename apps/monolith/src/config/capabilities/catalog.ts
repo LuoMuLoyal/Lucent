@@ -3,13 +3,33 @@ import { EnvKey } from '../env/env-keys.enum.js';
 /**
  * Self-host capability slots. Each slot is either:
  * - `toggle` — `*_ENABLED=true|false` (explicit on/off)
- * - `choice` — `*_PROVIDER` / `*_DRIVER` enum (pick one implementation)
+ * - `choice` — `*_PROVIDER` / `*_DRIVER` / mode enum (pick one implementation)
+ *
+ * Two ownership models:
+ * - `lucent` — Nest binds a runtime; zod gates secrets; compose profiles follow
+ *   `profilesByChoice` (or a single `composeProfile` for toggles).
+ * - `sidecar` — Lucent only toggles / talks HTTP; backend selection lives in
+ *   `infra/<sidecar>/.env` (see `sidecarBackends`).
  *
  * Compose profile names must stay in sync with `compose/main/*.yaml`.
  * Nest module names are documentation for operators; conditional import
  * lives in `app.module.ts`.
  */
 export type CapabilityKind = 'toggle' | 'choice';
+
+export type CapabilityBackendOwnership = 'lucent' | 'sidecar';
+
+/** Compose profile name, or `null` when this choice starts no profile. */
+export type ComposeProfileMapping = string | readonly string[] | null;
+
+export type SidecarBackendOption = {
+  id: string;
+  label: string;
+  /** Env keys the operator sets inside the sidecar env file. */
+  envKeys: readonly string[];
+  /** Human note (e.g. ingest lock). */
+  note?: string;
+};
 
 export type CapabilitySlot = {
   id: string;
@@ -18,15 +38,41 @@ export type CapabilitySlot = {
   envKey: EnvKey;
   /** Human-readable label for admin / doctor surfaces. */
   label: string;
-  /** Docker Compose profile that starts the matching process, if any. */
+  /**
+   * Fixed compose profile for toggles (or choices without per-value map).
+   * Prefer `profilesByChoice` for Lucent-owned choices.
+   */
   composeProfile?: string;
+  /**
+   * Choice → compose profile(s). `null` means no profile for that value.
+   * When present, resolved `composeProfile` on declarations comes from here.
+   */
+  profilesByChoice?: Readonly<Record<string, ComposeProfileMapping>>;
   /** Nest module (or surface) gated by this slot, if any. */
   nestModule?: string;
   /** Allowed values for `choice` slots. */
   choices?: readonly string[];
   /** Default when env is unset (after zod defaults). */
   defaultDeclared: string | boolean;
+  /** Who owns the concrete backend implementation. */
+  backendOwnership?: CapabilityBackendOwnership;
+  /** Other catalog slot ids (or `id=value`) that must be on / selected. */
+  requires?: readonly string[];
+  /** Other catalog slot ids (or `id=value`) that conflict. */
+  conflicts?: readonly string[];
+  /** Sidecar-owned backend menu (not read by Nest). */
+  sidecarBackends?: readonly SidecarBackendOption[];
 };
+
+/**
+ * Main-compose profiles that are intentionally not catalog slots
+ * (ops / retained stacks). Installer CI should treat these as exempt.
+ */
+export const CAPABILITY_EXEMPT_COMPOSE_PROFILES = [
+  'mq',
+  'orchestrator',
+  'sentinel',
+] as const;
 
 export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
   {
@@ -34,10 +80,16 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     kind: 'choice',
     envKey: EnvKey.STORAGE_PROVIDER,
     label: 'Object storage',
-    composeProfile: 'rustfs',
     nestModule: 'StorageModule',
     choices: ['s3', 'tencent-cos', 'ali-oss', 'local'] as const,
     defaultDeclared: 's3',
+    backendOwnership: 'lucent',
+    profilesByChoice: {
+      s3: 'rustfs',
+      'tencent-cos': null,
+      'ali-oss': null,
+      local: null,
+    },
   },
   {
     id: 'mail',
@@ -47,6 +99,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     nestModule: 'MailModule',
     choices: ['log', 'smtp'] as const,
     defaultDeclared: 'log',
+    backendOwnership: 'lucent',
   },
   {
     id: 'ai',
@@ -56,6 +109,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     nestModule: 'LlmRuntimeModule',
     choices: ['openai-compatible', ''] as const,
     defaultDeclared: '',
+    backendOwnership: 'lucent',
   },
   {
     id: 'lightrag',
@@ -65,6 +119,37 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     composeProfile: 'lightrag',
     nestModule: 'AssistantModule (LightragClient)',
     defaultDeclared: false,
+    backendOwnership: 'sidecar',
+    // LightRAG LLM keys live in infra/lightrag/.env — not Lucent AI_PROVIDER.
+    sidecarBackends: [
+      {
+        id: 'pg-table',
+        label: 'PostgreSQL four-pack (default)',
+        envKeys: [
+          'LIGHTRAG_KV_STORAGE',
+          'LIGHTRAG_VECTOR_STORAGE',
+          'LIGHTRAG_GRAPH_STORAGE',
+          'LIGHTRAG_DOC_STATUS_STORAGE',
+          'POSTGRES_HOST',
+          'POSTGRES_DATABASE',
+        ],
+        note: 'PGKVStorage + PGVectorStorage + PGTableGraphStorage + PGDocStatusStorage. Do not change after ingest.',
+      },
+      {
+        id: 'neo4j-graph',
+        label: 'Neo4j graph + PostgreSQL KV/vector',
+        envKeys: [
+          'LIGHTRAG_GRAPH_STORAGE',
+          'NEO4J_URI',
+          'NEO4J_USERNAME',
+          'NEO4J_PASSWORD',
+          'LIGHTRAG_KV_STORAGE',
+          'LIGHTRAG_VECTOR_STORAGE',
+          'LIGHTRAG_DOC_STATUS_STORAGE',
+        ],
+        note: 'LIGHTRAG_GRAPH_STORAGE=Neo4JStorage. Needs Neo4j (graph host or BYO). Empty store only — not a hot swap.',
+      },
+    ],
   },
   {
     id: 'semantica',
@@ -74,6 +159,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     // Graph host compose; not a main-host profile.
     nestModule: 'AssistantModule (SemanticaClient)',
     defaultDeclared: false,
+    backendOwnership: 'sidecar',
   },
   {
     id: 'hypergraph',
@@ -82,6 +168,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     label: 'Hypergraph Bolt',
     nestModule: 'AssistantModule (HypergraphClient)',
     defaultDeclared: false,
+    backendOwnership: 'sidecar',
   },
   {
     id: 'mem0',
@@ -91,6 +178,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     composeProfile: 'mem0',
     nestModule: 'AssistantModule (Mem0Client)',
     defaultDeclared: false,
+    backendOwnership: 'sidecar',
   },
   {
     id: 'rnacos',
@@ -100,6 +188,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     composeProfile: 'rnacos',
     nestModule: 'RuntimeConfigModule',
     defaultDeclared: false,
+    backendOwnership: 'sidecar',
   },
   {
     id: 'mcp',
@@ -108,6 +197,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     label: 'MCP endpoint',
     nestModule: 'McpModule',
     defaultDeclared: false,
+    backendOwnership: 'lucent',
   },
   {
     id: 'admin_api',
@@ -116,6 +206,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     label: 'Admin HTTP API',
     nestModule: 'AdminModule',
     defaultDeclared: true,
+    backendOwnership: 'lucent',
   },
   {
     id: 'admin_console',
@@ -124,22 +215,39 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     label: 'Admin SPA (/admin)',
     nestModule: 'admin-console setup',
     defaultDeclared: true,
+    backendOwnership: 'lucent',
   },
   {
-    id: 'jpush',
-    kind: 'toggle',
-    envKey: EnvKey.JPUSH_ENABLED,
-    label: 'JPush remote notifications',
-    nestModule: 'NotificationsModule (JpushPushProvider)',
-    defaultDeclared: false,
+    id: 'push',
+    kind: 'choice',
+    envKey: EnvKey.PUSH_PROVIDER,
+    label: 'Push provider',
+    nestModule: 'NotificationsModule (PushProvider)',
+    choices: ['none', 'log', 'jpush'] as const,
+    defaultDeclared: 'none',
+    backendOwnership: 'lucent',
   },
   {
     id: 'otel',
     kind: 'toggle',
     envKey: EnvKey.OTEL_ENABLED,
     label: 'OpenTelemetry SDK',
-    composeProfile: 'observability',
     defaultDeclared: true,
+    backendOwnership: 'lucent',
+  },
+  {
+    id: 'otel_exporter',
+    kind: 'choice',
+    envKey: EnvKey.OTEL_EXPORTER_MODE,
+    label: 'OpenTelemetry exporter',
+    choices: ['bundled', 'external'] as const,
+    defaultDeclared: 'bundled',
+    backendOwnership: 'sidecar',
+    requires: ['otel'],
+    profilesByChoice: {
+      bundled: 'observability',
+      external: null,
+    },
   },
   {
     id: 'langfuse',
@@ -147,6 +255,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     envKey: EnvKey.LANGFUSE_ENABLED,
     label: 'Langfuse tracing',
     defaultDeclared: false,
+    backendOwnership: 'lucent',
   },
   {
     id: 'metrics',
@@ -154,8 +263,31 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     envKey: EnvKey.METRICS_ENABLED,
     label: 'Prometheus /metrics',
     defaultDeclared: true,
+    backendOwnership: 'lucent',
+  },
+  {
+    id: 'worker_mode',
+    kind: 'choice',
+    envKey: EnvKey.WORKER_MODE,
+    label: 'Worker mode',
+    nestModule: 'AppModule (api vs worker role)',
+    choices: ['full', 'api', 'worker'] as const,
+    defaultDeclared: 'full',
+    backendOwnership: 'lucent',
+    profilesByChoice: {
+      full: null,
+      api: null,
+      worker: 'worker',
+    },
   },
 ] as const;
+
+export type CapabilityDeclarationSidecarBackend = {
+  id: string;
+  label: string;
+  envKeys: string[];
+  note?: string;
+};
 
 export type CapabilityDeclaration = {
   id: string;
@@ -164,43 +296,169 @@ export type CapabilityDeclaration = {
   envKey: string;
   /** Toggle: boolean. Choice: selected value (may be empty string). */
   declared: boolean | string;
+  /** Resolved active compose profile for this declaration, if any. */
   composeProfile?: string;
+  /** When a choice maps to multiple profiles. */
+  composeProfiles?: string[];
   nestModule?: string;
+  backendOwnership?: CapabilityBackendOwnership;
+  choices?: string[];
+  requires?: string[];
+  conflicts?: string[];
+  sidecarBackends?: CapabilityDeclarationSidecarBackend[];
 };
+
+function normalizeProfileMapping(
+  mapping: ComposeProfileMapping | undefined,
+): string[] {
+  if (mapping === undefined || mapping === null) {
+    return [];
+  }
+  if (typeof mapping === 'string') {
+    return mapping.length > 0 ? [mapping] : [];
+  }
+  return [...mapping].filter((name) => name.length > 0);
+}
+
+/**
+ * Resolve which compose profile names should be active for a slot given its
+ * declared value (toggle on → fixed profile; choice → profilesByChoice).
+ */
+export function resolveSlotComposeProfiles(
+  slot: CapabilitySlot,
+  declared: boolean | string,
+): string[] {
+  if (slot.kind === 'toggle') {
+    if (declared !== true) {
+      return [];
+    }
+    return slot.composeProfile ? [slot.composeProfile] : [];
+  }
+
+  if (slot.profilesByChoice !== undefined && typeof declared === 'string') {
+    const mapped = slot.profilesByChoice[declared];
+    return normalizeProfileMapping(mapped);
+  }
+
+  return slot.composeProfile ? [slot.composeProfile] : [];
+}
+
+function readDeclaredValue(
+  slot: CapabilitySlot,
+  values: Partial<Record<string, string | boolean | undefined>>,
+): boolean | string {
+  const raw = values[slot.envKey];
+  if (slot.kind === 'toggle') {
+    if (raw === undefined || raw === '') {
+      return slot.defaultDeclared;
+    }
+    if (typeof raw === 'boolean') {
+      return raw;
+    }
+    return raw === 'true';
+  }
+  if (raw === undefined) {
+    return slot.defaultDeclared;
+  }
+  return typeof raw === 'boolean' ? String(raw) : raw;
+}
+
+/**
+ * `requires` entries are catalog ids (`otel`) or `id=value` (`ai=openai-compatible`).
+ * Empty-string choice values count as off.
+ */
+export function isRequirementMet(
+  requirement: string,
+  byId: ReadonlyMap<string, boolean | string>,
+): boolean {
+  const eq = requirement.indexOf('=');
+  if (eq === -1) {
+    const declared = byId.get(requirement);
+    if (declared === undefined) {
+      return false;
+    }
+    if (typeof declared === 'boolean') {
+      return declared;
+    }
+    return declared.length > 0;
+  }
+  const id = requirement.slice(0, eq);
+  const expected = requirement.slice(eq + 1);
+  return byId.get(id) === expected;
+}
 
 /**
  * Resolve the catalog against a flat env/runtime value map.
  * Toggle slots treat only the string `'true'` as on (Nest/zod convention).
+ * Compose profiles are omitted when `requires` are unmet (e.g. otel off →
+ * no `observability` profile from a bundled exporter choice).
  */
 export function resolveCapabilityDeclarations(
   values: Partial<Record<string, string | boolean | undefined>>,
 ): CapabilityDeclaration[] {
+  const declaredById = new Map<string, boolean | string>();
+  for (const slot of CAPABILITY_CATALOG) {
+    declaredById.set(slot.id, readDeclaredValue(slot, values));
+  }
+
   return CAPABILITY_CATALOG.map((slot) => {
-    const raw = values[slot.envKey];
-    let declared: boolean | string;
-    if (slot.kind === 'toggle') {
-      if (raw === undefined || raw === '') {
-        declared = slot.defaultDeclared;
-      } else if (typeof raw === 'boolean') {
-        declared = raw;
-      } else {
-        declared = raw === 'true';
-      }
-    } else if (raw === undefined) {
-      declared = slot.defaultDeclared;
-    } else {
-      declared = typeof raw === 'boolean' ? String(raw) : raw;
-    }
+    const declared = declaredById.get(slot.id) ?? slot.defaultDeclared;
+    const requirementsMet = (slot.requires ?? []).every((requirement) =>
+      isRequirementMet(requirement, declaredById),
+    );
+    const profiles = requirementsMet
+      ? resolveSlotComposeProfiles(slot, declared)
+      : [];
+    const primaryProfile = profiles[0];
+
     return {
       id: slot.id,
       kind: slot.kind,
       label: slot.label,
       envKey: slot.envKey,
       declared,
-      ...(slot.composeProfile === undefined
+      ...(primaryProfile === undefined
         ? {}
-        : { composeProfile: slot.composeProfile }),
+        : { composeProfile: primaryProfile }),
+      ...(profiles.length > 1 ? { composeProfiles: profiles } : {}),
       ...(slot.nestModule === undefined ? {} : { nestModule: slot.nestModule }),
+      ...(slot.backendOwnership === undefined
+        ? {}
+        : { backendOwnership: slot.backendOwnership }),
+      ...(slot.choices === undefined ? {} : { choices: [...slot.choices] }),
+      ...(slot.requires === undefined ? {} : { requires: [...slot.requires] }),
+      ...(slot.conflicts === undefined
+        ? {}
+        : { conflicts: [...slot.conflicts] }),
+      ...(slot.sidecarBackends === undefined
+        ? {}
+        : {
+            sidecarBackends: slot.sidecarBackends.map((backend) => ({
+              id: backend.id,
+              label: backend.label,
+              envKeys: [...backend.envKeys],
+              ...(backend.note === undefined ? {} : { note: backend.note }),
+            })),
+          }),
     };
   });
+}
+
+/**
+ * Flatten active compose profiles from a resolved declaration list
+ * (for doctor / forge). Exempt ops profiles are not included.
+ */
+export function collectActiveComposeProfiles(
+  declarations: readonly CapabilityDeclaration[],
+): string[] {
+  const names = new Set<string>();
+  for (const declaration of declarations) {
+    if (declaration.composeProfile) {
+      names.add(declaration.composeProfile);
+    }
+    for (const name of declaration.composeProfiles ?? []) {
+      names.add(name);
+    }
+  }
+  return [...names].sort();
 }
