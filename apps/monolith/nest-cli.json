@@ -5,6 +5,7 @@
   "compilerOptions": {
     "assets": [
       { "include": "i18n/**/*.json" },
+      { "include": "llm-runtime/catalog/generated/**/*.json" },
       { "include": "../assets/**/*", "outDir": "dist", "watchAssets": true }
     ],
     "builder": {
