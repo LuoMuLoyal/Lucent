@@ -1,45 +1,25 @@
-// Use vi.hoisted so the mock is available when vi.mock factory runs
-const { mockEnsureTable, MockPGVectorStore } = vi.hoisted(() => {
-  const mockEnsureTable = vi.fn().mockResolvedValue(undefined);
-  class MockPGVectorStore {
-    ensureTableInDatabase = mockEnsureTable;
-    createHnswIndex = vi.fn().mockResolvedValue(undefined);
-    similaritySearchWithScore = vi.fn().mockResolvedValue([]);
-  }
-  return { mockEnsureTable, MockPGVectorStore };
-});
-
-vi.mock('@langchain/pgvector', () => ({
-  PGVectorStore: MockPGVectorStore,
-}));
-
-vi.mock('@langchain/openai', () => ({
-  OpenAIEmbeddings: vi.fn(),
-}));
-
-vi.mock('pg', () => {
-  class MockClient {
-    connect = vi.fn().mockResolvedValue(undefined);
-    query = vi.fn().mockResolvedValue({ rows: [{ count: '1' }] });
-    end = vi.fn().mockResolvedValue(undefined);
-  }
-  return { Client: MockClient, Pool: vi.fn() };
-});
-
 import type { ConfigService } from '@nestjs/config';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnvKey } from '../../../../../../config/env/env-keys.enum.js';
 import type { PostgresExtensionProbeService } from '../../../../../../prisma/index.js';
 import { VectorStoreFactory } from './vector-store.factory.js';
 
+const { createLucentVectorStore } = vi.hoisted(() => ({
+  createLucentVectorStore: vi.fn(),
+}));
+
+vi.mock('./vector-store.create.js', () => ({
+  createLucentVectorStore,
+}));
+
 describe('VectorStoreFactory', () => {
   function createFactory(options: {
-    databaseUrl?: string;
-    hasEmbeddings?: boolean;
     vectorProvider?: string;
+    hasEmbeddings?: boolean;
     extensions?: { vector: boolean; pg_trgm: boolean; zhparser: boolean };
   }): VectorStoreFactory {
     const values: Record<string, string | undefined> = {
-      [EnvKey.DATABASE_URL]: options.databaseUrl,
+      [EnvKey.DATABASE_URL]: 'postgresql://localhost/db',
       [EnvKey.VECTOR_PROVIDER]: options.vectorProvider ?? 'pgvector',
     };
     const mockConfig = {
@@ -48,7 +28,7 @@ describe('VectorStoreFactory', () => {
 
     const mockLlmRuntime = {
       createEmbeddingModel: vi.fn(() =>
-        options.hasEmbeddings === false ? null : ({} as never),
+        options.hasEmbeddings === false ? null : ({ embed: true } as never),
       ),
       embeddingDimension: 8,
     } as unknown as VectorStoreFactory['llmRuntime'];
@@ -69,87 +49,84 @@ describe('VectorStoreFactory', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockEnsureTable.mockResolvedValue(undefined);
-  });
-
-  it('returns null when VECTOR_PROVIDER=none', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-      vectorProvider: 'none',
+    createLucentVectorStore.mockResolvedValue({
+      provider: 'pgvector',
+      store: { similaritySearchWithScore: vi.fn(), addDocuments: vi.fn() },
+      clear: vi.fn(),
+      dispose: vi.fn(),
     });
-    expect(await factory.getStore('test_table')).toBeNull();
   });
 
-  it('returns null when DATABASE_URL is not configured for pgvector', async () => {
-    const factory = createFactory({ databaseUrl: undefined });
+  it('returns null when VECTOR_PROVIDER=none without calling create', async () => {
+    const factory = createFactory({ vectorProvider: 'none' });
     expect(await factory.getStore('test_table')).toBeNull();
+    expect(createLucentVectorStore).not.toHaveBeenCalled();
   });
 
   it('returns null when embedding model is not configured', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-      hasEmbeddings: false,
-    });
+    const factory = createFactory({ hasEmbeddings: false });
     expect(await factory.getStore('test_table')).toBeNull();
+    expect(createLucentVectorStore).not.toHaveBeenCalled();
   });
 
-  it('returns null when vector extension is missing under pgvector', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-      extensions: { vector: false, pg_trgm: true, zhparser: true },
-    });
-    expect(await factory.getStore('leaflets')).toBeNull();
-    expect(mockEnsureTable).not.toHaveBeenCalled();
-  });
-
-  it('creates a pgvector store when DB, embeddings, and extension are ready', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-      extensions: { vector: true, pg_trgm: true, zhparser: true },
-    });
-    const store = await factory.getStore('leaflets');
-
-    expect(store).toBeDefined();
-    expect(store?.similaritySearchWithScore).toBeTypeOf('function');
-    expect(mockEnsureTable).toHaveBeenCalled();
-  });
-
-  it('caches the store for subsequent calls with the same table name', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-    });
-
+  it('creates and caches a store via createLucentVectorStore', async () => {
+    const factory = createFactory({});
     const store1 = await factory.getStore('leaflets');
     const store2 = await factory.getStore('leaflets');
 
+    expect(store1?.similaritySearchWithScore).toBeTypeOf('function');
     expect(store1).toBe(store2);
-    expect(mockEnsureTable).toHaveBeenCalledTimes(1);
+    expect(createLucentVectorStore).toHaveBeenCalledTimes(1);
+    expect(createLucentVectorStore.mock.calls[0]?.[0]).toMatchObject({
+      provider: 'pgvector',
+      collectionName: 'leaflets',
+      dimensions: 8,
+    });
   });
 
-  it('creates separate stores for different table names', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-    });
-
-    const store1 = await factory.getStore('leaflets');
-    const store2 = await factory.getStore('drugbank');
-
-    expect(mockEnsureTable).toHaveBeenCalledTimes(2);
-    expect(store1).toBeDefined();
-    expect(store2).toBeDefined();
+  it('creates separate stores for different collection names', async () => {
+    const factory = createFactory({});
+    await factory.getStore('leaflets');
+    await factory.getStore('drugbank');
+    expect(createLucentVectorStore).toHaveBeenCalledTimes(2);
   });
 
   it('deduplicates concurrent initialisation for the same table', async () => {
-    const factory = createFactory({
-      databaseUrl: 'postgresql://localhost/db',
-    });
+    let resolveCreate: (value: unknown) => void = () => undefined;
+    createLucentVectorStore.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
 
-    const [store1, store2] = await Promise.all([
+    const factory = createFactory({});
+    const pending = Promise.all([
       factory.getStore('concurrent_table'),
       factory.getStore('concurrent_table'),
     ]);
 
+    resolveCreate({
+      provider: 'pgvector',
+      store: { similaritySearchWithScore: vi.fn(), addDocuments: vi.fn() },
+      clear: vi.fn(),
+      dispose: vi.fn(),
+    });
+
+    const [store1, store2] = await pending;
     expect(store1).toBe(store2);
-    expect(mockEnsureTable).toHaveBeenCalledTimes(1);
+    expect(createLucentVectorStore).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes hasPgVectorExtension when a probe is injected', async () => {
+    const factory = createFactory({
+      extensions: { vector: true, pg_trgm: true, zhparser: true },
+    });
+    await factory.getStore('leaflets');
+    const args = createLucentVectorStore.mock.calls[0]?.[0] as {
+      hasPgVectorExtension?: () => Promise<boolean | null>;
+    };
+    expect(args.hasPgVectorExtension).toBeTypeOf('function');
+    await expect(args.hasPgVectorExtension?.()).resolves.toBe(true);
   });
 });

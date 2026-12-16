@@ -3,13 +3,17 @@
  * VECTOR_PROVIDER (pgvector needs `vector`; external stores do not).
  */
 import type { CapabilityRuntimeStatus } from '../config/capabilities/status-messages.js';
+import {
+  normalizeVectorProvider,
+  type VectorProviderChoice,
+} from '../config/vector/vector-provider.js';
 import type {
   PostgresExtensionName,
   PostgresExtensionProbeResult,
 } from './postgres-extension.probe.js';
 
-export type VectorProviderChoice =
-  'pgvector' | 'milvus' | 'qdrant' | 'chroma' | 'none';
+export type { VectorProviderChoice };
+export { normalizeVectorProvider };
 
 export type PostgresExtensionRow = {
   name: PostgresExtensionName;
@@ -127,17 +131,4 @@ export function buildPostgresExtensionsStatus(
     enableHint: null,
     extensions,
   };
-}
-
-export function normalizeVectorProvider(value: string): VectorProviderChoice {
-  switch (value.trim()) {
-    case 'milvus':
-    case 'qdrant':
-    case 'chroma':
-    case 'none':
-    case 'pgvector':
-      return value.trim() as VectorProviderChoice;
-    default:
-      return 'pgvector';
-  }
 }

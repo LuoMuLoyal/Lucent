@@ -12,6 +12,13 @@ export type LucentVectorStore = {
     k: number,
     filter?: Record<string, unknown>,
   ): Promise<Array<[Document, number]>>;
+  /** Ingest path — same documents the rebuild scripts write. */
+  addDocuments(
+    documents: Array<{
+      pageContent: string;
+      metadata?: Record<string, unknown>;
+    }>,
+  ): Promise<unknown>;
 };
 
 /** Translate Lucent metadata equality into a Qdrant payload filter. */
@@ -60,9 +67,15 @@ export function wrapWithMetadataFilter(
       k: number,
       filter?: unknown,
     ): Promise<Array<[Document, number]>>;
+    addDocuments?(
+      documents: Array<{
+        pageContent: string;
+        metadata?: Record<string, unknown>;
+      }>,
+    ): Promise<unknown>;
   },
   translate: (filter: Record<string, unknown> | undefined) => unknown,
-): LucentVectorStore {
+): Pick<LucentVectorStore, 'similaritySearchWithScore'> {
   return {
     similaritySearchWithScore(query, k, filter) {
       return store.similaritySearchWithScore(query, k, translate(filter));
