@@ -8982,12 +8982,29 @@ components:
             envKey: LIGHTRAG_ENABLED
             declared: true
             composeProfile: lightrag
+            backendOwnership: sidecar
           - id: storage
             kind: choice
             label: Object storage
             envKey: STORAGE_PROVIDER
             declared: s3
             composeProfile: rustfs
+            backendOwnership: lucent
+            choices:
+              - s3
+              - tencent-cos
+              - ali-oss
+              - local
+          - id: push
+            kind: choice
+            label: Push provider
+            envKey: PUSH_PROVIDER
+            declared: none
+            backendOwnership: lucent
+            choices:
+              - none
+              - log
+              - jpush
         health:
           status: ok
           details:
@@ -17432,14 +17449,57 @@ components:
             - type: string
         composeProfile:
           type: string
+        composeProfiles:
+          type: array
+          items:
+            type: string
         nestModule:
           type: string
+        backendOwnership:
+          type: string
+          enum:
+            - lucent
+            - sidecar
+        choices:
+          type: array
+          items:
+            type: string
+        requires:
+          type: array
+          items:
+            type: string
+        conflicts:
+          type: array
+          items:
+            type: string
+        sidecarBackends:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDependenciesCapabilitiesSidecarBackends"
       required:
         - id
         - kind
         - label
         - envKey
         - declared
+      additionalProperties: false
+    AdminDependenciesCapabilitiesSidecarBackends:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        envKeys:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+      required:
+        - id
+        - label
+        - envKeys
       additionalProperties: false
     AdminDependenciesHealth:
       type: object
