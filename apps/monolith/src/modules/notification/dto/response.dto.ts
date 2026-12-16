@@ -15,6 +15,10 @@ export const notificationSettingsSchema = z.object({
   isSleepReminderEnabled: z.boolean(),
   sleepBedtimeMinutes: z.number().int().nullable(),
   sleepWakeTimeMinutes: z.number().int().nullable(),
+  isProactiveAssistantEnabled: z.boolean(),
+  isDndEnabled: z.boolean(),
+  dndStartMinutes: z.number().int().nullable(),
+  dndEndMinutes: z.number().int().nullable(),
   configured: z
     .boolean()
     .describe('Whether the user has a persisted preference row.'),

@@ -19,6 +19,10 @@ export const NOTIFICATION_PREFERENCE_DEFAULTS = {
   isSleepReminderEnabled: false,
   sleepBedtimeMinutes: null,
   sleepWakeTimeMinutes: null,
+  isProactiveAssistantEnabled: false,
+  isDndEnabled: false,
+  dndStartMinutes: null,
+  dndEndMinutes: null,
 } as const;
 
 const HEALTH_ALERT_RULE_IDS = new Set([
@@ -77,7 +81,9 @@ export class NotificationService {
   ): ResultAsync<NotificationSettingsDataDto, DomainFailure> {
     const minutesFailure =
       this.validateMinutes(dto.sleepBedtimeMinutes, 'sleepBedtimeMinutes') ??
-      this.validateMinutes(dto.sleepWakeTimeMinutes, 'sleepWakeTimeMinutes');
+      this.validateMinutes(dto.sleepWakeTimeMinutes, 'sleepWakeTimeMinutes') ??
+      this.validateMinutes(dto.dndStartMinutes, 'dndStartMinutes') ??
+      this.validateMinutes(dto.dndEndMinutes, 'dndEndMinutes');
     if (minutesFailure != null) {
       return errAsync(minutesFailure);
     }
@@ -109,6 +115,13 @@ export class NotificationService {
             NOTIFICATION_PREFERENCE_DEFAULTS.isSleepReminderEnabled,
           sleepBedtimeMinutes: dto.sleepBedtimeMinutes ?? null,
           sleepWakeTimeMinutes: dto.sleepWakeTimeMinutes ?? null,
+          isProactiveAssistantEnabled:
+            dto.isProactiveAssistantEnabled ??
+            NOTIFICATION_PREFERENCE_DEFAULTS.isProactiveAssistantEnabled,
+          isDndEnabled:
+            dto.isDndEnabled ?? NOTIFICATION_PREFERENCE_DEFAULTS.isDndEnabled,
+          dndStartMinutes: dto.dndStartMinutes ?? null,
+          dndEndMinutes: dto.dndEndMinutes ?? null,
         },
         update: data,
       }),
@@ -137,6 +150,18 @@ export class NotificationService {
     if (dto.sleepWakeTimeMinutes !== undefined) {
       data.sleepWakeTimeMinutes = dto.sleepWakeTimeMinutes;
     }
+    if (dto.isProactiveAssistantEnabled !== undefined) {
+      data.isProactiveAssistantEnabled = dto.isProactiveAssistantEnabled;
+    }
+    if (dto.isDndEnabled !== undefined) {
+      data.isDndEnabled = dto.isDndEnabled;
+    }
+    if (dto.dndStartMinutes !== undefined) {
+      data.dndStartMinutes = dto.dndStartMinutes;
+    }
+    if (dto.dndEndMinutes !== undefined) {
+      data.dndEndMinutes = dto.dndEndMinutes;
+    }
     return data;
   }
 
@@ -162,6 +187,10 @@ export class NotificationService {
     isSleepReminderEnabled: boolean;
     sleepBedtimeMinutes: number | null;
     sleepWakeTimeMinutes: number | null;
+    isProactiveAssistantEnabled: boolean;
+    isDndEnabled: boolean;
+    dndStartMinutes: number | null;
+    dndEndMinutes: number | null;
     updatedAt: Date;
   }): NotificationSettingsDataDto {
     return {
@@ -171,6 +200,10 @@ export class NotificationService {
       isSleepReminderEnabled: row.isSleepReminderEnabled,
       sleepBedtimeMinutes: row.sleepBedtimeMinutes,
       sleepWakeTimeMinutes: row.sleepWakeTimeMinutes,
+      isProactiveAssistantEnabled: row.isProactiveAssistantEnabled,
+      isDndEnabled: row.isDndEnabled,
+      dndStartMinutes: row.dndStartMinutes,
+      dndEndMinutes: row.dndEndMinutes,
       configured: true,
       updatedAt: row.updatedAt.toISOString(),
     };

@@ -44,6 +44,30 @@ export const updateNotificationPreferencesSchema = z
       .describe('Wake time as minutes after local midnight.')
       .nullable()
       .optional(),
+    isProactiveAssistantEnabled: z
+      .boolean()
+      .describe('Enable proactive assistant follow-ups (tickets wake).')
+      .optional(),
+    isDndEnabled: z
+      .boolean()
+      .describe('Enable do-not-disturb quiet hours for proactive wake.')
+      .optional(),
+    dndStartMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(1439)
+      .describe('DND start as minutes after local midnight.')
+      .nullable()
+      .optional(),
+    dndEndMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(1439)
+      .describe('DND end as minutes after local midnight.')
+      .nullable()
+      .optional(),
   })
   .strict();
 

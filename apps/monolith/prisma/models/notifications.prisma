@@ -18,16 +18,22 @@ enum UserNotificationType {
 /// generic user settings because server-side notification producers consume
 /// these values as delivery gates.
 model UserNotificationSettings {
-  userId                  String   @id @map("user_id")
-  isHealthAlertsEnabled   Boolean  @default(true) @map("is_health_alerts_enabled")
-  isWeeklyInsightEnabled  Boolean  @default(false) @map("is_weekly_insight_enabled")
-  isWaterRemindersEnabled Boolean  @default(true) @map("is_water_reminders_enabled")
-  isSleepReminderEnabled  Boolean  @default(false) @map("is_sleep_reminder_enabled")
-  sleepBedtimeMinutes     Int?     @map("sleep_bedtime_minutes")
-  sleepWakeTimeMinutes    Int?     @map("sleep_wake_time_minutes")
-  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                       String   @id @map("user_id")
+  isHealthAlertsEnabled        Boolean  @default(true) @map("is_health_alerts_enabled")
+  isWeeklyInsightEnabled       Boolean  @default(false) @map("is_weekly_insight_enabled")
+  isWaterRemindersEnabled      Boolean  @default(true) @map("is_water_reminders_enabled")
+  isSleepReminderEnabled       Boolean  @default(false) @map("is_sleep_reminder_enabled")
+  sleepBedtimeMinutes          Int?     @map("sleep_bedtime_minutes")
+  sleepWakeTimeMinutes         Int?     @map("sleep_wake_time_minutes")
+  /// Gate for tickets wake / proactive assistant follow-ups (default off).
+  isProactiveAssistantEnabled  Boolean  @default(false) @map("is_proactive_assistant_enabled")
+  /// Server-side DND; maps to Gate quiet hours when enabled.
+  isDndEnabled                 Boolean  @default(false) @map("is_dnd_enabled")
+  dndStartMinutes              Int?     @map("dnd_start_minutes")
+  dndEndMinutes                Int?     @map("dnd_end_minutes")
+  createdAt                    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
 }
