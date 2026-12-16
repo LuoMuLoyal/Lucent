@@ -40,7 +40,7 @@ describe('JpushPushProvider', () => {
     ).toBe(false);
   });
 
-  it('is not configured when JPUSH_ENABLED is false even with credentials', () => {
+  it('is not configured when push provider is disabled even with credentials', () => {
     expect(
       new JpushPushProvider(buildConfig({ enabled: false })).isConfigured,
     ).toBe(false);
@@ -57,7 +57,7 @@ describe('JpushPushProvider', () => {
 
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(warnSpy.mock.calls[0]?.[0]).toContain(
-        'JPUSH_ENABLED is true but credentials are incomplete',
+        'PUSH_PROVIDER=jpush but credentials are incomplete',
       );
     } finally {
       if (previousNodeEnv === undefined) {

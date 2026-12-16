@@ -31,10 +31,10 @@ export class JpushPushProvider implements PushProvider {
       config.appKey.trim().length > 0 &&
       config.masterSecret.trim().length > 0;
     if (!config.enabled) {
-      this.logger.log('JPush disabled (JPUSH_ENABLED is not "true").');
+      this.logger.log('JPush disabled (PUSH_PROVIDER is not jpush).');
     } else if (!this.isConfigured && nodeEnv === 'production') {
       this.logger.warn(
-        'JPUSH_ENABLED is true but credentials are incomplete — push delivery is silently disabled.',
+        'PUSH_PROVIDER=jpush but credentials are incomplete — push delivery is silently disabled.',
       );
     }
     this.authorization = `Basic ${Buffer.from(

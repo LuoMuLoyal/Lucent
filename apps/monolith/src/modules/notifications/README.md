@@ -27,8 +27,10 @@ x-lucent-owner: backend
 
 ## 依赖方向
 
-- imports:`PrismaModule`;JPush 配置经 ConfigService 工厂注入
-  (`JpushPushProvider` / `PushDeliveryService` 都由 `useFactory` 装配)。
+- imports:`PrismaModule`；`PUSH_PROVIDER`（`none` / `log` / `jpush`）经
+  ConfigService 工厂绑定 `NonePushProvider` / `LogPushProvider` /
+  `JpushPushProvider`，再交给 `PushDeliveryService`。遗留 `JPUSH_ENABLED`
+  仅在 `PUSH_PROVIDER=none` 时回落为 jpush。
 - 被引用:exports `NotificationsService`、`PushDeliveryService`、
   `INotificationSender`;经 barrel 消费方 `auth`(安全通知、密码变更)、
   `reminder`(提醒派发)、`notification`(周报)、

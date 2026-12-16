@@ -4,6 +4,7 @@ import { jpushConfig } from './jpush.config.js';
 
 describe('jpushConfig', () => {
   const keys = [
+    EnvKey.PUSH_PROVIDER,
     EnvKey.JPUSH_ENABLED,
     EnvKey.JPUSH_APP_KEY,
     EnvKey.JPUSH_MASTER_SECRET,
@@ -43,8 +44,8 @@ describe('jpushConfig', () => {
     });
   });
 
-  it('reads and normalizes configured values', () => {
-    process.env[EnvKey.JPUSH_ENABLED] = 'true';
+  it('enables when PUSH_PROVIDER=jpush', () => {
+    process.env[EnvKey.PUSH_PROVIDER] = 'jpush';
     process.env[EnvKey.JPUSH_APP_KEY] = ' appkey-1 ';
     process.env[EnvKey.JPUSH_MASTER_SECRET] = ' secret-1 ';
     process.env[EnvKey.JPUSH_APNS_PRODUCTION] = 'true';
@@ -57,5 +58,20 @@ describe('jpushConfig', () => {
       apnsProduction: true,
       apiBaseUrl: 'https://api.jpush.cn/',
     });
+  });
+
+  it('honours legacy JPUSH_ENABLED when PUSH_PROVIDER is unset', () => {
+    process.env[EnvKey.JPUSH_ENABLED] = 'true';
+    process.env[EnvKey.JPUSH_APP_KEY] = 'appkey-1';
+    process.env[EnvKey.JPUSH_MASTER_SECRET] = 'secret-1';
+
+    expect(jpushConfig().enabled).toBe(true);
+  });
+
+  it('lets PUSH_PROVIDER=log win over legacy JPUSH_ENABLED', () => {
+    process.env[EnvKey.PUSH_PROVIDER] = 'log';
+    process.env[EnvKey.JPUSH_ENABLED] = 'true';
+
+    expect(jpushConfig().enabled).toBe(false);
   });
 });
