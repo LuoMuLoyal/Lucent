@@ -337,6 +337,18 @@ export enum EnvKey {
    * to boot without a key of the right length.
    */
   CONNECTOR_ENCRYPTION_KEY = 'CONNECTOR_ENCRYPTION_KEY',
+  /**
+   * AES-256-GCM key for user-configured assistant model credentials (base64,
+   * 32 bytes). Independent from the connector key; never enters the runtime
+   * snapshot and production refuses to boot without it.
+   */
+  ASSISTANT_MODEL_ENCRYPTION_KEY = 'ASSISTANT_MODEL_ENCRYPTION_KEY',
+  /** Explicit deployment opt-in for private / loopback model endpoints. */
+  ASSISTANT_MODEL_ALLOW_PRIVATE_ENDPOINTS = 'ASSISTANT_MODEL_ALLOW_PRIVATE_ENDPOINTS',
+  /** Public base URL where the server receives OAuth callbacks. */
+  ASSISTANT_MODEL_OAUTH_CALLBACK_URL = 'ASSISTANT_MODEL_OAUTH_CALLBACK_URL',
+  /** Registered OAuth application identifiers/secrets, per provider. */
+  ASSISTANT_MODEL_OAUTH_APPS = 'ASSISTANT_MODEL_OAUTH_APPS',
   CONNECTOR_DEFAULT_TIMEOUT_MS = 'CONNECTOR_DEFAULT_TIMEOUT_MS',
   CONNECTOR_MAX_TOOLS_PER_SERVER = 'CONNECTOR_MAX_TOOLS_PER_SERVER',
   CONNECTOR_MAX_SERVERS_PER_USER = 'CONNECTOR_MAX_SERVERS_PER_USER',

@@ -85,6 +85,12 @@ model User {
   productEvents                  UserProductEventLog[]
   layouts                        Layout[]
   connectors                     UserConnector[]
+  assistantModelProviders        AssistantModelProvider[]
+  assistantModelConnections      AssistantModelConnection[]
+  assistantModels                AssistantModel[]
+  assistantModelSelection        AssistantModelSelection?
+  assistantModelCredentials      AssistantModelCredential[]
+  assistantModelOAuthStates      AssistantModelOAuthState[]
   skills                         UserSkill[]
   agentThreads                   AgentThread[]
   agentTriggers                  AgentTrigger[]
