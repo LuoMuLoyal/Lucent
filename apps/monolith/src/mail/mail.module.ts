@@ -4,7 +4,7 @@ import type { ConfigType } from '@nestjs/config';
 import { mailConfig } from '../config/services/mail.config.js';
 import { LogMailTransport } from './log.transport.js';
 import { MailQueueService } from './queue.service.js';
-import { MailService } from './service.js';
+import { MailService } from './mail.service.js';
 import { MailTransportPort } from './transport.port.js';
 import { MailTransportService } from './transport.service.js';
 import { SmtpMailTransport } from './smtp.transport.js';

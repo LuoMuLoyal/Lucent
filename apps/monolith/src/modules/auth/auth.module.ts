@@ -4,7 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { UserModule } from '../user/user.module.js';
-import { MailModule } from '../../mail/module.js';
+import { MailModule } from '../../mail/mail.module.js';
 
 import { Sessions } from './domain/session/sessions.js';
 import { Accounts } from './domain/account/accounts.js';

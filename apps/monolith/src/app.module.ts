@@ -26,7 +26,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AdminMetricsModule } from './modules/admin/admin-metrics.module.js';
 import { AdminOpsModule } from './modules/admin/admin-ops.module.js';
-import { MailModule } from './mail/module.js';
+import { MailModule } from './mail/mail.module.js';
 import { PrismaModule } from './prisma/index.js';
 import { CacheConfigService } from './config/services/cache.config.js';
 import { AppController } from './app.controller.js';

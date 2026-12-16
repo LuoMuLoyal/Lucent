@@ -1,6 +1,6 @@
 import type { I18nService } from 'nestjs-i18n';
 import type { MailQueueService } from './queue.service.js';
-import { MailService } from './service.js';
+import { MailService } from './mail.service.js';
 import {
   renderVerificationCodeEmail,
   resolveEmailLocale,
