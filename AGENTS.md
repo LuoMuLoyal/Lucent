@@ -55,7 +55,8 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 - **生成物**：`docs/reference/generated/openapi.json`、`docs/reference/generated/openapi.yaml`、
   `docs/reference/generated/capabilities.json` 与 `docs/reference/generated/compodoc/`
   由 `pnpm export:openapi` / `pnpm export:capabilities` / `pnpm docs:compodoc` 产出，**禁止手改**。
-  Catalog 或 compose profile 变更后跑 `pnpm export:capabilities` 与 `pnpm capabilities:check`。
+  Catalog、preset、compose profile 或 env schema 变更后跑 `pnpm export:capabilities` 与
+  `pnpm capabilities:check`。自托管 lite 模板：仓库根 `.env.lite.example`。
 - **ADR**（`docs/reference/adr/NNNN-title.md`）是**可改写的文档**，不是追加账本：
   - 决策仍然成立但表述与代码不符 → **就地改正**，并把 `generated.at` 推到当天；
   - 决策被后来的 ADR 取代 → 正文顶部标 `Status: superseded by NNNN`，front-matter 置

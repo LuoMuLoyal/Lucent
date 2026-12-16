@@ -30,7 +30,7 @@ x-lucent-owner: backend
   `STORAGE_PROVIDER=s3` 对应 `rustfs`）。
 - **sidecar**：Lucent 只开关 / 调 HTTP；后端在 `infra/<sidecar>/.env`（例：LightRAG
   的 `LIGHTRAG_*_STORAGE`，官方变体见 `infra/lightrag/.env.example` 与
-  `.env.neo4j.example`）。
+  `.env.neo4j.example` / `.env.memgraph.example`）。
 
 规则：
 
@@ -48,7 +48,8 @@ x-lucent-owner: backend
 ## 配置加载方式
 
 Env 文件仅本地使用、不入库(`.env.development|production|test` 及对应 `.local` 覆盖);
-模板为 `.env.development.example` / `.env.test.example` / `.env.production.example`。
+模板为 `.env.development.example` / `.env.test.example` / `.env.production.example`；
+自托管最小集另有 `.env.lite.example`（对齐 `capabilities.json` 的 `presets.lite`）。
 加载优先级从高到低:`.env.<NODE_ENV>.local` → `.env.<NODE_ENV>`,没有根 `.env` 回退;
 运行时、Prisma CLI 与药品导入脚本共用同一解析顺序(`src/config/env/env-file-paths.ts`)。
 
@@ -848,13 +849,13 @@ base URL / key 不阻断启动。**这几个变量与上面的 `AI_*` 完全独�
 > （`leaflet:` / `qa:`）区分来源。需要真正隔离时应另起一个 sidecar 实例。
 
 **sidecar 自身的配置不在这里。** LightRAG 进程（Python 容器）读它自己那份独立 env
-文件：模板位于 `infra/lightrag/`（`env.example`，入库并作为 LightRAG 全部变量的
-唯一清单），使用时同目录复制去掉 `.example` 后缀；其中包含存储四件套
-（`LIGHTRAG_KV_STORAGE` / `LIGHTRAG_VECTOR_STORAGE` / `LIGHTRAG_GRAPH_STORAGE` /
-`LIGHTRAG_DOC_STATUS_STORAGE`）、独立 `POSTGRES_*` 与按角色分离的模型变量
-（`LLM_BINDING_*` / `EXTRACT_LLM_*` / `KEYWORD_LLM_*` / `QUERY_LLM_*` / `EMBEDDING_*` /
-`RERANK_*`）。单独一份文件的理由是**凭据暴露面**：共用 Lucent 的 `.env` 会让那个 Python
-容器读到 `JWT_*` / `DATABASE_URL` / 微信密钥，而这一点靠变量覆盖解决不了。
+文件：模板位于 `infra/lightrag/`（默认 `.env.example` = PG 四件套；图变体见
+`.env.neo4j.example` / `.env.memgraph.example`），使用时同目录复制去掉 `.example`
+后缀；其中包含存储四件套（`LIGHTRAG_*_STORAGE`）、独立 `POSTGRES_*` 与按角色分离的
+模型变量。图后端：`PGTableGraphStorage`（最轻，默认）/
+`Neo4JStorage` / `MemgraphStorage`（上游官方；勿与 neo4j 同机同开）。单独一份文件的
+理由是**凭据暴露面**：共用 Lucent 的 `.env` 会让那个 Python 容器读到 `JWT_*` /
+`DATABASE_URL` / 微信密钥，而这一点靠变量覆盖解决不了。
 
 两处唯一共享的值是 `LIGHTRAG_API_KEY` —— Lucent 侧的调用密钥与 sidecar env 里的同名项
 **必须一致**（鉴权握手，不是模型配置复用）。

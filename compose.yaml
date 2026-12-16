@@ -4,7 +4,9 @@
 # 在 `compose.graph.yaml`,监控机在 `compose.monitoring.yaml` —— 三份各跑一台。
 # 三台机器的角色与链路见 docs/reference/deployment.md,操作步骤见 docs/howto/deploy.md。
 #
-# 自托管 lite：`docker compose up -d` 只起 **core**（postgres / redis / app）。
+# 自托管 lite：复制 `.env.lite.example` → `.env`，`docker compose up -d` 只起
+# **core**（postgres / redis / app；`COMPOSE_PROFILES` 空）。预设见
+# `docs/reference/generated/capabilities.json` → `presets`。
 # 可选件用 profile，并与 app 侧 env 对齐（见 apps/monolith/.../capabilities/catalog.ts）：
 #   --profile rustfs        ↔ STORAGE_PROVIDER=s3（local / 云厂商不起 rustfs）
 #   --profile lightrag      ↔ LIGHTRAG_ENABLED=true（后端在 infra/lightrag/.env；
@@ -22,6 +24,7 @@
 #   --profile orchestrator  ↔ 既有编排器（catalog 豁免）
 #   --profile sentinel      ↔ Redis Sentinel（catalog 豁免）
 #   --profile neo4j         ↔ 单机自托管图库（英文 OAG）；通常与 semantica 同开
+#   --profile memgraph      ↔ LightRAG 轻量图后端（MemgraphStorage）；勿与 neo4j 同开
 #   --profile semantica     ↔ SEMANTICA_ENABLED=true 且本机起 sidecar
 #                             （BYO：不起 profile，只配 SEMANTICA_BASE_URL）
 #   --profile hypergraph    ↔ HYPERGRAPH_ENABLED=true 且本机起 TypeDB+服务
@@ -97,6 +100,8 @@ include:
     project_directory: .
   # 图能力（默认不起；与 compose.graph.yaml 共用同一批定义）
   - path: compose/graph/neo4j.yaml
+    project_directory: .
+  - path: compose/graph/memgraph.yaml
     project_directory: .
   - path: compose/graph/semantica.yaml
     project_directory: .

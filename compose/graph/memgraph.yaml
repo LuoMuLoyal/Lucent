@@ -1,0 +1,30 @@
+services:
+  # ── Memgraph（LightRAG 轻量图后端，Bolt / Cypher）────────────────
+  # 与 Neo4j 同端口默认 7687，**不要**与 neo4j profile 同时起。
+  # 仅服务 LightRAG `MemgraphStorage`；Semantica 仍绑定 Neo4j。
+  memgraph:
+    profiles: ['memgraph']
+    image: ${MEMGRAPH_IMAGE:-memgraph/memgraph:3.15.0}
+    restart: unless-stopped
+    # Community 默认可无鉴权；生产请在旁路加网络隔离或上游支持的认证配置。
+    expose:
+      - '7687'
+    ports:
+      # 仅运维 IP；勿对 0.0.0.0/0。
+      - '${MEMGRAPH_BOLT_PORT:-7687}:7687'
+    volumes:
+      - memgraph-data:/var/lib/memgraph
+    healthcheck:
+      # 与 LightRAG setup 模板一致：确认 Bolt 端口已在监听。
+      test:
+        [
+          'CMD-SHELL',
+          'PORT_HEX="$(printf ''%04X'' 7687)"; cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -q ":$${PORT_HEX} "',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  memgraph-data:
