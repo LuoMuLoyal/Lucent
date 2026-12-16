@@ -5,7 +5,7 @@ description: 环境变量与本地基线。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-03T00:00:00Z'
+  at: '2026-12-16T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -19,17 +19,29 @@ x-lucent-owner: backend
 可插拔组件只允许两种声明（目录：`apps/monolith/src/config/capabilities/catalog.ts`；
 `GET /api/v1/admin/dependencies` 的 `capabilities` 数组按此解析）：
 
-| 形态       | env 形状                           | 例子                                                                                    |
-| ---------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
-| **toggle** | `FOO_ENABLED=true\|false`          | `LIGHTRAG_ENABLED`、`MEM0_ENABLED`、`MCP_ENABLED`、`ADMIN_API_ENABLED`、`JPUSH_ENABLED` |
-| **choice** | `FOO_PROVIDER` / `FOO_DRIVER` 枚举 | `STORAGE_PROVIDER`、`MAIL_DRIVER`、`AI_PROVIDER`                                        |
+| 形态       | env 形状                                  | 例子                                                                                                   |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **toggle** | `FOO_ENABLED=true\|false`                 | `LIGHTRAG_ENABLED`、`MEM0_ENABLED`、`MCP_ENABLED`、`ADMIN_API_ENABLED`、`OTEL_ENABLED`                 |
+| **choice** | `FOO_PROVIDER` / `FOO_DRIVER` / mode 枚举 | `STORAGE_PROVIDER`、`MAIL_DRIVER`、`AI_PROVIDER`、`PUSH_PROVIDER`、`OTEL_EXPORTER_MODE`、`WORKER_MODE` |
+
+所有权：
+
+- **lucent**：Nest 绑定实现（如对象存储、推送）；compose 用 `profilesByChoice`（例：仅
+  `STORAGE_PROVIDER=s3` 对应 `rustfs`）。
+- **sidecar**：Lucent 只开关 / 调 HTTP；后端在 `infra/<sidecar>/.env`（例：LightRAG
+  的 `LIGHTRAG_*_STORAGE`，官方变体见 `infra/lightrag/.env.example` 与
+  `.env.neo4j.example`）。
 
 规则：
 
 - 只有声明为启用 / 选中的实现，才强制对应密钥；其它实现的残留键忽略。
-- Compose 主站可选进程用 **profile** 对齐 toggle（`compose.yaml` 文件头）；默认
-  `docker compose up -d` 只起 postgres / redis / app（`WORKER_MODE` 默认 `full` 单进程，
-  独立 `worker` 容器是 `--profile worker`，不是必选）。
+- Compose 主站可选进程用 **profile** 对齐声明（`compose.yaml` 文件头）；`mq` /
+  `orchestrator` / `sentinel` 为 catalog 豁免 profile。默认 `docker compose up -d`
+  只起 postgres / redis / app（`WORKER_MODE` 默认 `full`）。
+- `OTEL_EXPORTER_MODE=bundled` 且 `OTEL_ENABLED=true` 才起 `observability`；
+  `external` 时自备 OTLP 端点。
+- `PUSH_PROVIDER`：`none` / `log` / `jpush`。遗留 `JPUSH_ENABLED=true` 仅在
+  `PUSH_PROVIDER` 为默认 `none` 时仍选用 jpush。
 - `ADMIN_CONSOLE_ENABLED` 只管 `/admin` SPA 挂载；`ADMIN_API_ENABLED` 控制是否装载
   `AdminModule`（`/api/v1/admin/*`）。
 
@@ -182,7 +194,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `JPUSH_API_BASE_URL`                      | 否   | `https://api.jpush.cn`      | 极光推送 API 地址；自建或代理时覆盖                                          |
 | `JPUSH_APNS_PRODUCTION`                   | 否   | `false`                     | 推送是否走 APNs 生产环境                                                     |
 | `JPUSH_APP_KEY`                           | 否   | —                           | 极光推送 AppKey；留空则远程推送静默关闭                                      |
-| `JPUSH_ENABLED`                           | 否   | `false`                     | 是否启用极光推送；true 时才要求 JPUSH_APP_KEY / MASTER_SECRET                |
+| `JPUSH_ENABLED`                           | 否   | `false`                     | 遗留开关；仅当 `PUSH_PROVIDER=none` 时 `true` 仍选用 jpush                   |
 | `JPUSH_MASTER_SECRET`                     | 否   | —                           | 极光推送 MasterSecret；只从环境注入                                          |
 | `JWT_ACCESS_SECRET`                       | 是   | —                           | 访问令牌签名密钥，至少 32 字符                                               |
 | `JWT_ACCESS_TTL`                          | 否   | `7200`                      | 访问令牌有效期（秒）                                                         |
@@ -237,6 +249,8 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `OPENAPI_EXPORT_SKIP_DB_CONNECT`          | 否   | —                           | 导出 OpenAPI 时跳过真实数据库连接，仅内省不连库                              |
 | `OPENAPI_EXPORT_SKIP_REDIS`               | 否   | —                           | 导出 OpenAPI 时跳过 Redis 连接，避免离线环境卡住导出                         |
 | `OTEL_ENABLED`                            | 否   | `true`                      | 是否启用 OpenTelemetry 指标与链路；关闭后仍保留日志                          |
+| `OTEL_EXPORTER_MODE`                      | 否   | `bundled`                   | `bundled` 起本机 collector profile；`external` 自备 OTLP 端点                |
+| `PUSH_PROVIDER`                           | 否   | `none`                      | 推送实现：`none` / `log` / `jpush`                                           |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`             | 否   | —                           | OTLP 导出端点；留空表示只采集不导出                                          |
 | `OTEL_RESOURCE_ATTRIBUTES`                | 否   | —                           | OTLP 资源属性，逗号分隔的 key=value                                          |
 | `OTEL_SERVICE_NAME`                       | 否   | `lucent-monolith`           | OTLP 资源里上报的服务名                                                      |

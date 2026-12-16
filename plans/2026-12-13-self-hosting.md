@@ -220,7 +220,10 @@ docker run --rm --env-file .env <lucent image> doctor
 
 1. **数据库只有 PostgreSQL。** Prisma provider 与 `vector` / `zhparser` 扩展绑在这一种库上。安装器只提供「内置 Postgres」与「外部 Postgres」。外部实例必须能 `CREATE EXTENSION vector` 与 `zhparser`。不提供 MySQL / SQLite。今天 `postgres` 服务在 core 里、没有 profile；选外部时必须能不启动内置库（给该服务加 profile，lite 预设默认包含它）。
 2. **图组件在主站 compose 之外。** Neo4j、semantica、hypergraph 要变成主站 profile，或变成单机可以 `include` 的 addon，使一台机器能按 `COMPOSE_PROFILES` 拉起。内存提示至少带上 Neo4j 已有基线（heap 512m + pagecache 256m）。
-3. **目录没有「按取值选 profile」和依赖。** `storage` 的 `composeProfile` 固定为 `rustfs`，`local` 也会对上这个 profile。`requires` / `conflicts` / `profilesByChoice` 都还没有。
+3. **目录「按取值选 profile」与依赖（部分已落地）。** 2026-12-16 起 `catalog.ts` 已有
+   `profilesByChoice` / `requires` / `conflicts` / `backendOwnership`；`storage` 仅
+   `s3→rustfs`；`PUSH_PROVIDER` / `OTEL_EXPORTER_MODE` / LightRAG sidecar 后端菜单已声明。
+   仍缺：导出 `capabilities.json`、CI 与 compose 对账、preset 字段、安装器消费。
 4. **没有首次创建管理员。** 只有 `scripts/admin/seed-admin.ts`，且要求用户事先存在并完成邮箱验证。lite 的 `MAIL_DRIVER=log` 发不出验证信。需要一条空库引导：创建 `active`、视为已验证的账号并授予管理员，不依赖 SMTP。镜像入口今天会迁移，不会创建这个账号。
 5. **部署文档是三机、无 TLS。** 主路径改为单机 lite。增加反代 profile，自动 HTTPS。Caddy 与 Traefik 二选一；单机 lite 推荐 Caddy（一份 Caddyfile 即自动证书）。Traefik 留给以后的 Coolify 模板，不在第一版 profile 里再嵌一套。接入反代后再把 `TRUST_PROXY` 设为 true（`.env.production.example` 已写明：没有反代时设 true 会让客户端伪造 `X-Forwarded-For`）。
 6. **`LUCENT_IMAGE` 指向发布者私有 registry。** 终端用户路径需要公开的多架构镜像。数据库镜像 `LUCENT_DB_IMAGE` 同样是私有 registry 的必填项；semantica、hypergraph 今天也不是公开多架构镜像。第 7 步把这条路径真正依赖的镜像公开，否则 `compose up` 在别人的机器上拉不下来。
