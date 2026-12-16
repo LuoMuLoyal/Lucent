@@ -38,10 +38,19 @@ export interface ConversationMessage {
   content: string;
 }
 
+/** Non-secret provenance of the model that produced an assistant message. */
+export interface MessageGeneratedBy {
+  readonly providerName: string;
+  readonly modelId: string;
+  readonly modelName: string;
+  readonly reasoningEffort: string | null;
+}
+
 /** Message as persistence returns it. */
 export interface StoredConversationMessage extends ConversationMessage {
   id: string;
   usedTools: readonly string[];
+  generatedBy: MessageGeneratedBy | null;
   createdAt: Date;
 }
 
@@ -91,6 +100,37 @@ export function normalizeMessages(
  * stringified: a fabricated tool name would render in the client's source strip
  * as if the tool had run.
  */
+/** Reads `generatedBy` off a persisted row, rejecting malformed shapes. */
+export function readGeneratedBy(raw: unknown): MessageGeneratedBy | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const record = raw as Record<string, unknown>;
+  const providerName = record['providerName'];
+  const modelId = record['modelId'];
+  const modelName = record['modelName'];
+  const reasoningEffort = record['reasoningEffort'];
+  if (
+    typeof providerName !== 'string' ||
+    providerName.length === 0 ||
+    typeof modelId !== 'string' ||
+    modelId.length === 0 ||
+    typeof modelName !== 'string' ||
+    modelName.length === 0
+  ) {
+    return null;
+  }
+  if (reasoningEffort !== null && typeof reasoningEffort !== 'string') {
+    return null;
+  }
+  return {
+    providerName,
+    modelId,
+    modelName,
+    reasoningEffort: reasoningEffort ?? null,
+  };
+}
+
 export function readUsedTools(raw: unknown): string[] {
   if (!Array.isArray(raw)) {
     return [];

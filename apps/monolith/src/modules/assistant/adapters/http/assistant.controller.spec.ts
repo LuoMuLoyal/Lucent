@@ -233,6 +233,7 @@ describe('AssistantController', () => {
           role: 'assistant',
           content: 'Hello there',
           usedTools: [],
+          generatedBy: null,
           generatedAt: '2026-06-17T12:00:00.000Z',
           proposedActions: [
             {
@@ -310,6 +311,7 @@ describe('AssistantController', () => {
         role: 'assistant',
         content: 'Hello there',
         usedTools: [],
+        generatedBy: null,
         generatedAt: '2026-06-17T12:00:00.000Z',
         proposedActions: [
           {
@@ -376,6 +378,7 @@ describe('AssistantController', () => {
           role: 'user',
           content: '最近睡眠怎样？',
           usedTools: [],
+          generatedBy: null,
           createdAt: '2026-06-18T10:00:00.000Z',
         },
       ],
@@ -399,6 +402,7 @@ describe('AssistantController', () => {
           role: 'user',
           content: '最近睡眠怎样？',
           usedTools: [],
+          generatedBy: null,
           createdAt: '2026-06-18T10:00:00.000Z',
         },
       ],
@@ -420,6 +424,7 @@ describe('AssistantController', () => {
             role: 'user',
             content: '最近睡眠怎样？',
             usedTools: [],
+            generatedBy: null,
             createdAt: '2026-06-18T10:00:00.000Z',
           },
         ],
@@ -443,6 +448,7 @@ describe('AssistantController', () => {
           role: 'user',
           content: '最近睡眠怎样？',
           usedTools: [],
+          generatedBy: null,
           createdAt: '2026-06-18T10:00:00.000Z',
         },
       ],
@@ -519,6 +525,7 @@ describe('AssistantController', () => {
             role: 'user',
             content: '最近睡眠怎样？',
             usedTools: [],
+            generatedBy: null,
             createdAt: '2026-06-18T10:00:00.000Z',
           },
         ],
@@ -543,6 +550,7 @@ describe('AssistantController', () => {
           role: 'user',
           content: '最近睡眠怎样？',
           usedTools: [],
+          generatedBy: null,
           createdAt: '2026-06-18T10:00:00.000Z',
         },
       ],
@@ -728,6 +736,7 @@ describe('AssistantController', () => {
           role: 'assistant',
           content: '新的回答',
           usedTools: [],
+          generatedBy: null,
           generatedAt: '2026-08-17T12:00:00.000Z',
         });
       },
@@ -760,6 +769,7 @@ describe('AssistantController', () => {
         role: 'assistant',
         content: '新的回答',
         usedTools: [],
+        generatedBy: null,
         generatedAt: '2026-08-17T12:00:00.000Z',
       },
     });

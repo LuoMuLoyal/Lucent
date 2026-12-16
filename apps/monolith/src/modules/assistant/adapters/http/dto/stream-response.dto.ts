@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { assistantProposedActionSchema } from './proposed-action.dto.js';
+import { assistantMessageGeneratedBySchema } from './conversation-response.dto.js';
 
 /**
  * Standard Schema (zod 4) for the client-facing projection of tool metadata
@@ -113,6 +114,9 @@ export const assistantMessageDataSchema = z.object({
     .describe(
       'Tool names actually used during generation. Allowed values follow the assistant tool contract.',
     ),
+  generatedBy: assistantMessageGeneratedBySchema
+    .nullable()
+    .describe('Model provenance for this generated reply.'),
   generatedAt: z
     .string()
     .describe('ISO-8601 timestamp for the final assistant reply.'),

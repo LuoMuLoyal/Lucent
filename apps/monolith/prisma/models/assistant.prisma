@@ -41,6 +41,8 @@ model AssistantMessage {
   role           AssistantMessageRole
   content        String
   usedTools      Json?                 @map("used_tools") @db.JsonB
+  /// Non-secret provenance of the model that generated an assistant reply.
+  generatedBy    Json?                 @map("generated_by") @db.JsonB
   createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

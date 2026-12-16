@@ -91,6 +91,7 @@ describe('PrismaConversations', () => {
             role: 'user',
             content: 'q',
             usedTools: [],
+            generatedBy: null,
             createdAt: T0,
           },
           {
@@ -98,6 +99,7 @@ describe('PrismaConversations', () => {
             role: 'assistant',
             content: 'a',
             usedTools: [],
+            generatedBy: null,
             createdAt: T0,
           },
         ],
@@ -171,8 +173,20 @@ describe('PrismaConversations', () => {
       title: 'hello',
       assistantAt: T0,
       messages: [
-        { role: 'user', content: 'q', usedTools: [], createdAt: userAt },
-        { role: 'assistant', content: 'a', usedTools: [], createdAt: T0 },
+        {
+          role: 'user',
+          content: 'q',
+          usedTools: [],
+          generatedBy: null,
+          createdAt: userAt,
+        },
+        {
+          role: 'assistant',
+          content: 'a',
+          usedTools: [],
+          generatedBy: null,
+          createdAt: T0,
+        },
       ],
     });
 

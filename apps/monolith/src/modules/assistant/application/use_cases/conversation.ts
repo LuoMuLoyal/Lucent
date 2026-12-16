@@ -34,6 +34,7 @@ import {
 import {
   normalizeMessages,
   type ConversationMessage,
+  type MessageGeneratedBy,
 } from '../../domain/conversation/message.js';
 import {
   ASSISTANT_CONVERSATIONS,
@@ -58,6 +59,7 @@ export interface ConversationView {
     role: 'user' | 'assistant';
     content: string;
     usedTools: string[];
+    generatedBy: MessageGeneratedBy | null;
     createdAt: string;
   }>;
   lastMessageAt: string | null;
@@ -191,6 +193,7 @@ export class Conversations {
     messages: readonly ConversationMessage[];
     assistantContent: string;
     usedTools: readonly string[];
+    generatedBy?: MessageGeneratedBy | null;
   }): Promise<ConversationView> {
     const normalized = normalizeMessages(input.messages);
     const existing = await this.repository.findActive(input.userId);
@@ -216,6 +219,7 @@ export class Conversations {
       incoming: normalized,
       assistantContent: input.assistantContent,
       usedTools: input.usedTools,
+      generatedBy: input.generatedBy ?? null,
       assistantAt: now(),
     });
     if ('rule' in planned) {
@@ -242,6 +246,7 @@ export class Conversations {
     userId: string,
     conversationId: string,
     content: string,
+    generatedBy: MessageGeneratedBy | null = null,
   ): Promise<ConversationView> {
     const record = await this.repository.find(userId, conversationId);
     if (record == null) {
@@ -253,6 +258,7 @@ export class Conversations {
     const conversation = Conversation.fromState(record);
     const planned = conversation.planStandaloneAssistantMessage({
       content,
+      generatedBy,
       at: now(),
     });
     if ('rule' in planned) {
@@ -393,6 +399,7 @@ function toView(record: ConversationState): ConversationView {
       role: message.role,
       content: message.content,
       usedTools: [...message.usedTools],
+      generatedBy: message.generatedBy,
       createdAt: message.createdAt.toISOString(),
     })),
     lastMessageAt: record.lastMessageAt?.toISOString() ?? null,

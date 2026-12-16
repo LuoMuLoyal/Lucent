@@ -14,6 +14,7 @@ import type {
   ToolDisabledReason,
   ToolName,
 } from '../../domain/policies/tool-permission.js';
+import type { MessageGeneratedBy } from '../../domain/conversation/message.js';
 import type { ProposedAction } from '../../domain/proposal/proposed-action.js';
 
 /** One tool's capability snapshot, as the capabilities endpoint reports it. */
@@ -65,6 +66,7 @@ export interface ConversationMessageView {
   role: 'user' | 'assistant';
   content: string;
   usedTools: string[];
+  generatedBy: MessageGeneratedBy | null;
   createdAt: string;
 }
 
@@ -136,6 +138,7 @@ export interface AssistantMessageDataView {
   content: string;
   generatedAt: string;
   usedTools: ToolName[];
+  generatedBy: MessageGeneratedBy | null;
   proposedActions?: ProposedAction[];
   toolDetails?: AssistantToolDetailView[];
 }

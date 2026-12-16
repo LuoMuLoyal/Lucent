@@ -44,6 +44,7 @@
 
 import {
   type ConversationMessage,
+  type MessageGeneratedBy,
   type MessageRole,
   type StoredConversationMessage,
   findAppendStartIndex,
@@ -98,6 +99,7 @@ export interface AppendedMessage {
   role: MessageRole;
   content: string;
   usedTools: readonly string[];
+  generatedBy: MessageGeneratedBy | null;
   createdAt: Date;
 }
 
@@ -300,6 +302,7 @@ export class Conversation {
     incoming: readonly ConversationMessage[];
     assistantContent: string;
     usedTools: readonly string[];
+    generatedBy?: MessageGeneratedBy | null;
     assistantAt: Date;
   }): { rule: ConversationRule } | { turn: ConversationTurn } {
     const problem = this.validate();
@@ -323,6 +326,7 @@ export class Conversation {
         role: message.role,
         content: message.content,
         usedTools: [] as readonly string[],
+        generatedBy: null,
         createdAt: new Date(
           input.assistantAt.getTime() - (newUserMessages.length - index),
         ),
@@ -331,6 +335,7 @@ export class Conversation {
         role: 'assistant' as const,
         content: reply,
         usedTools: [...input.usedTools],
+        generatedBy: input.generatedBy ?? null,
         createdAt: input.assistantAt,
       },
     ];
@@ -357,6 +362,7 @@ export class Conversation {
       role: message.role,
       content: message.content,
       usedTools: message.usedTools,
+      generatedBy: message.generatedBy,
       createdAt: message.createdAt,
     }));
     this.state.messages = orderMessages([...this.state.messages, ...appended]);
@@ -371,6 +377,7 @@ export class Conversation {
    */
   planStandaloneAssistantMessage(input: {
     content: string;
+    generatedBy?: MessageGeneratedBy | null;
     at: Date;
   }): { rule: ConversationRule } | { message: AppendedMessage } {
     const problem = this.validate();
@@ -386,6 +393,7 @@ export class Conversation {
         role: 'assistant',
         content,
         usedTools: [],
+        generatedBy: input.generatedBy ?? null,
         createdAt: input.at,
       },
     };
@@ -443,6 +451,7 @@ function truncate(value: string, max: number): string {
 /** Re-exported so persistence and the use cases import one module per aggregate. */
 export type {
   ConversationMessage,
+  MessageGeneratedBy,
   MessageRole,
   StoredConversationMessage,
 } from './message.js';

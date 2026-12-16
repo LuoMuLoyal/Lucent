@@ -234,6 +234,7 @@ export class AssistantStreamOrchestratorService {
       messages,
       assistantContent: result.content,
       usedTools: result.usedToolNames,
+      generatedBy: null,
     });
 
     return {
@@ -242,6 +243,7 @@ export class AssistantStreamOrchestratorService {
       content: result.content,
       generatedAt: nowIsoString(),
       usedTools: result.usedToolNames,
+      generatedBy: null,
       proposedActions: conversationResult.toolResults.flatMap(
         (toolResult) => toolResult.proposedActions ?? [],
       ),
@@ -307,6 +309,7 @@ export class AssistantStreamOrchestratorService {
       userId,
       conversationId,
       finalContent,
+      null,
     );
 
     return {
@@ -315,6 +318,7 @@ export class AssistantStreamOrchestratorService {
       content: finalContent,
       generatedAt: nowIsoString(),
       usedTools: [],
+      generatedBy: null,
       proposedActions: [],
       toolDetails: [],
     };

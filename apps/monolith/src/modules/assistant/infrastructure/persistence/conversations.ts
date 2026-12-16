@@ -22,7 +22,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   AssistantConversationStatus,
-  type Prisma,
+  Prisma,
 } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import {
@@ -33,7 +33,10 @@ import {
   type ConversationTurn,
   type StoredConversationMessage,
 } from '../../domain/conversation/conversation.js';
-import { readUsedTools } from '../../domain/conversation/message.js';
+import {
+  readGeneratedBy,
+  readUsedTools,
+} from '../../domain/conversation/message.js';
 import {
   REGENERATION_IDEMPOTENCY_WINDOW_MS,
   type ConversationRepositoryPort,
@@ -70,6 +73,7 @@ function toStoredMessage(row: {
   role: string;
   content: string;
   usedTools: unknown;
+  generatedBy: unknown;
   createdAt: Date;
 }): StoredConversationMessage {
   return {
@@ -79,6 +83,7 @@ function toStoredMessage(row: {
     role: row.role === 'assistant' ? 'assistant' : 'user',
     content: row.content,
     usedTools: readUsedTools(row.usedTools),
+    generatedBy: readGeneratedBy(row.generatedBy),
     createdAt: row.createdAt,
   };
 }
@@ -186,6 +191,10 @@ export class PrismaConversations implements ConversationRepositoryPort {
             role: message.role,
             content: message.content,
             usedTools: [...message.usedTools],
+            generatedBy:
+              message.generatedBy == null
+                ? Prisma.DbNull
+                : (message.generatedBy as unknown as Prisma.InputJsonValue),
             createdAt: message.createdAt,
           },
         });
@@ -212,6 +221,10 @@ export class PrismaConversations implements ConversationRepositoryPort {
           role: message.role,
           content: message.content,
           usedTools: [...message.usedTools],
+          generatedBy:
+            message.generatedBy == null
+              ? Prisma.DbNull
+              : (message.generatedBy as unknown as Prisma.InputJsonValue),
           createdAt: message.createdAt,
         },
       });

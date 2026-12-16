@@ -13,6 +13,9 @@ x-lucent-owner: backend
 
 # assistant
 
+助手消息持久化可空的 `generatedBy`（服务显示名、模型 ID、模型显示名、实际思考强度），
+旧消息与系统通知为空；来源不混入正文，也不进入缓存键或日志。
+
 基于 LangGraph 的多意图路由 AI 助手：SSE 流式对话、健康数据读取、药品知识
 检索（RAG）、日报/设置写入提案（HITL 确认）、跨对话记忆与对话持久化。
 历史契约细节见 `docs/archive/01-reference/contracts/assistant-contract.md` 与 `assistant-capabilities.md`。

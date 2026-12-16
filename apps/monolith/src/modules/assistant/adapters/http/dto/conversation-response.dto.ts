@@ -5,6 +5,24 @@ import { z } from 'zod';
  * client. Replaces the former `AssistantConversationMessageDto` response
  * class.
  */
+export const assistantMessageGeneratedBySchema = z.object({
+  providerName: z
+    .string()
+    .describe('Display name of the provider used for this reply.'),
+  modelId: z
+    .string()
+    .describe('Upstream model identifier used for this reply.'),
+  modelName: z
+    .string()
+    .describe('Display name of the model used for this reply.'),
+  reasoningEffort: z
+    .string()
+    .nullable()
+    .describe(
+      'Effective reasoning effort, or null when the model default applied.',
+    ),
+});
+
 export const assistantConversationMessageSchema = z.object({
   role: z
     .enum(['user', 'assistant'])
@@ -14,6 +32,11 @@ export const assistantConversationMessageSchema = z.object({
     .array(z.string())
     .describe(
       'Tool names recorded for this message. Non-empty for assistant messages that used tools.',
+    ),
+  generatedBy: assistantMessageGeneratedBySchema
+    .nullable()
+    .describe(
+      'Model provenance for assistant messages; null for user or legacy messages.',
     ),
   createdAt: z
     .string()

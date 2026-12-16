@@ -26,6 +26,7 @@ function stored(
     role,
     content,
     usedTools: [],
+    generatedBy: null,
     createdAt: new Date(T0.getTime() + offsetMs),
   };
 }
@@ -56,6 +57,7 @@ describe('Conversation', () => {
         ],
         assistantContent: 'answer',
         usedTools: [],
+        generatedBy: null,
         assistantAt,
       });
       if (!('turn' in plan)) throw new Error('expected a turn');
@@ -73,6 +75,7 @@ describe('Conversation', () => {
           role: 'user',
           content: 'q',
           usedTools: [],
+          generatedBy: null,
           createdAt: shared,
         },
         {
@@ -80,6 +83,7 @@ describe('Conversation', () => {
           role: 'assistant',
           content: 'a',
           usedTools: [],
+          generatedBy: null,
           createdAt: shared,
         },
       ]);
@@ -106,6 +110,7 @@ describe('Conversation', () => {
         ],
         assistantContent: 'answer',
         usedTools: [],
+        generatedBy: null,
         assistantAt: new Date(T0.getTime() + 1_000),
       });
       if (!('turn' in plan)) throw new Error('expected a turn');
@@ -124,6 +129,7 @@ describe('Conversation', () => {
         ],
         assistantContent: 'answer',
         usedTools: [],
+        generatedBy: null,
         assistantAt: new Date(T0.getTime() + 1_000),
       });
       if (!('turn' in plan)) throw new Error('expected a turn');
@@ -169,6 +175,7 @@ describe('Conversation', () => {
           incoming: [{ role: 'user', content: 'hi' }],
           assistantContent: 'answer',
           usedTools: [],
+          generatedBy: null,
           assistantAt: T0,
         }),
       ).toEqual({ rule: 'conversation_deleted' });
@@ -201,6 +208,7 @@ describe('Conversation', () => {
         incoming: [{ role: 'user', content: 'anything' }],
         assistantContent: 'answer',
         usedTools: [],
+        generatedBy: null,
         assistantAt: T0,
       });
       if (!('turn' in plan)) throw new Error('expected a turn');
@@ -267,6 +275,7 @@ describe('Conversation', () => {
           incoming: [{ role: 'user', content: 'hi' }],
           assistantContent: '   ',
           usedTools: [],
+          generatedBy: null,
           assistantAt: T0,
         }),
       ).toEqual({ rule: 'empty_assistant_reply' });
