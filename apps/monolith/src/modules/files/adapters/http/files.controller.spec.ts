@@ -6,6 +6,7 @@ import type { DomainFailure } from '../../../../common/result/index.js';
 import { FilesController } from './files.controller.js';
 import { createFileUploadResponseSchema } from './dto/create-file-upload.dto.js';
 import { FilesService } from '../../application/use_cases/create-upload.js';
+import { FileAttachmentsService } from '../../application/use_cases/attachments.js';
 
 describe('FilesController', () => {
   let controller: FilesController;
@@ -37,7 +38,10 @@ describe('FilesController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FilesController],
-      providers: [{ provide: FilesService, useValue: filesService }],
+      providers: [
+        { provide: FilesService, useValue: filesService },
+        { provide: FileAttachmentsService, useValue: {} },
+      ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })

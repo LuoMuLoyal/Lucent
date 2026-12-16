@@ -1,0 +1,22 @@
+// Domain: private user file attachments
+// Owning module: files
+//
+// Upload intent and verification record for user-private media. The object
+// bytes live in object storage; only the owner can resolve a signed URL or
+// load bytes server-side for assistant model input.
+
+model UserFileAttachment {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  objectKey   String   @unique @map("object_key")
+  contentType String   @map("content_type")
+  sizeBytes   Int      @map("size_bytes")
+  /// pending (awaiting upload/verification) | ready | failed
+  status      String   @default("pending")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("user_file_attachments")
+}

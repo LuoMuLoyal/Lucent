@@ -91,6 +91,7 @@ model User {
   assistantModelSelection        AssistantModelSelection?
   assistantModelCredentials      AssistantModelCredential[]
   assistantModelOAuthStates      AssistantModelOAuthState[]
+  fileAttachments                UserFileAttachment[]
   skills                         UserSkill[]
   agentThreads                   AgentThread[]
   agentTriggers                  AgentTrigger[]

@@ -66,4 +66,7 @@ export abstract class ObjectStorageRuntime {
   abstract createSignedGetUrl(input: SignedGetUrlInput): Promise<string>;
 
   abstract uploadBuffer(input: UploadBufferInput): Promise<void>;
+
+  /** Reads an object's full bytes server-side (private media, verification). */
+  abstract downloadBuffer(objectKey: string): Promise<Buffer>;
 }

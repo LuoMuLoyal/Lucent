@@ -54,3 +54,7 @@ common 存储基础设施面向客户端的薄封装。
 
 - `files.controller.spec.ts`
 - `services/files.service.spec.ts`
+
+## 附件
+
+`FileAttachmentsService` 提供私有图片附件上传意图、完成校验与助手模型输入取回。

@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, normalize, resolve, sep } from 'node:path';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -104,6 +104,11 @@ export class LocalStorageRuntime extends ObjectStorageRuntime {
     const absolute = this.resolveObjectPath(input.objectKey);
     await mkdir(dirname(absolute), { recursive: true });
     await writeFile(absolute, input.body);
+  }
+
+  async downloadBuffer(objectKey: string): Promise<Buffer> {
+    const absolute = this.resolveObjectPath(objectKey);
+    return readFile(absolute);
   }
 
   private assertConfigured(): void {

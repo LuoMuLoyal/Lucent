@@ -146,6 +146,16 @@ export class AliyunOssStorageRuntime extends ObjectStorageRuntime {
     });
   }
 
+  async downloadBuffer(objectKey: string): Promise<Buffer> {
+    const settings = this.settings();
+    const result = await this.clientFor(settings).get(objectKey);
+    const content: unknown = result.content;
+    if (Buffer.isBuffer(content)) return content;
+    if (typeof content === 'string') return Buffer.from(content);
+    if (content instanceof Uint8Array) return Buffer.from(content);
+    return Buffer.from(String(content));
+  }
+
   async uploadBuffer(input: UploadBufferInput): Promise<void> {
     const settings = this.settings();
     await this.clientFor(settings).put(input.objectKey, input.body, {

@@ -254,6 +254,25 @@ export class S3StorageRuntime extends ObjectStorageRuntime {
     );
   }
 
+  async downloadBuffer(objectKey: string): Promise<Buffer> {
+    const settings = this.settings();
+    this.ensureRegion(settings.region);
+    const result = await this.internalClient.send(
+      new GetObjectCommand({ Bucket: settings.bucket, Key: objectKey }),
+    );
+    if (result.Body == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'dependency',
+          code: 'DEPENDENCY_UNAVAILABLE',
+          detail: 'S3 object body is empty',
+        }),
+      );
+    }
+    const bytes = await result.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  }
+
   async uploadBuffer(input: UploadBufferInput): Promise<void> {
     const settings = this.settings();
     this.ensureRegion(settings.region);

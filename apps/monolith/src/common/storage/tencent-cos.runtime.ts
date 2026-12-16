@@ -142,6 +142,17 @@ export class TencentCosStorageRuntime extends ObjectStorageRuntime {
     );
   }
 
+  async downloadBuffer(objectKey: string): Promise<Buffer> {
+    const settings = this.settings();
+    const result = await this.cos.getObject({
+      Bucket: settings.bucket,
+      Region: settings.region,
+      Key: objectKey,
+    });
+    const body = result.Body;
+    return Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+  }
+
   async uploadBuffer(input: UploadBufferInput): Promise<void> {
     const settings = this.settings();
     await this.cos.putObject({
