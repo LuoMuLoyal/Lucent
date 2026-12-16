@@ -1,4 +1,5 @@
 import { EnvKey } from '../env/env-keys.enum.js';
+import { OPERATOR_AI_PROVIDER_CHOICES } from '../services/operator-ai-protocol.js';
 
 /**
  * Self-host capability slots. Each slot is either:
@@ -115,10 +116,10 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     envKey: EnvKey.AI_PROVIDER,
     label: 'AI provider (operator roles)',
     nestModule: 'LlmRuntimeModule',
-    choices: ['openai-compatible', ''] as const,
+    choices: OPERATOR_AI_PROVIDER_CHOICES,
     defaultDeclared: '',
     backendOwnership: 'lucent',
-    note: 'Operator role keys (AI_*_BASE_URL / API_KEY / MODEL) use the OpenAI-compatible gateway. User-configured models pick a wire protocol from modelProtocols in capabilities.json (pi-ai), independent of AI_PROVIDER.',
+    note: 'Operator roles share modelProtocols via AI_PROVIDER (openai-compatible aliases openai-completions). Per-role AI_*_BASE_URL / API_KEY / MODEL. User-configured models still pick protocol per provider in the models module; both paths execute through pi-ai.',
   },
   {
     id: 'lightrag',
@@ -129,7 +130,8 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     nestModule: 'AssistantModule (LightragClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
-    requires: ['ai=openai-compatible'],
+    // Any non-empty AI_PROVIDER; LightRAG's own LLM lives in infra/lightrag/.env.
+    requires: ['ai'],
     // LightRAG LLM keys live in infra/lightrag/.env — not Lucent AI_PROVIDER.
     sidecarBackends: [
       {

@@ -51,11 +51,22 @@
       "defaultDeclared": "",
       "nestModule": "LlmRuntimeModule",
       "choices": [
+        "",
         "openai-compatible",
-        ""
+        "openai-completions",
+        "openai-responses",
+        "openai-codex-responses",
+        "azure-openai-responses",
+        "anthropic-messages",
+        "google-generative-ai",
+        "google-interactions",
+        "google-vertex",
+        "bedrock-converse-stream",
+        "mistral-conversations",
+        "pi-messages"
       ],
       "backendOwnership": "lucent",
-      "note": "Operator role keys (AI_*_BASE_URL / API_KEY / MODEL) use the OpenAI-compatible gateway. User-configured models pick a wire protocol from modelProtocols in capabilities.json (pi-ai), independent of AI_PROVIDER."
+      "note": "Operator roles share modelProtocols via AI_PROVIDER (openai-compatible aliases openai-completions). Per-role AI_*_BASE_URL / API_KEY / MODEL. User-configured models still pick protocol per provider in the models module; both paths execute through pi-ai."
     },
     {
       "id": "lightrag",
@@ -67,7 +78,7 @@
       "nestModule": "AssistantModule (LightragClient)",
       "backendOwnership": "sidecar",
       "requires": [
-        "ai=openai-compatible"
+        "ai"
       ],
       "sidecarBackends": [
         {
@@ -791,11 +802,22 @@
         ]
       },
       "AI_PROVIDER": {
-        "description": "模型接入协议；当前只支持 OpenAI 兼容接口",
+        "description": "运营角色线协议：空=关闭；openai-compatible（别名 openai-completions）或 MODEL_PROTOCOLS 之一",
         "type": "string",
         "enum": [
+          "",
           "openai-compatible",
-          ""
+          "openai-completions",
+          "openai-responses",
+          "openai-codex-responses",
+          "azure-openai-responses",
+          "anthropic-messages",
+          "google-generative-ai",
+          "google-interactions",
+          "google-vertex",
+          "bedrock-converse-stream",
+          "mistral-conversations",
+          "pi-messages"
         ]
       },
       "AI_ANALYSIS_API_KEY": {

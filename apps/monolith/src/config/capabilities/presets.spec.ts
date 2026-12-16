@@ -36,7 +36,7 @@ describe('capability presets', () => {
   it('serializes presets with composeProfiles for capabilities.json', () => {
     const doc = buildCapabilityPresetsDocument();
     expect(doc.map((p) => p.id)).toEqual(['lite', 'standard', 'full']);
-    expect(doc.find((p) => p.id === 'lite')?.values.storage).toBe('local');
+    expect(doc.find((p) => p.id === 'lite')?.values['storage']).toBe('local');
     expect(doc.find((p) => p.id === 'standard')?.composeProfiles).toContain(
       'rustfs',
     );

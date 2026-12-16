@@ -22,6 +22,10 @@ import {
   HYPERGRAPH_DEFAULT_MAX_LIMIT,
   HYPERGRAPH_DEFAULT_TIMEOUT_MS,
 } from './sidecar-defaults.js';
+import {
+  OPERATOR_AI_PROVIDER_CHOICES,
+  resolveOperatorProtocol,
+} from '../services/operator-ai-protocol.js';
 
 /**
  * Supported runtime environments.
@@ -479,9 +483,11 @@ const envSchema = z.object({
   // plain `z.url()` would reject the shipped template. The "all keys in a role
   // group are set, or none are" rule lives in the superRefine below.
   [EnvKey.AI_PROVIDER]: z
-    .enum(['openai-compatible', ''])
+    .enum(OPERATOR_AI_PROVIDER_CHOICES)
     .optional()
-    .describe('模型接入协议；当前只支持 OpenAI 兼容接口'),
+    .describe(
+      '运营角色线协议：空=关闭；openai-compatible（别名 openai-completions）或 MODEL_PROTOCOLS 之一',
+    ),
   [EnvKey.AI_ANALYSIS_API_KEY]: optionalString.describe('分析角色的 API key'),
   [EnvKey.AI_ANALYSIS_BASE_URL]: optionalEmptyUri.describe(
     '分析角色的接入地址；留空则不启用该角色',
@@ -1438,7 +1444,11 @@ function assertAiEnvironment(
 
   if (!provider) {
     report(
-      `AI_PROVIDER is required when any AI role is configured; expected openai-compatible`,
+      `AI_PROVIDER is required when any AI role is configured; expected openai-compatible or a MODEL_PROTOCOLS value`,
+    );
+  } else if (resolveOperatorProtocol(provider) == null) {
+    report(
+      `AI_PROVIDER=${provider} is not a supported operator protocol (openai-compatible or MODEL_PROTOCOLS)`,
     );
   }
 
