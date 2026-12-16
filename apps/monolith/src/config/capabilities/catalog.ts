@@ -1,5 +1,16 @@
 import { EnvKey } from '../env/env-keys.enum.js';
 import { OPERATOR_AI_PROVIDER_CHOICES } from '../services/operator-ai-protocol.js';
+import {
+  buildCapabilityStatusMessages,
+  type CapabilityRuntimeStatus,
+} from './status-messages.js';
+
+export type { CapabilityRuntimeStatus } from './status-messages.js';
+export {
+  CAPABILITY_RUNTIME_STATUSES,
+  buildCapabilityStatusMessages,
+  toolDisabledMessage,
+} from './status-messages.js';
 
 /**
  * Self-host capability slots. Each slot is either:
@@ -443,6 +454,19 @@ export type CapabilityDeclaration = {
   envKey: string;
   /** Toggle: boolean. Choice: selected value (may be empty string). */
   declared: boolean | string;
+  /**
+   * Runtime posture for operators / UIs:
+   * active | inactive | degraded | blocked (see status-messages.ts).
+   */
+  status: CapabilityRuntimeStatus;
+  /** Always-present operator-facing explanation. */
+  operatorMessage: string;
+  /** End-user facing hint when the off/degraded state is user-visible. */
+  userMessage: string | null;
+  /** How to enable or leave degraded mode; null when already healthy. */
+  enableHint: string | null;
+  /** Catalog note (installers / advanced ops). */
+  note?: string;
   /** Resolved active compose profile for this declaration, if any. */
   composeProfile?: string;
   /** When a choice maps to multiple profiles. */
@@ -687,6 +711,15 @@ export function resolveCapabilityDeclarations(
       ? resolveSlotComposeProfiles(slot, declared)
       : [];
     const primaryProfile = profiles[0];
+    const messages = buildCapabilityStatusMessages({
+      id: slot.id,
+      kind: slot.kind,
+      envKey: slot.envKey,
+      label: slot.label,
+      declared,
+      requirementsMet,
+      ...(slot.note === undefined ? {} : { note: slot.note }),
+    });
 
     return {
       id: slot.id,
@@ -694,6 +727,11 @@ export function resolveCapabilityDeclarations(
       label: slot.label,
       envKey: slot.envKey,
       declared,
+      status: messages.status,
+      operatorMessage: messages.operatorMessage,
+      userMessage: messages.userMessage,
+      enableHint: messages.enableHint,
+      ...(slot.note === undefined ? {} : { note: slot.note }),
       ...(primaryProfile === undefined
         ? {}
         : { composeProfile: primaryProfile }),
