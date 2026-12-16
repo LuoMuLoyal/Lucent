@@ -49,10 +49,21 @@ interface HealthIndicator {
   durationMs?: number
 }
 
+interface PostgresExtensionRow {
+  name: 'vector' | 'pg_trgm' | 'zhparser'
+  present: boolean
+  role: string
+}
+
+interface PostgresExtensionsStatus extends CapabilityPosture {
+  extensions: PostgresExtensionRow[]
+}
+
 interface Dependencies {
   lightrag: SidecarStatus
   semantica: SidecarStatus
   mem0: SidecarStatus
+  postgresExtensions: PostgresExtensionsStatus
   capabilities: CapabilityDeclaration[]
   health: {
     status: 'ok' | 'error' | 'shutting_down'
@@ -101,6 +112,7 @@ function isDependencyStatus(
     value.lightrag !== undefined &&
     value.semantica !== undefined &&
     value.mem0 !== undefined &&
+    value.postgresExtensions !== undefined &&
     value.health !== undefined &&
     value.generatedAt !== undefined
   )
@@ -242,6 +254,67 @@ export function Dependencies() {
           )
         })}
       </div>
+
+      <Card>
+        <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+          <CardTitle className='text-base'>Postgres extensions</CardTitle>
+          {query.isLoading || !status?.postgresExtensions ? (
+            <Skeleton className='h-5 w-16' />
+          ) : (
+            <Badge
+              variant={postureBadgeVariant(status.postgresExtensions.status)}
+            >
+              {status.postgresExtensions.status}
+            </Badge>
+          )}
+        </CardHeader>
+        <CardContent className='space-y-3'>
+          {query.isLoading || !status?.postgresExtensions ? (
+            <Skeleton className='h-12 w-full' />
+          ) : (
+            <>
+              <p className='text-sm'>
+                {status.postgresExtensions.operatorMessage}
+              </p>
+              {status.postgresExtensions.enableHint ? (
+                <p className='font-mono text-xs text-muted-foreground'>
+                  {status.postgresExtensions.enableHint}
+                </p>
+              ) : null}
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Extension</TableHead>
+                    <TableHead>Present</TableHead>
+                    <TableHead>Role</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {status.postgresExtensions.extensions.map((extension) => (
+                    <TableRow key={extension.name}>
+                      <TableCell className='font-mono text-xs'>
+                        {extension.name}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            extension.present ? 'secondary' : 'destructive'
+                          }
+                        >
+                          {extension.present ? 'yes' : 'no'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className='max-w-md text-sm text-muted-foreground'>
+                        {extension.role}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
