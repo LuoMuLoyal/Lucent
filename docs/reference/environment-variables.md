@@ -78,14 +78,16 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
   纯 Postgres 镜像创建,重建 dev/test 卷即可补齐扩展二进制
 - 其余 sidecar **全部**在 profile 内,`pnpm dev:stack` 默认一个都不起:
 
-  | profile     | 服务                  | 何时需要                                                |
-  | ----------- | --------------------- | ------------------------------------------------------- |
-  | `lightrag`  | lightrag              | 中文散文检索(需模型 key,拖慢启动)                       |
-  | `semantica` | semantica(+ neo4j)    | 英文侧 OAG;neo4j 同时挂 `semantica`,因为 sidecar 依赖它 |
-  | `neo4j`     | neo4j                 | 只起图库(演示/排查);要用 sidecar 则用上面的 `semantica` |
-  | `mem0`      | mem0 + mem0-dashboard | 长期记忆                                                |
-  | `rnacos`    | rnacos                | 运行时配置中心                                          |
-  | `mq`        | rabbitmq              | 跨服务领域事件                                          |
+  | profile     | 服务                  | 何时需要                                                    |
+  | ----------- | --------------------- | ----------------------------------------------------------- |
+  | `lightrag`  | lightrag              | 中文散文检索(需模型 key,拖慢启动)                           |
+  | `semantica` | semantica(+ 图后端)   | 英文侧 OAG;需另开 `neo4j` 或 `falkordb`（按 GRAPH_BACKEND） |
+  | `neo4j`     | neo4j                 | 默认图库;与 `semantica` 同开（GRAPH_BACKEND=neo4j）         |
+  | `falkordb`  | falkordb              | Semantica 轻量图后端（GRAPH_BACKEND=falkordb；端口 6379）   |
+  | `memgraph`  | memgraph              | LightRAG `MemgraphStorage`；勿与 neo4j 同开（同 Bolt 端口） |
+  | `mem0`      | mem0 + mem0-dashboard | 长期记忆                                                    |
+  | `rnacos`    | rnacos                | 运行时配置中心                                              |
+  | `mq`        | rabbitmq              | 跨服务领域事件                                              |
 
   起法:`docker compose -f compose.dev.yaml --profile <name> up -d`。
   Jaeger 与 dev 的 redis/rustfs 一样**无 profile**,默认随栈启动(OTLP 追踪后端)
@@ -1104,10 +1106,17 @@ NEO4J_TX_TIMEOUT_MS # 默认 8000；同时用作 driver 的 connectionTimeout
 必须让客户端看见"暂不可用"而不是"确实没有证据"）。两条线**各自独立判定**：一个 sidecar
 挂掉不会把另一个的工具也标成不可用。
 
-**sidecar 自身的配置不在这里**：Neo4j URI / 凭据 / 库名 / 连接池 / 查询超时在它自己的
-env 文件里（模板位于 `infra/semantica/`，复制去掉后缀即为运行时文件，变量清单与
-semantica-service 仓的同名同义），与 Lucent 的 `DATABASE_URL` 完全独立（图在 Neo4j 中，
-**不进 Prisma 迁移域**，也没有共用的 Postgres database）。dev 也可以直接在本机跑（不起容器）：
+**sidecar 自身的配置不在这里**：图后端选择与连接参数在它自己的 env 文件里（模板
+`infra/semantica/.env.example`；FalkorDB 另见 `.env.falkordb.example`），与 Lucent 的
+`DATABASE_URL` 完全独立（图**不进 Prisma 迁移域**）。
+
+```text
+GRAPH_BACKEND          # neo4j（默认）| falkordb | apache-age | amazon-neptune
+NEO4J_* / FALKORDB_* / AGE_* / NEPTUNE_*   # 按 GRAPH_BACKEND 填对应一组
+```
+
+官方 Semantica GraphStore 四后端均已接入 sidecar；AGE / Neptune 为 BYO（无本仓
+compose 服务）。换后端须空库重灌，不能热切换。dev 也可以直接在本机跑（不起容器）：
 
 ```bash
 cd apps/ontology && uv run uvicorn semantica_service.main:app --port 8099
@@ -1115,15 +1124,16 @@ cd apps/ontology && uv run uvicorn semantica_service.main:app --port 8099
 # SEMANTICA_BASE_URL=http://127.0.0.1:8099
 ```
 
-**Neo4j 容器由编排提供**（图库机 `compose.graph.yaml`；本地 dev 在
-`compose.dev.yaml` 的 `neo4j-dev`，profile 门控。它同时挂在 `neo4j` 与 `semantica`
-两个 profile 下——后者要起 sidecar，而 sidecar 的 `depends_on` 指向它，compose 不接受
-依赖目标不在当前 profile 集合里）：
+**图库容器由编排提供**（图库机 `compose.graph.yaml`；主站可 `include` 同一批 yaml）：
 
 ```text
-NEO4J_PASSWORD  # 必填（按 :?required 硬失败）；同时用于 NEO4J_AUTH 与健康探针
-NEO4J_IMAGE     # 可选，默认 neo4j:5.26.31-community（钉补丁号，勿用浮动 tag）
+NEO4J_PASSWORD   # neo4j profile 必填（按 :?required 硬失败）
+NEO4J_IMAGE      # 可选，默认 neo4j:5.26.31-community（钉补丁号）
+FALKORDB_IMAGE   # 可选，默认 falkordb/falkordb:6.4.0
 ```
+
+`semantica` 对 `neo4j` / `falkordb` 的 `depends_on` 均为 `required: false`，按
+`GRAPH_BACKEND` 只起对应 profile 即可。
 
 > **⚠️ Neo4j 容器的环境变量有硬约束**：除 `NEO4J_AUTH` 外，任何 `NEO4J_` 前缀的变量
 > 都被当作配置键解析，**未声明的键会让容器拒绝启动**（`Failed to read config:

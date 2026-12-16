@@ -1,7 +1,9 @@
 services:
   semantica:
-    # 主站可选：`--profile semantica`（通常同时开 neo4j）；BYO 则不起本服务，
-    # 只配 app 的 SEMANTICA_BASE_URL。
+    # 主站可选：`--profile semantica`（图后端另开 neo4j 或 falkordb）；BYO 则
+    # 不起本服务，只配 app 的 SEMANTICA_BASE_URL。
+    # GRAPH_BACKEND 与连接参数在 infra/semantica/.env（neo4j|falkordb|
+    # apache-age|amazon-neptune）。AGE / Neptune 为 BYO，无本仓 compose 服务。
     profiles: ['semantica']
     image: ${SEMANTICA_IMAGE:-lucent-semantica:latest}
     restart: unless-stopped
@@ -9,7 +11,10 @@ services:
       - infra/semantica/.env
     environment:
       # 同一 compose 网络 → 走服务名;库独立于 lucent 的 Postgres。
-      NEO4J_URI: bolt://neo4j:7687
+      # 仅当 GRAPH_BACKEND=neo4j 时生效；FalkorDB 用 FALKORDB_HOST=falkordb。
+      NEO4J_URI: ${SEMANTICA_NEO4J_URI:-bolt://neo4j:7687}
+      FALKORDB_HOST: ${SEMANTICA_FALKORDB_HOST:-falkordb}
+      FALKORDB_PORT: ${SEMANTICA_FALKORDB_PORT:-6379}
     expose:
       - '8099'
     ports:
@@ -20,9 +25,15 @@ services:
       # 鉴权已经就位(API_TOKEN,见 infra/semantica/.env.example),所以这是
       # "发布端口 + bearer 鉴权"而不是"发布端口 + 裸奔"。
       - '8099:8099'
+    # 两个图后端 profile 互不强制：只起了 neo4j 或只起了 falkordb 时，
+    # 未启动的依赖标记为 optional，避免 compose 拒绝。
     depends_on:
       neo4j:
         condition: service_healthy
+        required: false
+      falkordb:
+        condition: service_healthy
+        required: false
     healthcheck:
       # /health 真借一条 Bolt 连接读图规模,图不可达时返回 503 → 探针如实失败。
       test:

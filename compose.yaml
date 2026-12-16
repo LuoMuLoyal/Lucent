@@ -23,8 +23,9 @@
 #   --profile worker        ↔ WORKER_MODE=worker（full/api 不起独立 worker）
 #   --profile orchestrator  ↔ 既有编排器（catalog 豁免）
 #   --profile sentinel      ↔ Redis Sentinel（catalog 豁免）
-#   --profile neo4j         ↔ 单机自托管图库（英文 OAG）；通常与 semantica 同开
+#   --profile neo4j         ↔ 单机自托管图库（英文 OAG 默认）；通常与 semantica 同开
 #   --profile memgraph      ↔ LightRAG 轻量图后端（MemgraphStorage）；勿与 neo4j 同开
+#   --profile falkordb      ↔ Semantica GRAPH_BACKEND=falkordb；可与 neo4j 并存
 #   --profile semantica     ↔ SEMANTICA_ENABLED=true 且本机起 sidecar
 #                             （BYO：不起 profile，只配 SEMANTICA_BASE_URL）
 #   --profile hypergraph    ↔ HYPERGRAPH_ENABLED=true 且本机起 TypeDB+服务
@@ -102,6 +103,8 @@ include:
   - path: compose/graph/neo4j.yaml
     project_directory: .
   - path: compose/graph/memgraph.yaml
+    project_directory: .
+  - path: compose/graph/falkordb.yaml
     project_directory: .
   - path: compose/graph/semantica.yaml
     project_directory: .

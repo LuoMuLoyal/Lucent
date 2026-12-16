@@ -2,11 +2,12 @@
 # ---------------------------------------------------------------------------
 # 本文件**只描述图库机**:Neo4j / semantica / hypergraph。主站在 `compose.yaml`,
 # 监控机在 `compose.monitoring.yaml` —— 三份各跑一台。
-# 图服务带 profile（neo4j / memgraph / semantica / hypergraph）：图库机在 `.env` 设
-# `COMPOSE_PROFILES=…`（见 `.env.graph.example`）。`memgraph` 仅给 LightRAG 用，
-# 与 `neo4j` 互斥（同默认 Bolt 7687）。主站也可 `include` 同一批 yaml。
-# BYO：不起 profile，只配 SEMANTICA_BASE_URL / NEO4J_URI / MEMGRAPH_URI /
-# HYPERGRAPH_GRPC_TARGET。
+# 图服务带 profile（neo4j / memgraph / falkordb / semantica / hypergraph）：图库机在
+# `.env` 设 `COMPOSE_PROFILES=…`（见 `.env.graph.example`）。`memgraph` 仅给
+# LightRAG 用，与 `neo4j` 互斥（同默认 Bolt 7687）。`falkordb` 给 Semantica
+# `GRAPH_BACKEND=falkordb`（端口 6379，可与 neo4j 并存）。主站也可 `include`
+# 同一批 yaml。BYO：不起 profile，只配 SEMANTICA_BASE_URL / NEO4J_URI /
+# MEMGRAPH_URI / FALKORDB_* / HYPERGRAPH_GRPC_TARGET。
 #
 # 为什么单独一份(而不是与主站共用 compose.yaml):
 #   本机只起 neo4j 与 semantica,与主站的服务集完全不相交。共用一份时,
@@ -43,6 +44,8 @@ include:
   - path: compose/graph/neo4j.yaml
     project_directory: .
   - path: compose/graph/memgraph.yaml
+    project_directory: .
+  - path: compose/graph/falkordb.yaml
     project_directory: .
   - path: compose/graph/semantica.yaml
     project_directory: .

@@ -1,0 +1,30 @@
+services:
+  # ── FalkorDB（Semantica 官方轻量图后端，Redis/Valkey 协议 + OpenCypher）──
+  # 与 Neo4j 无关；默认端口 6379，可与 neo4j/memgraph 同机并存。
+  # Semantica：`GRAPH_BACKEND=falkordb` + profile `falkordb` + `semantica`。
+  # LightRAG 上游尚未合入 FalkorDBStorage，本 profile 仅服务 Semantica。
+  falkordb:
+    profiles: ['falkordb']
+    image: ${FALKORDB_IMAGE:-falkordb/falkordb:6.4.0}
+    restart: unless-stopped
+    # 社区镜像默认可无口令；生产请网络隔离或设 REQUIREPASS 并同步 FALKORDB_PASSWORD。
+    expose:
+      - '6379'
+    ports:
+      # 仅运维 IP；勿对 0.0.0.0/0。
+      - '${FALKORDB_PORT:-6379}:6379'
+    volumes:
+      - falkordb-data:/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'redis-cli ping | grep -q PONG || valkey-cli ping | grep -q PONG',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  falkordb-data:
