@@ -27,7 +27,12 @@ interface CatalogModule {
     exemptComposeProfiles: string[];
     modelProtocols?: string[];
     envJsonSchema?: Record<string, unknown>;
+    presets?: unknown[];
   };
+}
+
+interface PresetsModule {
+  buildCapabilityPresetsDocument: () => unknown[];
 }
 
 interface ModelValuesModule {
@@ -66,6 +71,14 @@ async function loadEnvJsonSchema(): Promise<Record<string, unknown>> {
   }) as Record<string, unknown>;
 }
 
+async function loadPresets(): Promise<unknown[]> {
+  const jiti = createJiti(import.meta.url);
+  const mod = await jiti.import<PresetsModule>(
+    path.join(monolithRoot, 'src/config/capabilities/presets.ts'),
+  );
+  return mod.buildCapabilityPresetsDocument();
+}
+
 function formatDocument(doc: unknown): string {
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
@@ -75,10 +88,12 @@ async function main(): Promise<void> {
   const catalog = await loadCatalog();
   const modelProtocols = await loadModelProtocols();
   const envJsonSchema = await loadEnvJsonSchema();
+  const presets = await loadPresets();
   const document = {
     ...catalog.buildCapabilityCatalogDocument(),
     modelProtocols: [...modelProtocols],
     envJsonSchema,
+    presets,
   };
   const next = formatDocument(document);
 

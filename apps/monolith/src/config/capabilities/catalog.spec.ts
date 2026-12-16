@@ -107,6 +107,7 @@ describe('capability catalog', () => {
     expect(slot?.sidecarBackends?.map((b) => b.id)).toEqual([
       'pg-table',
       'neo4j-graph',
+      'memgraph-graph',
     ]);
   });
 

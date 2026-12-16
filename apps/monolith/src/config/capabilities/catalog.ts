@@ -76,6 +76,8 @@ export const CAPABILITY_EXEMPT_COMPOSE_PROFILES = [
   'sentinel',
   /** Graph host / Semantica dependency; not a Lucent capability slot. */
   'neo4j',
+  /** LightRAG optional graph engine; selected via sidecarBackends, not a slot. */
+  'memgraph',
 ] as const;
 
 export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
@@ -125,6 +127,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     nestModule: 'AssistantModule (LightragClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
+    requires: ['ai=openai-compatible'],
     // LightRAG LLM keys live in infra/lightrag/.env — not Lucent AI_PROVIDER.
     sidecarBackends: [
       {
@@ -153,6 +156,21 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
           'LIGHTRAG_DOC_STATUS_STORAGE',
         ],
         note: 'LIGHTRAG_GRAPH_STORAGE=Neo4JStorage. Needs Neo4j (graph host or BYO). Empty store only — not a hot swap.',
+      },
+      {
+        id: 'memgraph-graph',
+        label: 'Memgraph graph + PostgreSQL KV/vector (lightweight)',
+        envKeys: [
+          'LIGHTRAG_GRAPH_STORAGE',
+          'MEMGRAPH_URI',
+          'MEMGRAPH_USERNAME',
+          'MEMGRAPH_PASSWORD',
+          'MEMGRAPH_DATABASE',
+          'LIGHTRAG_KV_STORAGE',
+          'LIGHTRAG_VECTOR_STORAGE',
+          'LIGHTRAG_DOC_STATUS_STORAGE',
+        ],
+        note: 'LIGHTRAG_GRAPH_STORAGE=MemgraphStorage (upstream official). Compose profile memgraph or BYO bolt URI. Do not co-start with neo4j (same default Bolt port). Empty store only.',
       },
     ],
   },
@@ -445,6 +463,14 @@ export type CapabilityCatalogDocument = {
    * `check` rules stay in zod / doctor). Filled by `export:capabilities`.
    */
   envJsonSchema?: Record<string, unknown>;
+  /** Self-host presets (`lite` / `standard` / `full`). Filled by export. */
+  presets?: Array<{
+    id: string;
+    label: string;
+    description: string;
+    values: Record<string, string | boolean>;
+    composeProfiles: string[];
+  }>;
 };
 
 export type CapabilityCatalogSlotJson = {

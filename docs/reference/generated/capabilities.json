@@ -4,7 +4,8 @@
     "mq",
     "orchestrator",
     "sentinel",
-    "neo4j"
+    "neo4j",
+    "memgraph"
   ],
   "slots": [
     {
@@ -64,6 +65,9 @@
       "composeProfile": "lightrag",
       "nestModule": "AssistantModule (LightragClient)",
       "backendOwnership": "sidecar",
+      "requires": [
+        "ai=openai-compatible"
+      ],
       "sidecarBackends": [
         {
           "id": "pg-table",
@@ -91,6 +95,21 @@
             "LIGHTRAG_DOC_STATUS_STORAGE"
           ],
           "note": "LIGHTRAG_GRAPH_STORAGE=Neo4JStorage. Needs Neo4j (graph host or BYO). Empty store only — not a hot swap."
+        },
+        {
+          "id": "memgraph-graph",
+          "label": "Memgraph graph + PostgreSQL KV/vector (lightweight)",
+          "envKeys": [
+            "LIGHTRAG_GRAPH_STORAGE",
+            "MEMGRAPH_URI",
+            "MEMGRAPH_USERNAME",
+            "MEMGRAPH_PASSWORD",
+            "MEMGRAPH_DATABASE",
+            "LIGHTRAG_KV_STORAGE",
+            "LIGHTRAG_VECTOR_STORAGE",
+            "LIGHTRAG_DOC_STATUS_STORAGE"
+          ],
+          "note": "LIGHTRAG_GRAPH_STORAGE=MemgraphStorage (upstream official). Compose profile memgraph or BYO bolt URI. Do not co-start with neo4j (same default Bolt port). Empty store only."
         }
       ]
     },
@@ -1715,5 +1734,94 @@
       "OAUTH_STATE_TTL_MS"
     ],
     "additionalProperties": false
-  }
+  },
+  "presets": [
+    {
+      "id": "lite",
+      "label": "Lite",
+      "description": "Core only: Postgres + Redis + single-process app. Local storage, log mail, AI and sidecars off. Admin API/console on.",
+      "values": {
+        "storage": "local",
+        "mail": "log",
+        "ai": "",
+        "lightrag": false,
+        "semantica": false,
+        "hypergraph": false,
+        "mem0": false,
+        "rnacos": false,
+        "mcp": false,
+        "admin_api": true,
+        "admin_console": true,
+        "push": "none",
+        "otel": true,
+        "otel_exporter": "external",
+        "observability_sink": "openobserve",
+        "langfuse": false,
+        "metrics": true,
+        "worker_mode": "full"
+      },
+      "composeProfiles": []
+    },
+    {
+      "id": "standard",
+      "label": "Standard",
+      "description": "Lite plus S3/rustfs, openai-compatible operator AI, and LightRAG (sidecar env required).",
+      "values": {
+        "storage": "s3",
+        "mail": "log",
+        "ai": "openai-compatible",
+        "lightrag": true,
+        "semantica": false,
+        "hypergraph": false,
+        "mem0": false,
+        "rnacos": false,
+        "mcp": false,
+        "admin_api": true,
+        "admin_console": true,
+        "push": "none",
+        "otel": true,
+        "otel_exporter": "bundled",
+        "observability_sink": "openobserve",
+        "langfuse": false,
+        "metrics": true,
+        "worker_mode": "full"
+      },
+      "composeProfiles": [
+        "lightrag",
+        "observability",
+        "rustfs"
+      ]
+    },
+    {
+      "id": "full",
+      "label": "Full",
+      "description": "Standard plus Mem0. Graph sidecars (semantica / hypergraph / neo4j) stay off until the installer selects them.",
+      "values": {
+        "storage": "s3",
+        "mail": "log",
+        "ai": "openai-compatible",
+        "lightrag": true,
+        "semantica": false,
+        "hypergraph": false,
+        "mem0": true,
+        "rnacos": false,
+        "mcp": false,
+        "admin_api": true,
+        "admin_console": true,
+        "push": "none",
+        "otel": true,
+        "otel_exporter": "bundled",
+        "observability_sink": "openobserve",
+        "langfuse": false,
+        "metrics": true,
+        "worker_mode": "full"
+      },
+      "composeProfiles": [
+        "lightrag",
+        "mem0",
+        "observability",
+        "rustfs"
+      ]
+    }
+  ]
 }
