@@ -103,17 +103,22 @@ export class AdminConsoleService {
           typeof value === 'number' ? String(value) : (value as string | boolean);
       }
     }
+    const capabilities = resolveCapabilityDeclarations(envOverlay);
+    const byId = new Map(capabilities.map((slot) => [slot.id, slot]));
     return {
-      lightrag: {
-        enabled: this.flagEnabled(EnvKey.LIGHTRAG_ENABLED, values),
-      },
-      semantica: {
-        enabled: this.flagEnabled(EnvKey.SEMANTICA_ENABLED, values),
-      },
-      mem0: {
-        enabled: this.flagEnabled(EnvKey.MEM0_ENABLED, values),
-      },
-      capabilities: resolveCapabilityDeclarations(envOverlay),
+      lightrag: this.sidecarFromDeclaration(
+        byId.get('lightrag'),
+        this.flagEnabled(EnvKey.LIGHTRAG_ENABLED, values),
+      ),
+      semantica: this.sidecarFromDeclaration(
+        byId.get('semantica'),
+        this.flagEnabled(EnvKey.SEMANTICA_ENABLED, values),
+      ),
+      mem0: this.sidecarFromDeclaration(
+        byId.get('mem0'),
+        this.flagEnabled(EnvKey.MEM0_ENABLED, values),
+      ),
+      capabilities,
       health: {
         status: health.status,
         details: Object.fromEntries(
@@ -132,6 +137,41 @@ export class AdminConsoleService {
         ),
       },
       generatedAt: new Date().toISOString(),
+    };
+  }
+
+  private sidecarFromDeclaration(
+    declaration:
+      | {
+          status: AdminDependenciesResponseDto['lightrag']['status'];
+          operatorMessage: string;
+          userMessage: string | null;
+          enableHint: string | null;
+        }
+      | undefined,
+    enabled: boolean,
+  ): AdminDependenciesResponseDto['lightrag'] {
+    if (declaration !== undefined) {
+      return {
+        enabled,
+        status: declaration.status,
+        operatorMessage: declaration.operatorMessage,
+        userMessage: declaration.userMessage,
+        enableHint: declaration.enableHint,
+      };
+    }
+    return {
+      enabled,
+      status: enabled ? 'active' : 'inactive',
+      operatorMessage: enabled
+        ? 'Sidecar is enabled.'
+        : 'Sidecar is disabled for this process.',
+      userMessage: enabled
+        ? null
+        : 'This capability is not enabled on this deployment.',
+      enableHint: enabled
+        ? null
+        : 'Enable the matching *_ENABLED env flag and restart.',
     };
   }
 

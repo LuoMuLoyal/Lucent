@@ -91,11 +91,25 @@ describe('AdminConsoleService', () => {
     const status = await service.getDependencies();
 
     expect(status.lightrag.enabled).toBe(true);
+    // LIGHTRAG requires AI_PROVIDER; unset AI → blocked even when toggle is on.
+    expect(status.lightrag.status).toBe('blocked');
+    expect(status.lightrag.operatorMessage).toMatch(/required capabilities/i);
     expect(status.semantica.enabled).toBe(false);
+    expect(status.semantica.status).toBe('inactive');
+    expect(status.semantica.userMessage).toMatch(/not enabled/i);
     expect(status.mem0.enabled).toBe(false);
+    expect(status.mem0.enableHint).toContain('MEM0_ENABLED');
     expect(status.capabilities.some((c) => c.id === 'lightrag' && c.declared === true)).toBe(
       true,
     );
+    expect(
+      status.capabilities.every(
+        (c) =>
+          typeof c.operatorMessage === 'string' &&
+          c.operatorMessage.length > 0 &&
+          'status' in c,
+      ),
+    ).toBe(true);
     expect(status.health.status).toBe('ok');
     expect(status.health.details['database']?.status).toBe('up');
     expect(typeof status.generatedAt).toBe('string');

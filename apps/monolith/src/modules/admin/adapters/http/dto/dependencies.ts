@@ -3,6 +3,7 @@ import {
   HEALTH_CHECK_STATUSES,
   HEALTH_INDICATOR_STATUSES,
 } from '../../../../../app.dto.js';
+import { CAPABILITY_RUNTIME_STATUSES } from '../../../../../config/capabilities/status-messages.js';
 
 const sidecarBackendSchema = z
   .object({
@@ -20,6 +21,19 @@ const capabilityDeclarationSchema = z
     label: z.string(),
     envKey: z.string(),
     declared: z.union([z.boolean(), z.string()]),
+    status: z.enum(CAPABILITY_RUNTIME_STATUSES),
+    operatorMessage: z
+      .string()
+      .describe('Operator-facing explanation of the current posture.'),
+    userMessage: z
+      .string()
+      .nullable()
+      .describe('End-user hint when the off/degraded state is user-visible.'),
+    enableHint: z
+      .string()
+      .nullable()
+      .describe('How to enable or leave degraded mode; null when healthy.'),
+    note: z.string().optional(),
     composeProfile: z.string().optional(),
     composeProfiles: z.array(z.string()).optional(),
     nestModule: z.string().optional(),
@@ -31,34 +45,26 @@ const capabilityDeclarationSchema = z
   })
   .strict();
 
+const sidecarDependencySchema = z
+  .object({
+    enabled: z.boolean().describe('Whether the sidecar env toggle is on.'),
+    status: z.enum(CAPABILITY_RUNTIME_STATUSES),
+    operatorMessage: z.string(),
+    userMessage: z.string().nullable(),
+    enableHint: z.string().nullable(),
+  })
+  .describe('Sidecar enablement plus human-readable posture.');
+
 /**
  * Operations status for this Lucent process: sidecar enablement, capability
- * declarations (env toggle/choice), plus a deep health snapshot. Flags and
- * indicator names only — no base URLs, keys or internal hostnames.
+ * declarations (env toggle/choice + status messages), plus a deep health
+ * snapshot. Flags and indicator names only — no base URLs, keys or hostnames.
  */
 export const adminDependenciesResponseSchema = z
   .object({
-    lightrag: z
-      .object({
-        enabled: z
-          .boolean()
-          .describe('Whether LIGHTRAG_ENABLED is on for this process.'),
-      })
-      .describe('LightRAG retrieval sidecar.'),
-    semantica: z
-      .object({
-        enabled: z
-          .boolean()
-          .describe('Whether SEMANTICA_ENABLED is on for this process.'),
-      })
-      .describe('Semantica ontology sidecar.'),
-    mem0: z
-      .object({
-        enabled: z
-          .boolean()
-          .describe('Whether MEM0_ENABLED is on for this process.'),
-      })
-      .describe('Mem0 memory sidecar.'),
+    lightrag: sidecarDependencySchema.describe('LightRAG retrieval sidecar.'),
+    semantica: sidecarDependencySchema.describe('Semantica ontology sidecar.'),
+    mem0: sidecarDependencySchema.describe('Mem0 memory sidecar.'),
     capabilities: z
       .array(capabilityDeclarationSchema)
       .describe(
@@ -83,9 +89,31 @@ export const adminDependenciesResponseSchema = z
   })
   .meta({
     example: {
-      lightrag: { enabled: true },
-      semantica: { enabled: false },
-      mem0: { enabled: false },
+      lightrag: {
+        enabled: true,
+        status: 'active',
+        operatorMessage: 'LightRAG retrieval is enabled (LIGHTRAG_ENABLED=true).',
+        userMessage: null,
+        enableHint: null,
+      },
+      semantica: {
+        enabled: false,
+        status: 'inactive',
+        operatorMessage:
+          'Semantica ontology is off (SEMANTICA_ENABLED=false). Related tools and ops soft-degrade; Nest modules may still load.',
+        userMessage: 'Semantica ontology is not enabled on this deployment.',
+        enableHint:
+          'Set SEMANTICA_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed).',
+      },
+      mem0: {
+        enabled: false,
+        status: 'inactive',
+        operatorMessage:
+          'Mem0 memory is off (MEM0_ENABLED=false). Related tools and ops soft-degrade; Nest modules may still load.',
+        userMessage: 'Mem0 memory is not enabled on this deployment.',
+        enableHint:
+          'Set MEM0_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed).',
+      },
       capabilities: [
         {
           id: 'lightrag',
@@ -93,18 +121,28 @@ export const adminDependenciesResponseSchema = z
           label: 'LightRAG retrieval',
           envKey: 'LIGHTRAG_ENABLED',
           declared: true,
+          status: 'active',
+          operatorMessage:
+            'LightRAG retrieval is enabled (LIGHTRAG_ENABLED=true).',
+          userMessage: null,
+          enableHint: null,
           composeProfile: 'lightrag',
           backendOwnership: 'sidecar',
         },
         {
-          id: 'storage',
+          id: 'mail',
           kind: 'choice',
-          label: 'Object storage',
-          envKey: 'STORAGE_PROVIDER',
-          declared: 's3',
-          composeProfile: 'rustfs',
+          label: 'Mail driver',
+          envKey: 'MAIL_DRIVER',
+          declared: 'log',
+          status: 'degraded',
+          operatorMessage:
+            'Mail driver is log-only: messages are written to process logs and never leave the host.',
+          userMessage:
+            'This deployment does not send real email (mail is log-only).',
+          enableHint: 'Set MAIL_DRIVER=smtp and configure SMTP_* secrets.',
           backendOwnership: 'lucent',
-          choices: ['s3', 'tencent-cos', 'ali-oss', 'local'],
+          choices: ['log', 'smtp'],
         },
         {
           id: 'push',
@@ -112,6 +150,10 @@ export const adminDependenciesResponseSchema = z
           label: 'Push provider',
           envKey: 'PUSH_PROVIDER',
           declared: 'none',
+          status: 'inactive',
+          operatorMessage: 'Push provider is inactive (PUSH_PROVIDER=none).',
+          userMessage: 'Push notifications are disabled on this deployment.',
+          enableHint: 'Set PUSH_PROVIDER=jpush or log.',
           backendOwnership: 'lucent',
           choices: ['none', 'log', 'jpush'],
         },
