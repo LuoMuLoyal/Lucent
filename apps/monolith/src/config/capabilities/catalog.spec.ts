@@ -111,6 +111,18 @@ describe('capability catalog', () => {
     ]);
   });
 
+  it('declares Semantica official graph sidecar backends', () => {
+    const slot = CAPABILITY_CATALOG.find((s) => s.id === 'semantica');
+    expect(slot?.backendOwnership).toBe('sidecar');
+    expect(slot?.sidecarBackends?.map((b) => b.id)).toEqual([
+      'neo4j-graph',
+      'falkordb-graph',
+      'apache-age',
+      'amazon-neptune',
+      'byo-url',
+    ]);
+  });
+
   it('maps semantica and hypergraph toggles to main compose profiles', () => {
     const declared = resolveCapabilityDeclarations({
       [EnvKey.SEMANTICA_ENABLED]: 'true',

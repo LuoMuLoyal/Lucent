@@ -78,6 +78,8 @@ export const CAPABILITY_EXEMPT_COMPOSE_PROFILES = [
   'neo4j',
   /** LightRAG optional graph engine; selected via sidecarBackends, not a slot. */
   'memgraph',
+  /** Semantica optional FalkorDB engine; selected via sidecarBackends, not a slot. */
+  'falkordb',
 ] as const;
 
 export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
@@ -185,16 +187,57 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     backendOwnership: 'sidecar',
     sidecarBackends: [
       {
-        id: 'compose-local',
-        label: 'Compose profile semantica (+ neo4j)',
-        envKeys: ['SEMANTICA_BASE_URL', 'SEMANTICA_API_KEY'],
-        note: 'Self-host single box: --profile neo4j --profile semantica. Graph host: COMPOSE_PROFILES includes both.',
+        id: 'neo4j-graph',
+        label: 'Neo4j (default)',
+        envKeys: [
+          'SEMANTICA_BASE_URL',
+          'SEMANTICA_API_KEY',
+          'NEO4J_URI',
+          'NEO4J_PASSWORD',
+        ],
+        note: 'Sidecar GRAPH_BACKEND=neo4j. Compose: --profile neo4j --profile semantica. Empty store only — not a hot swap.',
+      },
+      {
+        id: 'falkordb-graph',
+        label: 'FalkorDB (lightweight, Semantica official)',
+        envKeys: [
+          'SEMANTICA_BASE_URL',
+          'SEMANTICA_API_KEY',
+          'FALKORDB_HOST',
+          'FALKORDB_PORT',
+          'FALKORDB_PASSWORD',
+          'FALKORDB_GRAPH_NAME',
+        ],
+        note: 'Sidecar GRAPH_BACKEND=falkordb. Compose profile falkordb + semantica (port 6379; can coexist with neo4j). Empty store only.',
+      },
+      {
+        id: 'apache-age',
+        label: 'Apache AGE (BYO PostgreSQL, Semantica official)',
+        envKeys: [
+          'SEMANTICA_BASE_URL',
+          'SEMANTICA_API_KEY',
+          'AGE_CONNECTION_STRING',
+          'AGE_GRAPH_NAME',
+        ],
+        note: 'Sidecar GRAPH_BACKEND=apache-age. BYO Postgres+AGE; Lucent does not ship AGE compose (ADR-0022 left AGE as default).',
+      },
+      {
+        id: 'amazon-neptune',
+        label: 'Amazon Neptune (BYO AWS, Semantica official)',
+        envKeys: [
+          'SEMANTICA_BASE_URL',
+          'SEMANTICA_API_KEY',
+          'NEPTUNE_ENDPOINT',
+          'NEPTUNE_PORT',
+          'NEPTUNE_REGION',
+        ],
+        note: 'Sidecar GRAPH_BACKEND=amazon-neptune. BYO cluster; IAM/bolt via sidecar env.',
       },
       {
         id: 'byo-url',
         label: 'Bring-your-own Semantica URL',
         envKeys: ['SEMANTICA_BASE_URL', 'SEMANTICA_API_KEY'],
-        note: 'Do not start compose profiles; point SEMANTICA_BASE_URL at a reachable sidecar.',
+        note: 'Do not start compose profiles; point SEMANTICA_BASE_URL at a reachable sidecar (any of its graph backends).',
       },
     ],
   },
