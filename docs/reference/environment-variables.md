@@ -151,7 +151,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `AI_LANGUAGE_BASE_URL`                    | 否   | —                           | 语言角色的接入地址                                                           |
 | `AI_LANGUAGE_MODEL`                       | 否   | —                           | 语言角色的模型名                                                             |
 | `AI_LANGUAGE_THINKING`                    | 是   | —                           | 语言角色是否启用思考模式                                                     |
-| `AI_PROVIDER`                             | 否   | —                           | 模型接入协议；当前只支持 OpenAI 兼容接口                                     |
+| `AI_PROVIDER`                             | 否   | —                           | 运营角色网关：`openai-compatible` 或空；用户模型协议见 `capabilities.json`   |
 | `AI_SAFETY_FORBIDDEN_PATTERNS`            | 否   | —                           | 内容安全策略的额外禁用词表，逗号分隔                                         |
 | `AI_THINKING`                             | 否   | `auto`                      | 是否允许模型启用思考模式的总开关；流式工具调用链路会自动关闭                 |
 | `AI_VISION_API_KEY`                       | 否   | —                           | 视觉角色的 API key（餐食与药盒识别）                                         |
@@ -777,10 +777,17 @@ AI 家族的运行时覆盖（配置中心，见下文 rnacos 小节）：
   已存在的计数键保留原窗口，新值从下一次计数开始生效。路由级 `@Throttle(...)` 的
   更严格设置仍然优先。
 
-`AI_PROVIDER` currently supports only `openai-compatible`.
+`AI_PROVIDER` currently supports only `openai-compatible` for **operator role**
+env keys (`AI_*_BASE_URL` / `API_KEY` / `MODEL`). That is the OpenAI-compatible
+gateway path used by `LlmRuntimeModule`.
 
-Each role is independent. If a role is configured, that role must provide all of
-`BASE_URL`, `API_KEY`, and `MODEL`. Partial role configuration is rejected at startup.
+User-configured models (admin / user model catalog) pick a wire protocol from
+`MODEL_PROTOCOLS` (see `docs/reference/generated/capabilities.json` →
+`modelProtocols`) via the models module — independent of `AI_PROVIDER`.
+
+Each operator role is independent. If a role is configured, that role must provide
+all of `BASE_URL`, `API_KEY`, and `MODEL`. Partial role configuration is rejected
+at startup.
 
 DeepSeek compatibility note:
 

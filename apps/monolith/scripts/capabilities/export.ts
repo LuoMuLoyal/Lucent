@@ -24,7 +24,12 @@ interface CatalogModule {
     version: 1;
     slots: unknown[];
     exemptComposeProfiles: string[];
+    modelProtocols?: string[];
   };
+}
+
+interface ModelValuesModule {
+  MODEL_PROTOCOLS: readonly string[];
 }
 
 async function loadCatalog(): Promise<CatalogModule> {
@@ -34,6 +39,14 @@ async function loadCatalog(): Promise<CatalogModule> {
   );
 }
 
+async function loadModelProtocols(): Promise<readonly string[]> {
+  const jiti = createJiti(import.meta.url);
+  const mod = await jiti.import<ModelValuesModule>(
+    path.join(monolithRoot, 'src/modules/models/domain/shared/model-values.ts'),
+  );
+  return mod.MODEL_PROTOCOLS;
+}
+
 function formatDocument(doc: unknown): string {
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
@@ -41,7 +54,11 @@ function formatDocument(doc: unknown): string {
 async function main(): Promise<void> {
   const checkOnly = process.argv.includes('--check');
   const catalog = await loadCatalog();
-  const document = catalog.buildCapabilityCatalogDocument();
+  const modelProtocols = await loadModelProtocols();
+  const document = {
+    ...catalog.buildCapabilityCatalogDocument(),
+    modelProtocols: [...modelProtocols],
+  };
   const next = formatDocument(document);
 
   if (checkOnly) {

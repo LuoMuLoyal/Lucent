@@ -45,14 +45,15 @@
       "id": "ai",
       "kind": "choice",
       "envKey": "AI_PROVIDER",
-      "label": "AI provider",
+      "label": "AI provider (operator roles)",
       "defaultDeclared": "",
       "nestModule": "LlmRuntimeModule",
       "choices": [
         "openai-compatible",
         ""
       ],
-      "backendOwnership": "lucent"
+      "backendOwnership": "lucent",
+      "note": "Operator role keys (AI_*_BASE_URL / API_KEY / MODEL) use the OpenAI-compatible gateway. User-configured models pick a wire protocol from modelProtocols in capabilities.json (pi-ai), independent of AI_PROVIDER."
     },
     {
       "id": "lightrag",
@@ -321,5 +322,18 @@
       ],
       "backendOwnership": "lucent"
     }
+  ],
+  "modelProtocols": [
+    "openai-completions",
+    "openai-responses",
+    "openai-codex-responses",
+    "azure-openai-responses",
+    "anthropic-messages",
+    "google-generative-ai",
+    "google-interactions",
+    "google-vertex",
+    "bedrock-converse-stream",
+    "mistral-conversations",
+    "pi-messages"
   ]
 }

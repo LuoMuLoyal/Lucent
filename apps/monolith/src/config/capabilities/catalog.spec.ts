@@ -41,6 +41,9 @@ describe('capability catalog', () => {
         local: null,
       },
     );
+    expect(doc.slots.find((s) => s.id === 'ai')?.note).toMatch(
+      /modelProtocols/,
+    );
   });
 
   it('resolves toggles and choices from env overlay', () => {

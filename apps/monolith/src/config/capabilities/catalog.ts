@@ -62,6 +62,8 @@ export type CapabilitySlot = {
   conflicts?: readonly string[];
   /** Sidecar-owned backend menu (not read by Nest). */
   sidecarBackends?: readonly SidecarBackendOption[];
+  /** Operator-facing note (installers / capabilities.json). */
+  note?: string;
 };
 
 /**
@@ -107,11 +109,12 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     id: 'ai',
     kind: 'choice',
     envKey: EnvKey.AI_PROVIDER,
-    label: 'AI provider',
+    label: 'AI provider (operator roles)',
     nestModule: 'LlmRuntimeModule',
     choices: ['openai-compatible', ''] as const,
     defaultDeclared: '',
     backendOwnership: 'lucent',
+    note: 'Operator role keys (AI_*_BASE_URL / API_KEY / MODEL) use the OpenAI-compatible gateway. User-configured models pick a wire protocol from modelProtocols in capabilities.json (pi-ai), independent of AI_PROVIDER.',
   },
   {
     id: 'lightrag',
@@ -432,6 +435,11 @@ export type CapabilityCatalogDocument = {
   version: 1;
   slots: CapabilityCatalogSlotJson[];
   exemptComposeProfiles: string[];
+  /**
+   * Wire protocols for user-configured models (`MODEL_PROTOCOLS`).
+   * Filled by `export:capabilities`; empty when built in-process without models.
+   */
+  modelProtocols?: string[];
 };
 
 export type CapabilityCatalogSlotJson = {
@@ -448,6 +456,7 @@ export type CapabilityCatalogSlotJson = {
   requires?: string[];
   conflicts?: string[];
   sidecarBackends?: CapabilityDeclarationSidecarBackend[];
+  note?: string;
 };
 
 /**
@@ -503,6 +512,7 @@ function serializeSlot(slot: CapabilitySlot): CapabilityCatalogSlotJson {
             ...(backend.note === undefined ? {} : { note: backend.note }),
           })),
         }),
+    ...(slot.note === undefined ? {} : { note: slot.note }),
   };
 }
 
