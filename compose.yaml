@@ -30,6 +30,10 @@
 #                             （BYO：不起 profile，只配 SEMANTICA_BASE_URL）
 #   --profile hypergraph    ↔ HYPERGRAPH_ENABLED=true 且本机起 TypeDB+服务
 #                             （BYO：只配 HYPERGRAPH_GRPC_TARGET）
+#   --profile caddy         ↔ REVERSE_PROXY=caddy（自动 HTTPS；需 PROXY_DOMAIN）
+#   --profile traefik       ↔ REVERSE_PROXY=traefik（ACME；file provider，无 docker.sock）
+#   --profile nginx         ↔ REVERSE_PROXY=nginx（默认 HTTP；证书挂 infra/proxy/certs）
+#                             三选一，勿同时开多个反代 profile
 # 推送：PUSH_PROVIDER=none|log|jpush（无 compose profile；jpush 只要求密钥）
 #
 # 为什么一台一份文件(而不是一份文件两处部署):
@@ -41,8 +45,9 @@
 #   缩到"一台机"。
 #
 # 职责边界:
-#   - **无反向代理、无域名、无 TLS**:app 直接发布 3000,入口是 HTTP。
-#     (ADR-0017 的 Coolify + 自带 Traefik 模型已由 ADR-0023 取代并退役。)
+#   - **默认无反代**:app 直接发布 3000（HTTP）。可选 caddy|traefik|nginx
+#     profile 做边缘 TLS（见 infra/proxy/、REVERSE_PROXY）；接入后设
+#     TRUST_PROXY=true。不引入 Coolify；Traefik 仅 file provider。
 #   - 应用镜像两条来源并存:
 #       ① CI(`release.yml`)构建 multi-arch(amd64+arm64)并推送到发布者自有镜像仓库,
 #          把 LUCENT_IMAGE 指到 `sha-<短sha>` 即可拉取,Docker 按本机架构自动选层。
@@ -109,4 +114,11 @@ include:
   - path: compose/graph/semantica.yaml
     project_directory: .
   - path: compose/graph/hypergraph.yaml
+    project_directory: .
+  # 边缘反代（默认不起；REVERSE_PROXY=caddy|traefik|nginx 三选一）
+  - path: compose/main/caddy.yaml
+    project_directory: .
+  - path: compose/main/traefik.yaml
+    project_directory: .
+  - path: compose/main/nginx.yaml
     project_directory: .

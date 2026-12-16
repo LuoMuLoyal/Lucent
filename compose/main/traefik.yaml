@@ -1,0 +1,60 @@
+# Traefik static flags + compose-interpolated dynamic config (no docker.sock).
+# PROXY_DOMAIN / PROXY_ACME_EMAIL are substituted by Compose into `configs`.
+
+configs:
+  traefik_dynamic:
+    content: |
+      http:
+        routers:
+          lucent:
+            rule: Host(`${PROXY_DOMAIN:-localhost}`)
+            entryPoints:
+              - websecure
+            service: lucent
+            tls:
+              certResolver: le
+        services:
+          lucent:
+            loadBalancer:
+              servers:
+                - url: http://app:3000
+              passHostHeader: true
+
+services:
+  # ── Traefik（REVERSE_PROXY=traefik）────────────────────────────
+  # ACME HTTP challenge；**仅 file provider**，不挂 docker.sock。
+  traefik:
+    profiles: ['traefik']
+    image: ${TRAEFIK_IMAGE:-traefik:v3.3}
+    restart: unless-stopped
+    ports:
+      - '${PROXY_HTTP_PORT:-80}:80'
+      - '${PROXY_HTTPS_PORT:-443}:443'
+    configs:
+      - source: traefik_dynamic
+        target: /etc/traefik/dynamic.yml
+    volumes:
+      - traefik-letsencrypt:/letsencrypt
+    command:
+      - --api.dashboard=false
+      - --log.level=INFO
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entryPoint.to=websecure
+      - --entrypoints.web.http.redirections.entryPoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.email=${PROXY_ACME_EMAIL:-ops@example.com}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  traefik-letsencrypt:

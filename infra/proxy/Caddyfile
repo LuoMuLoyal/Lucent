@@ -1,0 +1,9 @@
+# Lucent edge — Caddy (REVERSE_PROXY=caddy)
+# PROXY_DOMAIN from compose env. Automatic HTTPS when the hostname is public.
+# Optional: set PROXY_ACME_EMAIL in .env for Let's Encrypt account recovery
+# (add `email …` under a global options block if you customize this file).
+
+{$PROXY_DOMAIN} {
+	encode gzip
+	reverse_proxy app:3000
+}

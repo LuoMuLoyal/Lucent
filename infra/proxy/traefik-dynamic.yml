@@ -1,0 +1,16 @@
+# Reference only — runtime dynamic config is rendered by Compose in
+# compose/main/traefik.yaml (`configs.traefik_dynamic`) so PROXY_DOMAIN expands.
+#
+# http:
+#   routers:
+#     lucent:
+#       rule: Host(`example.com`)
+#       entryPoints: [websecure]
+#       service: lucent
+#       tls:
+#         certResolver: le
+#   services:
+#     lucent:
+#       loadBalancer:
+#         servers:
+#           - url: http://app:3000

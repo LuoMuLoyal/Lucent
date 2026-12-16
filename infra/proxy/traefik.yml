@@ -1,0 +1,4 @@
+# Deprecated as the runtime static file — Traefik flags live in
+# compose/main/traefik.yaml (ACME email / entrypoints). Dynamic routes are a
+# Compose `configs` blob so PROXY_DOMAIN is interpolated without docker.sock.
+# Kept so operators have a readable reference of the intended shape.

@@ -26,8 +26,8 @@ services:
       # ⚠️ 不要把这个键写进 .env：两个 service 读同一份 env_file，写进去会让
       #    worker 也变成 api（队列无人消费）。
       WORKER_MODE: api
-      # ⚠️ 当前拓扑无反代,默认 false:trusting X-Forwarded-* 会让客户端
-      # 伪造 XFF 绕过按 IP 的限流。接入反代后再在 .env 里设为 true。
+      # ⚠️ REVERSE_PROXY=none 时保持 false：信任 X-Forwarded-* 会让客户端
+      # 伪造 XFF 绕过按 IP 的限流。启用 caddy|traefik|nginx 后在 .env 设 true。
       TRUST_PROXY: ${TRUST_PROXY:-false}
       METRICS_USER: ${METRICS_USER}
       METRICS_PASSWORD: ${METRICS_PASSWORD}

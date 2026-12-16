@@ -1,0 +1,31 @@
+services:
+  # ── Caddy（REVERSE_PROXY=caddy）────────────────────────────────
+  # 自动 HTTPS（Let's Encrypt）。无 docker.sock。
+  # 需 PROXY_DOMAIN；建议 PROXY_ACME_EMAIL；TRUST_PROXY=true。
+  caddy:
+    profiles: ['caddy']
+    image: ${CADDY_IMAGE:-caddy:2.9-alpine}
+    restart: unless-stopped
+    environment:
+      # Required when profile caddy is on (zod also asserts PROXY_DOMAIN).
+      PROXY_DOMAIN: ${PROXY_DOMAIN:-}
+      PROXY_ACME_EMAIL: ${PROXY_ACME_EMAIL:-}
+    ports:
+      - '${PROXY_HTTP_PORT:-80}:80'
+      - '${PROXY_HTTPS_PORT:-443}:443'
+    volumes:
+      - ./infra/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  caddy-data:
+  caddy-config:
