@@ -1,5 +1,8 @@
 services:
   semantica:
+    # 主站可选：`--profile semantica`（通常同时开 neo4j）；BYO 则不起本服务，
+    # 只配 app 的 SEMANTICA_BASE_URL。
+    profiles: ['semantica']
     image: ${SEMANTICA_IMAGE:-lucent-semantica:latest}
     restart: unless-stopped
     env_file:

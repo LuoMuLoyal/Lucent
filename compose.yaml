@@ -21,6 +21,11 @@
 #   --profile worker        ↔ WORKER_MODE=worker（full/api 不起独立 worker）
 #   --profile orchestrator  ↔ 既有编排器（catalog 豁免）
 #   --profile sentinel      ↔ Redis Sentinel（catalog 豁免）
+#   --profile neo4j         ↔ 单机自托管图库（英文 OAG）；通常与 semantica 同开
+#   --profile semantica     ↔ SEMANTICA_ENABLED=true 且本机起 sidecar
+#                             （BYO：不起 profile，只配 SEMANTICA_BASE_URL）
+#   --profile hypergraph    ↔ HYPERGRAPH_ENABLED=true 且本机起 TypeDB+服务
+#                             （BYO：只配 HYPERGRAPH_GRPC_TARGET）
 # 推送：PUSH_PROVIDER=none|log|jpush（无 compose profile；jpush 只要求密钥）
 #
 # 为什么一台一份文件(而不是一份文件两处部署):
@@ -89,4 +94,11 @@ include:
   - path: compose/main/node-exporter.yaml
     project_directory: .
   - path: compose/main/otel-collector.yaml
+    project_directory: .
+  # 图能力（默认不起；与 compose.graph.yaml 共用同一批定义）
+  - path: compose/graph/neo4j.yaml
+    project_directory: .
+  - path: compose/graph/semantica.yaml
+    project_directory: .
+  - path: compose/graph/hypergraph.yaml
     project_directory: .

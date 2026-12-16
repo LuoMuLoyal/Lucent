@@ -1,9 +1,12 @@
 # Lucent Compose — 图库机(腾讯云, amd64)
 # ---------------------------------------------------------------------------
-# 本文件**只描述图库机**:Neo4j 与 semantica。主站在 `compose.yaml`,
-# 监控机在 `compose.monitoring.yaml` —— 三份各跑一台,用**文件名**就能判断
-# 该起哪些服务,不需要再靠显式服务名或 profile 去挑。
+# 本文件**只描述图库机**:Neo4j / semantica / hypergraph。主站在 `compose.yaml`,
+# 监控机在 `compose.monitoring.yaml` —— 三份各跑一台。
+# 图服务带 profile（neo4j / semantica / hypergraph）：图库机在 `.env` 设
+# `COMPOSE_PROFILES=neo4j,semantica,hypergraph`（见 `.env.graph.example`）。
+# 主站自托管单机也可 `include` 同一批 yaml，用 `--profile` 按需起。
 # 三台机器的角色与链路见 docs/reference/deployment.md,操作步骤见 docs/howto/deploy.md。
+# BYO：不起 profile，只配主站 SEMANTICA_BASE_URL / NEO4J_URI / HYPERGRAPH_GRPC_TARGET。
 #
 # 为什么单独一份(而不是与主站共用 compose.yaml):
 #   本机只起 neo4j 与 semantica,与主站的服务集完全不相交。共用一份时,

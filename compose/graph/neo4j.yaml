@@ -11,6 +11,8 @@ services:
   # ⚠️ 除 NEO4J_AUTH 外,任何 `NEO4J_` 前缀变量都被当作配置键解析,未声明的键
   # 会让容器**拒绝启动**(实测 `server.memory.recovery_policy` 在 5.26 不存在)。
   neo4j:
+    # 主站可选：`--profile neo4j`；图库机在 .env 里设 COMPOSE_PROFILES 含 neo4j。
+    profiles: ['neo4j']
     image: ${NEO4J_IMAGE:-neo4j:5.26.31-community}
     restart: unless-stopped
     environment:
@@ -70,10 +72,6 @@ services:
   # DATABASE_URL / 微信密钥。其中 NEO4J_* 按环境填(含口令,不入库),图在
   # Neo4j 中,**完全不进 Prisma 的 Postgres 域**。
   #
-  # 本文件不再需要 `profiles: ['semantica']` 门控:与主站分文件后,主站的
-  # `docker compose up -d` 看不到这个服务,不存在"误起"的可能。原先加 profile
-  # 只是为了在同一份文件里区分两台机器,那个理由已随拆分消失。
-
 volumes:
   # 图数据与日志分开:日志会持续增长,备份/清理的节奏与数据不同。
   neo4j-data:
