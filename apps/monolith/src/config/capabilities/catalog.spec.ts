@@ -100,6 +100,19 @@ describe('capability catalog', () => {
     ]);
   });
 
+  it('maps semantica and hypergraph toggles to main compose profiles', () => {
+    const declared = resolveCapabilityDeclarations({
+      [EnvKey.SEMANTICA_ENABLED]: 'true',
+      [EnvKey.HYPERGRAPH_ENABLED]: 'true',
+    });
+    expect(declared.find((c) => c.id === 'semantica')?.composeProfile).toBe(
+      'semantica',
+    );
+    expect(declared.find((c) => c.id === 'hypergraph')?.composeProfile).toBe(
+      'hypergraph',
+    );
+  });
+
   it('declares observability sink choices for bundled collector', () => {
     const slot = CAPABILITY_CATALOG.find((s) => s.id === 'observability_sink');
     expect(slot?.choices).toEqual(['openobserve', 'signoz', 'grafana']);

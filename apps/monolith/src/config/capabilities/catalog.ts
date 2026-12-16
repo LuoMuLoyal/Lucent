@@ -156,19 +156,48 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     kind: 'toggle',
     envKey: EnvKey.SEMANTICA_ENABLED,
     label: 'Semantica ontology',
-    // Graph host compose; not a main-host profile.
+    composeProfile: 'semantica',
     nestModule: 'AssistantModule (SemanticaClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
+    sidecarBackends: [
+      {
+        id: 'compose-local',
+        label: 'Compose profile semantica (+ neo4j)',
+        envKeys: ['SEMANTICA_BASE_URL', 'SEMANTICA_API_KEY'],
+        note: 'Self-host single box: --profile neo4j --profile semantica. Graph host: COMPOSE_PROFILES includes both.',
+      },
+      {
+        id: 'byo-url',
+        label: 'Bring-your-own Semantica URL',
+        envKeys: ['SEMANTICA_BASE_URL', 'SEMANTICA_API_KEY'],
+        note: 'Do not start compose profiles; point SEMANTICA_BASE_URL at a reachable sidecar.',
+      },
+    ],
   },
   {
     id: 'hypergraph',
     kind: 'toggle',
     envKey: EnvKey.HYPERGRAPH_ENABLED,
     label: 'Hypergraph Bolt',
+    composeProfile: 'hypergraph',
     nestModule: 'AssistantModule (HypergraphClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
+    sidecarBackends: [
+      {
+        id: 'compose-local',
+        label: 'Compose profile hypergraph (TypeDB + service)',
+        envKeys: ['HYPERGRAPH_GRPC_TARGET', 'HYPERGRAPH_API_TOKEN'],
+        note: 'Self-host: --profile hypergraph. Graph host: include hypergraph in COMPOSE_PROFILES.',
+      },
+      {
+        id: 'byo-grpc',
+        label: 'Bring-your-own Hypergraph gRPC',
+        envKeys: ['HYPERGRAPH_GRPC_TARGET', 'HYPERGRAPH_API_TOKEN'],
+        note: 'Do not start the profile; point HYPERGRAPH_GRPC_TARGET at host:port.',
+      },
+    ],
   },
   {
     id: 'mem0',
