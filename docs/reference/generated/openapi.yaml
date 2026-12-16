@@ -5057,6 +5057,525 @@ paths:
       summary: Regenerate the last assistant message of a persisted conversation (SSE)
       tags:
         - Assistant
+  /api/v1/user/models/catalog:
+    get:
+      operationId: listModelCatalogTemplates
+      parameters:
+        - name: q
+          required: false
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: limit
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelCatalogListResponse"
+      security:
+        - access-token: []
+      summary: Built-in model provider templates available to add
+      tags:
+        - User Models
+  /api/v1/user/models/catalog/{key}:
+    get:
+      operationId: getModelCatalogTemplate
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelCatalogTemplateResponse"
+      security:
+        - access-token: []
+      summary: One built-in model provider template with its catalog models
+      tags:
+        - User Models
+  /api/v1/user/models/providers:
+    get:
+      operationId: listModelProviders
+      parameters:
+        - name: limit
+          required: false
+          in: query
+          description: Page size, defaults to 50 and capped at 100.
+          schema:
+            description: Page size, defaults to 50 and capped at 100.
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque cursor returned by the previous page.
+          schema:
+            description: Opaque cursor returned by the previous page.
+            type: string
+            minLength: 1
+            maxLength: 1024
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProviderListResponse"
+      security:
+        - access-token: []
+      summary: List user-configured model providers
+      tags:
+        - User Models
+    post:
+      operationId: createModelProvider
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateModelProviderRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProviderResponse"
+      security:
+        - access-token: []
+      summary: Create a provider from a built-in template or a custom gateway
+      tags:
+        - User Models
+  /api/v1/user/models/providers/{id}:
+    get:
+      operationId: getModelProvider
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProviderResponse"
+      security:
+        - access-token: []
+      summary: Get one user-configured model provider
+      tags:
+        - User Models
+    patch:
+      operationId: updateModelProvider
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateModelProviderRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProviderResponse"
+      security:
+        - access-token: []
+      summary: Update a user-configured model provider
+      tags:
+        - User Models
+    delete:
+      operationId: deleteModelProvider
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelResourceDeletedResponse"
+      security:
+        - access-token: []
+      summary: Delete an empty model provider
+      tags:
+        - User Models
+  /api/v1/user/models/providers/{id}/connections:
+    post:
+      operationId: createModelConnection
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateModelConnectionRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProviderResponse"
+      security:
+        - access-token: []
+      summary: Attach a credential-bearing connection to a provider
+      tags:
+        - User Models
+  /api/v1/user/models/connections/{id}:
+    patch:
+      operationId: updateModelConnection
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateModelConnectionRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelConnectionResponse"
+      security:
+        - access-token: []
+      summary: Update or replace credentials on a model connection
+      tags:
+        - User Models
+    delete:
+      operationId: deleteModelConnection
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelResourceDeletedResponse"
+      security:
+        - access-token: []
+      summary: Delete a model connection and its credentials
+      tags:
+        - User Models
+  /api/v1/user/models/configured:
+    get:
+      operationId: listConfiguredModels
+      parameters:
+        - name: limit
+          required: false
+          in: query
+          description: Page size, defaults to 50 and capped at 100.
+          schema:
+            description: Page size, defaults to 50 and capped at 100.
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque cursor returned by the previous page.
+          schema:
+            description: Opaque cursor returned by the previous page.
+            type: string
+            minLength: 1
+            maxLength: 1024
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfiguredModelListResponse"
+      security:
+        - access-token: []
+      summary: List models the user configured
+      tags:
+        - User Models
+    post:
+      operationId: createConfiguredModel
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConfiguredModelRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfiguredModelResponse"
+      security:
+        - access-token: []
+      summary: Add a model under one of the user providers
+      tags:
+        - User Models
+  /api/v1/user/models/configured/{id}:
+    patch:
+      operationId: updateConfiguredModel
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateConfiguredModelRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfiguredModelResponse"
+      security:
+        - access-token: []
+      summary: Update a configured model
+      tags:
+        - User Models
+    delete:
+      operationId: deleteConfiguredModel
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelResourceDeletedResponse"
+      security:
+        - access-token: []
+      summary: Delete a model that is not currently selected
+      tags:
+        - User Models
+  /api/v1/user/models/discover-models:
+    post:
+      operationId: discoverModels
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoverModelsRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelDiscoveryResponse"
+      security:
+        - access-token: []
+      summary: Probe a draft custom endpoint for candidate model ids
+      tags:
+        - User Models
+  /api/v1/user/models/providers/{id}/test:
+    post:
+      operationId: testModelProvider
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProviderTestResponse"
+      security:
+        - access-token: []
+      summary: Validate a saved provider and list its models when supported
+      tags:
+        - User Models
+  /api/v1/user/models/configured/{id}/test:
+    post:
+      operationId: testConfiguredModel
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfiguredModelTestResponse"
+      security:
+        - access-token: []
+      summary: Run a bounded inference probe with a saved model configuration
+      tags:
+        - User Models
+  /api/v1/user/models/connections/{id}/oauth/start:
+    post:
+      operationId: startModelConnectionOAuth
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelOAuthUnavailableResponse"
+      security:
+        - access-token: []
+      summary: Reserved OAuth authorization start (returns unavailable for now)
+      tags:
+        - User Models
+  /api/v1/user/models/oauth/authorizations/{attemptId}:
+    get:
+      operationId: getModelOAuthAttempt
+      parameters:
+        - name: attemptId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelOAuthAttemptReservedResponse"
+      security:
+        - access-token: []
+      summary: Reserved OAuth attempt status (returns unavailable for now)
+      tags:
+        - User Models
+  /api/v1/user/models/oauth/authorizations/{attemptId}/cancel:
+    post:
+      operationId: cancelModelOAuthAttempt
+      parameters:
+        - name: attemptId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelOAuthAttemptReservedResponse"
+      security:
+        - access-token: []
+      summary: Reserved OAuth attempt cancel (returns unavailable for now)
+      tags:
+        - User Models
+  /api/v1/user/models/selection:
+    get:
+      operationId: getModelSelection
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelSelectionResponse"
+      security:
+        - access-token: []
+      summary: Get the effective assistant model selection
+      tags:
+        - User Models
+    put:
+      operationId: putModelSelection
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutModelSelectionRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelSelectionResponse"
+      security:
+        - access-token: []
+      summary: Select a user model or follow the deployment default
+      tags:
+        - User Models
   /api/v1/user/settings:
     get:
       operationId: getSettings
@@ -9770,6 +10289,491 @@ components:
         - passwordReauthenticationRequired
       additionalProperties: false
       description: Authenticated user settings.
+    ModelCatalogListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelCatalogListResponseItems"
+        nextCursor:
+          nullable: true
+          type: string
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+    ModelCatalogTemplateResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        defaultBaseUrl:
+          nullable: true
+          type: string
+        apiKey:
+          type: boolean
+        oauth:
+          nullable: true
+          $ref: "#/components/schemas/ModelCatalogTemplateResponseOauth"
+        authMethods:
+          type: array
+          items:
+            type: string
+            enum:
+              - none
+              - api_key
+              - oauth
+              - aws_access_key
+              - aws_profile
+              - aws_assume_role
+              - aws_web_identity
+              - aws_instance_identity
+              - gcp_service_account
+              - gcp_adc
+              - gcp_workload_identity
+              - azure_api_key
+              - azure_identity
+              - cloudflare_token
+        modelCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        catalogVersion:
+          type: string
+        authOptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelCatalogTemplateResponseAuthOptions"
+        configFields:
+          type: array
+          items:
+            type: string
+        models:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelCatalogTemplateResponseModels"
+      required:
+        - key
+        - name
+        - defaultBaseUrl
+        - apiKey
+        - oauth
+        - authMethods
+        - modelCount
+        - catalogVersion
+        - authOptions
+        - configFields
+        - models
+      additionalProperties: false
+    ModelProviderListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelProviderListResponseItems"
+        nextCursor:
+          nullable: true
+          type: string
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+    ModelProviderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        templateKey:
+          nullable: true
+          type: string
+        templateVersion:
+          nullable: true
+          type: string
+        displayName:
+          type: string
+        protocol:
+          nullable: true
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        baseUrl:
+          nullable: true
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        credentialHeaderNames:
+          type: array
+          items:
+            type: string
+        configVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelProviderResponseConnections"
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - templateKey
+        - templateVersion
+        - displayName
+        - protocol
+        - baseUrl
+        - config
+        - credentialHeaderNames
+        - configVersion
+        - connections
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ModelResourceDeletedResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+          enum:
+            - true
+      required:
+        - deleted
+      additionalProperties: false
+    ModelConnectionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        authMethod:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        status:
+          type: string
+          enum:
+            - active
+            - expired
+            - needs_reauth
+            - disconnected
+            - unavailable
+        modelAllowList:
+          nullable: true
+          type: array
+          items:
+            type: string
+        cloudConfig:
+          type: object
+          additionalProperties:
+            type: string
+        identitySummary:
+          nullable: true
+          type: string
+        credentialVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        hasCredential:
+          type: boolean
+        expiresAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        lastVerifiedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        disconnectedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - displayName
+        - authMethod
+        - status
+        - modelAllowList
+        - cloudConfig
+        - identitySummary
+        - credentialVersion
+        - hasCredential
+        - expiresAt
+        - lastVerifiedAt
+        - disconnectedAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ConfiguredModelListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfiguredModelListResponseItems"
+        nextCursor:
+          nullable: true
+          type: string
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+    ConfiguredModelResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        wireModelId:
+          type: string
+        displayName:
+          type: string
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        capabilities:
+          $ref: "#/components/schemas/ConfiguredModelResponseCapabilities"
+        thinking:
+          $ref: "#/components/schemas/ConfiguredModelResponseThinking"
+        contextWindow:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        maxOutputTokens:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        templateModelId:
+          nullable: true
+          type: string
+        catalogVersion:
+          nullable: true
+          type: string
+        configVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - providerId
+        - wireModelId
+        - displayName
+        - protocol
+        - capabilities
+        - thinking
+        - contextWindow
+        - maxOutputTokens
+        - templateModelId
+        - catalogVersion
+        - configVersion
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ModelSelectionResponse:
+      type: object
+      properties:
+        modelId:
+          nullable: true
+          type: string
+        reasoningEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        configVersion:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        updatedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - modelId
+        - reasoningEffort
+        - configVersion
+        - updatedAt
+      additionalProperties: false
+    ModelDiscoveryResponse:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        ok:
+          type: boolean
+        classification:
+          nullable: true
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelDiscoveryResponseItems"
+        nextCursor:
+          nullable: true
+          type: string
+      required:
+        - supported
+        - ok
+        - classification
+        - items
+        - nextCursor
+      additionalProperties: false
+    ModelProviderTestResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        classification:
+          type: string
+        checked:
+          type: string
+          enum:
+            - catalog
+            - models
+            - none
+        modelCount:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - ok
+        - classification
+        - checked
+        - modelCount
+      additionalProperties: false
+    ConfiguredModelTestResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        classification:
+          type: string
+        latencyMs:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        providerName:
+          nullable: true
+          type: string
+        modelId:
+          nullable: true
+          type: string
+        modelName:
+          nullable: true
+          type: string
+      required:
+        - ok
+        - classification
+        - latencyMs
+        - providerName
+        - modelId
+        - modelName
+      additionalProperties: false
+    ModelOAuthUnavailableResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+          enum:
+            - false
+        reason:
+          type: string
+          enum:
+            - oauth_not_supported
+        connectionId:
+          type: string
+      required:
+        - available
+        - reason
+        - connectionId
+      additionalProperties: false
+    ModelOAuthAttemptReservedResponse:
+      type: object
+      properties:
+        attemptId:
+          type: string
+        status:
+          type: string
+        available:
+          type: boolean
+          enum:
+            - false
+        reason:
+          type: string
+          enum:
+            - oauth_not_supported
+      required:
+        - attemptId
+        - status
+        - available
+        - reason
+      additionalProperties: false
     AssistantCapabilitiesResponse:
       type: object
       properties:
@@ -9788,10 +10792,21 @@ components:
           $ref: "#/components/schemas/AssistantCapabilitiesResponseAssistantContext"
         chatModelConfigured:
           type: boolean
-          description: Whether the configured chat model role exists server-side.
+          description: Whether the current user has an effective constructible chat model (user-configured or deployment default).
         interactiveChatReady:
           type: boolean
           description: Whether an actual end-user chat interaction route is ready to be exposed.
+        model:
+          nullable: true
+          $ref: "#/components/schemas/AssistantCapabilitiesResponseModel"
+        inputModalities:
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+          description: Input modalities accepted by the effective usable model.
         langGraphReady:
           type: boolean
           description: Whether the LangGraph orchestration foundation is active.
@@ -9835,6 +10850,8 @@ components:
         - assistantContext
         - chatModelConfigured
         - interactiveChatReady
+        - model
+        - inputModalities
         - langGraphReady
         - streamingSupported
         - streamingTransport
@@ -12761,6 +13778,322 @@ components:
           example: conv_9f2c1e4a7b8d4c6e
       required:
         - messages
+      additionalProperties: false
+    CreateModelProviderRequest:
+      type: object
+      properties:
+        templateKey:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        protocol:
+          nullable: true
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        baseUrl:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 2048
+        config:
+          $ref: "#/components/schemas/CreateModelProviderRequestConfig"
+        credentialHeaderNames:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        models:
+          maxItems: 200
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateModelProviderRequestModels"
+        connection:
+          $ref: "#/components/schemas/CreateModelProviderRequestConnection"
+      additionalProperties: false
+    UpdateModelProviderRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        protocol:
+          nullable: true
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        baseUrl:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 2048
+        config:
+          $ref: "#/components/schemas/UpdateModelProviderRequestConfig"
+        credentialHeaderNames:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+      additionalProperties: false
+    CreateModelConnectionRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        authMethod:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        modelAllowList:
+          nullable: true
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        cloudConfig:
+          $ref: "#/components/schemas/CreateModelConnectionRequestCloudConfig"
+        credential:
+          $ref: "#/components/schemas/CreateModelConnectionRequestCredential"
+      required:
+        - authMethod
+      additionalProperties: false
+    UpdateModelConnectionRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        authMethod:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        modelAllowList:
+          nullable: true
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        cloudConfig:
+          $ref: "#/components/schemas/UpdateModelConnectionRequestCloudConfig"
+        credential:
+          $ref: "#/components/schemas/UpdateModelConnectionRequestCredential"
+        clearCredential:
+          type: boolean
+      additionalProperties: false
+    CreateConfiguredModelRequest:
+      type: object
+      properties:
+        wireModelId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        capabilities:
+          $ref: "#/components/schemas/CreateConfiguredModelRequestCapabilities"
+        thinking:
+          $ref: "#/components/schemas/CreateConfiguredModelRequestThinking"
+        contextWindow:
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        maxOutputTokens:
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        templateModelId:
+          nullable: true
+          type: string
+          maxLength: 200
+        providerId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - wireModelId
+        - providerId
+      additionalProperties: false
+    UpdateConfiguredModelRequest:
+      type: object
+      properties:
+        wireModelId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        capabilities:
+          $ref: "#/components/schemas/UpdateConfiguredModelRequestCapabilities"
+        thinking:
+          $ref: "#/components/schemas/UpdateConfiguredModelRequestThinking"
+        contextWindow:
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        maxOutputTokens:
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 100000000
+      additionalProperties: false
+    DiscoverModelsRequest:
+      type: object
+      properties:
+        baseUrl:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 8192
+        cursor:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      required:
+        - baseUrl
+        - protocol
+      additionalProperties: false
+    PutModelSelectionRequest:
+      type: object
+      properties:
+        modelId:
+          nullable: true
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        reasoningEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+      required:
+        - modelId
+        - reasoningEffort
       additionalProperties: false
     UpdateSettingsRequest:
       type: object
@@ -17836,6 +19169,689 @@ components:
         - currentMedicines
       additionalProperties: false
       description: Fine-grained assistant context permissions.
+    ModelCatalogListResponseItems:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        defaultBaseUrl:
+          nullable: true
+          type: string
+        apiKey:
+          type: boolean
+        oauth:
+          nullable: true
+          $ref: "#/components/schemas/ModelCatalogListResponseItemsOauth"
+        authMethods:
+          type: array
+          items:
+            type: string
+            enum:
+              - none
+              - api_key
+              - oauth
+              - aws_access_key
+              - aws_profile
+              - aws_assume_role
+              - aws_web_identity
+              - aws_instance_identity
+              - gcp_service_account
+              - gcp_adc
+              - gcp_workload_identity
+              - azure_api_key
+              - azure_identity
+              - cloudflare_token
+        modelCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        catalogVersion:
+          type: string
+      required:
+        - key
+        - name
+        - defaultBaseUrl
+        - apiKey
+        - oauth
+        - authMethods
+        - modelCount
+        - catalogVersion
+      additionalProperties: false
+    ModelCatalogListResponseItemsOauth:
+      nullable: true
+      type: object
+      properties:
+        name:
+          type: string
+        isSubscription:
+          type: boolean
+        loginLabel:
+          type: string
+        signedInLabel:
+          type: string
+      required:
+        - name
+        - isSubscription
+      additionalProperties: false
+    ModelCatalogTemplateResponseOauth:
+      nullable: true
+      type: object
+      properties:
+        name:
+          type: string
+        isSubscription:
+          type: boolean
+        loginLabel:
+          type: string
+        signedInLabel:
+          type: string
+      required:
+        - name
+        - isSubscription
+      additionalProperties: false
+    ModelCatalogTemplateResponseAuthOptions:
+      type: object
+      properties:
+        method:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        label:
+          type: string
+        secretFields:
+          type: array
+          items:
+            type: string
+        configFields:
+          type: array
+          items:
+            type: string
+      required:
+        - method
+        - label
+        - secretFields
+        - configFields
+      additionalProperties: false
+    ModelCatalogTemplateResponseModels:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        capabilities:
+          $ref: "#/components/schemas/ModelCatalogTemplateResponseModelsCapabilities"
+        thinking:
+          $ref: "#/components/schemas/ModelCatalogTemplateResponseModelsThinking"
+        contextWindow:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        maxOutputTokens:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - id
+        - name
+        - protocol
+        - capabilities
+        - thinking
+        - contextWindow
+        - maxOutputTokens
+      additionalProperties: false
+    ModelCatalogTemplateResponseModelsCapabilities:
+      type: object
+      properties:
+        input:
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
+    ModelCatalogTemplateResponseModelsThinking:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        defaultEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelCatalogTemplateResponseModelsThinkingLevels"
+      required:
+        - supported
+        - defaultEffort
+        - levels
+      additionalProperties: false
+    ModelCatalogTemplateResponseModelsThinkingLevels:
+      type: object
+      properties:
+        effort:
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        wire:
+          nullable: true
+          type: string
+      required:
+        - effort
+        - wire
+      additionalProperties: false
+    ModelProviderListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        templateKey:
+          nullable: true
+          type: string
+        templateVersion:
+          nullable: true
+          type: string
+        displayName:
+          type: string
+        protocol:
+          nullable: true
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        baseUrl:
+          nullable: true
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        credentialHeaderNames:
+          type: array
+          items:
+            type: string
+        configVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelProviderListResponseItemsConnections"
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - templateKey
+        - templateVersion
+        - displayName
+        - protocol
+        - baseUrl
+        - config
+        - credentialHeaderNames
+        - configVersion
+        - connections
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ModelProviderListResponseItemsConnections:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        authMethod:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        status:
+          type: string
+          enum:
+            - active
+            - expired
+            - needs_reauth
+            - disconnected
+            - unavailable
+        modelAllowList:
+          nullable: true
+          type: array
+          items:
+            type: string
+        cloudConfig:
+          type: object
+          additionalProperties:
+            type: string
+        identitySummary:
+          nullable: true
+          type: string
+        credentialVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        hasCredential:
+          type: boolean
+        expiresAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        lastVerifiedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        disconnectedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - displayName
+        - authMethod
+        - status
+        - modelAllowList
+        - cloudConfig
+        - identitySummary
+        - credentialVersion
+        - hasCredential
+        - expiresAt
+        - lastVerifiedAt
+        - disconnectedAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ModelProviderResponseConnections:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        authMethod:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        status:
+          type: string
+          enum:
+            - active
+            - expired
+            - needs_reauth
+            - disconnected
+            - unavailable
+        modelAllowList:
+          nullable: true
+          type: array
+          items:
+            type: string
+        cloudConfig:
+          type: object
+          additionalProperties:
+            type: string
+        identitySummary:
+          nullable: true
+          type: string
+        credentialVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        hasCredential:
+          type: boolean
+        expiresAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        lastVerifiedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        disconnectedAt:
+          nullable: true
+          type: string
+          description: ISO 8601 timestamp.
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - displayName
+        - authMethod
+        - status
+        - modelAllowList
+        - cloudConfig
+        - identitySummary
+        - credentialVersion
+        - hasCredential
+        - expiresAt
+        - lastVerifiedAt
+        - disconnectedAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ConfiguredModelListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        wireModelId:
+          type: string
+        displayName:
+          type: string
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        capabilities:
+          $ref: "#/components/schemas/ConfiguredModelListResponseItemsCapabilities"
+        thinking:
+          $ref: "#/components/schemas/ConfiguredModelListResponseItemsThinking"
+        contextWindow:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        maxOutputTokens:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        templateModelId:
+          nullable: true
+          type: string
+        catalogVersion:
+          nullable: true
+          type: string
+        configVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          description: ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: ISO 8601 timestamp.
+      required:
+        - id
+        - providerId
+        - wireModelId
+        - displayName
+        - protocol
+        - capabilities
+        - thinking
+        - contextWindow
+        - maxOutputTokens
+        - templateModelId
+        - catalogVersion
+        - configVersion
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    ConfiguredModelListResponseItemsCapabilities:
+      type: object
+      properties:
+        input:
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
+    ConfiguredModelListResponseItemsThinking:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        defaultEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfiguredModelListResponseItemsThinkingLevels"
+      required:
+        - supported
+        - defaultEffort
+        - levels
+      additionalProperties: false
+    ConfiguredModelListResponseItemsThinkingLevels:
+      type: object
+      properties:
+        effort:
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        wire:
+          nullable: true
+          type: string
+      required:
+        - effort
+        - wire
+      additionalProperties: false
+    ConfiguredModelResponseCapabilities:
+      type: object
+      properties:
+        input:
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
+    ConfiguredModelResponseThinking:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        defaultEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfiguredModelResponseThinkingLevels"
+      required:
+        - supported
+        - defaultEffort
+        - levels
+      additionalProperties: false
+    ConfiguredModelResponseThinkingLevels:
+      type: object
+      properties:
+        effort:
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        wire:
+          nullable: true
+          type: string
+      required:
+        - effort
+        - wire
+      additionalProperties: false
+    ModelDiscoveryResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          nullable: true
+          type: string
+      required:
+        - id
+        - displayName
+      additionalProperties: false
     AssistantCapabilitiesResponseAssistantContext:
       type: object
       properties:
@@ -17858,6 +19874,81 @@ components:
         - currentMedicines
       additionalProperties: false
       description: Fine-grained assistant context permissions from user settings.
+    AssistantCapabilitiesResponseModel:
+      nullable: true
+      description: Effective model description for this user; null when no model is configured.
+      type: object
+      properties:
+        source:
+          type: string
+          enum:
+            - operator
+            - user
+        providerName:
+          nullable: true
+          type: string
+        modelId:
+          nullable: true
+          type: string
+        modelName:
+          nullable: true
+          type: string
+        reasoningEffort:
+          nullable: true
+          type: string
+        availableEfforts:
+          type: array
+          items:
+            type: string
+        defaultEffort:
+          nullable: true
+          type: string
+        capabilities:
+          $ref: "#/components/schemas/AssistantCapabilitiesResponseModelCapabilities"
+        configVersion:
+          nullable: true
+          type: string
+        usable:
+          type: boolean
+        unavailableReason:
+          nullable: true
+          type: string
+      required:
+        - source
+        - providerName
+        - modelId
+        - modelName
+        - reasoningEffort
+        - availableEfforts
+        - defaultEffort
+        - capabilities
+        - configVersion
+        - usable
+        - unavailableReason
+      additionalProperties: false
+    AssistantCapabilitiesResponseModelCapabilities:
+      type: object
+      properties:
+        input:
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
     AssistantCapabilitiesResponseTools:
       type: object
       properties:
@@ -17918,6 +20009,8 @@ components:
             - chat_disabled
             - context_disabled
             - model_not_configured
+            - model_auth_required
+            - model_tool_unsupported
             - not_implemented
             - retrieval_unavailable
             - connector_unavailable
@@ -17999,6 +20092,9 @@ components:
           items:
             type: string
           description: Tool names recorded for this message. Non-empty for assistant messages that used tools.
+        generatedBy:
+          nullable: true
+          $ref: "#/components/schemas/AssistantConversationDataMessagesGeneratedBy"
         createdAt:
           type: string
           description: ISO-8601 timestamp when the message was created.
@@ -18006,7 +20102,32 @@ components:
         - role
         - content
         - usedTools
+        - generatedBy
         - createdAt
+      additionalProperties: false
+    AssistantConversationDataMessagesGeneratedBy:
+      nullable: true
+      description: Model provenance for assistant messages; null for user or legacy messages.
+      type: object
+      properties:
+        providerName:
+          type: string
+          description: Display name of the provider used for this reply.
+        modelId:
+          type: string
+          description: Upstream model identifier used for this reply.
+        modelName:
+          type: string
+          description: Display name of the model used for this reply.
+        reasoningEffort:
+          nullable: true
+          description: Effective reasoning effort, or null when the model default applied.
+          type: string
+      required:
+        - providerName
+        - modelId
+        - modelName
+        - reasoningEffort
       additionalProperties: false
     AssistantConversationResponseMessages:
       type: object
@@ -18025,6 +20146,9 @@ components:
           items:
             type: string
           description: Tool names recorded for this message. Non-empty for assistant messages that used tools.
+        generatedBy:
+          nullable: true
+          $ref: "#/components/schemas/AssistantConversationResponseMessagesGeneratedBy"
         createdAt:
           type: string
           description: ISO-8601 timestamp when the message was created.
@@ -18032,7 +20156,32 @@ components:
         - role
         - content
         - usedTools
+        - generatedBy
         - createdAt
+      additionalProperties: false
+    AssistantConversationResponseMessagesGeneratedBy:
+      nullable: true
+      description: Model provenance for assistant messages; null for user or legacy messages.
+      type: object
+      properties:
+        providerName:
+          type: string
+          description: Display name of the provider used for this reply.
+        modelId:
+          type: string
+          description: Upstream model identifier used for this reply.
+        modelName:
+          type: string
+          description: Display name of the model used for this reply.
+        reasoningEffort:
+          nullable: true
+          description: Effective reasoning effort, or null when the model default applied.
+          type: string
+      required:
+        - providerName
+        - modelId
+        - modelName
+        - reasoningEffort
       additionalProperties: false
     DoseLogListResponseItems:
       type: object
@@ -21909,6 +24058,937 @@ components:
       required:
         - role
         - content
+      additionalProperties: false
+    CreateModelProviderRequestConfig:
+      type: object
+      properties:
+        region:
+          type: string
+          minLength: 1
+          maxLength: 512
+        project:
+          type: string
+          minLength: 1
+          maxLength: 512
+        location:
+          type: string
+          minLength: 1
+          maxLength: 512
+        accountId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        gatewayId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 512
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        resourceEndpoint:
+          type: string
+          minLength: 1
+          maxLength: 512
+        deploymentMap:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 200
+        apiVersion:
+          type: string
+          minLength: 1
+          maxLength: 512
+        organization:
+          type: string
+          minLength: 1
+          maxLength: 512
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 512
+        issuer:
+          type: string
+          minLength: 1
+          maxLength: 512
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 512
+      additionalProperties: false
+    CreateModelProviderRequestModels:
+      type: object
+      properties:
+        wireModelId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        protocol:
+          type: string
+          enum:
+            - openai-completions
+            - openai-responses
+            - openai-codex-responses
+            - azure-openai-responses
+            - anthropic-messages
+            - google-generative-ai
+            - google-interactions
+            - google-vertex
+            - bedrock-converse-stream
+            - mistral-conversations
+            - pi-messages
+        capabilities:
+          $ref: "#/components/schemas/CreateModelProviderRequestModelsCapabilities"
+        thinking:
+          $ref: "#/components/schemas/CreateModelProviderRequestModelsThinking"
+        contextWindow:
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        maxOutputTokens:
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        templateModelId:
+          nullable: true
+          type: string
+          maxLength: 200
+      required:
+        - wireModelId
+      additionalProperties: false
+    CreateModelProviderRequestModelsCapabilities:
+      type: object
+      properties:
+        input:
+          minItems: 1
+          maxItems: 2
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
+    CreateModelProviderRequestModelsThinking:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        defaultEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        levels:
+          maxItems: 7
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateModelProviderRequestModelsThinkingLevels"
+      required:
+        - supported
+        - defaultEffort
+        - levels
+      additionalProperties: false
+    CreateModelProviderRequestModelsThinkingLevels:
+      type: object
+      properties:
+        effort:
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        wire:
+          nullable: true
+          type: string
+          maxLength: 120
+      required:
+        - effort
+        - wire
+      additionalProperties: false
+    CreateModelProviderRequestConnection:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        authMethod:
+          type: string
+          enum:
+            - none
+            - api_key
+            - oauth
+            - aws_access_key
+            - aws_profile
+            - aws_assume_role
+            - aws_web_identity
+            - aws_instance_identity
+            - gcp_service_account
+            - gcp_adc
+            - gcp_workload_identity
+            - azure_api_key
+            - azure_identity
+            - cloudflare_token
+        modelAllowList:
+          nullable: true
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        cloudConfig:
+          $ref: "#/components/schemas/CreateModelProviderRequestConnectionCloudConfig"
+        credential:
+          $ref: "#/components/schemas/CreateModelProviderRequestConnectionCredential"
+      required:
+        - authMethod
+      additionalProperties: false
+    CreateModelProviderRequestConnectionCloudConfig:
+      type: object
+      properties:
+        region:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        project:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        location:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        accountId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        gatewayId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        sessionName:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        issuer:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        workspaceId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        resourceEndpoint:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      additionalProperties: false
+    CreateModelProviderRequestConnectionCredential:
+      type: object
+      properties:
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 8192
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        tokenType:
+          type: string
+          maxLength: 64
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        clientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientSecret:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        accessKeyId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        secretAccessKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        sessionToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        serviceAccountJson:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        profileName:
+          type: string
+          minLength: 1
+          maxLength: 256
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        webIdentityToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        federationToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        subjectToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientAssertion:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        expiresAt:
+          type: number
+        sourceAccessKeyId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        sourceSecretAccessKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        sourceSessionToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        sourceRefreshToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        sourceClientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        sourceClientSecret:
+          type: string
+          minLength: 1
+          maxLength: 16384
+      additionalProperties: false
+    UpdateModelProviderRequestConfig:
+      type: object
+      properties:
+        region:
+          type: string
+          minLength: 1
+          maxLength: 512
+        project:
+          type: string
+          minLength: 1
+          maxLength: 512
+        location:
+          type: string
+          minLength: 1
+          maxLength: 512
+        accountId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        gatewayId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 512
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        resourceEndpoint:
+          type: string
+          minLength: 1
+          maxLength: 512
+        deploymentMap:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 200
+        apiVersion:
+          type: string
+          minLength: 1
+          maxLength: 512
+        organization:
+          type: string
+          minLength: 1
+          maxLength: 512
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 512
+        issuer:
+          type: string
+          minLength: 1
+          maxLength: 512
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 512
+      additionalProperties: false
+    CreateModelConnectionRequestCloudConfig:
+      type: object
+      properties:
+        region:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        project:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        location:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        accountId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        gatewayId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        sessionName:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        issuer:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        workspaceId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        resourceEndpoint:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      additionalProperties: false
+    CreateModelConnectionRequestCredential:
+      type: object
+      properties:
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 8192
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        tokenType:
+          type: string
+          maxLength: 64
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        clientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientSecret:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        accessKeyId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        secretAccessKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        sessionToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        serviceAccountJson:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        profileName:
+          type: string
+          minLength: 1
+          maxLength: 256
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        webIdentityToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        federationToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        subjectToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientAssertion:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        expiresAt:
+          type: number
+        sourceAccessKeyId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        sourceSecretAccessKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        sourceSessionToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        sourceRefreshToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        sourceClientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        sourceClientSecret:
+          type: string
+          minLength: 1
+          maxLength: 16384
+      additionalProperties: false
+    UpdateModelConnectionRequestCloudConfig:
+      type: object
+      properties:
+        region:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        project:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        location:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        accountId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        gatewayId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        sessionName:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        issuer:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        workspaceId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        resourceEndpoint:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      additionalProperties: false
+    UpdateModelConnectionRequestCredential:
+      type: object
+      properties:
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 8192
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        tokenType:
+          type: string
+          maxLength: 64
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        clientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientSecret:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        accessKeyId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        secretAccessKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        sessionToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        serviceAccountJson:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        profileName:
+          type: string
+          minLength: 1
+          maxLength: 256
+        roleArn:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        webIdentityToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        federationToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        subjectToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        tenantId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        clientAssertion:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        expiresAt:
+          type: number
+        sourceAccessKeyId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        sourceSecretAccessKey:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        sourceSessionToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        sourceRefreshToken:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        sourceClientId:
+          type: string
+          minLength: 1
+          maxLength: 512
+        sourceClientSecret:
+          type: string
+          minLength: 1
+          maxLength: 16384
+      additionalProperties: false
+    CreateConfiguredModelRequestCapabilities:
+      type: object
+      properties:
+        input:
+          minItems: 1
+          maxItems: 2
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
+    CreateConfiguredModelRequestThinking:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        defaultEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        levels:
+          maxItems: 7
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateConfiguredModelRequestThinkingLevels"
+      required:
+        - supported
+        - defaultEffort
+        - levels
+      additionalProperties: false
+    CreateConfiguredModelRequestThinkingLevels:
+      type: object
+      properties:
+        effort:
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        wire:
+          nullable: true
+          type: string
+          maxLength: 120
+      required:
+        - effort
+        - wire
+      additionalProperties: false
+    UpdateConfiguredModelRequestCapabilities:
+      type: object
+      properties:
+        input:
+          minItems: 1
+          maxItems: 2
+          type: array
+          items:
+            type: string
+            enum:
+              - text
+              - image
+        toolUse:
+          type: boolean
+        structuredOutput:
+          type: string
+          enum:
+            - native
+            - tools
+            - none
+      required:
+        - input
+        - toolUse
+        - structuredOutput
+      additionalProperties: false
+    UpdateConfiguredModelRequestThinking:
+      type: object
+      properties:
+        supported:
+          type: boolean
+        defaultEffort:
+          nullable: true
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        levels:
+          maxItems: 7
+          type: array
+          items:
+            $ref: "#/components/schemas/UpdateConfiguredModelRequestThinkingLevels"
+      required:
+        - supported
+        - defaultEffort
+        - levels
+      additionalProperties: false
+    UpdateConfiguredModelRequestThinkingLevels:
+      type: object
+      properties:
+        effort:
+          type: string
+          enum:
+            - off
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+        wire:
+          nullable: true
+          type: string
+          maxLength: 120
+      required:
+        - effort
+        - wire
       additionalProperties: false
     UpdateSettingsRequestAssistantContext:
       type: object
