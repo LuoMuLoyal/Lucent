@@ -588,6 +588,10 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
       'isSleepReminderEnabled',
       'sleepBedtimeMinutes',
       'sleepWakeTimeMinutes',
+      'isProactiveAssistantEnabled',
+      'isDndEnabled',
+      'dndStartMinutes',
+      'dndEndMinutes',
     ],
   }),
   defineResource({
@@ -963,6 +967,16 @@ const USER_RELATED_GROUP_KEYS: readonly {
       'assistant-regenerations',
       'user-connectors',
       'user-skills',
+    ],
+  },
+  {
+    key: 'agent',
+    // Only tables with a direct userId column (user-related groups contract).
+    resources: [
+      'agent-threads',
+      'agent-triggers',
+      'agent-evals',
+      'agent-tickets',
     ],
   },
   {
