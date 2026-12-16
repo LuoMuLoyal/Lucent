@@ -57,9 +57,13 @@ export class LlmWorkerRuntime extends WorkerRuntime {
       const parsed = parseWorkerJson(text);
       if (parsed == null) {
         return {
-          kind: 'ready',
+          kind: 'failed',
           end: true,
-          body: { summary: text.slice(0, 500), raw: true },
+          body: {
+            reason: 'worker_unparseable',
+            summary: text.slice(0, 500),
+            raw: true,
+          },
         };
       }
       return {
@@ -69,11 +73,19 @@ export class LlmWorkerRuntime extends WorkerRuntime {
       };
     } catch (error: unknown) {
       this.logger.warn(
-        `LLM worker failed, falling back to stub: ${
+        `LLM worker failed: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
-      return this.stub.run(input);
+      return {
+        kind: 'failed',
+        end: true,
+        body: {
+          reason: 'worker_llm_error',
+          summary:
+            error instanceof Error ? error.message.slice(0, 200) : 'llm_error',
+        },
+      };
     }
   }
 }

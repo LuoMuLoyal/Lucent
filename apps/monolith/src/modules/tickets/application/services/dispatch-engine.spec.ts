@@ -97,11 +97,12 @@ describe('AgentDispatchEngine', () => {
     expect(store.ticketCount()).toBe(1);
   });
 
-  it('admits then ignores observations when proactive is on (rules, no LLM)', async () => {
+  it('accepts reminder-due observations when proactive is on (rules, no LLM)', async () => {
     const store = new MemoryAgentDispatchStore();
     const engine = buildEngine(store, {
       ...DEFAULT_GATE_POLICY,
       proactiveEnabled: true,
+      cooldownMs: 0,
     });
 
     await engine.receive({
@@ -110,6 +111,28 @@ describe('AgentDispatchEngine', () => {
       sourceEventId: 'evt-3',
       threadKey: 'reminder:r3',
       payload: { kind: 'observation', reminderId: 'r3' },
+    });
+
+    await engine.evaluateDue();
+
+    expect(store.queuedCount()).toBe(0);
+    expect(store.ticketCount()).toBe(1);
+  });
+
+  it('ignores non-reminder observations when proactive is on (rules, no LLM)', async () => {
+    const store = new MemoryAgentDispatchStore();
+    const engine = buildEngine(store, {
+      ...DEFAULT_GATE_POLICY,
+      proactiveEnabled: true,
+      cooldownMs: 0,
+    });
+
+    await engine.receive({
+      userId: 'user-1',
+      source: 'record',
+      sourceEventId: 'evt-obs',
+      threadKey: 'record:day1',
+      payload: { kind: 'observation', note: 'generic' },
     });
 
     await engine.evaluateDue();

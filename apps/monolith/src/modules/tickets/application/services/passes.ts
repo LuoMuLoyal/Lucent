@@ -1,9 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import type { ReceiveResult, ReceiveTriggerInput } from '../../domain/model.js';
+import { AgentDispatchStore } from '../../domain/store.js';
 import { AssignmentDispatcher } from './assignment-dispatcher.js';
 import { AssignmentHealth } from './assignment-health.js';
 import { AgentDispatchEngine } from './dispatch-engine.js';
+
+/** Keep filtered Trigger rows this long for admin debugging. */
+export const FILTERED_TRIGGER_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Coordinates periodic and on-demand passes that advance due dispatch work.
@@ -23,6 +27,7 @@ export class TicketPasses {
     private readonly engine: AgentDispatchEngine,
     private readonly assignments: AssignmentDispatcher,
     private readonly health: AssignmentHealth,
+    private readonly store: AgentDispatchStore,
   ) {}
 
   markClosing(): void {
@@ -79,5 +84,12 @@ export class TicketPasses {
     await this.engine.evaluateDue();
     await this.assignments.deliverDue();
     await this.health.checkStale();
+    const before = new Date(Date.now() - FILTERED_TRIGGER_RETENTION_MS);
+    const removed = await this.store.deleteFilteredTriggersBefore(before);
+    if (removed > 0) {
+      this.logger.debug(
+        `purged ${String(removed)} filtered triggers older than retention`,
+      );
+    }
   }
 }

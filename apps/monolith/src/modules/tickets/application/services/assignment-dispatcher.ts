@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
 import type { AgentTriggerRecord } from '../../domain/model.js';
+import { gateFollowup } from '../../domain/policies/gate.js';
 import { AgentDispatchStore } from '../../domain/store.js';
 import {
   DispatchTelemetry,
   NoopDispatchTelemetry,
 } from '../ports/dispatch-telemetry.js';
+import { DispatchPolicyReader } from '../ports/policy-reader.js';
 import { TicketOutbox } from '../ports/ticket-outbox.js';
 import { WorkerRuntime } from '../ports/worker-runtime.js';
 
@@ -16,6 +18,7 @@ export const ASSIGNMENT_MAX_FAILURES = 3;
  * Assignment delivery control flow: pending Assignments and routed Triggers → Worker → Outbox.
  *
  * No model calls here; {@link WorkerRuntime} owns execution.
+ * Routed Triggers skip Eval but still pass {@link gateFollowup} (proactive + quiet hours).
  */
 @Injectable()
 export class AssignmentDispatcher {
@@ -23,6 +26,7 @@ export class AssignmentDispatcher {
     private readonly store: AgentDispatchStore,
     private readonly worker: WorkerRuntime,
     private readonly outbox: TicketOutbox,
+    private readonly policies: DispatchPolicyReader,
     private readonly telemetry: DispatchTelemetry = new NoopDispatchTelemetry(),
   ) {}
 
@@ -52,6 +56,33 @@ export class AssignmentDispatcher {
         continue;
       }
       const ticketIds = await this.store.listOpenFollowupTicketIds(threadId);
+      if (ticketIds.length === 0) {
+        // Subscription ended between receive and deliver — re-enter Gate.
+        await this.store.markTriggersDisposition(
+          routed.map((t) => t.id),
+          'queued',
+          'subscription_ended',
+        );
+        continue;
+      }
+
+      const primary = routed[0];
+      if (primary == null) {
+        continue;
+      }
+      const policy = await this.policies.forUser(primary.userId);
+      const localHour = readLocalHour(primary.payload);
+      const admission = gateFollowup({ policy, localHour });
+      if (!admission.admit) {
+        await this.store.markTriggersDisposition(
+          routed.map((t) => t.id),
+          'filtered',
+          admission.reason,
+        );
+        this.telemetry.triggerDisposition('filtered');
+        continue;
+      }
+
       for (const ticketId of ticketIds) {
         const ticket = await this.store.findOpenTicket(ticketId);
         if (ticket == null) {
@@ -106,6 +137,19 @@ export class AssignmentDispatcher {
       body: report.body,
     });
 
+    if (
+      report.end === true &&
+      (report.kind === 'ready' || report.kind === 'dropped')
+    ) {
+      await this.store.closeTicket(
+        ticketId,
+        report.kind === 'dropped' ? 'dropped' : 'closed',
+        typeof report.body['summary'] === 'string'
+          ? report.body['summary']
+          : null,
+      );
+    }
+
     if (report.kind === 'failed' && report.end === true) {
       const failures = await this.store.countFailedAssignments(ticketId);
       if (failures >= ASSIGNMENT_MAX_FAILURES) {
@@ -125,4 +169,14 @@ export class AssignmentDispatcher {
       }
     }
   }
+}
+
+function readLocalHour(
+  payload: Readonly<Record<string, unknown>>,
+): number | null {
+  const raw = payload['localHour'];
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > 23) {
+    return null;
+  }
+  return Math.floor(raw);
 }

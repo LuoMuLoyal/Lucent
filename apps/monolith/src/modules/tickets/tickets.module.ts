@@ -14,12 +14,12 @@ import { WorkerRuntime } from './application/ports/worker-runtime.js';
 import { AssignmentDispatcher } from './application/services/assignment-dispatcher.js';
 import { AssignmentHealth } from './application/services/assignment-health.js';
 import { AgentDispatchEngine } from './application/services/dispatch-engine.js';
-import { DefaultDispatchPolicyReader } from './application/services/default-policy-reader.js';
 import { LlmDispatchAssessor } from './application/services/llm-assessor.js';
 import { LlmWorkerRuntime } from './application/services/llm-worker-runtime.js';
 import { NotificationTicketOutbox } from './application/services/notification-outbox.js';
 import { ObservabilityDispatchTelemetry } from './application/services/observability-telemetry.js';
 import { TicketPasses } from './application/services/passes.js';
+import { SettingsDispatchPolicyReader } from './application/services/settings-policy-reader.js';
 import { AgentDispatchStore } from './domain/store.js';
 import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-store.js';
 
@@ -28,8 +28,11 @@ import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-st
   providers: [
     PrismaAgentDispatchStore,
     { provide: AgentDispatchStore, useExisting: PrismaAgentDispatchStore },
-    DefaultDispatchPolicyReader,
-    { provide: DispatchPolicyReader, useExisting: DefaultDispatchPolicyReader },
+    SettingsDispatchPolicyReader,
+    {
+      provide: DispatchPolicyReader,
+      useExisting: SettingsDispatchPolicyReader,
+    },
     LlmDispatchAssessor,
     { provide: DispatchAssessor, useExisting: LlmDispatchAssessor },
     LlmWorkerRuntime,

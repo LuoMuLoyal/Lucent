@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { AgentDispatchStore } from '../../domain/store.js';
 import type { AssignmentDispatcher } from './assignment-dispatcher.js';
 import type { AssignmentHealth } from './assignment-health.js';
 import type { AgentDispatchEngine } from './dispatch-engine.js';
@@ -26,12 +27,18 @@ function buildHealth(): AssignmentHealth {
   } as unknown as AssignmentHealth;
 }
 
+function buildStore(): AgentDispatchStore {
+  return {
+    deleteFilteredTriggersBefore: vi.fn().mockResolvedValue(0),
+  } as unknown as AgentDispatchStore;
+}
+
 describe('TicketPasses', () => {
   it('requests a pass after storing a trigger', async () => {
     const engine = buildEngine('stored');
     const dispatcher = buildDispatcher();
     const health = buildHealth();
-    const passes = new TicketPasses(engine, dispatcher, health);
+    const passes = new TicketPasses(engine, dispatcher, health, buildStore());
 
     await passes.receive({
       userId: 'u1',
@@ -53,7 +60,7 @@ describe('TicketPasses', () => {
     const engine = buildEngine('duplicate');
     const dispatcher = buildDispatcher();
     const health = buildHealth();
-    const passes = new TicketPasses(engine, dispatcher, health);
+    const passes = new TicketPasses(engine, dispatcher, health, buildStore());
 
     await passes.receive({
       userId: 'u1',
@@ -72,7 +79,7 @@ describe('TicketPasses', () => {
     const engine = buildEngine('routed');
     const dispatcher = buildDispatcher();
     const health = buildHealth();
-    const passes = new TicketPasses(engine, dispatcher, health);
+    const passes = new TicketPasses(engine, dispatcher, health, buildStore());
 
     await passes.receive({
       userId: 'u1',
@@ -107,7 +114,7 @@ describe('TicketPasses', () => {
       deliverDue,
     } as unknown as AssignmentDispatcher;
     const health = { checkStale } as unknown as AssignmentHealth;
-    const passes = new TicketPasses(engine, dispatcher, health);
+    const passes = new TicketPasses(engine, dispatcher, health, buildStore());
 
     const first = passes.pump();
     passes.request();

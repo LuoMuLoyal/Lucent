@@ -10,8 +10,8 @@ import type { ReceiveResult } from '../../domain/model.js';
 /**
  * Adapter: reminder-due → TicketPasses.receive (observation Trigger).
  *
- * Default Gate keeps proactive off, so these land as `filtered` until policy
- * opens. The path still exercises Pass / Eval plumbing from a real producer.
+ * Gate follows per-user `isProactiveAssistantEnabled` (default off → `filtered`).
+ * When admitted, rules Assessor accepts reminder-due observations.
  */
 @Injectable()
 export class ReminderDueSource extends ReminderDueIngress {

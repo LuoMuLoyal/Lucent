@@ -68,18 +68,53 @@ function titleFor(kind: TicketOutboundMessage['kind']): string {
   }
 }
 
+/** User-facing copy; never surface internal reason codes as the sole body. */
 function contentFor(message: TicketOutboundMessage): string {
-  const reason = message.body['reason'];
-  if (typeof reason === 'string' && reason.length > 0) {
-    return reason;
-  }
   const summary = message.body['summary'];
   if (typeof summary === 'string' && summary.length > 0) {
     return summary;
   }
+
+  const reason = message.body['reason'];
+  if (typeof reason === 'string' && reason.length > 0) {
+    return userFacingReason(reason);
+  }
+
   const stub = message.body['stub'];
   if (stub === true) {
-    return `Ticket ${message.ticketId} 已处理（控制流确认）。`;
+    return '已处理这次提醒跟进。';
   }
-  return `Ticket ${message.ticketId} · ${message.kind}`;
+  return defaultContent(message.kind);
+}
+
+function userFacingReason(reason: string): string {
+  switch (reason) {
+    case 'assignment_stale':
+      return '这次跟进超时了，已暂停。你可以在助手里继续问我。';
+    case 'repeated_assignment_failure':
+      return '这次跟进连续失败，已暂停。你可以在助手里继续问我。';
+    case 'worker_unparseable':
+    case 'worker_llm_error':
+      return '这次跟进没能完成，稍后再试或直接在助手里问我。';
+    default:
+      // Unknown codes: generic copy, do not echo the raw code.
+      return '这次跟进需要你看一下。';
+  }
+}
+
+function defaultContent(kind: TicketOutboundMessage['kind']): string {
+  switch (kind) {
+    case 'ready':
+      return '有一条主动跟进可以看一下。';
+    case 'blocked':
+      return '主动跟进已暂停，需要你确认一下。';
+    case 'failed':
+      return '这次跟进没能完成。';
+    case 'dropped':
+      return '这条跟进已放下。';
+    case 'progress':
+      return '跟进仍在进行中。';
+    default:
+      return '伴身任务有更新。';
+  }
 }

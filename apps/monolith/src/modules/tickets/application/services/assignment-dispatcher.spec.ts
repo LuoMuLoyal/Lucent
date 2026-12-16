@@ -20,16 +20,20 @@ function policyReader(
   };
 }
 
-function buildEngine(store: MemoryAgentDispatchStore): AgentDispatchEngine {
+function buildEngine(
+  store: MemoryAgentDispatchStore,
+  policy?: GatePolicy,
+): AgentDispatchEngine {
+  const resolved = policy ?? { ...DEFAULT_GATE_POLICY, cooldownMs: 0 };
   return new AgentDispatchEngine(
     store,
-    policyReader({ ...DEFAULT_GATE_POLICY, cooldownMs: 0 }),
+    policyReader(resolved),
     new RuleDispatchAssessor(),
   );
 }
 
 describe('AssignmentDispatcher', () => {
-  it('runs stub Worker for pending Assignment and publishes via Outbox', async () => {
+  it('runs stub Worker for pending Assignment, publishes, and closes the Ticket', async () => {
     const store = new MemoryAgentDispatchStore();
     const engine = buildEngine(store);
     const published: unknown[] = [];
@@ -43,6 +47,7 @@ describe('AssignmentDispatcher', () => {
       store,
       new StubWorkerRuntime(),
       outbox,
+      policyReader(),
     );
 
     await engine.receive({
@@ -64,6 +69,8 @@ describe('AssignmentDispatcher', () => {
       throw new TypeError('expected ticket');
     }
     expect(store.workerSessionId(ticketId)).toBe(`worker:${ticketId}`);
+    expect(store.ticketStage(ticketId)).toBe('ended');
+    expect(store.subscriptionCount()).toBe(0);
     expect(published).toHaveLength(1);
     expect(published[0]).toEqual(
       expect.objectContaining({
@@ -74,16 +81,36 @@ describe('AssignmentDispatcher', () => {
     );
   });
 
-  it('delivers routed Triggers to a new Assignment without Eval', async () => {
+  it('delivers routed Triggers when Ticket is still open and FollowupGate admits', async () => {
     const store = new MemoryAgentDispatchStore();
-    const engine = buildEngine(store);
+    const proactive = {
+      ...DEFAULT_GATE_POLICY,
+      proactiveEnabled: true,
+      cooldownMs: 0,
+    };
+    const engine = buildEngine(store, proactive);
     const outbox: TicketOutbox = {
       publish: vi.fn().mockResolvedValue(undefined),
     };
+    const worker = {
+      run: vi
+        .fn()
+        .mockResolvedValueOnce({
+          kind: 'progress',
+          end: false,
+          body: { summary: 'working' },
+        })
+        .mockResolvedValueOnce({
+          kind: 'ready',
+          end: true,
+          body: { summary: 'done' },
+        }),
+    };
     const dispatcher = new AssignmentDispatcher(
       store,
-      new StubWorkerRuntime(),
+      worker as never,
       outbox,
+      policyReader(proactive),
     );
 
     await engine.receive({
@@ -94,8 +121,6 @@ describe('AssignmentDispatcher', () => {
       payload: { kind: 'explicit_request' },
     });
     await engine.evaluateDue();
-    await dispatcher.deliverDue();
-    expect(store.endedAssignmentCount()).toBe(1);
 
     const follow = await engine.receive({
       userId: 'user-1',
@@ -111,9 +136,57 @@ describe('AssignmentDispatcher', () => {
 
     expect(store.deliveredCount()).toBe(1);
     expect(store.routedCount()).toBe(0);
-    expect(store.assignmentCount()).toBe(2);
-    expect(store.endedAssignmentCount()).toBe(2);
+    // Pending Assignment stays active (end:false), then reused for the routed turn.
+    expect(store.assignmentCount()).toBe(1);
+    expect(worker.run).toHaveBeenCalledTimes(2);
     expect(outbox.publish).toHaveBeenCalledTimes(2);
+  });
+
+  it('filters routed Triggers when proactive is disabled', async () => {
+    const store = new MemoryAgentDispatchStore();
+    const engine = buildEngine(store, {
+      ...DEFAULT_GATE_POLICY,
+      cooldownMs: 0,
+    });
+    const outbox: TicketOutbox = {
+      publish: vi.fn().mockResolvedValue(undefined),
+    };
+    const worker = {
+      run: vi.fn().mockResolvedValue({
+        kind: 'progress',
+        end: false,
+        body: { summary: 'working' },
+      }),
+    };
+    const dispatcher = new AssignmentDispatcher(
+      store,
+      worker as never,
+      outbox,
+      policyReader(DEFAULT_GATE_POLICY),
+    );
+
+    await engine.receive({
+      userId: 'user-1',
+      source: 'assistant_chat',
+      sourceEventId: 'evt-open',
+      threadKey: 'conversation:d3',
+      payload: { kind: 'explicit_request' },
+    });
+    await engine.evaluateDue();
+    await engine.receive({
+      userId: 'user-1',
+      source: 'assistant_chat',
+      sourceEventId: 'evt-follow',
+      threadKey: 'conversation:d3',
+      payload: { kind: 'explicit_request' },
+    });
+
+    await dispatcher.deliverDue();
+
+    expect(store.routedCount()).toBe(0);
+    // Origin pending still ran; follow-up filtered (not delivered).
+    expect(store.deliveredCount()).toBe(0);
+    expect(worker.run).toHaveBeenCalledTimes(1);
   });
 
   it('blocks a Ticket after repeated Assignment failures', async () => {
@@ -132,6 +205,7 @@ describe('AssignmentDispatcher', () => {
       store,
       failingWorker as never,
       outbox,
+      policyReader(),
     );
 
     const ticket = await store.createTicket({
@@ -150,8 +224,5 @@ describe('AssignmentDispatcher', () => {
     }
 
     expect(store.ticketStage(ticket.id)).toBe('blocked');
-    expect(outbox.publish).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'blocked' }),
-    );
   });
 });

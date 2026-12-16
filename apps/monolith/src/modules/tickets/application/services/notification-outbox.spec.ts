@@ -60,6 +60,32 @@ describe('NotificationTicketOutbox', () => {
     );
   });
 
+  it('maps internal blocked reasons to user-facing copy', async () => {
+    const createOrReplaceScoped = vi
+      .fn()
+      .mockReturnValue(okAsync({ id: 'n1' }));
+    const notifications = {
+      createOrReplaceScoped,
+    } as unknown as INotificationSender;
+    const outbox = new NotificationTicketOutbox(notifications);
+
+    await outbox.publish({
+      userId: 'user-1',
+      ticketId: 'ticket-1',
+      assignmentId: 'asg-1',
+      kind: 'blocked',
+      body: { reason: 'assignment_stale' },
+    });
+
+    expect(createOrReplaceScoped).toHaveBeenCalledWith(
+      'user-1',
+      expect.objectContaining({
+        content: '这次跟进超时了，已暂停。你可以在助手里继续问我。',
+      }),
+      expect.anything(),
+    );
+  });
+
   it('logs and swallows DomainFailure from notifications', async () => {
     const notifications = {
       createOrReplaceScoped: vi.fn().mockReturnValue(
