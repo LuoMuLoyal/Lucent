@@ -4,6 +4,7 @@ import { TencentCosStorageRuntime } from './tencent-cos.runtime.js';
 
 const mockCos = {
   getObjectUrl: vi.fn(),
+  getObject: vi.fn(),
   putObject: vi.fn(),
 };
 
@@ -200,5 +201,21 @@ describe('TencentCosStorageRuntime', () => {
         body: Buffer.from('content'),
       }),
     ).rejects.toThrow('COS upload failed');
+  });
+});
+
+describe('TencentCosStorageRuntime.downloadBuffer()', () => {
+  it('returns object bytes from the COS SDK body', async () => {
+    const runtime = new TencentCosStorageRuntime(
+      buildConfigService(buildConfig()),
+    );
+    mockCos.getObject.mockResolvedValue({ Body: Buffer.from('abc') });
+    const bytes = await runtime.downloadBuffer('attachments/u/a.png');
+    expect(bytes.toString('utf8')).toBe('abc');
+    expect(mockCos.getObject).toHaveBeenCalledWith({
+      Bucket: 'test-bucket',
+      Region: 'ap-guangzhou',
+      Key: 'attachments/u/a.png',
+    });
   });
 });

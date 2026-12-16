@@ -358,3 +358,18 @@ describe('S3StorageRuntime', () => {
     });
   });
 });
+
+describe('S3StorageRuntime.downloadBuffer()', () => {
+  it('reads bytes from the internal S3 client with GetObjectCommand', async () => {
+    const runtime = new S3StorageRuntime(buildConfigService(buildS3Config()));
+    mockS3Send.mockResolvedValue({
+      Body: {
+        transformToByteArray: () =>
+          Promise.resolve(new Uint8Array(Buffer.from('s3-bytes'))),
+      },
+    });
+    const bytes = await runtime.downloadBuffer('attachments/u/a.png');
+    expect(bytes.toString('utf8')).toBe('s3-bytes');
+    expect(mockS3Send).toHaveBeenCalled();
+  });
+});

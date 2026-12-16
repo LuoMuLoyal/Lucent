@@ -6,6 +6,7 @@ import { AliyunOssStorageRuntime } from './aliyun-oss.runtime.js';
 
 const mockAsyncSignatureUrl = vi.fn();
 const mockPut = vi.fn();
+const mockGet = vi.fn();
 
 vi.mock('ali-oss', () => {
   // Constructor mock: OSS is instantiated with `new` — Vitest 4
@@ -17,6 +18,7 @@ vi.mock('ali-oss', () => {
       return {
         asyncSignatureUrl: mockAsyncSignatureUrl,
         put: mockPut,
+        get: mockGet,
       };
     }),
   };
@@ -250,5 +252,17 @@ describe('AliyunOssStorageRuntime', () => {
         }),
       ).rejects.toThrow('OSS upload failed');
     });
+  });
+});
+
+describe('AliyunOssStorageRuntime.downloadBuffer()', () => {
+  it('returns object bytes from the OSS SDK response', async () => {
+    const runtime = new AliyunOssStorageRuntime(
+      buildConfigService(buildConfig()),
+    );
+    mockGet.mockResolvedValue({ content: Buffer.from('oss-bytes') });
+    const bytes = await runtime.downloadBuffer('attachments/u/a.png');
+    expect(bytes.toString('utf8')).toBe('oss-bytes');
+    expect(mockGet).toHaveBeenCalledWith('attachments/u/a.png');
   });
 });
