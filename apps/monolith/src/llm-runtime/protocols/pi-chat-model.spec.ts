@@ -126,6 +126,69 @@ describe('pi-ai LangChain bridge', () => {
     }
   });
 
+  it('omits historical image blocks for text-only models instead of dropping the turn', () => {
+    const messages = langChainMessagesToPi(
+      [
+        new HumanMessage({
+          content: [
+            { type: 'text', text: 'describe' },
+            {
+              type: 'image_url',
+              image_url: { url: 'data:image/png;base64,AAAA' },
+            },
+          ],
+        }),
+      ],
+      false,
+    );
+    const user = messages[0];
+    expect(user?.role).toBe('user');
+    if (user?.role === 'user') {
+      expect(user.content).toEqual([
+        { type: 'text', text: 'describe' },
+        {
+          type: 'text',
+          text: '[image omitted: current model does not accept image input]',
+        },
+      ]);
+    }
+  });
+
+  it('sends image data URLs in the OpenAI-compatible request body when the model accepts images', async () => {
+    const bodies: string[] = [];
+    const fakeFetch: typeof globalThis.fetch = (_input, init) => {
+      bodies.push(typeof init?.body === 'string' ? init.body : '');
+      return Promise.resolve(
+        new Response(
+          [
+            `data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":null}]}\n\n`,
+            `data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n`,
+            'data: [DONE]\n\n',
+          ].join(''),
+          {
+            status: 200,
+            headers: { 'content-type': 'text/event-stream' },
+          },
+        ),
+      );
+    };
+    const imageModel = new PiAiChatModel({ binding, guardedFetch: fakeFetch });
+    for await (const chunk of await imageModel.stream([
+      new HumanMessage({
+        content: [
+          { type: 'text', text: 'describe' },
+          {
+            type: 'image_url',
+            image_url: { url: 'data:image/png;base64,AAAA' },
+          },
+        ],
+      }),
+    ])) {
+      void chunk;
+    }
+    expect(bodies[0]).toContain('data:image/png;base64,AAAA');
+  });
+
   it('converts LangChain tool definitions to pi tools', () => {
     const tools = langChainToolsToPi([
       {

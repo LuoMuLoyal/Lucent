@@ -53,6 +53,8 @@ export interface DeepAgentRunnerDeps {
   systemPrompt: string;
   /** The user's message for this turn. */
   userMessage: string;
+  /** Server-resolved data URLs for this turn's user image attachments. */
+  userImages?: readonly string[];
   /** Prior turns, oldest first, excluding the current message. */
   conversationHistory?: readonly {
     role: 'user' | 'assistant';
@@ -137,9 +139,22 @@ export async function runDeepAgentTurn(
       ? { configurable: { thread_id: deepAgentThreadId(deps.conversationId) } }
       : {};
 
+  const userMessage =
+    deps.userImages != null && deps.userImages.length > 0
+      ? {
+          role: 'user',
+          content: [
+            { type: 'text', text: deps.userMessage },
+            ...deps.userImages.map((url) => ({
+              type: 'image_url',
+              image_url: { url },
+            })),
+          ],
+        }
+      : { role: 'user', content: deps.userMessage };
   const output = (await agent.invoke(
     {
-      messages: [...history, { role: 'user', content: deps.userMessage }],
+      messages: [...history, userMessage] as never,
     },
     config,
   )) as { messages?: unknown[]; pendingReview?: { status?: string } };

@@ -82,6 +82,7 @@ export function buildRespondNode(deps: {
     // the cache.
     const cacheable =
       !state.memoryInjected &&
+      !state.hasImageInput &&
       state.toolResults.length === 0 &&
       deps.respondCache != null &&
       typeof state.userMessage === 'string' &&

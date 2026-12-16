@@ -142,6 +142,8 @@ export interface AgentRuntimePort {
       chatModel?: BaseChatModel | null;
       /** Turn-scoped immutable binding for tools and cache isolation. */
       modelBinding?: ModelExecutionBinding | null;
+      /** Server-resolved data URLs for this turn's user image attachments. */
+      userMessageImages?: readonly string[];
     },
     executeTools: (
       toolCalls: readonly AssistantToolCall[],

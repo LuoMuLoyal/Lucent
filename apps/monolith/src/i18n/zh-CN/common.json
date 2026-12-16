@@ -123,5 +123,7 @@
   "problem_model_not_usable_title": "所选模型当前不可用",
   "problem_model_not_usable_detail": "请修复该模型配置或另行选择模型。",
   "problem_model_endpoint_blocked_title": "模型端点不可用",
-  "problem_model_endpoint_blocked_detail": "请使用公网 http/https 端点，或由运维允许私网端点。"
+  "problem_model_endpoint_blocked_detail": "请使用公网 http/https 端点，或由运维允许私网端点。",
+  "problem_model_input_unsupported_title": "模型不接受该输入类型",
+  "problem_model_input_unsupported_detail": "当前所选模型未声明支持图片输入，请改用支持图片的模型或移除附件。"
 }

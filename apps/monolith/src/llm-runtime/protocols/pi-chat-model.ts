@@ -130,6 +130,7 @@ function messageText(content: BaseMessage['content']): string {
 
 function userContent(
   content: BaseMessage['content'],
+  allowImages: boolean,
 ):
   | string
   | Array<
@@ -161,6 +162,13 @@ function userContent(
           ? imageRecord['url']
           : null;
     if (imageUrl != null) {
+      if (!allowImages) {
+        parts.push({
+          type: 'text',
+          text: '[image omitted: current model does not accept image input]',
+        });
+        continue;
+      }
       const match = /^data:([^;,]+);base64,(.+)$/u.exec(imageUrl);
       if (match != null) {
         parts.push({
@@ -176,6 +184,7 @@ function userContent(
 
 export function langChainMessagesToPi(
   messages: readonly BaseMessage[],
+  allowImages = true,
 ): Context['messages'] {
   const out: PiMessage[] = [];
   const timestamp = Date.now();
@@ -187,7 +196,7 @@ export function langChainMessagesToPi(
     if (type === 'human') {
       out.push({
         role: 'user',
-        content: userContent(message.content),
+        content: userContent(message.content, allowImages),
         timestamp,
       });
       continue;
@@ -281,6 +290,7 @@ export function langChainToolsToPi(
 function buildContext(
   messages: readonly BaseMessage[],
   tools: readonly BindToolsInput[] | undefined,
+  allowImages: boolean,
 ): {
   context: ReturnType<typeof normalizeContext>;
 } {
@@ -293,7 +303,7 @@ function buildContext(
       nonSystem.push(message);
     }
   }
-  const piMessages = langChainMessagesToPi(nonSystem);
+  const piMessages = langChainMessagesToPi(nonSystem, allowImages);
   const piTools = langChainToolsToPi(tools);
   const raw: Context = {
     ...(systemParts.length > 0
@@ -351,7 +361,11 @@ export class PiAiChatModel extends BaseChatModel {
     messages: readonly BaseMessage[],
     options: { signal?: AbortSignal; temperature?: number } | undefined,
   ): ReturnType<typeof openAiCompletionsSimple> {
-    const { context } = buildContext(messages, this.tools);
+    const { context } = buildContext(
+      messages,
+      this.tools,
+      this.binding.capabilities.input.includes('image'),
+    );
     const binding = this.binding;
     const impl = PROTOCOL_IMPLEMENTATIONS[binding.protocol];
     const model = bindingToPiModel(binding);

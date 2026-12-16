@@ -453,6 +453,12 @@ const definitions = {
     detailKey: 'common.problem_model_not_usable_detail',
     retryable: false,
   },
+  MODEL_INPUT_UNSUPPORTED: {
+    status: 400,
+    titleKey: 'common.problem_model_input_unsupported_title',
+    detailKey: 'common.problem_model_input_unsupported_detail',
+    retryable: false,
+  },
   MODEL_ENDPOINT_BLOCKED: {
     status: 400,
     titleKey: 'common.problem_model_endpoint_blocked_title',

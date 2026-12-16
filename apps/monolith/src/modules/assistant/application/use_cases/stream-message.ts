@@ -24,6 +24,7 @@ import type {
   ModelExecutionService,
 } from '../../../models/index.js';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import { FileAttachmentsService } from '../../../files/index.js';
 import { AssistantPolicyService } from '../services/policy.js';
 
 /**
@@ -76,7 +77,64 @@ export class AssistantStreamOrchestratorService {
     private readonly metricsService: MetricsService,
     @Optional()
     private readonly modelExecution?: ModelExecutionService,
+    @Optional()
+    private readonly attachments?: FileAttachmentsService,
   ) {}
+
+  private async resolveTurnImages(
+    userId: string,
+    messages: readonly AssistantConversationMessage[],
+    turn: {
+      readonly binding: ModelExecutionBinding;
+    } | null,
+    locale: 'zh-CN' | 'en',
+  ): Promise<{
+    readonly messages: AssistantConversationMessage[];
+    readonly userMessageImages: readonly string[];
+  }> {
+    const lastUserIndex = messages.findLastIndex(
+      (message) => message.role === 'user',
+    );
+    const lastUser = messages[lastUserIndex];
+    const ids = lastUser?.attachmentIds ?? [];
+    if (lastUser == null || ids.length === 0) {
+      return { messages: [...messages], userMessageImages: [] };
+    }
+    if (turn == null || !turn.binding.capabilities.input.includes('image')) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'validation',
+          code: 'MODEL_INPUT_UNSUPPORTED',
+          errors: { attachment: 'image_input_unsupported' },
+        }),
+      );
+    }
+    if (this.attachments == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'validation',
+          code: 'VALIDATION_FAILED',
+          detail:
+            locale === 'zh-CN'
+              ? '附件暂不可用'
+              : 'Attachments are unavailable.',
+        }),
+      );
+    }
+    const loaded = await this.attachments.loadForModel(userId, ids).match(
+      (value) => value,
+      (failure) => {
+        throw new DomainFailureException(failure);
+      },
+    );
+    const urls = loaded.map(
+      (item) => `data:${item.contentType};base64,${item.dataBase64}`,
+    );
+    const withImages = messages.map((message, index) =>
+      index === lastUserIndex ? { ...message, imageDataUrls: urls } : message,
+    );
+    return { messages: withImages, userMessageImages: urls };
+  }
 
   /** Resolves the turn binding once, or maps an unusable selection. */
   private async resolveTurnModel(userId: string): Promise<{
@@ -186,6 +244,12 @@ export class AssistantStreamOrchestratorService {
       );
     }
 
+    const resolvedImages = await this.resolveTurnImages(
+      userId,
+      messages,
+      turn,
+      locale,
+    );
     const toolContext: AssistantToolExecutionContext = {
       userId,
       locale,
@@ -217,6 +281,9 @@ export class AssistantStreamOrchestratorService {
           : {}),
         ...(turn != null
           ? { chatModel: turn.model, modelBinding: turn.binding }
+          : {}),
+        ...(resolvedImages.userMessageImages.length > 0
+          ? { userMessageImages: resolvedImages.userMessageImages }
           : {}),
         buildMemoryBlock: (id) =>
           this.assistantConversationService.buildMemoryBlock(id),
@@ -293,7 +360,7 @@ export class AssistantStreamOrchestratorService {
       result = await this.assistantAgentService.generateStream(
         {
           locale,
-          messages,
+          messages: resolvedImages.messages,
           allowedTools: conversationResult.selectedTools,
           toolResults: conversationResult.toolResults,
           ...(turn != null

@@ -63,6 +63,11 @@ export const AssistantRuntimeState = Annotation.Root({
   // ── Input ──────────────────────────────────────────────────────────────
   userId: Annotation<string>,
   userMessage: Annotation<string>,
+  /** Server-resolved data URLs for this turn's user image attachments. */
+  userImages: Annotation<string[]>({
+    reducer: (_left, right) => right,
+    default: () => [],
+  }),
   locale: Annotation<string>,
   enabledContextSources: Annotation<ContextSource[]>({
     reducer: (_left, right) => right,
@@ -110,6 +115,12 @@ export const AssistantRuntimeState = Annotation.Root({
 
   /** True when prepare_context obtained a memory block for this turn. */
   memoryInjected: Annotation<boolean>({
+    reducer: (_left, right) => right,
+    default: () => false,
+  }),
+
+  /** True when this turn carried user image input (disables text-only caching). */
+  hasImageInput: Annotation<boolean>({
     reducer: (_left, right) => right,
     default: () => false,
   }),

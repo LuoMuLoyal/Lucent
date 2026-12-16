@@ -34,6 +34,8 @@ const binding: ModelExecutionBinding = {
 
 function makeService(options: {
   resolved?: Awaited<ReturnType<ModelExecutionService['createTurnModel']>>;
+  bindingOverride?: ModelExecutionBinding;
+  attachments?: unknown;
 }) {
   const model = { marker: 'user-model' };
   const runConversation = vi.fn().mockResolvedValue({
@@ -56,10 +58,11 @@ function makeService(options: {
     modelName: 'DeepSeek Chat',
     reasoningEffort: 'low' as const,
   };
+  const effectiveBinding = options.bindingOverride ?? binding;
   const resolved = options.resolved ?? {
     model,
     resolved: {
-      binding,
+      binding: effectiveBinding,
       unavailable: null,
       generatedBy,
       info: {
@@ -70,8 +73,8 @@ function makeService(options: {
         reasoningEffort: 'low' as const,
         availableEfforts: ['low' as const],
         defaultEffort: null,
-        capabilities: binding.capabilities,
-        configVersion: binding.configVersion,
+        capabilities: effectiveBinding.capabilities,
+        configVersion: effectiveBinding.configVersion,
         usable: true,
         unavailableReason: null,
         generatedBy,
@@ -128,6 +131,7 @@ function makeService(options: {
     { persistTurn } as never,
     { recordLlmCall: vi.fn(), recordCacheAccess: vi.fn() } as never,
     modelExecution,
+    options.attachments as never,
   );
   return { service, via: { runConversation, persistTurn, modelExecution } };
 }
@@ -223,5 +227,101 @@ describe('AssistantStreamOrchestratorService turn binding', () => {
       expect(outcome.failure.kind).toBe('conflict');
     }
     expect(via.runConversation).not.toHaveBeenCalled();
+  });
+});
+
+describe('AssistantStreamOrchestratorService image input', () => {
+  it('rejects new attachments before calling the model when the binding lacks image input', async () => {
+    const { service, via } = makeService({
+      bindingOverride: {
+        ...binding,
+        capabilities: {
+          input: ['text'],
+          toolUse: true,
+          structuredOutput: 'tools',
+        },
+      },
+    });
+    const outcome = await service
+      .streamMessages(
+        'u1',
+        {
+          messages: [
+            {
+              role: 'user',
+              content: 'what is this?',
+              attachmentIds: ['11111111-1111-4111-8111-111111111111'],
+            },
+          ],
+        },
+        'en',
+        vi.fn(),
+      )
+      .match(
+        () => ({ ok: true as const }),
+        (failure) => ({ ok: false as const, failure }),
+      );
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) {
+      expect(outcome.failure.code).toBe('MODEL_INPUT_UNSUPPORTED');
+    }
+    expect(via.runConversation).not.toHaveBeenCalled();
+  });
+
+  it('loads owned image bytes into data URLs and persists attachment ids', async () => {
+    const attachmentIds = ['11111111-1111-4111-8111-111111111111'];
+    const loadForModel = vi.fn(() => ({
+      match: (ok: (value: unknown) => unknown) =>
+        Promise.resolve(
+          ok([
+            {
+              id: attachmentIds[0],
+              contentType: 'image/png',
+              sizeBytes: 12,
+              dataBase64: 'AAAA',
+            },
+          ]),
+        ),
+    }));
+    const { service, via } = makeService({
+      bindingOverride: {
+        ...binding,
+        capabilities: {
+          input: ['text', 'image'],
+          toolUse: true,
+          structuredOutput: 'tools',
+        },
+      },
+      attachments: { loadForModel },
+    });
+    await service
+      .streamMessages(
+        'u1',
+        {
+          messages: [
+            {
+              role: 'user',
+              content: 'describe',
+              attachmentIds,
+            },
+          ],
+        },
+        'en',
+        vi.fn(),
+      )
+      .match(
+        (value) => value,
+        (failure) => {
+          throw new Error(failure.code);
+        },
+      );
+    const runInput = via.runConversation.mock.calls[0]?.[0] as {
+      userMessageImages: string[];
+    };
+    expect(runInput.userMessageImages).toEqual(['data:image/png;base64,AAAA']);
+    const persisted = via.persistTurn.mock.calls[0]?.[0] as {
+      messages: Array<{ attachmentIds?: string[] }>;
+    };
+    expect(persisted.messages[0]?.attachmentIds).toEqual(attachmentIds);
   });
 });

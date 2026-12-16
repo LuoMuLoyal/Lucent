@@ -105,11 +105,26 @@ export function buildAssistantRuntimeGraph(deps: AssistantGraphDeps) {
       if (memoryBlock.length > 0) {
         messages.push(new HumanMessage(memoryBlock));
       }
-      messages.push(new HumanMessage(state.userMessage));
+      if (state.userImages.length > 0) {
+        messages.push(
+          new HumanMessage({
+            content: [
+              { type: 'text', text: state.userMessage },
+              ...state.userImages.map((url) => ({
+                type: 'image_url' as const,
+                image_url: { url },
+              })),
+            ],
+          }),
+        );
+      } else {
+        messages.push(new HumanMessage(state.userMessage));
+      }
 
       return {
         memoryBlock,
         memoryInjected: memoryBlock.length > 0,
+        hasImageInput: state.userImages.length > 0,
         messages,
         loopCount: 0,
         pendingToolCalls: [],

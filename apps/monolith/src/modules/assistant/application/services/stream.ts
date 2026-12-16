@@ -190,11 +190,24 @@ export class AssistantStreamService {
           assistantSystemPromptVariables(allowedTools),
         ),
       ),
-      ...messages.map((message) =>
-        message.role === 'user'
-          ? new HumanMessage(message.content)
-          : new AIMessage(message.content),
-      ),
+      ...messages.map((message) => {
+        if (message.role !== 'user') return new AIMessage(message.content);
+        if (
+          message.imageDataUrls == null ||
+          message.imageDataUrls.length === 0
+        ) {
+          return new HumanMessage(message.content);
+        }
+        return new HumanMessage({
+          content: [
+            { type: 'text', text: message.content },
+            ...message.imageDataUrls.map((url) => ({
+              type: 'image_url' as const,
+              image_url: { url },
+            })),
+          ],
+        });
+      }),
     ];
   }
 

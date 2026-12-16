@@ -112,6 +112,7 @@ const DOMAIN_FAILURE_KIND_BY_CODE: Record<
   MODEL_OAUTH_STATE_INVALID: 'validation',
   MODEL_OAUTH_FAILED: 'authentication',
   MODEL_NOT_USABLE: 'conflict',
+  MODEL_INPUT_UNSUPPORTED: 'validation',
   MODEL_ENDPOINT_BLOCKED: 'validation',
   INTERNAL_ERROR: 'internal',
 };

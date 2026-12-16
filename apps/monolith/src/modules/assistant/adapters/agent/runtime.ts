@@ -557,6 +557,7 @@ export class AssistantRuntimeService {
       agentMode?: AssistantAgentMode;
       chatModel?: BaseChatModel | null;
       modelBinding?: ModelExecutionBinding | null;
+      userMessageImages?: readonly string[];
     },
     executeTools: ToolExecutorFn,
     onChunk?: (event: AssistantStreamChunkEvent) => void | Promise<void>,
@@ -602,6 +603,9 @@ export class AssistantRuntimeService {
           execute: (calls) => executeTools(calls),
           systemPrompt: this.resolveAssistantSystemPrompt(input.allowedTools),
           userMessage: input.userMessage,
+          ...(input.userMessageImages != null
+            ? { userImages: input.userMessageImages }
+            : {}),
           ...(input.conversationHistory != null
             ? { conversationHistory: input.conversationHistory }
             : {}),
@@ -714,6 +718,7 @@ export class AssistantRuntimeService {
         {
           userId: input.userId,
           userMessage: input.userMessage,
+          userImages: [...(input.userMessageImages ?? [])],
           locale: input.locale,
           enabledContextSources: input.enabledContextSources,
           allowedTools: [...input.allowedTools],

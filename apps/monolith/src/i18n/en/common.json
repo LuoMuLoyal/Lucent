@@ -123,5 +123,7 @@
   "problem_model_not_usable_title": "Selected model cannot be used",
   "problem_model_not_usable_detail": "Fix the selected model configuration or choose another model.",
   "problem_model_endpoint_blocked_title": "Model endpoint is not allowed",
-  "problem_model_endpoint_blocked_detail": "Use a public http or https endpoint, or ask the operator to allow private endpoints."
+  "problem_model_endpoint_blocked_detail": "Use a public http or https endpoint, or ask the operator to allow private endpoints.",
+  "problem_model_input_unsupported_title": "Model does not accept this input",
+  "problem_model_input_unsupported_detail": "The selected model does not declare support for image input. Choose a model with image input or remove the attachments."
 }

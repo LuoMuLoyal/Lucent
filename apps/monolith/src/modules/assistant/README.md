@@ -13,6 +13,8 @@ x-lucent-owner: backend
 
 # assistant
 
+用户消息携带图片附件时，回合开始前按当前模型 `inputModalities` 门控：模型不收图直接返回 `MODEL_INPUT_UNSUPPORTED`，不会把图发给上游或回退部署模型。附件字节由 `files` 模块按所有权/帧数与总大小校验后取回为 data URL，进入主图/deepagents 的用户消息（供各协议图片块编码）；含图回合禁用纯文本简单回答缓存；切换纯文本模型后历史图片块以省略文本占位继续对话。
+
 用户消息可携带最多四个私有图片附件 id（`attachmentIds`），随消息持久化；会话历史响应返回 `attachments` 描述与新的私有签名地址，附件缺失/失败以 `unavailable` 占位而不是让整个会话读取失败。助手模块只通过 `files` 模块导出的 `FileAttachmentsService` 取回/描述附件。
 
 `GET /assistant/capabilities` 的 `chatModelConfigured` / `interactiveChatReady` 按当前用户的有效模型计算，返回可空 `model` 描述与 `inputModalities`；工具按模型能力门控，缺少工具能力时给出 `model_tool_unsupported`，授权失效给出 `model_auth_required`。
