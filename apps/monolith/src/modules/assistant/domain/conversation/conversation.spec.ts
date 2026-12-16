@@ -26,6 +26,7 @@ function stored(
     role,
     content,
     usedTools: [],
+    attachmentIds: [],
     generatedBy: null,
     createdAt: new Date(T0.getTime() + offsetMs),
   };
@@ -75,6 +76,7 @@ describe('Conversation', () => {
           role: 'user',
           content: 'q',
           usedTools: [],
+          attachmentIds: [],
           generatedBy: null,
           createdAt: shared,
         },
@@ -83,6 +85,7 @@ describe('Conversation', () => {
           role: 'assistant',
           content: 'a',
           usedTools: [],
+          attachmentIds: [],
           generatedBy: null,
           createdAt: shared,
         },

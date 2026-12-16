@@ -24,8 +24,26 @@ export const assistantInputMessageSchema = z
       .max(8_000)
       .describe('Plain or Markdown-ready message content.')
       .meta({ example: '我最近头痛，布洛芬一次应该吃多少？' }),
+    attachmentIds: z
+      .array(z.uuid())
+      .max(4)
+      .optional()
+      .describe('Private ready image attachment ids for a user message.'),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (
+      value.role === 'assistant' &&
+      value.attachmentIds != null &&
+      value.attachmentIds.length > 0
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['attachmentIds'],
+        message: 'Assistant messages cannot carry attachments.',
+      });
+    }
+  });
 
 /** One strongly typed client-supplied conversation message. */
 export type AssistantInputMessageDto = z.infer<

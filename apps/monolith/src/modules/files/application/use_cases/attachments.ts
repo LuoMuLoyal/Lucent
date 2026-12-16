@@ -51,6 +51,14 @@ export interface AttachmentContent {
   readonly dataBase64: string;
 }
 
+export interface AttachmentHistoryView {
+  readonly id: string;
+  readonly status: 'ready' | 'unavailable';
+  readonly contentType: string | null;
+  readonly sizeBytes: number | null;
+  readonly url: string | null;
+}
+
 @Injectable()
 export class FileAttachmentsService {
   private readonly logger = new Logger(FileAttachmentsService.name);
@@ -247,6 +255,70 @@ export class FileAttachmentsService {
         chain,
       );
     });
+  }
+
+  /**
+   * Resolves message-history attachment descriptors for the owner. Never fails
+   * the surrounding conversation read: missing/deleted/failed rows become
+   * unavailable placeholders so the client can render a reason.
+   */
+  async describeForHistory(
+    userId: string,
+    ids: readonly string[],
+  ): Promise<AttachmentHistoryView[]> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return [];
+    const records = await this.repository
+      .findOwnedMany(userId, unique)
+      .catch((error: unknown) => {
+        this.logger.warn(
+          `Failed to load attachment history metadata: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        return [];
+      });
+    const out: AttachmentHistoryView[] = [];
+    for (const id of unique) {
+      const record = records.find((item) => item.id === id);
+      if (record == null || record.status !== 'ready') {
+        out.push({
+          id,
+          status: 'unavailable',
+          contentType: record?.contentType ?? null,
+          sizeBytes: record?.sizeBytes ?? null,
+          url: null,
+        });
+        continue;
+      }
+      try {
+        const url = await this.runtime.createSignedGetUrl({
+          objectKey: record.objectKey,
+          audience: 'client',
+        });
+        out.push({
+          id,
+          status: 'ready',
+          contentType: record.contentType,
+          sizeBytes: record.sizeBytes,
+          url,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Failed to sign attachment history URL: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        out.push({
+          id,
+          status: 'unavailable',
+          contentType: record.contentType,
+          sizeBytes: record.sizeBytes,
+          url: null,
+        });
+      }
+    }
+    return out;
   }
 
   private viewFor(

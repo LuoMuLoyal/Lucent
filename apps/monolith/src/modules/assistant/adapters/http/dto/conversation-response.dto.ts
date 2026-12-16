@@ -38,6 +38,20 @@ export const assistantConversationMessageSchema = z.object({
     .describe(
       'Model provenance for assistant messages; null for user or legacy messages.',
     ),
+  attachmentIds: z
+    .array(z.string())
+    .describe('Private attachment ids attached to this user message.'),
+  attachments: z
+    .array(
+      z.object({
+        id: z.string(),
+        status: z.enum(['ready', 'unavailable']),
+        contentType: z.string().nullable(),
+        sizeBytes: z.number().int().nullable(),
+        url: z.string().nullable(),
+      }),
+    )
+    .describe('Attachment descriptors with fresh signed URLs or placeholders.'),
   createdAt: z
     .string()
     .describe('ISO-8601 timestamp when the message was created.'),

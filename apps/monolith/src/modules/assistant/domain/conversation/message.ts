@@ -36,6 +36,8 @@ export const MESSAGE_ROLES: readonly MessageRole[] = ['user', 'assistant'];
 export interface ConversationMessage {
   role: MessageRole;
   content: string;
+  /** Private attachment ids on a user message (never on assistant replies). */
+  attachmentIds?: readonly string[];
 }
 
 /** Non-secret provenance of the model that produced an assistant message. */
@@ -50,6 +52,7 @@ export interface MessageGeneratedBy {
 export interface StoredConversationMessage extends ConversationMessage {
   id: string;
   usedTools: readonly string[];
+  attachmentIds: readonly string[];
   generatedBy: MessageGeneratedBy | null;
   createdAt: Date;
 }
@@ -79,7 +82,17 @@ export function normalizeMessage(
   if (content.length === 0) {
     return null;
   }
-  return { role: message.role, content };
+  const attachmentIds =
+    message.role === 'user' && message.attachmentIds != null
+      ? [...message.attachmentIds]
+      : undefined;
+  return {
+    role: message.role,
+    content,
+    ...(attachmentIds != null && attachmentIds.length > 0
+      ? { attachmentIds }
+      : {}),
+  };
 }
 
 /** Normalizes a client-supplied list: trims and drops empty messages. */
@@ -131,6 +144,14 @@ export function readGeneratedBy(raw: unknown): MessageGeneratedBy | null {
   };
 }
 
+/** Reads `attachmentIds` off a persisted row, dropping malformed entries. */
+export function readAttachmentIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (id): id is string => typeof id === 'string' && id.length > 0,
+  );
+}
+
 export function readUsedTools(raw: unknown): string[] {
   if (!Array.isArray(raw)) {
     return [];
@@ -158,11 +179,21 @@ export function findAppendStartIndex(
       a == null ||
       b == null ||
       a.role !== b.role ||
-      a.content !== b.content
+      a.content !== b.content ||
+      !sameAttachmentIds(a.attachmentIds, b.attachmentIds)
     ) {
       break;
     }
     matched += 1;
   }
   return matched;
+}
+
+function sameAttachmentIds(
+  left: readonly string[] | undefined,
+  right: readonly string[] | undefined,
+): boolean {
+  const a = left ?? [];
+  const b = right ?? [];
+  return a.length === b.length && a.every((id, index) => id === b[index]);
 }

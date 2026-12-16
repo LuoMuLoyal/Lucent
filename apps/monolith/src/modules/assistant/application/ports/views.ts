@@ -83,10 +83,20 @@ export interface AssistantCapabilitiesView {
 }
 
 /** One message of a stored conversation. */
+export interface ConversationAttachmentView {
+  id: string;
+  status: 'ready' | 'unavailable';
+  contentType: string | null;
+  sizeBytes: number | null;
+  url: string | null;
+}
+
 export interface ConversationMessageView {
   role: 'user' | 'assistant';
   content: string;
   usedTools: string[];
+  attachmentIds: string[];
+  attachments: ConversationAttachmentView[];
   generatedBy: MessageGeneratedBy | null;
   createdAt: string;
 }
@@ -116,6 +126,7 @@ export interface AssistantConversationSummaryView {
 export interface AssistantInputMessageView {
   role: 'user' | 'assistant';
   content: string;
+  attachmentIds?: string[] | undefined;
 }
 
 /** `POST messages/stream` request body. */

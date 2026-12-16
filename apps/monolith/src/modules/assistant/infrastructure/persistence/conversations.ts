@@ -34,6 +34,7 @@ import {
   type StoredConversationMessage,
 } from '../../domain/conversation/conversation.js';
 import {
+  readAttachmentIds,
   readGeneratedBy,
   readUsedTools,
 } from '../../domain/conversation/message.js';
@@ -73,6 +74,7 @@ function toStoredMessage(row: {
   role: string;
   content: string;
   usedTools: unknown;
+  attachmentIds: unknown;
   generatedBy: unknown;
   createdAt: Date;
 }): StoredConversationMessage {
@@ -83,6 +85,7 @@ function toStoredMessage(row: {
     role: row.role === 'assistant' ? 'assistant' : 'user',
     content: row.content,
     usedTools: readUsedTools(row.usedTools),
+    attachmentIds: readAttachmentIds(row.attachmentIds),
     generatedBy: readGeneratedBy(row.generatedBy),
     createdAt: row.createdAt,
   };
@@ -191,6 +194,7 @@ export class PrismaConversations implements ConversationRepositoryPort {
             role: message.role,
             content: message.content,
             usedTools: [...message.usedTools],
+            attachmentIds: [...message.attachmentIds],
             generatedBy:
               message.generatedBy == null
                 ? Prisma.DbNull
@@ -221,6 +225,7 @@ export class PrismaConversations implements ConversationRepositoryPort {
           role: message.role,
           content: message.content,
           usedTools: [...message.usedTools],
+          attachmentIds: [...message.attachmentIds],
           generatedBy:
             message.generatedBy == null
               ? Prisma.DbNull

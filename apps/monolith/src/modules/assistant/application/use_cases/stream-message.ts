@@ -551,6 +551,11 @@ export class AssistantStreamOrchestratorService {
     return dto.messages.map((message) => ({
       role: message.role,
       content: message.content.trim(),
+      ...(message.role === 'user' &&
+      message.attachmentIds != null &&
+      message.attachmentIds.length > 0
+        ? { attachmentIds: message.attachmentIds }
+        : {}),
     }));
   }
 

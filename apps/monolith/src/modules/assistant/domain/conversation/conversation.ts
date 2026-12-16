@@ -99,6 +99,7 @@ export interface AppendedMessage {
   role: MessageRole;
   content: string;
   usedTools: readonly string[];
+  attachmentIds: readonly string[];
   generatedBy: MessageGeneratedBy | null;
   createdAt: Date;
 }
@@ -284,6 +285,9 @@ export class Conversation {
     return this.state.messages.map((message) => ({
       role: message.role,
       content: message.content,
+      ...(message.attachmentIds.length > 0
+        ? { attachmentIds: message.attachmentIds }
+        : {}),
     }));
   }
 
@@ -326,6 +330,8 @@ export class Conversation {
         role: message.role,
         content: message.content,
         usedTools: [] as readonly string[],
+        attachmentIds:
+          message.role === 'user' ? [...(message.attachmentIds ?? [])] : [],
         generatedBy: null,
         createdAt: new Date(
           input.assistantAt.getTime() - (newUserMessages.length - index),
@@ -335,6 +341,7 @@ export class Conversation {
         role: 'assistant' as const,
         content: reply,
         usedTools: [...input.usedTools],
+        attachmentIds: [] as readonly string[],
         generatedBy: input.generatedBy ?? null,
         createdAt: input.assistantAt,
       },
@@ -362,6 +369,7 @@ export class Conversation {
       role: message.role,
       content: message.content,
       usedTools: message.usedTools,
+      attachmentIds: message.attachmentIds,
       generatedBy: message.generatedBy,
       createdAt: message.createdAt,
     }));
@@ -393,6 +401,7 @@ export class Conversation {
         role: 'assistant',
         content,
         usedTools: [],
+        attachmentIds: [] as readonly string[],
         generatedBy: input.generatedBy ?? null,
         createdAt: input.at,
       },

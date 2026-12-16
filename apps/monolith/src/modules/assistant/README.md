@@ -13,6 +13,8 @@ x-lucent-owner: backend
 
 # assistant
 
+用户消息可携带最多四个私有图片附件 id（`attachmentIds`），随消息持久化；会话历史响应返回 `attachments` 描述与新的私有签名地址，附件缺失/失败以 `unavailable` 占位而不是让整个会话读取失败。助手模块只通过 `files` 模块导出的 `FileAttachmentsService` 取回/描述附件。
+
 `GET /assistant/capabilities` 的 `chatModelConfigured` / `interactiveChatReady` 按当前用户的有效模型计算，返回可空 `model` 描述与 `inputModalities`；工具按模型能力门控，缺少工具能力时给出 `model_tool_unsupported`，授权失效给出 `model_auth_required`。
 
 每个用户回合经 `ModelExecutionService` 解析一次不可变模型绑定，主循环、生成兜底、标题润色、

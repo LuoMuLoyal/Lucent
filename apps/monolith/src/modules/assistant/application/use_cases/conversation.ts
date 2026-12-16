@@ -43,6 +43,7 @@ import {
 } from '../../domain/conversation/conversations.js';
 import { AssistantMemoryService } from '../services/memory.js';
 import { ModelExecutionService } from '../../../models/index.js';
+import { FileAttachmentsService } from '../../../files/index.js';
 
 /** How many conversations the list endpoint returns. */
 export const RECENT_CONVERSATION_LIMIT = 20;
@@ -60,6 +61,14 @@ export interface ConversationView {
     role: 'user' | 'assistant';
     content: string;
     usedTools: string[];
+    attachmentIds: string[];
+    attachments: Array<{
+      id: string;
+      status: 'ready' | 'unavailable';
+      contentType: string | null;
+      sizeBytes: number | null;
+      url: string | null;
+    }>;
     generatedBy: MessageGeneratedBy | null;
     createdAt: string;
   }>;
@@ -94,6 +103,8 @@ export class Conversations {
     private readonly llmRuntimeService: LlmRuntimeService,
     @Optional()
     private readonly modelExecution?: ModelExecutionService,
+    @Optional()
+    private readonly attachments?: FileAttachmentsService,
   ) {}
 
   // ── reads (read models; never load the aggregate) ─────────────────────
@@ -101,7 +112,7 @@ export class Conversations {
   /** The user's current conversation, or `null` when none is open. */
   async latest(userId: string): Promise<ConversationView | null> {
     const record = await this.repository.findActive(userId);
-    return record == null ? null : toView(record);
+    return record == null ? null : await this.toView(record);
   }
 
   /** One conversation of this user; a deleted one counts as missing. */
@@ -110,7 +121,7 @@ export class Conversations {
     conversationId: string,
   ): Promise<ConversationView | null> {
     const record = await this.repository.find(userId, conversationId);
-    return record == null ? null : toView(record);
+    return record == null ? null : await this.toView(record);
   }
 
   async listRecent(userId: string): Promise<ConversationSummary[]> {
@@ -130,7 +141,7 @@ export class Conversations {
     await this.repository.activate(userId, conversationId);
     const record = await this.repository.find(userId, conversationId);
     if (record == null) return refuse('conversation_not_found');
-    return { ok: true, view: toView(record) };
+    return { ok: true, view: await this.toView(record) };
   }
 
   /** Rule 4: renames a conversation. */
@@ -146,7 +157,7 @@ export class Conversations {
     if (renamed != null) return refuse(renamed);
 
     const record = await this.repository.save(loaded.conversation);
-    return { ok: true, view: toView(record) };
+    return { ok: true, view: await this.toView(record) };
   }
 
   /** Rule 3: soft delete. A repeated delete is `RESOURCE_NOT_FOUND`. */
@@ -158,7 +169,7 @@ export class Conversations {
     if (deleted != null) return refuse(deleted);
 
     const record = await this.repository.save(loaded.conversation);
-    return { ok: true, view: toView(record) };
+    return { ok: true, view: await this.toView(record) };
   }
 
   /**
@@ -241,7 +252,7 @@ export class Conversations {
     }
 
     const reread = await this.repository.find(input.userId, stored.id);
-    return toView(reread ?? stored);
+    return this.toView(reread ?? stored);
   }
 
   /** Appends the regenerated answer (it becomes the conversation's activity). */
@@ -275,7 +286,7 @@ export class Conversations {
       conversationId,
       planned.message,
     );
-    return toView(stored);
+    return this.toView(stored);
   }
 
   // ── memory ───────────────────────────────────────────────────────────
@@ -295,6 +306,51 @@ export class Conversations {
   }
 
   // ── internals ────────────────────────────────────────────────────────
+
+  private async toView(record: ConversationState): Promise<ConversationView> {
+    const allIds = [
+      ...new Set(
+        record.messages.flatMap((message) => [...message.attachmentIds]),
+      ),
+    ];
+    const descriptors =
+      this.attachments != null && allIds.length > 0
+        ? await this.attachments.describeForHistory(record.userId, allIds)
+        : allIds.map((id) => ({
+            id,
+            status: 'unavailable' as const,
+            contentType: null,
+            sizeBytes: null,
+            url: null,
+          }));
+    const byId = new Map(descriptors.map((item) => [item.id, item]));
+    return {
+      id: record.id,
+      title: record.title,
+      status: record.status,
+      messages: record.messages.map((message) => ({
+        role: message.role,
+        content: message.content,
+        usedTools: [...message.usedTools],
+        attachmentIds: [...message.attachmentIds],
+        attachments: message.attachmentIds.map(
+          (id) =>
+            byId.get(id) ?? {
+              id,
+              status: 'unavailable' as const,
+              contentType: null,
+              sizeBytes: null,
+              url: null,
+            },
+        ),
+        generatedBy: message.generatedBy,
+        createdAt: message.createdAt.toISOString(),
+      })),
+      lastMessageAt: record.lastMessageAt?.toISOString() ?? null,
+      createdAt: record.createdAt.toISOString(),
+      updatedAt: record.updatedAt.toISOString(),
+    };
+  }
 
   private async load(
     userId: string,
@@ -402,22 +458,4 @@ export function toDomainFailure(rule: ConversationRule): DomainFailure {
         cause: rule,
       });
   }
-}
-
-function toView(record: ConversationState): ConversationView {
-  return {
-    id: record.id,
-    title: record.title,
-    status: record.status,
-    messages: record.messages.map((message) => ({
-      role: message.role,
-      content: message.content,
-      usedTools: [...message.usedTools],
-      generatedBy: message.generatedBy,
-      createdAt: message.createdAt.toISOString(),
-    })),
-    lastMessageAt: record.lastMessageAt?.toISOString() ?? null,
-    createdAt: record.createdAt.toISOString(),
-    updatedAt: record.updatedAt.toISOString(),
-  };
 }

@@ -72,6 +72,9 @@ export interface AssistantPolicySnapshot {
 export interface AssistantConversationMessage {
   role: 'user' | 'assistant';
   content: string;
+  attachmentIds?: readonly string[];
+  /** Resolved data URLs for image input (set server-side, never from client). */
+  imageDataUrls?: readonly string[];
 }
 
 export interface AssistantConversationSnapshotMessage {
