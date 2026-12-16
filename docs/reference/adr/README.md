@@ -101,5 +101,6 @@ What becomes easier or harder as a result of this decision?
 | [0023](0023-three-server-compose-deployment.md)        | 三机 Compose 部署模型                                                                               | accepted (supersedes 0017;决定 1/2 于 2026-10-12 修订为一机一文件)                              | 2026-10-02         |
 | [0024](0024-ddd-bounded-contexts-and-aggregates.md)    | 采用标准 DDD 的限界上下文与聚合边界                                                                 | accepted                                                                                        | 2026-10-21         |
 | [0025](0025-domain-events-vs-queues.md)                | 领域事件与任务投递的分界                                                                            | accepted                                                                                        | 2026-10-24         |
+| [0026](0026-user-assistant-model-configuration.md)     | 用户自配助手模型的配置与执行边界                                                                    | accepted                                                                                        | 2026-12-16         |
 
 <!-- gen:adr-index:end -->
