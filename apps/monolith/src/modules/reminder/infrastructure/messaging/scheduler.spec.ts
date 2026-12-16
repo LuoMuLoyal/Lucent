@@ -55,10 +55,12 @@ function buildNotifications() {
 
 function buildPushDelivery() {
   return {
-    // 未配置语义：errorMessage 固定为 push_not_configured（区别于真失败）
+    // 未配置：errorCode 机器语义；errorMessage 人话（落审计行）
     sendToUser: vi.fn().mockResolvedValue({
       sent: false,
-      errorMessage: 'push_not_configured',
+      errorCode: 'push_not_configured',
+      errorMessage:
+        'Push notifications are not configured on this deployment (PUSH_PROVIDER=none or credentials missing).',
     }),
   };
 }
@@ -706,9 +708,8 @@ describe('ReminderSchedulerService', () => {
     });
   });
 
-  it('writes a failed push row with push_not_configured when push is not configured', async () => {
+  it('writes a failed push row with human not-configured message when push is off', async () => {
     prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
-    // 默认 mock 返回未配置语义 { sent: false, errorMessage: 'push_not_configured' }
 
     await service.dispatchDueReminders();
 
@@ -717,7 +718,7 @@ describe('ReminderSchedulerService', () => {
       data: expect.objectContaining({
         channel: 'push',
         status: 'failed',
-        errorMessage: 'push_not_configured',
+        errorMessage: expect.stringMatching(/not configured/i),
       }),
       skipDuplicates: true,
     });

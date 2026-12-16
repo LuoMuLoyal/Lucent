@@ -107,7 +107,7 @@ export class AdminNotificationsService {
         });
         if (push.sent) {
           result.push = 'sent';
-        } else if (push.errorMessage === 'push_not_configured') {
+        } else if (push.errorCode === 'push_not_configured') {
           result.push = 'not_configured';
         } else {
           result.push = 'failed';
@@ -217,7 +217,7 @@ export class AdminNotificationsService {
     });
     const status = push.sent
       ? 'sent'
-      : push.errorMessage === 'push_not_configured'
+      : push.errorCode === 'push_not_configured'
         ? 'not_configured'
         : 'failed';
     const updated = await this.prisma.adminPushDelivery.update({

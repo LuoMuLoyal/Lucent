@@ -116,10 +116,13 @@ describe('AdminNotificationsService', () => {
     pushDelivery.sendToUser
       .mockResolvedValueOnce({
         sent: false,
-        errorMessage: 'push_not_configured',
+        errorCode: 'push_not_configured',
+        errorMessage:
+          'Push notifications are not configured on this deployment.',
       })
       .mockResolvedValueOnce({
         sent: false,
+        errorCode: 'push_failed',
         errorMessage: 'provider down',
       });
 

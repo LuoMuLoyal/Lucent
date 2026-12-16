@@ -22,7 +22,7 @@ describe('PushDeliveryService', () => {
     service = new PushDeliveryService(provider);
   });
 
-  it('returns { sent: false, errorMessage: push_not_configured } when JPush is not configured', async () => {
+  it('returns errorCode push_not_configured with a human message when unset', async () => {
     provider = buildProvider({ isConfigured: false });
     service = new PushDeliveryService(provider);
 
@@ -32,10 +32,9 @@ describe('PushDeliveryService', () => {
     });
 
     expect(provider.send).not.toHaveBeenCalled();
-    expect(result).toEqual({
-      sent: false,
-      errorMessage: 'push_not_configured',
-    });
+    expect(result.sent).toBe(false);
+    expect(result.errorCode).toBe('push_not_configured');
+    expect(result.errorMessage).toMatch(/not configured/i);
   });
 
   it('sends the user id as the JPush alias and reports success', async () => {
@@ -61,6 +60,7 @@ describe('PushDeliveryService', () => {
 
     expect(result).toEqual({
       sent: false,
+      errorCode: 'push_failed',
       errorMessage: 'JPush unavailable',
     });
   });
