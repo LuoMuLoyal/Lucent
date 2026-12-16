@@ -186,6 +186,12 @@ export enum EnvKey {
    * their own collector / SaaS and skips that profile.
    */
   OTEL_EXPORTER_MODE = 'OTEL_EXPORTER_MODE',
+  /**
+   * Collector sink when `OTEL_EXPORTER_MODE=bundled`: which
+   * `monitoring/otel-collector/exporters/<sink>.yaml` compose mounts.
+   * Nest does not open these backends; declared for doctor / admin catalog.
+   */
+  OBSERVABILITY_SINK = 'OBSERVABILITY_SINK',
   OTEL_EXPORTER_OTLP_ENDPOINT = 'OTEL_EXPORTER_OTLP_ENDPOINT',
   OTEL_SERVICE_NAME = 'OTEL_SERVICE_NAME',
   OTEL_RESOURCE_ATTRIBUTES = 'OTEL_RESOURCE_ATTRIBUTES',

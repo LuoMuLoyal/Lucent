@@ -100,6 +100,19 @@ describe('capability catalog', () => {
     ]);
   });
 
+  it('declares observability sink choices for bundled collector', () => {
+    const slot = CAPABILITY_CATALOG.find((s) => s.id === 'observability_sink');
+    expect(slot?.choices).toEqual(['openobserve', 'signoz', 'grafana']);
+    const declared = resolveCapabilityDeclarations({
+      [EnvKey.OTEL_ENABLED]: 'true',
+      [EnvKey.OTEL_EXPORTER_MODE]: 'bundled',
+      [EnvKey.OBSERVABILITY_SINK]: 'grafana',
+    });
+    expect(declared.find((c) => c.id === 'observability_sink')?.declared).toBe(
+      'grafana',
+    );
+  });
+
   it('accepts boolean snapshot overrides for toggles', () => {
     const declared = resolveCapabilityDeclarations({
       [EnvKey.MEM0_ENABLED]: false,

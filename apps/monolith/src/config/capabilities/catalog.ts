@@ -250,6 +250,40 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     },
   },
   {
+    id: 'observability_sink',
+    kind: 'choice',
+    envKey: EnvKey.OBSERVABILITY_SINK,
+    label: 'Observability collector sink',
+    choices: ['openobserve', 'signoz', 'grafana'] as const,
+    defaultDeclared: 'openobserve',
+    backendOwnership: 'sidecar',
+    requires: ['otel', 'otel_exporter=bundled'],
+    sidecarBackends: [
+      {
+        id: 'openobserve',
+        label: 'OpenObserve (default)',
+        envKeys: [
+          'OTEL_OPENOBSERVE_ENDPOINT',
+          'OTEL_OPENOBSERVE_AUTH',
+          'OTEL_OPENOBSERVE_STREAM',
+        ],
+        note: 'exporters/openobserve.yaml; monitoring UI is separate.',
+      },
+      {
+        id: 'signoz',
+        label: 'SigNoz OTLP',
+        envKeys: ['OTEL_SINK_ENDPOINT'],
+        note: 'exporters/signoz.yaml; install SigNoz (or Cloud) yourself, then point the endpoint.',
+      },
+      {
+        id: 'grafana',
+        label: 'Grafana OTLP / LGTM',
+        envKeys: ['OTEL_SINK_ENDPOINT'],
+        note: 'exporters/grafana.yaml; lite UI via compose.monitoring.lgtm.yaml.',
+      },
+    ],
+  },
+  {
     id: 'langfuse',
     kind: 'toggle',
     envKey: EnvKey.LANGFUSE_ENABLED,

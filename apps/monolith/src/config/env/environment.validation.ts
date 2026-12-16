@@ -164,6 +164,12 @@ const envSchema = z.object({
     .describe(
       'OTLP 出口形态：bundled 起主站 observability profile（本机 collector）；external 则自备 collector/SaaS，只填 OTEL_EXPORTER_OTLP_ENDPOINT',
     ),
+  [EnvKey.OBSERVABILITY_SINK]: z
+    .enum(['openobserve', 'signoz', 'grafana'])
+    .default('openobserve')
+    .describe(
+      '本机 collector 的后端：openobserve / signoz / grafana；对应 exporters/<sink>.yaml',
+    ),
   // bundled：通常指向本机 OTel Collector（`http://<collector>:4318`），后端由
   // Collector 的 exporter 决定。external：直接指向运维自有 OTLP 入口。
   // 也给完整 URL（以 `/v1/traces` 结尾）留了口子，见
