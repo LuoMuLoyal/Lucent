@@ -142,7 +142,7 @@ describe('User Models API (e2e)', () => {
       where: { connectionId },
     });
     expect(stored).not.toBeNull();
-    expect(stored?.cipher.toString('utf8')).not.toContain(
+    expect(Buffer.from(stored?.cipher ?? []).toString('utf8')).not.toContain(
       'sk-secret-test-value',
     );
 
