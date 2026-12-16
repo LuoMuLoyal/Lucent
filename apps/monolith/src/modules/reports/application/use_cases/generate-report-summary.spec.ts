@@ -26,6 +26,7 @@ function modelGenerateSpy(service: ReportsAiSummaryService) {
 describe('ReportsAiSummaryService', () => {
   const baseConfig: LlmConfig = {
     provider: 'openai-compatible',
+    protocol: 'openai-completions',
     analysis: {
       apiKey: 'analysis-key',
       baseUrl: 'https://example.com/v1',

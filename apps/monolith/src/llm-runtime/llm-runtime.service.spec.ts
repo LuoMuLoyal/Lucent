@@ -1,4 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import type { ChatOpenAI } from '@langchain/openai';
 import type { LlmConfig } from '../config/services/llm.config.js';
 import { AI_MODEL_TIMEOUT_MS } from '../config/app-defaults.constants.js';
 import { EnvKey } from '../config/env/env-keys.enum.js';
@@ -27,9 +29,15 @@ function chatFields(model: object): Record<string, unknown> {
   return (model as { fields?: Record<string, unknown> }).fields ?? {};
 }
 
+/** openai-completions path still returns ChatOpenAI; assert through that type. */
+function asOpenAi(model: BaseChatModel): ChatOpenAI {
+  return model as ChatOpenAI;
+}
+
 describe('LlmRuntimeService', () => {
   const baseConfig: LlmConfig = {
     provider: 'openai-compatible',
+    protocol: 'openai-completions',
     analysis: {
       apiKey: 'analysis-key',
       baseUrl: 'https://analysis.example.com/v1',
@@ -109,10 +117,11 @@ describe('LlmRuntimeService', () => {
       expect(service.hasRoleConfig('embedding')).toBe(false);
     });
 
-    it('returns false for every role when provider is not openai-compatible', () => {
+    it('returns false for every role when no operator protocol is selected', () => {
       const service = new LlmRuntimeService({
         ...baseConfig,
         provider: null,
+        protocol: null,
       });
 
       expect(service.hasRoleConfig('analysis')).toBe(false);
@@ -172,6 +181,7 @@ describe('LlmRuntimeService', () => {
       const service = new LlmRuntimeService({
         ...baseConfig,
         provider: null,
+        protocol: null,
       });
 
       expect(service.getConfiguredRoles()).toEqual([]);
@@ -189,6 +199,7 @@ describe('LlmRuntimeService', () => {
       const service = new LlmRuntimeService({
         ...baseConfig,
         provider: null,
+        protocol: null,
       });
 
       expect(service.isHealthy()).toBe(false);
@@ -293,7 +304,9 @@ describe('LlmRuntimeService', () => {
 
       const model = service.createChatModel('analysis');
 
-      expect(model.modelKwargs).toEqual({ thinking: { type: 'disabled' } });
+      expect(asOpenAi(model).modelKwargs).toEqual({
+        thinking: { type: 'disabled' },
+      });
     });
 
     it('does not set thinking-disabled for non-deepseek baseUrls', () => {
@@ -303,7 +316,7 @@ describe('LlmRuntimeService', () => {
 
       // LangChain defaults the field to an empty object; what matters is that
       // no reasoning directive was emitted.
-      expect(model.modelKwargs ?? {}).toEqual({});
+      expect(asOpenAi(model).modelKwargs ?? {}).toEqual({});
     });
 
     it('honours an explicit enabled mode on DeepSeek', () => {
@@ -318,7 +331,9 @@ describe('LlmRuntimeService', () => {
 
       const model = service.createChatModel('analysis');
 
-      expect(model.modelKwargs).toEqual({ thinking: { type: 'enabled' } });
+      expect(asOpenAi(model).modelKwargs).toEqual({
+        thinking: { type: 'enabled' },
+      });
     });
 
     it('keeps the legacy Aliyun qwen3 default under auto', () => {
@@ -333,7 +348,7 @@ describe('LlmRuntimeService', () => {
 
       const model = service.createChatModel('analysis');
 
-      expect(model.modelKwargs).toEqual({ enable_thinking: false });
+      expect(asOpenAi(model).modelKwargs).toEqual({ enable_thinking: false });
     });
 
     it('leaves auto untouched for a non-qwen model on an Aliyun host', () => {
@@ -354,7 +369,7 @@ describe('LlmRuntimeService', () => {
 
       // LangChain defaults the field to an empty object; what matters is that
       // no reasoning directive was emitted.
-      expect(model.modelKwargs ?? {}).toEqual({});
+      expect(asOpenAi(model).modelKwargs ?? {}).toEqual({});
     });
 
     it('controls thinking on an Aliyun host that auto would have skipped', () => {
@@ -371,7 +386,7 @@ describe('LlmRuntimeService', () => {
 
       const model = service.createChatModel('analysis');
 
-      expect(model.modelKwargs).toEqual({ enable_thinking: false });
+      expect(asOpenAi(model).modelKwargs).toEqual({ enable_thinking: false });
     });
 
     it('sends nothing for an unrecognized gateway even when set explicitly', () => {
@@ -390,7 +405,7 @@ describe('LlmRuntimeService', () => {
 
       // LangChain defaults the field to an empty object; what matters is that
       // no reasoning directive was emitted.
-      expect(model.modelKwargs ?? {}).toEqual({});
+      expect(asOpenAi(model).modelKwargs ?? {}).toEqual({});
     });
 
     it('creates a chat model for an unconfigured role using fallback values', () => {
@@ -433,10 +448,11 @@ describe('LlmRuntimeService', () => {
       expect(service.createEmbeddingModel()).toBeNull();
     });
 
-    it('returns null when provider is not openai-compatible', () => {
+    it('returns null when no operator protocol is selected', () => {
       const service = new LlmRuntimeService({
         ...baseConfig,
         provider: null,
+        protocol: null,
         embedding: {
           apiKey: 'e-key',
           baseUrl: 'https://e.test',
@@ -528,7 +544,7 @@ describe('LlmRuntimeService', () => {
         }),
       );
 
-      const vision = service.createChatModel('vision');
+      const vision = asOpenAi(service.createChatModel('vision'));
 
       expect(vision.model).toBe('vision-override');
       expect(vision.clientConfig.baseURL).toBe('https://override.test/v1');
@@ -546,11 +562,13 @@ describe('LlmRuntimeService', () => {
         }),
       );
 
-      const analysis = service.createChatModel('analysis', {
-        temperature: 0.2,
-        timeout: AI_MODEL_TIMEOUT_MS,
-        maxRetries: 0,
-      });
+      const analysis = asOpenAi(
+        service.createChatModel('analysis', {
+          temperature: 0.2,
+          timeout: AI_MODEL_TIMEOUT_MS,
+          maxRetries: 0,
+        }),
+      );
 
       expect(analysis.temperature).toBe(0.9);
       expect(analysis.timeout).toBe(12_000);
@@ -565,10 +583,12 @@ describe('LlmRuntimeService', () => {
         }),
       );
 
-      const language = service.createChatModel('language', {
-        temperature: 0.2,
-        timeout: AI_MODEL_TIMEOUT_MS,
-      });
+      const language = asOpenAi(
+        service.createChatModel('language', {
+          temperature: 0.2,
+          timeout: AI_MODEL_TIMEOUT_MS,
+        }),
+      );
 
       expect(language.temperature).toBe(0.2);
       expect(language.timeout).toBe(AI_MODEL_TIMEOUT_MS);
@@ -577,7 +597,7 @@ describe('LlmRuntimeService', () => {
     it('leaves the provider default alone when neither source sets a value', () => {
       const service = new LlmRuntimeService(multiRoleConfig, runtimeWith({}));
 
-      const model = service.createChatModel('analysis');
+      const model = asOpenAi(service.createChatModel('analysis'));
 
       expect(model.temperature).toBeUndefined();
       expect(model.timeout).toBeUndefined();
@@ -596,9 +616,11 @@ describe('LlmRuntimeService', () => {
         runtimeWith({ [EnvKey.AI_ANALYSIS_THINKING]: 'disabled' }),
       );
 
-      expect(service.createChatModel('analysis').modelKwargs).toEqual({
-        thinking: { type: 'disabled' },
-      });
+      expect(asOpenAi(service.createChatModel('analysis')).modelKwargs).toEqual(
+        {
+          thinking: { type: 'disabled' },
+        },
+      );
     });
 
     it('treats a published model and endpoint as configuration', () => {

@@ -15,6 +15,7 @@ import { JsonOutputKeyToolsParser } from '@langchain/core/output_parsers/openai_
 import { ChatGenerationChunk } from '@langchain/core/outputs';
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import type { ChatOpenAI } from '@langchain/openai';
 import type { ZodObject, ZodType } from 'zod';
 import type { LlmRole, LlmRuntimePort } from '../llm-runtime.port.js';
 import { AI_MODEL_TIMEOUT_MS } from '../../../config/app-defaults.constants.js';
@@ -399,9 +400,14 @@ export abstract class BaseLlmGeneratorService<
   }
 
   private createStructuredOutputModel(baseModel?: BaseChatModel) {
-    const model: BaseChatModel =
-      baseModel ??
-      this.llmRuntimeService.createChatModel(this.modelRole, MODEL_OPTIONS);
+    // Structured generators require the OpenAI-compatible ChatOpenAI path
+    // (withStructuredOutput / functionCalling). Operator AI_PROVIDER must be
+    // openai-compatible / openai-completions for these roles.
+    const model = (baseModel ??
+      this.llmRuntimeService.createChatModel(
+        this.modelRole,
+        MODEL_OPTIONS,
+      )) as ChatOpenAI;
     return model.withStructuredOutput(this.schema, {
       name: this.options.toolName,
       method: 'functionCalling',
@@ -412,29 +418,30 @@ export abstract class BaseLlmGeneratorService<
   private createStreamingModel() {
     const schema = toJsonSchema(this.schema);
 
-    return this.llmRuntimeService
-      .createChatModel(this.modelRole, MODEL_OPTIONS)
-      .withConfig({
-        outputVersion: 'v0',
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: this.options.toolName,
-              description:
-                typeof schema.description === 'string'
-                  ? schema.description
-                  : '',
-              parameters: schema,
-            },
-          },
-        ],
-        tool_choice: {
+    return (
+      this.llmRuntimeService.createChatModel(
+        this.modelRole,
+        MODEL_OPTIONS,
+      ) as ChatOpenAI
+    ).withConfig({
+      outputVersion: 'v0',
+      tools: [
+        {
           type: 'function',
-          function: { name: this.options.toolName },
+          function: {
+            name: this.options.toolName,
+            description:
+              typeof schema.description === 'string' ? schema.description : '',
+            parameters: schema,
+          },
         },
-        strict: true,
-      });
+      ],
+      tool_choice: {
+        type: 'function',
+        function: { name: this.options.toolName },
+      },
+      strict: true,
+    });
   }
 
   private toGenerationChunk(message: AIMessageChunk): ChatGenerationChunk {

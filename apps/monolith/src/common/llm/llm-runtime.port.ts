@@ -1,4 +1,4 @@
-import type { ChatOpenAI } from '@langchain/openai';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 
 /**
  * Supported LLM model roles. Kept as an explicit union so that `common/llm`
@@ -12,6 +12,9 @@ export type LlmRole =
  * Port abstraction for the LLM runtime. Defined in `common/llm` so that
  * `BaseLlmGeneratorService` depends on an interface rather than the concrete
  * `LlmRuntimeService` living under `src/llm-runtime/`.
+ *
+ * Returns {@link BaseChatModel}: operator roles may use any pi-ai wire
+ * protocol, not only LangChain `ChatOpenAI`.
  */
 export interface LlmRuntimePort {
   hasRoleConfig(role: LlmRole): boolean;
@@ -22,7 +25,7 @@ export interface LlmRuntimePort {
       temperature?: number;
       maxRetries?: number;
     },
-  ): ChatOpenAI;
+  ): BaseChatModel;
   /** Returns the configured model name for the given role, or `null`. */
   getModelName(role: LlmRole): string | null;
 }

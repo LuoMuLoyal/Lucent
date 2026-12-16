@@ -1,8 +1,10 @@
 import { registerAs } from '@nestjs/config';
 import type { LlmRole } from '../../common/llm/llm-runtime.port.js';
+import type { ModelProtocol } from '../../modules/models/domain/shared/model-values.js';
 import { ConfigKey } from '../env/config-keys.enum.js';
 import { EnvKey } from '../env/env-keys.enum.js';
 import type { RuntimeConfigKey } from '../runtime/runtime-config.schema.js';
+import { resolveOperatorProtocol } from './operator-ai-protocol.js';
 
 function readOptionalEnv(key: EnvKey): string | null {
   const value = process.env[key]?.trim();
@@ -40,7 +42,15 @@ interface LlmRoleConfig {
 export type ThinkingMode = 'auto' | 'enabled' | 'disabled';
 
 export interface LlmConfig {
+  /**
+   * Raw `AI_PROVIDER` value (`openai-compatible`, a wire protocol, or null).
+   */
   provider: string | null;
+  /**
+   * Resolved pi-ai wire protocol for operator chat roles. `null` when AI is off.
+   * `openai-compatible` maps to `openai-completions`.
+   */
+  protocol: ModelProtocol | null;
   /**
    * Global default applied to every role that has no role-level override.
    *
@@ -185,8 +195,10 @@ function readOptionalNumericEnv(key: EnvKey): number | undefined {
 
 export const llmConfig = registerAs(ConfigKey.Llm, (): LlmConfig => {
   const thinking = readThinkingMode(EnvKey.AI_THINKING) ?? 'auto';
+  const provider = readOptionalEnv(EnvKey.AI_PROVIDER);
   return {
-    provider: readOptionalEnv(EnvKey.AI_PROVIDER),
+    provider,
+    protocol: resolveOperatorProtocol(provider),
     thinking,
     analysis: buildRoleConfig(LLM_ROLE_KEYS.analysis, thinking),
     vision: buildRoleConfig(LLM_ROLE_KEYS.vision, thinking),

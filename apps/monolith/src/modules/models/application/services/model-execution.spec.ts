@@ -94,6 +94,7 @@ function makeService(options: {
   connection?: ConnectionRecord | null;
   credential?: CredentialRecord | null;
   operatorConfigured?: boolean;
+  operatorProtocol?: 'openai-completions' | 'anthropic-messages';
   openThrows?: boolean;
 }) {
   const selection = options.selection === undefined ? null : options.selection;
@@ -137,15 +138,25 @@ function makeService(options: {
       });
     }),
   );
+  const operatorProtocol =
+    options.operatorProtocol ?? ('openai-completions' as const);
   const llmRuntime = {
     resolveRoleBinding: () => ({
       configured: options.operatorConfigured === true,
+      protocol: options.operatorConfigured === true ? operatorProtocol : null,
       apiKey: options.operatorConfigured === true ? 'sk-op' : null,
       baseUrl:
         options.operatorConfigured === true
-          ? 'https://operator.example/v1'
+          ? operatorProtocol === 'anthropic-messages'
+            ? 'https://api.anthropic.com'
+            : 'https://operator.example/v1'
           : null,
-      model: options.operatorConfigured === true ? 'op-model' : null,
+      model:
+        options.operatorConfigured === true
+          ? operatorProtocol === 'anthropic-messages'
+            ? 'claude-sonnet'
+            : 'op-model'
+          : null,
       thinking: 'disabled' as const,
     }),
     createChatModel: vi.fn(() => ({ marker: 'operator-model' })),
@@ -183,6 +194,7 @@ describe('ModelExecutionService', () => {
     const resolved = await service.resolveTurnModel('u1');
     expect(resolved.unavailable).toBeNull();
     expect(resolved.binding?.source).toBe('operator');
+    expect(resolved.binding?.protocol).toBe('openai-completions');
     expect(resolved.binding?.wireModelId).toBe('op-model');
     expect(resolved.generatedBy).toEqual({
       providerName: '部署默认',
@@ -191,6 +203,16 @@ describe('ModelExecutionService', () => {
       reasoningEffort: null,
     });
     expect(resolved.info.usable).toBe(true);
+  });
+
+  it('carries a non-OpenAI operator protocol onto the binding', async () => {
+    const { service } = makeService({
+      operatorConfigured: true,
+      operatorProtocol: 'anthropic-messages',
+    });
+    const resolved = await service.resolveTurnModel('u1');
+    expect(resolved.binding?.protocol).toBe('anthropic-messages');
+    expect(resolved.binding?.wireModelId).toBe('claude-sonnet');
   });
 
   it('reports not_configured when neither user model nor operator default exists', async () => {

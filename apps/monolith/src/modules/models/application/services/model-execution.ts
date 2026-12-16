@@ -282,17 +282,15 @@ export class ModelExecutionService {
     );
   }
 
-  /** Builds a LangChain model from a resolved binding. */
+  /** Builds a LangChain model from a resolved binding (operator and user share pi-ai). */
   createChatModel(binding: ModelExecutionBinding): BaseChatModel {
-    if (binding.source === 'operator') {
-      return this.llmRuntime.createChatModel('chat', {
-        timeout: binding.timeoutMs,
-        temperature: binding.temperature,
-        maxRetries: 0,
-      });
-    }
     return createPiChatModel(binding, {
-      guardedFetch: this.guardedFetch(),
+      // Operator endpoints are deployment-owned (often private); user endpoints
+      // stay behind ASSISTANT_MODEL_ALLOW_PRIVATE_ENDPOINTS.
+      guardedFetch:
+        binding.source === 'operator'
+          ? createGuardedFetch({ allowPrivate: true })
+          : this.guardedFetch(),
     });
   }
 
@@ -310,6 +308,7 @@ export class ModelExecutionService {
     const info = this.llmRuntime.resolveRoleBinding('chat');
     if (
       !info.configured ||
+      info.protocol == null ||
       info.baseUrl == null ||
       info.model == null ||
       info.apiKey == null
@@ -323,7 +322,7 @@ export class ModelExecutionService {
       );
     }
     const hash = createHash('sha256')
-      .update(`${info.model}|${info.baseUrl}|${info.thinking}`)
+      .update(`${info.protocol}|${info.model}|${info.baseUrl}|${info.thinking}`)
       .digest('hex')
       .slice(0, 12);
     const binding: ModelExecutionBinding = {
@@ -335,7 +334,7 @@ export class ModelExecutionService {
       authMethod: 'operator',
       configVersion: `operator:${hash}`,
       providerName: OPERATOR_PROVIDER_NAME,
-      protocol: 'openai-completions',
+      protocol: info.protocol,
       baseUrl: info.baseUrl,
       apiKey: info.apiKey,
       headers: {},

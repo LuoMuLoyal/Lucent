@@ -58,6 +58,7 @@ function pushDeliverySendToUserSpy(service: AnalysisService) {
 describe('AnalysisService', () => {
   const baseConfig: LlmConfig = {
     provider: 'openai-compatible',
+    protocol: 'openai-completions',
     analysis: {
       apiKey: 'analysis-key',
       baseUrl: 'https://example.com/v1',
