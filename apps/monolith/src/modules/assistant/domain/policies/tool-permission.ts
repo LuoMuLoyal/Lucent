@@ -46,6 +46,8 @@ export const TOOL_DISABLED_REASONS = [
   'chat_disabled',
   'context_disabled',
   'model_not_configured',
+  'model_auth_required',
+  'model_tool_unsupported',
   'not_implemented',
   'retrieval_unavailable',
   'connector_unavailable',

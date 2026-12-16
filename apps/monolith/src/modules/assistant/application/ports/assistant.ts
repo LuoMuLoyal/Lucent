@@ -10,6 +10,10 @@ export interface AssistantRuntimeCapabilities {
   phase: 'foundation';
   chatModelConfigured: boolean;
   interactiveChatReady: boolean;
+  /** Whether the effective model can call tools; absent means legacy yes. */
+  modelToolUseSupported?: boolean;
+  /** Effective-model unavailable reason, when known. */
+  modelUnavailableReason?: string | null;
   langGraphReady: boolean;
   ragEnabled: boolean;
   /**

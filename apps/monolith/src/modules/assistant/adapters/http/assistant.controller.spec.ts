@@ -129,6 +129,8 @@ describe('AssistantController', () => {
       },
       chatModelConfigured: true,
       interactiveChatReady: false,
+      model: null,
+      inputModalities: ['text'],
       langGraphReady: true,
       streamingSupported: true,
       streamingTransport: 'sse',

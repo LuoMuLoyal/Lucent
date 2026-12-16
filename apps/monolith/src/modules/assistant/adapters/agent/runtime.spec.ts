@@ -135,6 +135,8 @@ describe('AssistantRuntimeService', () => {
       phase: 'foundation',
       chatModelConfigured: true,
       interactiveChatReady: true,
+      modelToolUseSupported: true,
+      modelUnavailableReason: null,
       langGraphReady: true,
       ragEnabled: false,
       retrievalAvailable: false,

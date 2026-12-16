@@ -27,6 +27,25 @@ export interface ToolCapabilityView {
   disabledReason: ToolDisabledReason | null;
 }
 
+/** Effective model descriptor exposed by `GET capabilities`. */
+export interface AssistantEffectiveModelView {
+  source: 'operator' | 'user';
+  providerName: string | null;
+  modelId: string | null;
+  modelName: string | null;
+  reasoningEffort: string | null;
+  availableEfforts: string[];
+  defaultEffort: string | null;
+  capabilities: {
+    input: ('text' | 'image')[];
+    toolUse: boolean;
+    structuredOutput: 'native' | 'tools' | 'none';
+  };
+  configVersion: string | null;
+  usable: boolean;
+  unavailableReason: string | null;
+}
+
 /** `GET capabilities` payload. */
 export interface AssistantCapabilitiesView {
   phase: 'foundation';
@@ -40,6 +59,8 @@ export interface AssistantCapabilitiesView {
   };
   chatModelConfigured: boolean;
   interactiveChatReady: boolean;
+  model: AssistantEffectiveModelView | null;
+  inputModalities: ('text' | 'image')[];
   langGraphReady: boolean;
   streamingSupported: true;
   streamingTransport: 'sse';

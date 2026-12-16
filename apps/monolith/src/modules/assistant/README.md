@@ -13,6 +13,8 @@ x-lucent-owner: backend
 
 # assistant
 
+`GET /assistant/capabilities` 的 `chatModelConfigured` / `interactiveChatReady` 按当前用户的有效模型计算，返回可空 `model` 描述与 `inputModalities`；工具按模型能力门控，缺少工具能力时给出 `model_tool_unsupported`，授权失效给出 `model_auth_required`。
+
 每个用户回合经 `ModelExecutionService` 解析一次不可变模型绑定，主循环、生成兜底、标题润色、
 工具内生成（如 Cypher 生成器）共用同一模型；显式模型不可用时返回 `MODEL_NOT_USABLE`，不回退部署模型。
 简单回答缓存对用户自配模型按键（用户 + 绑定版本）隔离。

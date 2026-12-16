@@ -1127,6 +1127,8 @@ export class AssistantRuntimeService {
       phase: 'foundation',
       chatModelConfigured,
       interactiveChatReady: chatModelConfigured,
+      modelToolUseSupported: chatModelConfigured,
+      modelUnavailableReason: chatModelConfigured ? null : 'not_configured',
       langGraphReady: true,
       ragEnabled: chatModelConfigured && retrievalAvailable,
       retrievalAvailable,

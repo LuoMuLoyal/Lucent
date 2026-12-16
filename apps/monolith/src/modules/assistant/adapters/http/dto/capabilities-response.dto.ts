@@ -84,12 +84,39 @@ export const assistantCapabilitiesDataSchema = z.object({
     .describe('Fine-grained assistant context permissions from user settings.'),
   chatModelConfigured: z
     .boolean()
-    .describe('Whether the configured chat model role exists server-side.'),
+    .describe(
+      'Whether the current user has an effective constructible chat model (user-configured or deployment default).',
+    ),
   interactiveChatReady: z
     .boolean()
     .describe(
       'Whether an actual end-user chat interaction route is ready to be exposed.',
     ),
+  model: z
+    .object({
+      source: z.enum(['operator', 'user']),
+      providerName: z.string().nullable(),
+      modelId: z.string().nullable(),
+      modelName: z.string().nullable(),
+      reasoningEffort: z.string().nullable(),
+      availableEfforts: z.array(z.string()),
+      defaultEffort: z.string().nullable(),
+      capabilities: z.object({
+        input: z.array(z.enum(['text', 'image'])),
+        toolUse: z.boolean(),
+        structuredOutput: z.enum(['native', 'tools', 'none']),
+      }),
+      configVersion: z.string().nullable(),
+      usable: z.boolean(),
+      unavailableReason: z.string().nullable(),
+    })
+    .nullable()
+    .describe(
+      'Effective model description for this user; null when no model is configured.',
+    ),
+  inputModalities: z
+    .array(z.enum(['text', 'image']))
+    .describe('Input modalities accepted by the effective usable model.'),
   langGraphReady: z
     .boolean()
     .describe('Whether the LangGraph orchestration foundation is active.'),

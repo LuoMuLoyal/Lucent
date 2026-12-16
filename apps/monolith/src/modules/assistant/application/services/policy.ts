@@ -75,13 +75,15 @@ export class AssistantPolicyService {
       !OAG_TOOL_NAME_SET.has(toolName) || foundation.oagAvailable;
     const hypergraphReady =
       !HYPERGRAPH_TOOL_NAME_SET.has(toolName) || foundation.hypergraphAvailable;
+    const modelToolUseSupported = foundation.modelToolUseSupported !== false;
     const enabled =
       permittedByUser &&
       implemented &&
       retrievalReady &&
       oagReady &&
       hypergraphReady &&
-      foundation.chatModelConfigured;
+      foundation.chatModelConfigured &&
+      modelToolUseSupported;
 
     return {
       name: toolName,
@@ -99,6 +101,8 @@ export class AssistantPolicyService {
             oagReady,
             hypergraphReady,
             chatModelConfigured: foundation.chatModelConfigured,
+            modelToolUseSupported,
+            modelUnavailableReason: foundation.modelUnavailableReason ?? null,
           }),
     };
   }
@@ -111,6 +115,8 @@ export class AssistantPolicyService {
     oagReady: boolean;
     hypergraphReady: boolean;
     chatModelConfigured: boolean;
+    modelToolUseSupported: boolean;
+    modelUnavailableReason: string | null;
   }): ToolDisabledReason {
     if (!input.assistantEnabled) {
       return 'chat_disabled';
@@ -126,7 +132,17 @@ export class AssistantPolicyService {
       return 'retrieval_unavailable';
     }
     if (!input.chatModelConfigured) {
+      if (
+        input.modelUnavailableReason === 'auth_unavailable' ||
+        input.modelUnavailableReason === 'credential_missing' ||
+        input.modelUnavailableReason === 'credential_invalid'
+      ) {
+        return 'model_auth_required';
+      }
       return 'model_not_configured';
+    }
+    if (!input.modelToolUseSupported) {
+      return 'model_tool_unsupported';
     }
     if (!input.implemented) {
       return 'not_implemented';

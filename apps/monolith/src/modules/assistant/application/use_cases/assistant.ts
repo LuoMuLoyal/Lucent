@@ -7,7 +7,7 @@ import {
 } from '../../../../common/result/index.js';
 import { toDomainFailure } from '../services/provider-failures.js';
 import type { ConversationView } from './conversation.js';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import type { AssistantCapabilitiesView } from '../ports/views.js';
 import type { AssistantConversationView } from '../ports/views.js';
 import type { AssistantMessageDataView } from '../ports/views.js';
@@ -25,6 +25,10 @@ import { AssistantProposalConfirmService } from './confirm-proposal.js';
 import { AssistantStreamOrchestratorService } from './stream-message.js';
 import { ConnectorService, SkillsService } from '../../../connectors/index.js';
 import { externalToolName } from '../../domain/mcp/external-tools.js';
+import {
+  ModelExecutionService,
+  type EffectiveModelInfo,
+} from '../../../models/index.js';
 
 /**
  * Collapses a use-case `Outcome` (a plain promise) back into the
@@ -53,6 +57,8 @@ export class AssistantService {
     private readonly streamOrchestratorService: AssistantStreamOrchestratorService,
     private readonly connectors: ConnectorService,
     private readonly skills: SkillsService,
+    @Optional()
+    private readonly modelExecution?: ModelExecutionService,
   ) {}
 
   getFoundationCapabilities() {
@@ -60,9 +66,27 @@ export class AssistantService {
   }
 
   async getCapabilities(userId: string): Promise<AssistantCapabilitiesView> {
-    const foundation = this.getFoundationCapabilities();
+    const rawFoundation = this.getFoundationCapabilities();
     const settings = await this.userSettingsService.getSettings(userId);
+    const resolved =
+      this.modelExecution == null
+        ? null
+        : await this.modelExecution.resolveTurnModel(userId);
+    const foundation =
+      resolved == null
+        ? rawFoundation
+        : {
+            ...rawFoundation,
+            chatModelConfigured: resolved.info.usable,
+            interactiveChatReady: resolved.info.usable,
+            modelToolUseSupported: resolved.info.capabilities.toolUse,
+            modelUnavailableReason: resolved.info.unavailableReason,
+          };
     const policy = this.assistantPolicyService.evaluate(foundation, settings);
+    const modelView = describeEffectiveModel(
+      resolved?.info ?? null,
+      rawFoundation.chatModelConfigured,
+    );
     const [servers, skills] = await Promise.all([
       this.connectors.listRuntime(userId),
       this.skills.listEnabled(userId),
@@ -75,6 +99,13 @@ export class AssistantService {
       assistantContext: settings.assistantContext,
       chatModelConfigured: foundation.chatModelConfigured,
       interactiveChatReady: policy.interactiveChatReady,
+      model: modelView,
+      inputModalities:
+        resolved?.info.usable === true
+          ? [...resolved.info.capabilities.input]
+          : rawFoundation.chatModelConfigured && resolved == null
+            ? ['text']
+            : [],
       langGraphReady: foundation.langGraphReady,
       streamingSupported: true,
       streamingTransport: 'sse',
@@ -206,4 +237,54 @@ export class AssistantService {
       (uid, cid) => this.assistantConversationService.find(uid, cid),
     );
   }
+}
+
+function describeEffectiveModel(
+  info: EffectiveModelInfo | null,
+  legacyOperatorConfigured: boolean,
+): AssistantCapabilitiesView['model'] {
+  if (info == null) {
+    return legacyOperatorConfigured
+      ? {
+          source: 'operator',
+          providerName: null,
+          modelId: null,
+          modelName: null,
+          reasoningEffort: null,
+          availableEfforts: [],
+          defaultEffort: null,
+          capabilities: {
+            input: ['text'],
+            toolUse: true,
+            structuredOutput: 'tools',
+          },
+          configVersion: null,
+          usable: true,
+          unavailableReason: null,
+        }
+      : null;
+  }
+  if (
+    info.source === 'operator' &&
+    info.unavailableReason === 'not_configured'
+  ) {
+    return null;
+  }
+  return {
+    source: info.source,
+    providerName: info.providerName,
+    modelId: info.modelId,
+    modelName: info.modelName,
+    reasoningEffort: info.reasoningEffort,
+    availableEfforts: [...info.availableEfforts],
+    defaultEffort: info.defaultEffort,
+    capabilities: {
+      input: [...info.capabilities.input],
+      toolUse: info.capabilities.toolUse,
+      structuredOutput: info.capabilities.structuredOutput,
+    },
+    configVersion: info.configVersion,
+    usable: info.usable,
+    unavailableReason: info.unavailableReason,
+  };
 }

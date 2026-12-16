@@ -151,8 +151,19 @@ export class AssistantStreamOrchestratorService {
     const messages = this.normalizeConversation(dto);
     const lastUserMessage = this.readLastUserMessage(messages, locale);
 
-    const foundation = this.getFoundationCapabilities();
+    const rawFoundation = this.getFoundationCapabilities();
     const settings = await this.userSettingsService.getSettings(userId);
+    const turn = await this.resolveTurnModel(userId);
+    const foundation =
+      turn == null
+        ? rawFoundation
+        : {
+            ...rawFoundation,
+            chatModelConfigured: true,
+            interactiveChatReady: true,
+            modelToolUseSupported: turn.binding.capabilities.toolUse,
+            modelUnavailableReason: null,
+          };
     const policy = this.assistantPolicyService.evaluate(foundation, settings);
 
     if (!settings.assistantEnabled) {
@@ -165,7 +176,6 @@ export class AssistantStreamOrchestratorService {
       );
     }
 
-    const turn = await this.resolveTurnModel(userId);
     if (this.modelExecution == null && !foundation.chatModelConfigured) {
       throw new DomainFailureException(
         createDomainFailure({
