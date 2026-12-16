@@ -49,20 +49,27 @@ SuperAgent 原型的 **wake 调度** 限界：后台常驻的是 Nest worker 进
 
 - `TicketPassesQueue`：BullMQ `lucent-ticket-passes`，`every: 2000ms`。
 - 每 tick：`evaluateDue` → `AssignmentDispatcher.deliverDue` → `AssignmentHealth.checkStale`。
-- Gate：`domain/policies/gate`（proactive / quiet hours / cooldown）；用户主动开关 =
-  `proactiveEnabled`。
-- Assessor：`LlmDispatchAssessor`（chat 已配置则一次 JSON 决策，否则规则）；提示含
+- Gate：`domain/policies/gate`（proactive / quiet hours / cooldown）。策略来自
+  `SettingsDispatchPolicyReader` ← `UserNotificationSettings`
+  （`isProactiveAssistantEnabled`、DND → quiet hours）；默认仍关 proactive。
+- Assessor：`LlmDispatchAssessor`（chat 已配置则一次 JSON 决策，否则规则）；规则路径接受
+  reminder-due observation（`reminder_due`），其它 observation 仍 silent；提示含
   sleep/轮询禁令（`WAKE_SLEEP_GUARD`）。
-- Worker：`LlmWorkerRuntime`（chat 已配置则一次 JSON 报告，否则 stub）；**无工具**。
+- Worker：`LlmWorkerRuntime`（chat 已配置则一次 JSON 报告，否则 stub）；**无工具**；
+  解析失败 / LLM 异常记 `failed`（不伪装 ready）。
 - Outbox：`NotificationTicketOutbox` → `INotificationSender`（类型
-  `ai_proactive_suggestion`）；Worker 不直连用户通道。
-- `receive` 按 `(userId, source, sourceEventId)` 幂等；已订阅 Thread → `routed` 跳过 Eval。
+  `ai_proactive_suggestion`）；blocked/failed 用用户文案，不暴露内部 reason code。
+- `receive` 按 `(userId, source, sourceEventId)` 幂等；已订阅 Thread → `routed` 跳过
+  Eval，投递前仍过 `gateFollowup`（proactive + quiet hours，无 Assessor / cooldown）。
+- ready/dropped 且 Assignment `end` → `closeTicket` + 清订阅；下次同 Thread 事件重新
+  Gate + Assessor。无订阅的 routed 批次退回 `queued`。
 - Handback：误认领 `routed` → 退回 `queued`。
 - 健康：running > 30min → blocked；同一 Ticket 失败 Assignment ≥ 3 次 → blocked。
-- 入站：`ReminderDueIngress` / `ReminderDueSource`；默认 Gate 关 proactive 时 observation
-  会被 `filtered`。
+- 入站：`ReminderDueIngress` / `ReminderDueSource`；与 suggestion escalate 无关（Today
+  卡片升级仍走 suggestion）。
+- 清理：Pass 末尾删除超过 7 天的 `disposition=filtered` Trigger。
 - 观测：`ticket_*_total` Prometheus + `audit_logs`（`ticket.created` /
-  `ticket.blocked` / `ticket.assignment.ended`）。
+  `ticket.blocked` / `ticket.assignment.ended`）；admin 用户详情含 `agent` 资源组。
 - `workerSessionId = worker:{ticketId}` 磁盘柄（非常驻 Router 会话）。
 
 ## 表
