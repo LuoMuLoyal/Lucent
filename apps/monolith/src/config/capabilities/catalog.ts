@@ -342,6 +342,24 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     note: 'Edge only — no docker.sock. Set PROXY_DOMAIN + TRUST_PROXY=true. Caddy/Traefik: ACME (optional PROXY_ACME_EMAIL). Nginx: mount certs under infra/proxy/certs. Do not enable more than one proxy profile.',
   },
   {
+    id: 'vector',
+    kind: 'choice',
+    envKey: EnvKey.VECTOR_PROVIDER,
+    label: 'Vector store (assistant passages)',
+    nestModule: 'AssistantModule (VectorStoreFactory)',
+    choices: ['pgvector', 'milvus', 'qdrant', 'chroma', 'none'] as const,
+    defaultDeclared: 'pgvector',
+    backendOwnership: 'lucent',
+    profilesByChoice: {
+      pgvector: null,
+      milvus: null,
+      qdrant: null,
+      chroma: null,
+      none: null,
+    },
+    note: 'Lucent-owned passage embeddings (DrugBank etc.). Default pgvector needs CREATE EXTENSION vector. External: MILVUS_URL / QDRANT_URL / CHROMA_URL. LightRAG keeps its own store in sidecar env.',
+  },
+  {
     id: 'push',
     kind: 'choice',
     envKey: EnvKey.PUSH_PROVIDER,
@@ -351,6 +369,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     defaultDeclared: 'none',
     backendOwnership: 'lucent',
   },
+
   {
     id: 'otel',
     kind: 'toggle',

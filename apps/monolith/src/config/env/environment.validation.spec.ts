@@ -272,15 +272,48 @@ describe('validateEnvironment', () => {
     ).toThrow(EnvKey.LIGHTRAG_TIMEOUT_MS);
   });
 
-  it('defaults ADMIN_API_ENABLED, PUSH_PROVIDER, and JPUSH_ENABLED', () => {
+  it('defaults ADMIN_API_ENABLED, PUSH_PROVIDER, VECTOR_PROVIDER, and JPUSH_ENABLED', () => {
     const config = validateEnvironment({
       ...baseValidEnv,
       [EnvKey.DATABASE_URL]: localDatabaseUrl,
     });
     expect(config[EnvKey.ADMIN_API_ENABLED]).toBe('true');
     expect(config[EnvKey.PUSH_PROVIDER]).toBe('none');
+    expect(config[EnvKey.VECTOR_PROVIDER]).toBe('pgvector');
     expect(config[EnvKey.JPUSH_ENABLED]).toBe('false');
     expect(config[EnvKey.OTEL_EXPORTER_MODE]).toBe('bundled');
+  });
+
+  it('requires external vector URLs when VECTOR_PROVIDER is milvus|qdrant|chroma', () => {
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.VECTOR_PROVIDER]: 'qdrant',
+      }),
+    ).toThrow('VECTOR_PROVIDER=qdrant requires');
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.VECTOR_PROVIDER]: 'qdrant',
+        [EnvKey.QDRANT_URL]: 'http://127.0.0.1:6333',
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.VECTOR_PROVIDER]: 'milvus',
+      }),
+    ).toThrow('VECTOR_PROVIDER=milvus requires');
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.VECTOR_PROVIDER]: 'chroma',
+        [EnvKey.CHROMA_URL]: 'http://127.0.0.1:8000',
+      }),
+    ).not.toThrow();
   });
 
   it('requires JPush credentials only when jpush is selected', () => {

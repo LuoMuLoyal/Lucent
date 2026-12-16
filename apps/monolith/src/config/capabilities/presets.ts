@@ -45,6 +45,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
       admin_api: true,
       admin_console: true,
       reverse_proxy: 'none',
+      vector: 'pgvector',
       push: 'none',
       otel: true,
       // Avoid bundled collector profile on the smallest SKU.
@@ -73,6 +74,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
       admin_api: true,
       admin_console: true,
       reverse_proxy: 'none',
+      vector: 'pgvector',
       push: 'none',
       otel: true,
       otel_exporter: 'bundled',
@@ -100,6 +102,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
       admin_api: true,
       admin_console: true,
       reverse_proxy: 'none',
+      vector: 'pgvector',
       push: 'none',
       otel: true,
       otel_exporter: 'bundled',

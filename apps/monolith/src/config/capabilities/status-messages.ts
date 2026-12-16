@@ -96,9 +96,9 @@ function choiceActive(
 }
 
 function choiceDegraded(
-  label: string,
-  envKey: string,
-  declared: string,
+  _label: string,
+  _envKey: string,
+  _declared: string,
   operatorMessage: string,
   userMessage: string | null,
   enableHint: string | null,
@@ -199,6 +199,21 @@ export function buildCapabilityStatusMessages(
       }
       return choiceActive(label, envKey, value);
 
+    case 'vector':
+      if (value === 'none') {
+        return choiceInactive(
+          label,
+          envKey,
+          value,
+          'Semantic medicine passage search is disabled on this deployment.',
+          'Set VECTOR_PROVIDER=pgvector (needs CREATE EXTENSION vector) or milvus|qdrant|chroma with the matching URL env.',
+        );
+      }
+      if (value === 'pgvector') {
+        return choiceActive(label, envKey, value);
+      }
+      return choiceActive(label, envKey, value);
+
     case 'otel_exporter':
       if (value === 'external') {
         return choiceActive(label, envKey, value);
@@ -249,6 +264,8 @@ export const DEPLOYMENT_NOTICE_CODES = [
   'operator_ai_unconfigured',
   'mail_log_only',
   'push_disabled',
+  'vector_disabled',
+  'vector_extension_missing',
 ] as const;
 
 export type DeploymentNoticeCode = (typeof DEPLOYMENT_NOTICE_CODES)[number];

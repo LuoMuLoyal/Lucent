@@ -31,6 +31,24 @@ export enum EnvKey {
   WORKER_PROBE_PORT = 'WORKER_PROBE_PORT',
   DATABASE_URL = 'DATABASE_URL',
   /**
+   * Lucent-owned vector store for assistant passage search:
+   * `pgvector` | `milvus` | `qdrant` | `chroma` | `none`.
+   * Default `pgvector` (in-database). External choices need matching URL env.
+   */
+  VECTOR_PROVIDER = 'VECTOR_PROVIDER',
+  /** Milvus / Zilliz address when VECTOR_PROVIDER=milvus (e.g. localhost:19530). */
+  MILVUS_URL = 'MILVUS_URL',
+  /** Optional Milvus username. */
+  MILVUS_USERNAME = 'MILVUS_USERNAME',
+  /** Optional Milvus password. */
+  MILVUS_PASSWORD = 'MILVUS_PASSWORD',
+  /** Qdrant HTTP base URL when VECTOR_PROVIDER=qdrant (e.g. http://localhost:6333). */
+  QDRANT_URL = 'QDRANT_URL',
+  /** Optional Qdrant API key. */
+  QDRANT_API_KEY = 'QDRANT_API_KEY',
+  /** Chroma HTTP base URL when VECTOR_PROVIDER=chroma (e.g. http://localhost:8000). */
+  CHROMA_URL = 'CHROMA_URL',
+  /**
    * Schema the LangGraph checkpoint tables live in.
    *
    * Kept out of `public` so `prisma/models/**` stays the only owner of that

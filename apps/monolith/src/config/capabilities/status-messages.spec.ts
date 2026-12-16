@@ -48,6 +48,20 @@ describe('buildCapabilityStatusMessages', () => {
     expect(messages.enableHint).toMatch(/PUSH_PROVIDER/);
   });
 
+  it('marks vector=none as inactive with user message', () => {
+    const messages = buildCapabilityStatusMessages({
+      id: 'vector',
+      kind: 'choice',
+      envKey: EnvKey.VECTOR_PROVIDER,
+      label: 'Vector store',
+      declared: 'none',
+      requirementsMet: true,
+    });
+    expect(messages.status).toBe('inactive');
+    expect(messages.userMessage).toMatch(/passage search/i);
+    expect(messages.enableHint).toMatch(/VECTOR_PROVIDER/);
+  });
+
   it('marks blocked when requires unmet', () => {
     const messages = buildCapabilityStatusMessages({
       id: 'otel_exporter',

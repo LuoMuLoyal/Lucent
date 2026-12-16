@@ -387,6 +387,24 @@ const envSchema = z.object({
   [EnvKey.DATABASE_URL]: postgresUrl.describe(
     'PostgreSQL 连接串，必须带 schema 参数',
   ),
+  [EnvKey.VECTOR_PROVIDER]: z
+    .enum(['pgvector', 'milvus', 'qdrant', 'chroma', 'none'])
+    .default('pgvector')
+    .describe(
+      '助手段落向量库：pgvector（库内默认）/ milvus|qdrant|chroma（外置）/ none 关闭；外置需对应 URL',
+    ),
+  [EnvKey.MILVUS_URL]: optionalString.describe(
+    'Milvus 地址（VECTOR_PROVIDER=milvus），如 localhost:19530',
+  ),
+  [EnvKey.MILVUS_USERNAME]: optionalString.describe('Milvus 用户名（可选）'),
+  [EnvKey.MILVUS_PASSWORD]: optionalString.describe('Milvus 密码（可选）'),
+  [EnvKey.QDRANT_URL]: optionalString.describe(
+    'Qdrant HTTP 基址（VECTOR_PROVIDER=qdrant），如 http://localhost:6333',
+  ),
+  [EnvKey.QDRANT_API_KEY]: optionalString.describe('Qdrant API key（可选）'),
+  [EnvKey.CHROMA_URL]: optionalString.describe(
+    'Chroma HTTP 基址（VECTOR_PROVIDER=chroma），如 http://localhost:8000',
+  ),
   // PostgreSQL identifier rules; the checkpointer quotes it, but rejecting a
   // malformed name here keeps a typo from silently creating a stray schema.
   [EnvKey.LANGGRAPH_CHECKPOINTER_SCHEMA]: z
@@ -397,6 +415,7 @@ const envSchema = z.object({
       'LangGraph 检查点表所在 schema；独立于 public，避免绕过 Prisma 迁移',
     ),
   [EnvKey.REDIS_URL]: redisUrl.describe('Redis 连接串；启用 Sentinel 时可留空'),
+
   // Sentinel 地址表：非空即启用 Sentinel 连接模式（此时 REDIS_URL 可留空）。
   // 每项形如 `host:port`，逗号分隔。
   [EnvKey.REDIS_SENTINELS]: z
@@ -1136,6 +1155,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   assertAiEnvironment(config, report);
   assertRnacosEnvironment(config, report);
   assertReverseProxyEnvironment(config, report);
+  assertVectorProviderEnvironment(config, report);
   assertRuntimeTunableEnvironment(report);
 });
 
@@ -1508,6 +1528,27 @@ function assertReverseProxyEnvironment(
     report(
       `REVERSE_PROXY=${proxy} requires ${EnvKey.TRUST_PROXY}=true (Nest must trust X-Forwarded-* from the edge)`,
     );
+  }
+}
+
+/**
+ * External vector stores need a reachable URL; pgvector/none use DATABASE_URL
+ * or soft-disable and do not require extra keys here (extension presence is
+ * probed at runtime, not at zod boot).
+ */
+function assertVectorProviderEnvironment(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  const provider = config[EnvKey.VECTOR_PROVIDER];
+  if (provider === 'milvus' && !(config[EnvKey.MILVUS_URL] ?? '').trim()) {
+    report(`VECTOR_PROVIDER=milvus requires ${EnvKey.MILVUS_URL}`);
+  }
+  if (provider === 'qdrant' && !(config[EnvKey.QDRANT_URL] ?? '').trim()) {
+    report(`VECTOR_PROVIDER=qdrant requires ${EnvKey.QDRANT_URL}`);
+  }
+  if (provider === 'chroma' && !(config[EnvKey.CHROMA_URL] ?? '').trim()) {
+    report(`VECTOR_PROVIDER=chroma requires ${EnvKey.CHROMA_URL}`);
   }
 }
 
