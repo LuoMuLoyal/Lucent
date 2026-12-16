@@ -88,9 +88,11 @@ export function formatAdminCell(value: unknown): ReactNode {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className='cursor-help font-mono text-xs'>{shortenId(value)}</span>
+          <span className='cursor-help font-mono text-xs'>
+            {shortenId(value)}
+          </span>
         </TooltipTrigger>
-        <TooltipContent className='max-w-sm break-all font-mono text-xs'>
+        <TooltipContent className='max-w-sm font-mono text-xs break-all'>
           {value}
         </TooltipContent>
       </Tooltip>

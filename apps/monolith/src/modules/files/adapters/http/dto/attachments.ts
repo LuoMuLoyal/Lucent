@@ -22,7 +22,7 @@ export type CreateAttachmentUploadDto = z.infer<
 >;
 
 export const attachmentUploadResponseSchema = z.object({
-  attachmentId: z.string(),
+  attachmentId: z.string().meta({ example: 'att_9f2c1e4a7b8d4c6e' }),
   contentType: z.string(),
   sizeBytes: z.number().int(),
   uploadUrl: z.string(),
@@ -32,7 +32,7 @@ export const attachmentUploadResponseSchema = z.object({
 });
 
 export const attachmentViewSchema = z.object({
-  id: z.string(),
+  id: z.string().meta({ example: 'att_9f2c1e4a7b8d4c6e' }),
   contentType: z.string(),
   sizeBytes: z.number().int(),
   status: z.literal('ready'),

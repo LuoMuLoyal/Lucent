@@ -10519,6 +10519,7 @@ components:
           type: boolean
           enum:
             - true
+          example: true
       required:
         - deleted
       additionalProperties: false
@@ -10806,12 +10807,14 @@ components:
           type: boolean
           enum:
             - false
+          example: false
         reason:
           type: string
           enum:
             - oauth_not_supported
         connectionId:
           type: string
+          example: conn_9f2c1e4a7b8d4c6e
       required:
         - available
         - reason
@@ -10822,12 +10825,14 @@ components:
       properties:
         attemptId:
           type: string
+          example: oauth_9f2c1e4a7b8d4c6e
         status:
           type: string
         available:
           type: boolean
           enum:
             - false
+          example: false
         reason:
           type: string
           enum:
@@ -10882,6 +10887,7 @@ components:
       properties:
         attachmentId:
           type: string
+          example: att_9f2c1e4a7b8d4c6e
         contentType:
           type: string
         sizeBytes:
@@ -10914,6 +10920,7 @@ components:
       properties:
         id:
           type: string
+          example: att_9f2c1e4a7b8d4c6e
         contentType:
           type: string
         sizeBytes:

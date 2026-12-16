@@ -144,7 +144,7 @@ export const selectionViewSchema = z.object({
 });
 
 export const deletedModelResourceSchema = z.object({
-  deleted: z.literal(true),
+  deleted: z.literal(true).meta({ example: true }),
 });
 
 export const discoveryResultSchema = z.object({
@@ -177,14 +177,14 @@ export const configuredModelTestResultSchema = z.object({
 });
 
 export const oauthUnavailableSchema = z.object({
-  available: z.literal(false),
+  available: z.literal(false).meta({ example: false }),
   reason: z.literal('oauth_not_supported'),
-  connectionId: z.string(),
+  connectionId: z.string().meta({ example: 'conn_9f2c1e4a7b8d4c6e' }),
 });
 
 export const oauthAttemptReservedSchema = z.object({
-  attemptId: z.string(),
+  attemptId: z.string().meta({ example: 'oauth_9f2c1e4a7b8d4c6e' }),
   status: z.string(),
-  available: z.literal(false),
+  available: z.literal(false).meta({ example: false }),
   reason: z.literal('oauth_not_supported'),
 });

@@ -15214,7 +15214,8 @@
         "properties": {
           "deleted": {
             "type": "boolean",
-            "enum": [true]
+            "enum": [true],
+            "example": true
           }
         },
         "required": ["deleted"],
@@ -15561,14 +15562,16 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "enum": [false]
+            "enum": [false],
+            "example": false
           },
           "reason": {
             "type": "string",
             "enum": ["oauth_not_supported"]
           },
           "connectionId": {
-            "type": "string"
+            "type": "string",
+            "example": "conn_9f2c1e4a7b8d4c6e"
           }
         },
         "required": ["available", "reason", "connectionId"],
@@ -15578,14 +15581,16 @@
         "type": "object",
         "properties": {
           "attemptId": {
-            "type": "string"
+            "type": "string",
+            "example": "oauth_9f2c1e4a7b8d4c6e"
           },
           "status": {
             "type": "string"
           },
           "available": {
             "type": "boolean",
-            "enum": [false]
+            "enum": [false],
+            "example": false
           },
           "reason": {
             "type": "string",
@@ -15650,7 +15655,8 @@
         "type": "object",
         "properties": {
           "attachmentId": {
-            "type": "string"
+            "type": "string",
+            "example": "att_9f2c1e4a7b8d4c6e"
           },
           "contentType": {
             "type": "string"
@@ -15693,7 +15699,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "example": "att_9f2c1e4a7b8d4c6e"
           },
           "contentType": {
             "type": "string"

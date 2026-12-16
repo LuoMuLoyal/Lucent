@@ -32,9 +32,18 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+/** Node 26 的 fetch 类型带 `preconnect`，测试替身补上同一形状。 */
+function fakeFetch(
+  handler: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+): typeof fetch {
+  return Object.assign(handler, { preconnect: () => Promise.resolve() });
+}
+
 /** 固定返回一个响应的客户端。 */
 function clientReturning(response: Response) {
-  return createLucentClient({ fetch: () => Promise.resolve(response) });
+  return createLucentClient({
+    fetch: fakeFetch(() => Promise.resolve(response))
+  });
 }
 
 describe('problem details 中间件', () => {
@@ -125,10 +134,10 @@ describe('客户端配置', () => {
     // 所以要断言 Request.credentials。
     const requests: Request[] = [];
     const client = createLucentClient({
-      fetch: (input: RequestInfo | URL) => {
+      fetch: fakeFetch((input: RequestInfo | URL) => {
         if (input instanceof Request) requests.push(input);
         return Promise.resolve(jsonResponse(200, { id: 'u1' }));
-      }
+      })
     });
 
     await client.GET('/api/v1/account');

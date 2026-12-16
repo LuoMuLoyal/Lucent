@@ -42,8 +42,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const request = error.config as
-      | (InternalAxiosRequestConfig & { _adminRetried?: boolean })
-      | undefined
+      (InternalAxiosRequestConfig & { _adminRetried?: boolean }) | undefined
     const url = request?.url ?? ''
 
     if (
@@ -78,8 +77,7 @@ export async function getAdminIdentity(): Promise<AdminIdentity> {
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const body = error.response?.data as
-      | { detail?: string; message?: string; title?: string }
-      | undefined
+      { detail?: string; message?: string; title?: string } | undefined
     return body?.detail ?? body?.message ?? body?.title ?? error.message
   }
   return error instanceof Error ? error.message : 'Request failed'
