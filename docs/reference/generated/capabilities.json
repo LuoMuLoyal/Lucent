@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "exemptComposeProfiles": [
+    "mq",
+    "orchestrator",
+    "sentinel",
+    "neo4j"
+  ],
+  "slots": [
+    {
+      "id": "storage",
+      "kind": "choice",
+      "envKey": "STORAGE_PROVIDER",
+      "label": "Object storage",
+      "defaultDeclared": "s3",
+      "profilesByChoice": {
+        "s3": "rustfs",
+        "tencent-cos": null,
+        "ali-oss": null,
+        "local": null
+      },
+      "nestModule": "StorageModule",
+      "choices": [
+        "s3",
+        "tencent-cos",
+        "ali-oss",
+        "local"
+      ],
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "mail",
+      "kind": "choice",
+      "envKey": "MAIL_DRIVER",
+      "label": "Mail driver",
+      "defaultDeclared": "log",
+      "nestModule": "MailModule",
+      "choices": [
+        "log",
+        "smtp"
+      ],
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "ai",
+      "kind": "choice",
+      "envKey": "AI_PROVIDER",
+      "label": "AI provider",
+      "defaultDeclared": "",
+      "nestModule": "LlmRuntimeModule",
+      "choices": [
+        "openai-compatible",
+        ""
+      ],
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "lightrag",
+      "kind": "toggle",
+      "envKey": "LIGHTRAG_ENABLED",
+      "label": "LightRAG retrieval",
+      "defaultDeclared": false,
+      "composeProfile": "lightrag",
+      "nestModule": "AssistantModule (LightragClient)",
+      "backendOwnership": "sidecar",
+      "sidecarBackends": [
+        {
+          "id": "pg-table",
+          "label": "PostgreSQL four-pack (default)",
+          "envKeys": [
+            "LIGHTRAG_KV_STORAGE",
+            "LIGHTRAG_VECTOR_STORAGE",
+            "LIGHTRAG_GRAPH_STORAGE",
+            "LIGHTRAG_DOC_STATUS_STORAGE",
+            "POSTGRES_HOST",
+            "POSTGRES_DATABASE"
+          ],
+          "note": "PGKVStorage + PGVectorStorage + PGTableGraphStorage + PGDocStatusStorage. Do not change after ingest."
+        },
+        {
+          "id": "neo4j-graph",
+          "label": "Neo4j graph + PostgreSQL KV/vector",
+          "envKeys": [
+            "LIGHTRAG_GRAPH_STORAGE",
+            "NEO4J_URI",
+            "NEO4J_USERNAME",
+            "NEO4J_PASSWORD",
+            "LIGHTRAG_KV_STORAGE",
+            "LIGHTRAG_VECTOR_STORAGE",
+            "LIGHTRAG_DOC_STATUS_STORAGE"
+          ],
+          "note": "LIGHTRAG_GRAPH_STORAGE=Neo4JStorage. Needs Neo4j (graph host or BYO). Empty store only — not a hot swap."
+        }
+      ]
+    },
+    {
+      "id": "semantica",
+      "kind": "toggle",
+      "envKey": "SEMANTICA_ENABLED",
+      "label": "Semantica ontology",
+      "defaultDeclared": false,
+      "composeProfile": "semantica",
+      "nestModule": "AssistantModule (SemanticaClient)",
+      "backendOwnership": "sidecar",
+      "sidecarBackends": [
+        {
+          "id": "compose-local",
+          "label": "Compose profile semantica (+ neo4j)",
+          "envKeys": [
+            "SEMANTICA_BASE_URL",
+            "SEMANTICA_API_KEY"
+          ],
+          "note": "Self-host single box: --profile neo4j --profile semantica. Graph host: COMPOSE_PROFILES includes both."
+        },
+        {
+          "id": "byo-url",
+          "label": "Bring-your-own Semantica URL",
+          "envKeys": [
+            "SEMANTICA_BASE_URL",
+            "SEMANTICA_API_KEY"
+          ],
+          "note": "Do not start compose profiles; point SEMANTICA_BASE_URL at a reachable sidecar."
+        }
+      ]
+    },
+    {
+      "id": "hypergraph",
+      "kind": "toggle",
+      "envKey": "HYPERGRAPH_ENABLED",
+      "label": "Hypergraph Bolt",
+      "defaultDeclared": false,
+      "composeProfile": "hypergraph",
+      "nestModule": "AssistantModule (HypergraphClient)",
+      "backendOwnership": "sidecar",
+      "sidecarBackends": [
+        {
+          "id": "compose-local",
+          "label": "Compose profile hypergraph (TypeDB + service)",
+          "envKeys": [
+            "HYPERGRAPH_GRPC_TARGET",
+            "HYPERGRAPH_API_TOKEN"
+          ],
+          "note": "Self-host: --profile hypergraph. Graph host: include hypergraph in COMPOSE_PROFILES."
+        },
+        {
+          "id": "byo-grpc",
+          "label": "Bring-your-own Hypergraph gRPC",
+          "envKeys": [
+            "HYPERGRAPH_GRPC_TARGET",
+            "HYPERGRAPH_API_TOKEN"
+          ],
+          "note": "Do not start the profile; point HYPERGRAPH_GRPC_TARGET at host:port."
+        }
+      ]
+    },
+    {
+      "id": "mem0",
+      "kind": "toggle",
+      "envKey": "MEM0_ENABLED",
+      "label": "Mem0 memory",
+      "defaultDeclared": false,
+      "composeProfile": "mem0",
+      "nestModule": "AssistantModule (Mem0Client)",
+      "backendOwnership": "sidecar"
+    },
+    {
+      "id": "rnacos",
+      "kind": "toggle",
+      "envKey": "RNACOS_ENABLED",
+      "label": "rnacos runtime config",
+      "defaultDeclared": false,
+      "composeProfile": "rnacos",
+      "nestModule": "RuntimeConfigModule",
+      "backendOwnership": "sidecar"
+    },
+    {
+      "id": "mcp",
+      "kind": "toggle",
+      "envKey": "MCP_ENABLED",
+      "label": "MCP endpoint",
+      "defaultDeclared": false,
+      "nestModule": "McpModule",
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "admin_api",
+      "kind": "toggle",
+      "envKey": "ADMIN_API_ENABLED",
+      "label": "Admin HTTP API",
+      "defaultDeclared": true,
+      "nestModule": "AdminModule",
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "admin_console",
+      "kind": "toggle",
+      "envKey": "ADMIN_CONSOLE_ENABLED",
+      "label": "Admin SPA (/admin)",
+      "defaultDeclared": true,
+      "nestModule": "admin-console setup",
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "push",
+      "kind": "choice",
+      "envKey": "PUSH_PROVIDER",
+      "label": "Push provider",
+      "defaultDeclared": "none",
+      "nestModule": "NotificationsModule (PushProvider)",
+      "choices": [
+        "none",
+        "log",
+        "jpush"
+      ],
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "otel",
+      "kind": "toggle",
+      "envKey": "OTEL_ENABLED",
+      "label": "OpenTelemetry SDK",
+      "defaultDeclared": true,
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "otel_exporter",
+      "kind": "choice",
+      "envKey": "OTEL_EXPORTER_MODE",
+      "label": "OpenTelemetry exporter",
+      "defaultDeclared": "bundled",
+      "profilesByChoice": {
+        "bundled": "observability",
+        "external": null
+      },
+      "choices": [
+        "bundled",
+        "external"
+      ],
+      "backendOwnership": "sidecar",
+      "requires": [
+        "otel"
+      ]
+    },
+    {
+      "id": "observability_sink",
+      "kind": "choice",
+      "envKey": "OBSERVABILITY_SINK",
+      "label": "Observability collector sink",
+      "defaultDeclared": "openobserve",
+      "choices": [
+        "openobserve",
+        "signoz",
+        "grafana"
+      ],
+      "backendOwnership": "sidecar",
+      "requires": [
+        "otel",
+        "otel_exporter=bundled"
+      ],
+      "sidecarBackends": [
+        {
+          "id": "openobserve",
+          "label": "OpenObserve (default)",
+          "envKeys": [
+            "OTEL_OPENOBSERVE_ENDPOINT",
+            "OTEL_OPENOBSERVE_AUTH",
+            "OTEL_OPENOBSERVE_STREAM"
+          ],
+          "note": "exporters/openobserve.yaml; monitoring UI is separate."
+        },
+        {
+          "id": "signoz",
+          "label": "SigNoz OTLP",
+          "envKeys": [
+            "OTEL_SINK_ENDPOINT"
+          ],
+          "note": "exporters/signoz.yaml; install SigNoz (or Cloud) yourself, then point the endpoint."
+        },
+        {
+          "id": "grafana",
+          "label": "Grafana OTLP / LGTM",
+          "envKeys": [
+            "OTEL_SINK_ENDPOINT"
+          ],
+          "note": "exporters/grafana.yaml; lite UI via compose.monitoring.lgtm.yaml."
+        }
+      ]
+    },
+    {
+      "id": "langfuse",
+      "kind": "toggle",
+      "envKey": "LANGFUSE_ENABLED",
+      "label": "Langfuse tracing",
+      "defaultDeclared": false,
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "metrics",
+      "kind": "toggle",
+      "envKey": "METRICS_ENABLED",
+      "label": "Prometheus /metrics",
+      "defaultDeclared": true,
+      "backendOwnership": "lucent"
+    },
+    {
+      "id": "worker_mode",
+      "kind": "choice",
+      "envKey": "WORKER_MODE",
+      "label": "Worker mode",
+      "defaultDeclared": "full",
+      "profilesByChoice": {
+        "full": null,
+        "api": null,
+        "worker": "worker"
+      },
+      "nestModule": "AppModule (api vs worker role)",
+      "choices": [
+        "full",
+        "api",
+        "worker"
+      ],
+      "backendOwnership": "lucent"
+    }
+  ]
+}

@@ -236,3 +236,6 @@ jobs:
             echo "::error::openapi.json differs from the committed version — run 'pnpm export:openapi' and commit the result."
             exit 1
           fi
+
+      - name: Verify capabilities catalog JSON and compose profiles
+        run: pnpm capabilities:check

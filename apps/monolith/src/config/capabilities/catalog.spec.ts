@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EnvKey } from '../env/env-keys.enum.js';
 import {
+  buildCapabilityCatalogDocument,
   CAPABILITY_CATALOG,
   CAPABILITY_EXEMPT_COMPOSE_PROFILES,
   collectActiveComposeProfiles,
+  collectCatalogComposeProfiles,
   resolveCapabilityDeclarations,
-  resolveSlotComposeProfiles,
 } from './catalog.js';
 
 describe('capability catalog', () => {
@@ -17,23 +18,29 @@ describe('capability catalog', () => {
   });
 
   it('keeps exempt compose profiles out of catalog slot profiles', () => {
-    const catalogProfiles = new Set<string>();
-    for (const slot of CAPABILITY_CATALOG) {
-      if (slot.composeProfile) {
-        catalogProfiles.add(slot.composeProfile);
-      }
-      for (const mapping of Object.values(slot.profilesByChoice ?? {})) {
-        for (const name of resolveSlotComposeProfiles(
-          { ...slot, profilesByChoice: { x: mapping }, kind: 'choice' },
-          'x',
-        )) {
-          catalogProfiles.add(name);
-        }
-      }
-    }
+    const catalogProfiles = new Set(collectCatalogComposeProfiles());
     for (const exempt of CAPABILITY_EXEMPT_COMPOSE_PROFILES) {
       expect(catalogProfiles.has(exempt)).toBe(false);
     }
+  });
+
+  it('serializes a stable capabilities document for installers', () => {
+    const doc = buildCapabilityCatalogDocument();
+    expect(doc.version).toBe(1);
+    expect(doc.slots.map((s) => s.id)).toEqual(
+      CAPABILITY_CATALOG.map((s) => s.id),
+    );
+    expect(doc.exemptComposeProfiles).toEqual([
+      ...CAPABILITY_EXEMPT_COMPOSE_PROFILES,
+    ]);
+    expect(doc.slots.find((s) => s.id === 'storage')?.profilesByChoice).toEqual(
+      {
+        s3: 'rustfs',
+        'tencent-cos': null,
+        'ali-oss': null,
+        local: null,
+      },
+    );
   });
 
   it('resolves toggles and choices from env overlay', () => {

@@ -72,6 +72,8 @@ export const CAPABILITY_EXEMPT_COMPOSE_PROFILES = [
   'mq',
   'orchestrator',
   'sentinel',
+  /** Graph host / Semantica dependency; not a Lucent capability slot. */
+  'neo4j',
 ] as const;
 
 export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
@@ -404,6 +406,116 @@ export function resolveSlotComposeProfiles(
   }
 
   return slot.composeProfile ? [slot.composeProfile] : [];
+}
+
+/** Every compose profile name the catalog can ever activate. */
+export function collectCatalogComposeProfiles(
+  catalog: readonly CapabilitySlot[] = CAPABILITY_CATALOG,
+): string[] {
+  const names = new Set<string>();
+  for (const slot of catalog) {
+    for (const name of normalizeProfileMapping(slot.composeProfile ?? null)) {
+      names.add(name);
+    }
+    if (slot.profilesByChoice !== undefined) {
+      for (const mapped of Object.values(slot.profilesByChoice)) {
+        for (const name of normalizeProfileMapping(mapped)) {
+          names.add(name);
+        }
+      }
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+export type CapabilityCatalogDocument = {
+  version: 1;
+  slots: CapabilityCatalogSlotJson[];
+  exemptComposeProfiles: string[];
+};
+
+export type CapabilityCatalogSlotJson = {
+  id: string;
+  kind: CapabilityKind;
+  envKey: string;
+  label: string;
+  defaultDeclared: string | boolean;
+  composeProfile?: string;
+  profilesByChoice?: Record<string, string | string[] | null>;
+  nestModule?: string;
+  choices?: string[];
+  backendOwnership?: CapabilityBackendOwnership;
+  requires?: string[];
+  conflicts?: string[];
+  sidecarBackends?: CapabilityDeclarationSidecarBackend[];
+};
+
+/**
+ * Stable JSON document for installers / CI (`docs/reference/generated/capabilities.json`).
+ * Hand-editing the generated file is forbidden — regenerate from this catalog.
+ */
+export function buildCapabilityCatalogDocument(
+  catalog: readonly CapabilitySlot[] = CAPABILITY_CATALOG,
+  exempt: readonly string[] = CAPABILITY_EXEMPT_COMPOSE_PROFILES,
+): CapabilityCatalogDocument {
+  return {
+    version: 1,
+    exemptComposeProfiles: [...exempt],
+    slots: catalog.map((slot) => serializeSlot(slot)),
+  };
+}
+
+function serializeSlot(slot: CapabilitySlot): CapabilityCatalogSlotJson {
+  const profilesByChoice =
+    slot.profilesByChoice === undefined
+      ? undefined
+      : Object.fromEntries(
+          Object.entries(slot.profilesByChoice).map(([value, mapped]) => [
+            value,
+            serializeProfileMapping(mapped),
+          ]),
+        );
+
+  return {
+    id: slot.id,
+    kind: slot.kind,
+    envKey: slot.envKey,
+    label: slot.label,
+    defaultDeclared: slot.defaultDeclared,
+    ...(slot.composeProfile === undefined
+      ? {}
+      : { composeProfile: slot.composeProfile }),
+    ...(profilesByChoice === undefined ? {} : { profilesByChoice }),
+    ...(slot.nestModule === undefined ? {} : { nestModule: slot.nestModule }),
+    ...(slot.choices === undefined ? {} : { choices: [...slot.choices] }),
+    ...(slot.backendOwnership === undefined
+      ? {}
+      : { backendOwnership: slot.backendOwnership }),
+    ...(slot.requires === undefined ? {} : { requires: [...slot.requires] }),
+    ...(slot.conflicts === undefined ? {} : { conflicts: [...slot.conflicts] }),
+    ...(slot.sidecarBackends === undefined
+      ? {}
+      : {
+          sidecarBackends: slot.sidecarBackends.map((backend) => ({
+            id: backend.id,
+            label: backend.label,
+            envKeys: [...backend.envKeys],
+            ...(backend.note === undefined ? {} : { note: backend.note }),
+          })),
+        }),
+  };
+}
+
+function serializeProfileMapping(
+  mapped: ComposeProfileMapping,
+): string | string[] | null {
+  if (mapped === null) {
+    return null;
+  }
+  if (typeof mapped === 'string') {
+    return mapped;
+  }
+  return [...mapped];
 }
 
 function readDeclaredValue(

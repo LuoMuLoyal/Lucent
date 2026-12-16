@@ -32,6 +32,8 @@
     "db:reset:test": "pnpm --filter monolith db:reset:test",
     "openapi:export": "pnpm --filter monolith openapi:export",
     "export:openapi": "pnpm --filter monolith export:openapi",
+    "export:capabilities": "pnpm --filter monolith export:capabilities",
+    "capabilities:check": "pnpm --filter monolith capabilities:check",
     "contract:go": "turbo run contracts#generate",
     "docs:verify": "pnpm --filter monolith docs:verify",
     "docs:links": "pnpm --filter monolith docs:links",
