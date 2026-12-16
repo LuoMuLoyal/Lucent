@@ -521,6 +521,45 @@ export class MemoryAgentDispatchStore extends AgentDispatchStore {
     return Promise.resolve();
   }
 
+  closeTicket(
+    ticketId: string,
+    endedOutcome: 'closed' | 'dropped',
+    reason?: string | null,
+  ): Promise<void> {
+    for (const key of [...this.subscriptions.keys()]) {
+      if (key.startsWith(`${ticketId}\0`)) {
+        this.subscriptions.delete(key);
+      }
+    }
+    const ticket = this.tickets.get(ticketId);
+    if (ticket == null) {
+      return Promise.resolve();
+    }
+    this.tickets.set(ticketId, {
+      ...ticket,
+      stage: 'ended',
+      endedAt: new Date(),
+      endedOutcome,
+      endedReason: reason ?? null,
+      updatedAt: new Date(),
+    });
+    return Promise.resolve();
+  }
+
+  deleteFilteredTriggersBefore(before: Date): Promise<number> {
+    let removed = 0;
+    for (const [id, trigger] of [...this.triggers.entries()]) {
+      if (
+        trigger.disposition === 'filtered' &&
+        trigger.receivedAt.getTime() < before.getTime()
+      ) {
+        this.triggers.delete(id);
+        removed += 1;
+      }
+    }
+    return Promise.resolve(removed);
+  }
+
   ticketStage(ticketId: string): string | null {
     return this.tickets.get(ticketId)?.stage ?? null;
   }

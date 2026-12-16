@@ -105,3 +105,30 @@ export function inQuietHours(
   }
   return hour >= start || hour < end;
 }
+
+export type FollowupAdmission =
+  { readonly admit: true } | { readonly admit: false; readonly reason: string };
+
+/**
+ * Disturbance filter for subscription-routed Triggers.
+ * Skips Assessor / cooldown; still honors proactive kill-switch and quiet hours.
+ */
+export function gateFollowup(input: {
+  readonly policy: GatePolicy;
+  readonly localHour: number | null;
+}): FollowupAdmission {
+  if (!input.policy.proactiveEnabled) {
+    return { admit: false, reason: 'proactive_disabled' };
+  }
+  if (
+    input.localHour != null &&
+    inQuietHours(
+      input.localHour,
+      input.policy.quietStartHour,
+      input.policy.quietEndHour,
+    )
+  ) {
+    return { admit: false, reason: 'quiet_hours' };
+  }
+  return { admit: true };
+}

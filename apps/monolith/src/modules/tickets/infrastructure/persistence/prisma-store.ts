@@ -380,6 +380,25 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
     });
   }
 
+  async closeTicket(
+    ticketId: string,
+    endedOutcome: 'closed' | 'dropped',
+    reason?: string | null,
+  ): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.agentSubscription.deleteMany({ where: { ticketId } }),
+      this.prisma.agentTicket.update({
+        where: { id: ticketId },
+        data: {
+          stage: 'ended',
+          endedAt: new Date(),
+          endedOutcome,
+          endedReason: reason ?? null,
+        },
+      }),
+    ]);
+  }
+
   async countFailedAssignments(ticketId: string): Promise<number> {
     return this.prisma.agentAssignment.count({
       where: {
@@ -388,6 +407,16 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
         latestReportKind: 'failed',
       },
     });
+  }
+
+  async deleteFilteredTriggersBefore(before: Date): Promise<number> {
+    const result = await this.prisma.agentTrigger.deleteMany({
+      where: {
+        disposition: 'filtered',
+        receivedAt: { lt: before },
+      },
+    });
+    return result.count;
   }
 }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_GATE_POLICY, gateTrigger, inQuietHours } from './gate.js';
+import {
+  DEFAULT_GATE_POLICY,
+  gateFollowup,
+  gateTrigger,
+  inQuietHours,
+} from './gate.js';
 
 describe('gateTrigger', () => {
   it('admits explicit requests even when proactive is off', () => {
@@ -58,5 +63,25 @@ describe('inQuietHours', () => {
     expect(inQuietHours(23, 22, 7)).toBe(true);
     expect(inQuietHours(6, 22, 7)).toBe(true);
     expect(inQuietHours(8, 22, 7)).toBe(false);
+  });
+});
+
+describe('gateFollowup', () => {
+  it('filters when proactive is off', () => {
+    expect(
+      gateFollowup({
+        policy: DEFAULT_GATE_POLICY,
+        localHour: 12,
+      }),
+    ).toEqual({ admit: false, reason: 'proactive_disabled' });
+  });
+
+  it('admits when proactive is on and outside quiet hours', () => {
+    expect(
+      gateFollowup({
+        policy: { ...DEFAULT_GATE_POLICY, proactiveEnabled: true },
+        localHour: 12,
+      }),
+    ).toEqual({ admit: true });
   });
 });

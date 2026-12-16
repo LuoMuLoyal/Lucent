@@ -139,6 +139,19 @@ export abstract class AgentDispatchStore {
 
   abstract blockTicket(ticketId: string, reason: string): Promise<void>;
 
+  /**
+   * End a Ticket successfully (or drop) and remove all its subscriptions so
+   * later Triggers on the Thread re-enter Gate + Assessor.
+   */
+  abstract closeTicket(
+    ticketId: string,
+    endedOutcome: 'closed' | 'dropped',
+    reason?: string | null,
+  ): Promise<void>;
+
   /** Ended Assignments whose latest report was failed (for repeat-failure gate). */
   abstract countFailedAssignments(ticketId: string): Promise<number>;
+
+  /** Delete filtered Triggers received strictly before `before`. */
+  abstract deleteFilteredTriggersBefore(before: Date): Promise<number>;
 }
