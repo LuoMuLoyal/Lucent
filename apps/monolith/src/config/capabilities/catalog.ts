@@ -440,6 +440,11 @@ export type CapabilityCatalogDocument = {
    * Filled by `export:capabilities`; empty when built in-process without models.
    */
   modelProtocols?: string[];
+  /**
+   * JSON Schema for `validatedEnvSchema` (field shapes only; cross-field
+   * `check` rules stay in zod / doctor). Filled by `export:capabilities`.
+   */
+  envJsonSchema?: Record<string, unknown>;
 };
 
 export type CapabilityCatalogSlotJson = {

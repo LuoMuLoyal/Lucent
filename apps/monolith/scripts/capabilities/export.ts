@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
+import { z } from 'zod';
 
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const monolithRoot = path.resolve(thisDir, '../..');
@@ -25,11 +26,16 @@ interface CatalogModule {
     slots: unknown[];
     exemptComposeProfiles: string[];
     modelProtocols?: string[];
+    envJsonSchema?: Record<string, unknown>;
   };
 }
 
 interface ModelValuesModule {
   MODEL_PROTOCOLS: readonly string[];
+}
+
+interface EnvModule {
+  validatedEnvSchema: z.ZodType;
 }
 
 async function loadCatalog(): Promise<CatalogModule> {
@@ -47,6 +53,19 @@ async function loadModelProtocols(): Promise<readonly string[]> {
   return mod.MODEL_PROTOCOLS;
 }
 
+async function loadEnvJsonSchema(): Promise<Record<string, unknown>> {
+  const jiti = createJiti(import.meta.url);
+  const mod = await jiti.import<EnvModule>(
+    path.join(monolithRoot, 'src/config/env/environment.validation.ts'),
+  );
+  // Field shapes only — zod `.check` cross-field rules are not representable.
+  // Coerce/transforms become `any` via `unrepresentable`.
+  return z.toJSONSchema(mod.validatedEnvSchema, {
+    target: 'draft-7',
+    unrepresentable: 'any',
+  }) as Record<string, unknown>;
+}
+
 function formatDocument(doc: unknown): string {
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
@@ -55,9 +74,11 @@ async function main(): Promise<void> {
   const checkOnly = process.argv.includes('--check');
   const catalog = await loadCatalog();
   const modelProtocols = await loadModelProtocols();
+  const envJsonSchema = await loadEnvJsonSchema();
   const document = {
     ...catalog.buildCapabilityCatalogDocument(),
     modelProtocols: [...modelProtocols],
+    envJsonSchema,
   };
   const next = formatDocument(document);
 
@@ -85,8 +106,13 @@ async function main(): Promise<void> {
   const tmpPath = `${outputPath}.tmp`;
   writeFileSync(tmpPath, next, 'utf8');
   renameSync(tmpPath, outputPath);
+  const propCount =
+    envJsonSchema['properties'] &&
+    typeof envJsonSchema['properties'] === 'object'
+      ? Object.keys(envJsonSchema['properties'] as object).length
+      : 0;
   console.log(
-    `Wrote ${path.relative(repoRoot, outputPath)} (${document.slots.length} slots)`,
+    `Wrote ${path.relative(repoRoot, outputPath)} (${document.slots.length} slots, ${String(propCount)} env keys)`,
   );
 }
 
