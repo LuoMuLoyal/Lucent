@@ -4,6 +4,7 @@ import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { ModelsController } from './adapters/http/models.controller.js';
 import { ModelsService } from './application/services/models.js';
 import { ModelExecutionService } from './application/services/model-execution.js';
+import { ModelProbeService } from './application/services/probes.js';
 import { CredentialVault } from './application/services/credential-vault.js';
 import { ModelSecrets } from './application/ports/secrets.js';
 import { ProviderRepository } from './domain/provider/providers.js';
@@ -41,6 +42,7 @@ import { PrismaOAuthStates } from './infrastructure/persistence/oauth-states.js'
     CredentialVault,
     ModelsService,
     ModelExecutionService,
+    ModelProbeService,
   ],
   exports: [ModelsService, ModelExecutionService],
 })

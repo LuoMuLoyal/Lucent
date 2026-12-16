@@ -284,3 +284,23 @@ export const connectionOAuthScopesSchema = z
 export type ConnectionOAuthScopesDto = z.infer<
   typeof connectionOAuthScopesSchema
 >;
+
+export const discoverModelsSchema = z
+  .object({
+    baseUrl: z.string().min(1).max(2048),
+    protocol: z.enum(MODEL_PROTOCOLS),
+    apiKey: optionalSecret(),
+    headers: z
+      .record(
+        z.string().min(1).max(HEADER_MAX),
+        z.string().max(HEADER_VALUE_MAX),
+      )
+      .refine((value) => Object.keys(value).length <= HEADERS_MAX, {
+        message: `At most ${String(HEADERS_MAX)} headers.`,
+      })
+      .optional(),
+    cursor: z.string().min(1).max(CURSOR_MAX).optional(),
+  })
+  .strict();
+
+export type DiscoverModelsDto = z.infer<typeof discoverModelsSchema>;

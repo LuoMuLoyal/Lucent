@@ -48,6 +48,9 @@ x-lucent-owner: backend
 - `POST /providers/:id/connections`、`PATCH|DELETE /connections/:id`：连接与凭据维护。
 - `GET|POST /configured`、`PATCH|DELETE /configured/:id`：已配置模型维护。
 - `GET|PUT /selection`：用户模型与思考强度选择。
+- `POST /discover-models`：针对尚未保存的自定义表单探测候选模型（地址校验、出站守卫、响应上限与超时；不支持的类型明确返回 `supported: false`）。
+- `POST /providers/:id/test`、`POST /configured/:id/test`：服务校验（内置模板走本地目录）与已存模型的有界推理探测，不返回上游正文。
+- `POST /connections/:id/oauth/start`、`GET /oauth/authorizations/:attemptId`、`POST /oauth/authorizations/:attemptId/cancel`：预留 OAuth 入口，当前返回 `available: false` / `oauth_not_supported`。
 
 公开 API 在 `index.ts`：`ModelsModule`、`ModelsService`、`ModelExecutionService` 及资源视图类型。`assistant`
 只应经这个 barrel 依赖模型目录，不反向被 `models` 引入。

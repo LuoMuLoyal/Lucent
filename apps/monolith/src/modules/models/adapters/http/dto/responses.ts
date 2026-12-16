@@ -146,3 +146,45 @@ export const selectionViewSchema = z.object({
 export const deletedModelResourceSchema = z.object({
   deleted: z.literal(true),
 });
+
+export const discoveryResultSchema = z.object({
+  supported: z.boolean(),
+  ok: z.boolean(),
+  classification: z.string().nullable(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      displayName: z.string().nullable(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});
+
+export const providerTestResultSchema = z.object({
+  ok: z.boolean(),
+  classification: z.string(),
+  checked: z.enum(['catalog', 'models', 'none']),
+  modelCount: z.number().int().nullable(),
+});
+
+export const configuredModelTestResultSchema = z.object({
+  ok: z.boolean(),
+  classification: z.string(),
+  latencyMs: z.number().int(),
+  providerName: z.string().nullable(),
+  modelId: z.string().nullable(),
+  modelName: z.string().nullable(),
+});
+
+export const oauthUnavailableSchema = z.object({
+  available: z.literal(false),
+  reason: z.literal('oauth_not_supported'),
+  connectionId: z.string(),
+});
+
+export const oauthAttemptReservedSchema = z.object({
+  attemptId: z.string(),
+  status: z.string(),
+  available: z.literal(false),
+  reason: z.literal('oauth_not_supported'),
+});

@@ -114,7 +114,30 @@ export class ModelExecutionService {
     if (selection == null || selection.modelId == null) {
       return this.resolveOperatorDefault();
     }
-    const model = await this.models.findOwned(userId, selection.modelId);
+    return this.resolveUserModel(
+      userId,
+      selection.modelId,
+      selection.reasoningEffort,
+    );
+  }
+
+  /**
+   * Resolves one specific owned model with the model-default effort. Used by
+   * explicit per-model test / probe actions, never by automatic fallback.
+   */
+  async resolveConfiguredModel(
+    userId: string,
+    modelId: string,
+  ): Promise<ModelExecutionResolution> {
+    return this.resolveUserModel(userId, modelId, null);
+  }
+
+  private async resolveUserModel(
+    userId: string,
+    modelId: string,
+    selectedEffort: ThinkingEffort | null,
+  ): Promise<ModelExecutionResolution> {
+    const model = await this.models.findOwned(userId, modelId);
     if (model == null) {
       return unavailable('user', 'model_missing', null, null, null);
     }
@@ -128,7 +151,7 @@ export class ModelExecutionService {
         model.displayName,
       );
     }
-    const effort = resolveEffectiveEffort(model, selection.reasoningEffort);
+    const effort = resolveEffectiveEffort(model, selectedEffort);
     if (!effort.ok) {
       return unavailable(
         'user',

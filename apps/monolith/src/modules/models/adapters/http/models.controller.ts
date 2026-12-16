@@ -18,11 +18,13 @@ import type { UserPayload } from '../../../auth/index.js';
 import { CurrentUser, JwtAuthGuard } from '../../../auth/index.js';
 import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { ModelsService } from '../../application/services/models.js';
+import { ModelProbeService } from '../../application/services/probes.js';
 import {
   catalogQuerySchema,
   createConnectionSchema,
   createModelSchema,
   createProviderSchema,
+  discoverModelsSchema,
   pageQuerySchema,
   patchConnectionSchema,
   patchModelSchema,
@@ -32,6 +34,7 @@ import {
   type CreateConnectionDto,
   type CreateModelDto,
   type CreateProviderDto,
+  type DiscoverModelsDto,
   type PageQueryDto,
   type PatchConnectionDto,
   type PatchModelDto,
@@ -40,6 +43,11 @@ import {
 } from './dto/inputs.js';
 import {
   catalogListSchema,
+  configuredModelTestResultSchema,
+  discoveryResultSchema,
+  oauthAttemptReservedSchema,
+  oauthUnavailableSchema,
+  providerTestResultSchema,
   catalogTemplateDetailSchema,
   connectionViewResponseSchema,
   deletedModelResourceSchema,
@@ -57,7 +65,10 @@ const BASE = '/api/v1/user/models';
 @UseGuards(JwtAuthGuard)
 @Controller('models')
 export class ModelsController {
-  constructor(private readonly models: ModelsService) {}
+  constructor(
+    private readonly models: ModelsService,
+    private readonly probes: ModelProbeService,
+  ) {}
 
   // ─── Catalog ────────────────────────────────────────────────────────────
 
@@ -238,6 +249,87 @@ export class ModelsController {
     return this.models.deleteModel(user.sub, id);
   }
 
+  // ─── Discovery / tests / reserved OAuth ─────────────────────────────────
+
+  @Post('discover-models')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'discoverModels',
+    summary: 'Probe a draft custom endpoint for candidate model ids',
+  })
+  @SerializeOptions({ schema: discoveryResultSchema })
+  discoverModels(
+    @Body({ schema: discoverModelsSchema }) body: DiscoverModelsDto,
+  ) {
+    return this.probes.discoverModels(body);
+  }
+
+  @Post('providers/:id/test')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'testModelProvider',
+    summary: 'Validate a saved provider and list its models when supported',
+  })
+  @SerializeOptions({ schema: providerTestResultSchema })
+  testProvider(@CurrentUser() user: UserPayload, @Param('id') id: string) {
+    return this.probes.testProvider(user.sub, id);
+  }
+
+  @Post('configured/:id/test')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'testConfiguredModel',
+    summary: 'Run a bounded inference probe with a saved model configuration',
+  })
+  @SerializeOptions({ schema: configuredModelTestResultSchema })
+  testConfiguredModel(
+    @CurrentUser() user: UserPayload,
+    @Param('id') id: string,
+  ) {
+    return this.probes.testConfiguredModel(user.sub, id);
+  }
+
+  @Post('connections/:id/oauth/start')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'startModelConnectionOAuth',
+    summary: 'Reserved OAuth authorization start (returns unavailable for now)',
+  })
+  @SerializeOptions({ schema: oauthUnavailableSchema })
+  startConnectionOAuth(
+    @CurrentUser() user: UserPayload,
+    @Param('id') id: string,
+  ) {
+    return this.probes.startOAuth(user.sub, id);
+  }
+
+  @Get('oauth/authorizations/:attemptId')
+  @ApiOperation({
+    operationId: 'getModelOAuthAttempt',
+    summary: 'Reserved OAuth attempt status (returns unavailable for now)',
+  })
+  @SerializeOptions({ schema: oauthAttemptReservedSchema })
+  getOAuthAttempt(
+    @CurrentUser() user: UserPayload,
+    @Param('attemptId') attemptId: string,
+  ) {
+    return this.probes.getOAuthAttempt(user.sub, attemptId);
+  }
+
+  @Post('oauth/authorizations/:attemptId/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'cancelModelOAuthAttempt',
+    summary: 'Reserved OAuth attempt cancel (returns unavailable for now)',
+  })
+  @SerializeOptions({ schema: oauthAttemptReservedSchema })
+  cancelOAuthAttempt(
+    @CurrentUser() user: UserPayload,
+    @Param('attemptId') attemptId: string,
+  ) {
+    return this.probes.cancelOAuthAttempt(user.sub, attemptId);
+  }
+
   // ─── Selection ──────────────────────────────────────────────────────────
 
   @Get('selection')
@@ -390,4 +482,52 @@ registerResponseSchema({
   componentName: 'ModelSelectionResponse',
   schema: selectionViewSchema,
   description: 'Updated assistant model selection.',
+});
+
+registerResponseSchema({
+  path: `${BASE}/discover-models`,
+  method: 'post',
+  componentName: 'ModelDiscoveryResponse',
+  schema: discoveryResultSchema,
+  description: 'Candidate models discovered from a draft endpoint.',
+});
+
+registerResponseSchema({
+  path: `${BASE}/providers/{id}/test`,
+  method: 'post',
+  componentName: 'ModelProviderTestResponse',
+  schema: providerTestResultSchema,
+  description: 'Provider validation result.',
+});
+
+registerResponseSchema({
+  path: `${BASE}/configured/{id}/test`,
+  method: 'post',
+  componentName: 'ConfiguredModelTestResponse',
+  schema: configuredModelTestResultSchema,
+  description: 'Bounded configured-model inference probe result.',
+});
+
+registerResponseSchema({
+  path: `${BASE}/connections/{id}/oauth/start`,
+  method: 'post',
+  componentName: 'ModelOAuthUnavailableResponse',
+  schema: oauthUnavailableSchema,
+  description: 'OAuth authorization is reserved and currently unavailable.',
+});
+
+registerResponseSchema({
+  path: `${BASE}/oauth/authorizations/{attemptId}`,
+  method: 'get',
+  componentName: 'ModelOAuthAttemptReservedResponse',
+  schema: oauthAttemptReservedSchema,
+  description: 'Reserved OAuth attempt status.',
+});
+
+registerResponseSchema({
+  path: `${BASE}/oauth/authorizations/{attemptId}/cancel`,
+  method: 'post',
+  componentName: 'ModelOAuthAttemptReservedResponse',
+  schema: oauthAttemptReservedSchema,
+  description: 'Reserved OAuth attempt cancellation.',
 });
