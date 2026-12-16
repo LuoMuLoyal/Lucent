@@ -932,6 +932,18 @@ const envSchema = z.object({
   [EnvKey.CONNECTOR_ENCRYPTION_KEY]: optionalString.describe(
     '连接器凭据加密密钥（base64，32 字节）',
   ),
+  // 用户自配助手模型凭据的 AES-256-GCM 密钥（base64，32 字节），独立于连接器密钥。
+  [EnvKey.ASSISTANT_MODEL_ENCRYPTION_KEY]: optionalString.describe(
+    '助手模型凭据加密密钥（base64，32 字节）',
+  ),
+  [EnvKey.ASSISTANT_MODEL_ALLOW_PRIVATE_ENDPOINTS]: optionalString.describe(
+    '是否允许用户模型端点指向私网/回环地址（true/false）',
+  ),
+  [EnvKey.ASSISTANT_MODEL_OAUTH_CALLBACK_URL]:
+    optionalString.describe('助手模型 OAuth 服务端回调地址'),
+  [EnvKey.ASSISTANT_MODEL_OAUTH_APPS]: optionalString.describe(
+    '助手模型 OAuth 应用 client id/secret 的 JSON 配置',
+  ),
 
   // ── Neo4j 直连(业务只读图查询)────────────────────────────────
   // 全部可选:缺失即「未启用」,端点回 notConfigured 而不是启动失败。
@@ -1076,6 +1088,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   };
   assertProductionEnvironment(config, report);
   assertConnectorEncryptionKey(config, report);
+  validateAssistantModelKey(config, report);
   assertStorageProviderEnvironment(config, report);
   assertJpushEnvironment(config, report);
   assertLightragEnvironment(config, report);
@@ -1184,6 +1197,18 @@ function assertConnectorEncryptionKey(
   }
 }
 
+function validateAssistantModelKey(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  const raw = config[EnvKey.ASSISTANT_MODEL_ENCRYPTION_KEY]?.trim() ?? '';
+  if (raw.length > 0 && decodeSecretBoxKey(raw) == null) {
+    report(
+      `${EnvKey.ASSISTANT_MODEL_ENCRYPTION_KEY} must be base64 that decodes to 32 bytes`,
+    );
+  }
+}
+
 function assertProductionEnvironment(
   config: EnvironmentVariables,
   report: (message: string) => void,
@@ -1201,6 +1226,7 @@ function assertProductionEnvironment(
     EnvKey.JWT_ACCESS_SECRET,
     EnvKey.JWT_REFRESH_SECRET,
     EnvKey.CONNECTOR_ENCRYPTION_KEY,
+    EnvKey.ASSISTANT_MODEL_ENCRYPTION_KEY,
   ] as const;
 
   const missing = missingKeys.filter((key) => !config[key]);
