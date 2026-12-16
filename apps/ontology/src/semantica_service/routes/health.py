@@ -19,7 +19,7 @@ router = APIRouter(tags=["health"])
 
 
 def _graph_stats(pool: StorePool) -> dict[str, Any]:
-    """Read node and edge counts from the AGE graph."""
+    """Read node and edge counts from the configured graph backend."""
     with pool.borrow() as store:
         stats: dict[str, Any] = store.get_stats()
         return stats
@@ -27,7 +27,7 @@ def _graph_stats(pool: StorePool) -> dict[str, Any]:
 
 @router.get("/health")
 def health(request: Request) -> JSONResponse:
-    """Liveness plus AGE reachability and graph size.
+    """Liveness plus graph reachability and size.
 
     Returns 503 when the graph cannot be reached, so a load balancer stops
     routing to a process whose dependency is down.
@@ -41,7 +41,8 @@ def health(request: Request) -> JSONResponse:
             status_code=503,
             content={
                 "status": "unavailable",
-                "graph": settings.neo4j_database,
+                "graph": settings.graph_label,
+                "backend": settings.graph_backend,
                 "error": f"{type(exc).__name__}: {exc}",
             },
         )
@@ -50,7 +51,8 @@ def health(request: Request) -> JSONResponse:
         status_code=200,
         content={
             "status": "ok",
-            "graph": settings.neo4j_database,
+            "graph": settings.graph_label,
+            "backend": settings.graph_backend,
             "pool": {"size": pool.size, "idle": pool.idle_count},
             "stats": stats,
         },

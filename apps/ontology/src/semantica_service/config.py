@@ -1,14 +1,17 @@
 """Service configuration.
 
 All settings come from the environment so the same image can run against any
-Neo4j database. Defaults target the local development stack; nothing here
-carries a credential.
+supported Semantica GraphStore backend. Defaults target the local Neo4j
+development stack; nothing here carries a credential.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+GraphBackend = Literal["neo4j", "falkordb", "apache-age", "amazon-neptune"]
 
 
 class Settings(BaseSettings):
@@ -18,6 +21,15 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+    )
+
+    # --- Graph backend --------------------------------------------------
+    # Official Semantica GraphStore backends (upstream extras graph-neo4j /
+    # graph-falkordb / graph-apache-age / graph-amazon-neptune). Default stays
+    # Neo4j for existing compose profiles; operators switch with GRAPH_BACKEND.
+    graph_backend: GraphBackend = Field(
+        default="neo4j",
+        description="Semantica GraphStore backend: neo4j|falkordb|apache-age|amazon-neptune.",
     )
 
     # --- Neo4j ----------------------------------------------------------
@@ -38,6 +50,63 @@ class Settings(BaseSettings):
         default="neo4j",
         description="Neo4j database to query.",
     )
+
+    # --- FalkorDB -------------------------------------------------------
+    # Redis/Valkey protocol; Semantica official lightweight LPG backend.
+    falkordb_host: str = Field(default="127.0.0.1", description="FalkorDB host.")
+    falkordb_port: int = Field(default=6379, ge=1, description="FalkorDB port.")
+    falkordb_password: str = Field(
+        default="",
+        description="FalkorDB/Redis password. Empty means no AUTH.",
+    )
+    falkordb_graph_name: str = Field(
+        default="semantica",
+        description="FalkorDB graph name selected after connect.",
+    )
+
+    # --- Apache AGE -----------------------------------------------------
+    # BYO PostgreSQL + AGE. Lucent no longer ships AGE as the default graph
+    # (ADR-0022), but Semantica still supports it and operators may bring one.
+    age_connection_string: str = Field(
+        default="",
+        description="libpq DSN for Postgres hosting Apache AGE.",
+    )
+    age_graph_name: str = Field(
+        default="semantica",
+        description="AGE graph name passed to cypher().",
+    )
+
+    # --- Amazon Neptune -------------------------------------------------
+    # BYO AWS cluster; Semantica official Bolt OpenCypher path.
+    neptune_endpoint: str = Field(
+        default="",
+        description="Neptune cluster endpoint hostname.",
+    )
+    neptune_port: int = Field(default=8182, ge=1, description="Neptune Bolt port.")
+    neptune_region: str = Field(default="us-east-1", description="AWS region.")
+    neptune_iam_auth: bool = Field(
+        default=True,
+        description="Use IAM SigV4 auth for Neptune Bolt.",
+    )
+    neptune_access_key: str = Field(default="", description="Optional AWS access key.")
+    neptune_secret_key: str = Field(default="", description="Optional AWS secret key.")
+    neptune_session_token: str = Field(
+        default="",
+        description="Optional AWS session token.",
+    )
+
+    @property
+    def graph_label(self) -> str:
+        """Name reported on /health as ``graph`` (backend-specific)."""
+        if self.graph_backend == "neo4j":
+            return self.neo4j_database
+        if self.graph_backend == "falkordb":
+            return self.falkordb_graph_name
+        if self.graph_backend == "apache-age":
+            return self.age_graph_name
+        if self.graph_backend == "amazon-neptune":
+            return self.neptune_endpoint or "neptune"
+        return self.graph_backend
 
     # --- Connection pool ------------------------------------------------
     # A single shared store serialises concurrent requests (measured 2.9x

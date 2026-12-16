@@ -1,9 +1,9 @@
-"""Pool behaviour, exercised without a live Neo4j server.
+"""Pool behaviour, exercised without a live graph server.
 
-Acquisition, release, reuse and the dead-driver path are all decided in Python,
-so they can be covered with a stub store. What a stub cannot prove is that the
-server honours the per-transaction timeout; that is asserted against a live
-server by the integration checks under ``scripts/``.
+Acquisition, release, reuse and the dead-connection path are all decided in
+Python, so they can be covered with a stub store. What a stub cannot prove is
+that the server honours the per-transaction timeout; that is asserted against a
+live server by the integration checks under ``scripts/``.
 """
 
 from __future__ import annotations
@@ -18,10 +18,9 @@ from semantica_service.graph.pool import StorePool
 
 
 class FakeStore:
-    """Stands in for semantica's ``Neo4jStore``.
+    """Stands in for a Semantica GraphStore.
 
-    Mirrors the two attributes the pool inspects: ``_driver`` (the closed
-    marker) and the connection arguments it was built with.
+    Mirrors ``is_open`` / ``connect`` / ``close`` and records construction kwargs.
     """
 
     instances: list[FakeStore] = []
@@ -29,20 +28,25 @@ class FakeStore:
 
     def __init__(self, **kwargs: object) -> None:
         self.kwargs = kwargs
-        self._driver: object | None = object()
+        self._open = True
         FakeStore.instances.append(self)
 
     def connect(self) -> bool:
+        self._open = True
         return True
 
     def close(self) -> None:
         FakeStore.close_calls += 1
-        self._driver = None
+        self._open = False
+
+    def is_open(self) -> bool:
+        return self._open
 
 
 @pytest.fixture
 def settings() -> Settings:
     return Settings(
+        graph_backend="neo4j",
         neo4j_uri="bolt://db:7687",
         neo4j_user="u",
         neo4j_password="p",
@@ -54,10 +58,20 @@ def settings() -> Settings:
 
 
 @pytest.fixture(autouse=True)
-def patch_store(monkeypatch: pytest.MonkeyPatch) -> None:
+def patch_factory(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> None:
     FakeStore.instances = []
     FakeStore.close_calls = 0
-    monkeypatch.setattr(pool_module, "Neo4jGraphStore", FakeStore)
+
+    def _build(_settings: Settings = settings) -> FakeStore:
+        return FakeStore(
+            uri=_settings.neo4j_uri,
+            user=_settings.neo4j_user,
+            password=_settings.neo4j_password,
+            database=_settings.neo4j_database,
+            connection_timeout=_settings.connect_timeout_s,
+        )
+
+    monkeypatch.setattr(pool_module, "create_graph_store", _build)
 
 
 def test_store_is_built_with_the_configured_connection(settings: Settings) -> None:
@@ -73,15 +87,11 @@ def test_store_is_built_with_the_configured_connection(settings: Settings) -> No
 
 
 def test_missing_password_is_refused() -> None:
-    """A blank password is a configuration error, not an anonymous login.
+    """A blank Neo4j password is a configuration error, not an anonymous login."""
+    from semantica_service.graph.factory import create_graph_store
 
-    Neo4j would reject it anyway, but only after a round trip; failing here
-    names the actual problem.
-    """
-    pool = StorePool(Settings(neo4j_password=""))
     with pytest.raises(RuntimeError, match="NEO4J_PASSWORD"):
-        with pool.borrow():
-            pass
+        create_graph_store(Settings(graph_backend="neo4j", neo4j_password=""))
 
 
 def test_borrow_returns_a_connected_store(settings: Settings) -> None:
@@ -107,8 +117,6 @@ def test_pool_is_bounded_by_max_size(settings: Settings) -> None:
     with pool.borrow():
         with pool.borrow():
             assert pool.size == 2
-            # A third concurrent call has no store to take. It must fail
-            # loudly rather than silently exceeding the cap.
             with pytest.raises(TimeoutError):
                 with pool.borrow():
                     pass
@@ -125,10 +133,10 @@ def test_store_is_returned_when_the_body_raises(settings: Settings) -> None:
 
 
 def test_dead_driver_is_not_handed_out(settings: Settings) -> None:
-    """A store whose driver was closed is discarded, not reused."""
+    """A store whose connection was closed is discarded, not reused."""
     pool = StorePool(settings)
     with pool.borrow() as store:
-        store._driver = None  # driver closed underneath us
+        store._open = False
     with pool.borrow() as replacement:
         assert replacement is not store
     pool.close()
@@ -153,7 +161,7 @@ def test_borrow_after_close_is_rejected(settings: Settings) -> None:
 
 def test_failed_connect_does_not_leak_a_slot(settings: Settings) -> None:
     """A store that fails to connect must not consume the pool's budget."""
-    assert settings.pool_max_size == 2  # the fixture's configured cap
+    assert settings.pool_max_size == 2
 
     class FailingStore(FakeStore):
         def connect(self) -> bool:
@@ -161,12 +169,11 @@ def test_failed_connect_does_not_leak_a_slot(settings: Settings) -> None:
 
     strict = Settings(neo4j_password="p", pool_min_size=1, pool_max_size=1)
     pool = StorePool(strict)
-    # Assigning a subclass of the fake onto the module symbol is the point of the
-    # test: it swaps the constructor the pool uses. Two codes fire here —
-    # `attr-defined` (the module does not re-export the symbol) and `assignment`
-    # (subclass narrowed onto the declared type) — and the pair is tight enough
-    # that, if the underlying code ever changes, `unused-ignore` will say so.
-    pool_module.Neo4jGraphStore = FailingStore  # type: ignore[attr-defined, assignment]
+
+    def _fail(_settings: Settings = strict) -> FakeStore:
+        return FailingStore()
+
+    pool_module.create_graph_store = _fail  # type: ignore[assignment]
     try:
         for _ in range(3):
             with pytest.raises(RuntimeError, match="no server"):

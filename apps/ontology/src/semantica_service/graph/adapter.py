@@ -74,6 +74,10 @@ class Neo4jGraphStore(Neo4jStore):  # type: ignore[misc]
         super().__init__(**kwargs)
         self._timeout_s = timeout_ms / 1000 if timeout_ms > 0 else None
 
+    def is_open(self) -> bool:
+        """Whether the underlying Neo4j driver is still held."""
+        return getattr(self, "_driver", None) is not None
+
     # ------------------------------------------------------------------
     # Query path
     # ------------------------------------------------------------------
