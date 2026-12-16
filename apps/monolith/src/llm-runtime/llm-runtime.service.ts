@@ -151,6 +151,30 @@ export class LlmRuntimeService implements LlmRuntimePort {
     return this.readOverrides(role).model ?? this.config[role].model ?? null;
   }
 
+  /**
+   * Non-secret execution metadata for the deployment-default role. Used by the
+   * user-model resolver to describe "follow deployment default" without
+   * leaking the operator key through any public view. The returned `apiKey` is
+   * only for building the model inside the server process.
+   */
+  resolveRoleBinding(role: LlmRole): {
+    readonly configured: boolean;
+    readonly apiKey: string | null;
+    readonly baseUrl: string | null;
+    readonly model: string | null;
+    readonly thinking: ThinkingMode;
+  } {
+    const roleConfig = this.config[role];
+    const overrides = this.readOverrides(role);
+    return {
+      configured: this.hasRoleConfig(role),
+      apiKey: roleConfig.apiKey,
+      baseUrl: overrides.baseUrl ?? roleConfig.baseUrl,
+      model: overrides.model ?? roleConfig.model,
+      thinking: overrides.thinking ?? roleConfig.thinking ?? 'auto',
+    };
+  }
+
   // ─── Chat model ──────────────────────────────────────────────────────────
 
   createChatModel(

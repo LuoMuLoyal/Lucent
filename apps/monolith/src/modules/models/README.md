@@ -49,8 +49,16 @@ x-lucent-owner: backend
 - `GET|POST /configured`、`PATCH|DELETE /configured/:id`：已配置模型维护。
 - `GET|PUT /selection`：用户模型与思考强度选择。
 
-公开 API 在 `index.ts`：`ModelsModule`、`ModelsService` 及资源视图类型。`assistant`
+公开 API 在 `index.ts`：`ModelsModule`、`ModelsService`、`ModelExecutionService` 及资源视图类型。`assistant`
 只应经这个 barrel 依赖模型目录，不反向被 `models` 引入。
+
+## 执行绑定
+
+`ModelExecutionService.resolveTurnModel(userId)` 在回合开始时把选择解析成一份不可变
+`ModelExecutionBinding`：用户选中的模型优先；没有选择时跟随部署 `chat` 角色；显式选择的
+连接缺失、断连、凭据缺失/被篡改、强度不再支持时返回不可用原因，**绝不回退到部署模型**。
+OAuth 与云账号连接暂时返回 `auth_unavailable`，不会拿部署凭据顶替。
+`createChatModel(binding)` 对内建/自定义共用 pi-ai 协议适配器，模型实例只在真正调用时构造。
 
 ## 验证
 

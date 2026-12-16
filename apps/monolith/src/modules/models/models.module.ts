@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { ModelsController } from './adapters/http/models.controller.js';
 import { ModelsService } from './application/services/models.js';
+import { ModelExecutionService } from './application/services/model-execution.js';
 import { CredentialVault } from './application/services/credential-vault.js';
 import { ModelSecrets } from './application/ports/secrets.js';
 import { ProviderRepository } from './domain/provider/providers.js';
@@ -19,7 +21,7 @@ import { PrismaModelSelections } from './infrastructure/persistence/selections.j
 import { PrismaOAuthStates } from './infrastructure/persistence/oauth-states.js';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, LlmRuntimeModule],
   controllers: [ModelsController],
   providers: [
     PrismaModelProviders,
@@ -38,7 +40,8 @@ import { PrismaOAuthStates } from './infrastructure/persistence/oauth-states.js'
     { provide: ModelSecrets, useExisting: ModelKeyring },
     CredentialVault,
     ModelsService,
+    ModelExecutionService,
   ],
-  exports: [ModelsService],
+  exports: [ModelsService, ModelExecutionService],
 })
 export class ModelsModule {}
