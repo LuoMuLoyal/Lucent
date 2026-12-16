@@ -19,16 +19,26 @@ import {
 } from '@/components/ui/table'
 import { AdminPage } from '@/components/layout/admin-page'
 
-interface SidecarStatus {
+type CapabilityRuntimeStatus = 'active' | 'inactive' | 'degraded' | 'blocked'
+
+interface CapabilityPosture {
+  status: CapabilityRuntimeStatus
+  operatorMessage: string
+  userMessage: string | null
+  enableHint: string | null
+}
+
+interface SidecarStatus extends CapabilityPosture {
   enabled: boolean
 }
 
-interface CapabilityDeclaration {
+interface CapabilityDeclaration extends CapabilityPosture {
   id: string
   kind: 'toggle' | 'choice'
   label: string
   envKey: string
   declared: boolean | string
+  note?: string
   composeProfile?: string
   nestModule?: string
 }
@@ -78,23 +88,10 @@ interface KnowledgeSummary {
 const sidecars: Array<{
   key: keyof Pick<Dependencies, 'lightrag' | 'semantica' | 'mem0'>
   title: string
-  detail: string
 }> = [
-  {
-    key: 'lightrag',
-    title: 'LightRAG',
-    detail: 'Graph retrieval sidecar behind the assistant (LIGHTRAG_ENABLED).',
-  },
-  {
-    key: 'semantica',
-    title: 'Semantica',
-    detail: 'Ontology / medicine knowledge sidecar (SEMANTICA_ENABLED).',
-  },
-  {
-    key: 'mem0',
-    title: 'Mem0',
-    detail: 'Long-term memory sidecar for assistant context (MEM0_ENABLED).',
-  },
+  { key: 'lightrag', title: 'LightRAG' },
+  { key: 'semantica', title: 'Semantica' },
+  { key: 'mem0', title: 'Mem0' },
 ]
 
 function isDependencyStatus(
@@ -115,6 +112,14 @@ function healthBadgeVariant(
   if (status === 'ok' || status === 'up') return 'secondary'
   if (status === 'error' || status === 'down') return 'destructive'
   return 'outline'
+}
+
+function postureBadgeVariant(
+  status: CapabilityRuntimeStatus
+): 'secondary' | 'destructive' | 'outline' {
+  if (status === 'active') return 'secondary'
+  if (status === 'degraded') return 'outline'
+  return 'destructive'
 }
 
 export function Dependencies() {
@@ -200,29 +205,42 @@ export function Dependencies() {
       }
     >
       <div className='grid gap-4 sm:grid-cols-3'>
-        {sidecars.map((dependency) => (
-          <Card key={dependency.key}>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-              <CardTitle className='text-base'>{dependency.title}</CardTitle>
-              {query.isLoading || !status ? (
-                <Skeleton className='h-5 w-16' />
-              ) : (
-                <Badge
-                  variant={
-                    status[dependency.key].enabled ? 'secondary' : 'destructive'
-                  }
-                >
-                  {status[dependency.key].enabled ? 'Enabled' : 'Disabled'}
-                </Badge>
-              )}
-            </CardHeader>
-            <CardContent>
-              <p className='text-sm text-muted-foreground'>
-                {dependency.detail}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+        {sidecars.map((dependency) => {
+          const sidecar = status?.[dependency.key]
+          return (
+            <Card key={dependency.key}>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+                <CardTitle className='text-base'>{dependency.title}</CardTitle>
+                {query.isLoading || !sidecar ? (
+                  <Skeleton className='h-5 w-16' />
+                ) : (
+                  <Badge variant={postureBadgeVariant(sidecar.status)}>
+                    {sidecar.status}
+                  </Badge>
+                )}
+              </CardHeader>
+              <CardContent className='space-y-2'>
+                {query.isLoading || !sidecar ? (
+                  <Skeleton className='h-12 w-full' />
+                ) : (
+                  <>
+                    <p className='text-sm'>{sidecar.operatorMessage}</p>
+                    {sidecar.userMessage ? (
+                      <p className='text-sm text-muted-foreground'>
+                        User: {sidecar.userMessage}
+                      </p>
+                    ) : null}
+                    {sidecar.enableHint ? (
+                      <p className='font-mono text-xs text-muted-foreground'>
+                        {sidecar.enableHint}
+                      </p>
+                    ) : null}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )
+        })}
       </div>
 
       <Card>
@@ -234,23 +252,22 @@ export function Dependencies() {
             <TableHeader>
               <TableRow>
                 <TableHead>Capability</TableHead>
-                <TableHead>Kind</TableHead>
-                <TableHead>Env key</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Declared</TableHead>
-                <TableHead>Profile / module</TableHead>
+                <TableHead>Message / enable hint</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {query.isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className='h-20'>
+                  <TableCell colSpan={4} className='h-20'>
                     <Skeleton className='mx-auto h-5 w-2/3' />
                   </TableCell>
                 </TableRow>
               ) : capabilities.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={4}
                     className='h-20 text-center text-muted-foreground'
                   >
                     No capability declarations reported.
@@ -261,21 +278,30 @@ export function Dependencies() {
                   <TableRow key={capability.id}>
                     <TableCell className='font-medium'>
                       {capability.label}
-                      <span className='ml-2 font-mono text-xs text-muted-foreground'>
-                        {capability.id}
-                      </span>
+                      <div className='font-mono text-xs text-muted-foreground'>
+                        {capability.id} · {capability.envKey}
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant='outline'>{capability.kind}</Badge>
+                      <Badge variant={postureBadgeVariant(capability.status)}>
+                        {capability.status}
+                      </Badge>
                     </TableCell>
                     <TableCell className='font-mono text-xs'>
-                      {capability.envKey}
+                      {String(capability.declared)}
                     </TableCell>
-                    <TableCell>{String(capability.declared)}</TableCell>
-                    <TableCell className='text-xs text-muted-foreground'>
-                      {[capability.composeProfile, capability.nestModule]
-                        .filter(Boolean)
-                        .join(' · ') || '—'}
+                    <TableCell className='max-w-md space-y-1 text-sm'>
+                      <p>{capability.operatorMessage}</p>
+                      {capability.enableHint ? (
+                        <p className='font-mono text-xs text-muted-foreground'>
+                          {capability.enableHint}
+                        </p>
+                      ) : null}
+                      {capability.note ? (
+                        <p className='text-xs text-muted-foreground'>
+                          {capability.note}
+                        </p>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))
