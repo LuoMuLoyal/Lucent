@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { mailConfig } from '../config/services/mail.config.js';
-import { MailTransportService } from './mail-transport.service.js';
+import { MailTransportService } from './transport.service.js';
 
 vi.mock('nodemailer', () => ({
   createTransport: vi.fn(),

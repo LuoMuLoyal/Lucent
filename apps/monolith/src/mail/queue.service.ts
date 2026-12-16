@@ -12,7 +12,7 @@ import {
   createDomainFailure,
   DomainFailureException,
 } from '../common/result/index.js';
-import { MailTransportService } from './mail-transport.service.js';
+import { MailTransportPort } from './transport.port.js';
 
 const MAIL_QUEUE_NAME = QUEUE_NAMES.mail;
 const SEND_MAIL_JOB = 'send-mail';
@@ -40,7 +40,7 @@ export class MailQueueService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly transport: MailTransportService,
+    private readonly transport: MailTransportPort,
     factory: BullmqQueueFactory,
     @Optional()
     @Inject(RuntimeConfigService)

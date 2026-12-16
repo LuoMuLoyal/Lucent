@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 
-import { MailQueueService } from './mail-queue.service.js';
-import type { MailTransportService } from './mail-transport.service.js';
+import { MailQueueService } from './queue.service.js';
+import type { MailTransportPort } from './transport.port.js';
 import type { BullmqQueueFactory } from '../common/queue/queue.factory.js';
 import type { QueueFactoryMode } from '../common/queue/worker-role.js';
 import { EnvKey } from '../config/env/env-keys.enum.js';
@@ -48,7 +48,7 @@ describe('MailQueueService', () => {
   it('should send immediately when REDIS_URL is not configured', async () => {
     const transport = {
       send: vi.fn().mockResolvedValue(undefined),
-    } as unknown as vi.Mocked<MailTransportService>;
+    } as unknown as vi.Mocked<MailTransportPort>;
     const service = new MailQueueService(
       {
         get: vi.fn().mockReturnValue(undefined),
@@ -79,7 +79,7 @@ describe('MailQueueService', () => {
 
     const transport = {
       send: vi.fn().mockResolvedValue(undefined),
-    } as unknown as vi.Mocked<MailTransportService>;
+    } as unknown as vi.Mocked<MailTransportPort>;
 
     const factory = {
       isAvailable: true,
@@ -134,7 +134,7 @@ describe('MailQueueService', () => {
     };
     const transport = {
       send: vi.fn().mockResolvedValue(undefined),
-    } as unknown as vi.Mocked<MailTransportService>;
+    } as unknown as vi.Mocked<MailTransportPort>;
 
     const service = new MailQueueService(
       {
@@ -185,7 +185,7 @@ describe('MailQueueService', () => {
 
     const transport = {
       send: vi.fn().mockResolvedValue(undefined),
-    } as unknown as vi.Mocked<MailTransportService>;
+    } as unknown as vi.Mocked<MailTransportPort>;
 
     // Override factory to return our specific mock
     const factory = {
@@ -217,7 +217,7 @@ describe('MailQueueService', () => {
   it('uses default job options when mail config is not available', () => {
     const transport = {
       send: vi.fn(),
-    } as unknown as vi.Mocked<MailTransportService>;
+    } as unknown as vi.Mocked<MailTransportPort>;
 
     // The constructor should not throw even without mail config
     const service = new MailQueueService(
@@ -239,7 +239,7 @@ describe('MailQueueService', () => {
     it('refuses the synchronous send when enqueue raises a connection error', async () => {
       const transport = {
         send: vi.fn().mockResolvedValue(undefined),
-      } as unknown as vi.Mocked<MailTransportService>;
+      } as unknown as vi.Mocked<MailTransportPort>;
       const factory = buildFactory(true, 'api');
       const queue = (
         factory as unknown as { createQueue: () => { queue: unknown } }
@@ -272,7 +272,7 @@ describe('MailQueueService', () => {
     it('refuses to send at all when no queue is configured in the api role', async () => {
       const transport = {
         send: vi.fn().mockResolvedValue(undefined),
-      } as unknown as vi.Mocked<MailTransportService>;
+      } as unknown as vi.Mocked<MailTransportPort>;
       const service = new MailQueueService(
         { get: vi.fn().mockReturnValue(undefined) } as unknown as ConfigService,
         transport,

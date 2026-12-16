@@ -109,7 +109,7 @@ export default tseslint.config(
   },
   {
     // NestJS @Module() 装饰器类天然是 "空壳" 类 — 关闭此规则避免手工添加 eslint-disable 注释
-    files: ['**/*.module.ts'],
+    files: ['**/*.module.ts', '**/module.ts'],
     rules: {
       '@typescript-eslint/no-extraneous-class': 'off',
     },
@@ -143,7 +143,7 @@ export default tseslint.config(
       '**/src/common/helpers/infra/retry.utils.ts',
       '**/src/common/queue/queue.factory.ts',
       '**/src/config/env/environment.validation.ts',
-      '**/src/mail/mail-transport.service.ts',
+      '**/src/mail/smtp.transport.ts',
       '**/src/modules/legal/services/documents.service.ts',
       '**/src/setup-app.ts',
     ],

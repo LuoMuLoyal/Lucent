@@ -7,7 +7,7 @@ import type { Cache } from 'cache-manager';
 import { ConfigService } from '@nestjs/config';
 
 import { VerificationCodeService } from './verification-code.js';
-import { MailService } from '../../../../mail/mail.service.js';
+import { MailService } from '../../../../mail/service.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { RedisService } from '../../../../common/index.js';
 import type {

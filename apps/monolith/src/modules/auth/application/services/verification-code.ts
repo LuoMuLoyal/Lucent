@@ -16,7 +16,7 @@ import {
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
-import { MailService } from '../../../../mail/mail.service.js';
+import { MailService } from '../../../../mail/service.js';
 import type { VerificationScene } from '../../dto/password/send-verification-code.dto.js';
 import {
   MAX_CHALLENGE_ATTEMPTS,

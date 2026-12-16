@@ -125,7 +125,7 @@
   },
   "overrides": [
     {
-      "files": ["**/*.module.ts"],
+      "files": ["**/*.module.ts", "**/module.ts"],
       "rules": {
         "typescript/no-extraneous-class": "off"
       }

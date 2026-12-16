@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { I18nService } from 'nestjs-i18n';
-import { MailQueueService } from './mail-queue.service.js';
+import { MailQueueService } from './queue.service.js';
 import {
   renderVerificationCodeEmail,
   verificationCodeSubject,
