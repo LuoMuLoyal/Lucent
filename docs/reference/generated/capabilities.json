@@ -271,6 +271,27 @@
       "backendOwnership": "lucent"
     },
     {
+      "id": "reverse_proxy",
+      "kind": "choice",
+      "envKey": "REVERSE_PROXY",
+      "label": "Reverse proxy / TLS",
+      "defaultDeclared": "none",
+      "profilesByChoice": {
+        "none": null,
+        "caddy": "caddy",
+        "traefik": "traefik",
+        "nginx": "nginx"
+      },
+      "choices": [
+        "none",
+        "caddy",
+        "traefik",
+        "nginx"
+      ],
+      "backendOwnership": "lucent",
+      "note": "Edge only — no docker.sock. Set PROXY_DOMAIN + TRUST_PROXY=true. Caddy/Traefik: ACME (optional PROXY_ACME_EMAIL). Nginx: mount certs under infra/proxy/certs. Do not enable more than one proxy profile."
+    },
+    {
       "id": "push",
       "kind": "choice",
       "envKey": "PUSH_PROVIDER",
@@ -426,6 +447,25 @@
           "true",
           "false"
         ]
+      },
+      "REVERSE_PROXY": {
+        "default": "none",
+        "description": "自托管边缘反代：none 直出 3000 / caddy|traefik|nginx 起对应 compose profile（自动或挂载 TLS）",
+        "type": "string",
+        "enum": [
+          "none",
+          "caddy",
+          "traefik",
+          "nginx"
+        ]
+      },
+      "PROXY_DOMAIN": {
+        "description": "反代对外域名（ACME 与 Host）；REVERSE_PROXY≠none 时必填",
+        "type": "string"
+      },
+      "PROXY_ACME_EMAIL": {
+        "description": "Let's Encrypt 联系邮箱；caddy/traefik 建议填写，nginx 用挂载证书时可空",
+        "type": "string"
       },
       "WORKER_MODE": {
         "description": "本进程角色：full 同进程、api 只入队不消费、worker 只消费不监听业务 HTTP"
@@ -1684,6 +1724,7 @@
     },
     "required": [
       "NODE_ENV",
+      "REVERSE_PROXY",
       "WORKER_MODE",
       "WORKER_PROBE_PORT",
       "OTEL_ENABLED",
@@ -1813,6 +1854,7 @@
         "mcp": false,
         "admin_api": true,
         "admin_console": true,
+        "reverse_proxy": "none",
         "push": "none",
         "otel": true,
         "otel_exporter": "external",
@@ -1839,6 +1881,7 @@
         "mcp": false,
         "admin_api": true,
         "admin_console": true,
+        "reverse_proxy": "none",
         "push": "none",
         "otel": true,
         "otel_exporter": "bundled",
@@ -1856,7 +1899,7 @@
     {
       "id": "full",
       "label": "Full",
-      "description": "Standard plus Mem0. Graph sidecars (semantica / hypergraph / neo4j) stay off until the installer selects them.",
+      "description": "Standard plus Mem0. Graph sidecars and reverse_proxy (caddy|traefik|nginx) stay off until the installer selects them.",
       "values": {
         "storage": "s3",
         "mail": "log",
@@ -1869,6 +1912,7 @@
         "mcp": false,
         "admin_api": true,
         "admin_console": true,
+        "reverse_proxy": "none",
         "push": "none",
         "otel": true,
         "otel_exporter": "bundled",

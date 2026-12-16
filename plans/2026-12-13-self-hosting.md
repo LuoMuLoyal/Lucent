@@ -231,7 +231,7 @@ docker run --rm --env-file .env <lucent image> doctor
    LightRAG 图后端：默认 PG 表；可选 Neo4j / Memgraph（FalkorDB 上游未合入）。
    Semantica：`GRAPH_BACKEND` 官方四后端（neo4j / falkordb / apache-age / amazon-neptune）。
 4. **没有首次创建管理员。** 只有 `scripts/admin/seed-admin.ts`，且要求用户事先存在并完成邮箱验证。lite 的 `MAIL_DRIVER=log` 发不出验证信。需要一条空库引导：创建 `active`、视为已验证的账号并授予管理员，不依赖 SMTP。镜像入口今天会迁移，不会创建这个账号。
-5. **部署文档是三机、无 TLS。** 主路径改为单机 lite。增加反代 profile，自动 HTTPS。Caddy 与 Traefik 二选一；单机 lite 推荐 Caddy（一份 Caddyfile 即自动证书）。Traefik 留给以后的 Coolify 模板，不在第一版 profile 里再嵌一套。接入反代后再把 `TRUST_PROXY` 设为 true（`.env.production.example` 已写明：没有反代时设 true 会让客户端伪造 `X-Forwarded-For`）。
+5. **部署文档是三机、无 TLS。** 主路径改为单机 lite。`REVERSE_PROXY=none|caddy|traefik|nginx` 可选边缘反代（compose profile 同名；Traefik **仅 file provider**，无 docker.sock、不绑 Coolify）。单机公网推荐 Caddy；nginx 挂载证书。接入反代后设 `TRUST_PROXY=true`（无反代时设 true 会让客户端伪造 `X-Forwarded-For`）。
 6. **`LUCENT_IMAGE` 指向发布者私有 registry。** 终端用户路径需要公开的多架构镜像。数据库镜像 `LUCENT_DB_IMAGE` 同样是私有 registry 的必填项；semantica、hypergraph 今天也不是公开多架构镜像。第 7 步把这条路径真正依赖的镜像公开，否则 `compose up` 在别人的机器上拉不下来。
 7. **图谱与知识检索需要灌数据。** 步骤见 `docs/howto/run-medicine-import.md`。安装器把这一步标成可选后置，不在 `up` 的关键路径上阻塞。
 8. **未决：Luminous 能否在运行时填写服务器地址。** 本仓没有 Luminous 客户端。本仓的 `apps/lumine` 用构建期 `VITE_LUCENT_API_BASE`（默认 `http://127.0.0.1:3000`），注释写明与 Luminous 的 `LUCENT_PROD_BASE_URL` 一样由构建注入。运行时由用户填写地址是否已支持，要到 Luminous 仓库确认后再把第 8 步从「未决」改成操作说明。
