@@ -55,6 +55,26 @@ const sidecarDependencySchema = z
   })
   .describe('Sidecar enablement plus human-readable posture.');
 
+const postgresExtensionRowSchema = z
+  .object({
+    name: z.enum(['vector', 'pg_trgm', 'zhparser']),
+    present: z.boolean(),
+    role: z.string(),
+  })
+  .strict();
+
+const postgresExtensionsSchema = z
+  .object({
+    status: z.enum(CAPABILITY_RUNTIME_STATUSES),
+    operatorMessage: z.string(),
+    userMessage: z.string().nullable(),
+    enableHint: z.string().nullable(),
+    extensions: z.array(postgresExtensionRowSchema),
+  })
+  .describe(
+    'Installed Postgres extensions (vector / pg_trgm / zhparser) and soft-degrade hints for plain PG.',
+  );
+
 /**
  * Operations status for this Lucent process: sidecar enablement, capability
  * declarations (env toggle/choice + status messages), plus a deep health
@@ -65,6 +85,7 @@ export const adminDependenciesResponseSchema = z
     lightrag: sidecarDependencySchema.describe('LightRAG retrieval sidecar.'),
     semantica: sidecarDependencySchema.describe('Semantica ontology sidecar.'),
     mem0: sidecarDependencySchema.describe('Mem0 memory sidecar.'),
+    postgresExtensions: postgresExtensionsSchema,
     capabilities: z
       .array(capabilityDeclarationSchema)
       .describe(
@@ -113,6 +134,31 @@ export const adminDependenciesResponseSchema = z
         userMessage: 'Mem0 memory is not enabled on this deployment.',
         enableHint:
           'Set MEM0_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed).',
+      },
+      postgresExtensions: {
+        status: 'degraded',
+        operatorMessage:
+          'zhparser missing: optional Chinese FTS config only; ILIKE medicine search still works on plain Postgres.',
+        userMessage: null,
+        enableHint:
+          'Optional: use lucent-db image or CREATE EXTENSION zhparser for Chinese FTS configs.',
+        extensions: [
+          {
+            name: 'vector',
+            present: true,
+            role: 'pgvector embeddings when VECTOR_PROVIDER=pgvector',
+          },
+          {
+            name: 'pg_trgm',
+            present: true,
+            role: 'Trigram GIN indexes',
+          },
+          {
+            name: 'zhparser',
+            present: false,
+            role: 'Optional Chinese full-text parser',
+          },
+        ],
       },
       capabilities: [
         {

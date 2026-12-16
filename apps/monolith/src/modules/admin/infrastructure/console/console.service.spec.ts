@@ -1,10 +1,14 @@
 import { AdminRole, UserStatus } from '#generated/prisma/client.js';
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '../../../../prisma/index.js';
+import type {
+  PostgresExtensionProbeService,
+  PrismaService,
+} from '../../../../prisma/index.js';
 import type { AuditLogService } from '../../../audit-log/index.js';
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
 import { AdminConsoleService } from './console.service.js';
+
 
 function buildPrisma() {
   return {
@@ -69,6 +73,13 @@ describe('AdminConsoleService', () => {
     const appInfo = { info: vi.fn() };
     const database = { ping: vi.fn() };
     const cache = { ping: vi.fn() };
+    const postgresExtensions = {
+      probe: vi.fn().mockResolvedValue({
+        ok: true,
+        extensions: { vector: true, pg_trgm: true, zhparser: false },
+        errorMessage: null,
+      }),
+    };
     service = new AdminConsoleService(
       prisma as unknown as PrismaService,
       auditLogService as unknown as AuditLogService,
@@ -77,6 +88,7 @@ describe('AdminConsoleService', () => {
       appInfo as never,
       database as never,
       cache as never,
+      postgresExtensions as unknown as PostgresExtensionProbeService,
       runtime,
     );
   });
@@ -86,6 +98,7 @@ describe('AdminConsoleService', () => {
       [EnvKey.LIGHTRAG_ENABLED]: 'true',
       [EnvKey.SEMANTICA_ENABLED]: 'false',
       [EnvKey.MEM0_ENABLED]: 'false',
+      [EnvKey.VECTOR_PROVIDER]: 'pgvector',
     };
 
     const status = await service.getDependencies();
@@ -99,6 +112,13 @@ describe('AdminConsoleService', () => {
     expect(status.semantica.userMessage).toMatch(/not enabled/i);
     expect(status.mem0.enabled).toBe(false);
     expect(status.mem0.enableHint).toContain('MEM0_ENABLED');
+    expect(status.postgresExtensions.status).toBe('degraded');
+    expect(status.postgresExtensions.extensions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'zhparser', present: false }),
+        expect.objectContaining({ name: 'vector', present: true }),
+      ]),
+    );
     expect(status.capabilities.some((c) => c.id === 'lightrag' && c.declared === true)).toBe(
       true,
     );
@@ -114,7 +134,8 @@ describe('AdminConsoleService', () => {
     expect(status.health.details['database']?.status).toBe('up');
     expect(typeof status.generatedAt).toBe('string');
     expect(JSON.stringify(status)).not.toContain('redis://');
-    expect(JSON.stringify(status)).not.toContain('postgres');
+    expect(JSON.stringify(status)).not.toContain('postgresql://');
+    expect(JSON.stringify(status)).not.toContain('DATABASE_URL');
   });
 
   it('reports the flags published in the snapshot over the environment', async () => {

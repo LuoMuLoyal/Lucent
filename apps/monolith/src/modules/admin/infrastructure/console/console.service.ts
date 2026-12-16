@@ -18,7 +18,11 @@ import {
   CacheHealthIndicator,
   DatabaseHealthIndicator,
 } from '../../../../common/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  buildPostgresExtensionsStatus,
+  PostgresExtensionProbeService,
+  PrismaService,
+} from '../../../../prisma/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import type { AuditLogListQuery } from '../../../audit-log/index.js';
 import { resolveCapabilityDeclarations } from '../../../../config/capabilities/catalog.js';
@@ -42,10 +46,12 @@ export class AdminConsoleService {
     private readonly appInfo: AppInfoHealthIndicator,
     private readonly database: DatabaseHealthIndicator,
     private readonly cache: CacheHealthIndicator,
+    private readonly postgresExtensions: PostgresExtensionProbeService,
     @Optional()
     @Inject(RuntimeConfigService)
     private readonly runtimeConfig?: RuntimeConfigPort,
   ) {}
+
 
   async getOverview() {
     const now = new Date();
@@ -90,7 +96,10 @@ export class AdminConsoleService {
    */
   async getDependencies(): Promise<AdminDependenciesResponseDto> {
     const values = this.runtimeConfig?.getSnapshot().values;
-    const health = await this.runDeepHealth();
+    const [health, extensionProbe] = await Promise.all([
+      this.runDeepHealth(),
+      this.postgresExtensions.probe({ force: true }),
+    ]);
     const envOverlay: Partial<Record<string, string | boolean | undefined>> = {};
     for (const key of Object.values(EnvKey)) {
       const value = this.configService.get<string | number | boolean>(key);
@@ -105,6 +114,10 @@ export class AdminConsoleService {
     }
     const capabilities = resolveCapabilityDeclarations(envOverlay);
     const byId = new Map(capabilities.map((slot) => [slot.id, slot]));
+    const vectorProvider =
+      (typeof envOverlay[EnvKey.VECTOR_PROVIDER] === 'string'
+        ? envOverlay[EnvKey.VECTOR_PROVIDER]
+        : this.configService.get<string>(EnvKey.VECTOR_PROVIDER)) ?? 'pgvector';
     return {
       lightrag: this.sidecarFromDeclaration(
         byId.get('lightrag'),
@@ -117,6 +130,10 @@ export class AdminConsoleService {
       mem0: this.sidecarFromDeclaration(
         byId.get('mem0'),
         this.flagEnabled(EnvKey.MEM0_ENABLED, values),
+      ),
+      postgresExtensions: buildPostgresExtensionsStatus(
+        extensionProbe,
+        vectorProvider,
       ),
       capabilities,
       health: {

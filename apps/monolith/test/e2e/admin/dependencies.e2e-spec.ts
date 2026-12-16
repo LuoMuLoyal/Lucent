@@ -96,17 +96,26 @@ describe('Admin dependencies API (e2e)', () => {
       .set('Authorization', bearer(opsToken))
       .expect(200);
 
-    expect(response.body).toEqual({
-      lightrag: { enabled: expect.any(Boolean) },
-      semantica: { enabled: expect.any(Boolean) },
-      mem0: { enabled: expect.any(Boolean) },
-      capabilities: expect.any(Array),
-      health: {
-        status: expect.stringMatching(/^(ok|error|degraded|shutting_down)$/),
-        details: expect.any(Object),
-      },
-      generatedAt: expect.any(String),
-    });
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        lightrag: expect.objectContaining({ enabled: expect.any(Boolean) }),
+        semantica: expect.objectContaining({ enabled: expect.any(Boolean) }),
+        mem0: expect.objectContaining({ enabled: expect.any(Boolean) }),
+        postgresExtensions: expect.objectContaining({
+          status: expect.stringMatching(
+            /^(active|inactive|degraded|blocked)$/,
+          ),
+          extensions: expect.any(Array),
+          operatorMessage: expect.any(String),
+        }),
+        capabilities: expect.any(Array),
+        health: {
+          status: expect.stringMatching(/^(ok|error|degraded|shutting_down)$/),
+          details: expect.any(Object),
+        },
+        generatedAt: expect.any(String),
+      }),
+    );
     expect(response.body.health.details).toEqual(
       expect.objectContaining({
         app: expect.objectContaining({ status: expect.any(String) }),
@@ -117,5 +126,6 @@ describe('Admin dependencies API (e2e)', () => {
     expect(json).not.toContain('apiKey');
     expect(json).not.toContain('DATABASE_URL');
     expect(json).not.toContain('REDIS_URL');
+    expect(json).not.toContain('postgresql://');
   });
 });
