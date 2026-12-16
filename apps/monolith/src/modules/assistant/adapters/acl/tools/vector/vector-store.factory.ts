@@ -1,26 +1,33 @@
 /**
- * Shared factory for PGVectorStore instances used by the three assistant
- * vector-retrieval tools (leaflet, drugbank, medical-knowledge).
+ * Shared factory for Lucent assistant passage vector stores.
  *
- * Before this factory existed, each tool duplicated `vectorStore` + `initPromise`
- * + `createEmbeddings()` + `new PGVectorStore(...)` + `ensureTableInDatabase()`
- * (≈ 30 lines each), and each created its own `new OpenAIEmbeddings` — ignoring
- * the shared `LlmRuntimeService.createEmbeddingModel()` and opening three
- * separate pg connection pools.
+ * Routes on `VECTOR_PROVIDER`:
+ * - `pgvector` (default) — `@langchain/pgvector` on DATABASE_URL; needs
+ *   CREATE EXTENSION vector
+ * - `qdrant` / `milvus` / `chroma` — external LangChain adapters + URL env
+ * - `none` — always returns null (tools soft-degrade)
  *
- * The factory:
- * - Reuses `LlmRuntimeService.createEmbeddingModel()` for embeddings.
- * - Shares a single pg connection string (from `DATABASE_URL`).
- * - Lazily creates and caches one `PGVectorStore` per table name.
+ * Callers share one store instance per collection / table name.
  */
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PGVectorStore } from '@langchain/pgvector';
 import { Client } from 'pg';
-import { LlmRuntimeService } from '../../../../../../llm-runtime/index.js';
 import { EnvKey } from '../../../../../../config/env/env-keys.enum.js';
+import { LlmRuntimeService } from '../../../../../../llm-runtime/index.js';
+import {
+  normalizeVectorProvider,
+  PostgresExtensionProbeService,
+  type VectorProviderChoice,
+} from '../../../../../../prisma/index.js';
+import {
+  toMilvusExpr,
+  toQdrantMetadataFilter,
+  wrapWithMetadataFilter,
+  type LucentVectorStore,
+} from './vector-store.port.js';
 
-/** Column layout shared by all three embedding tables. */
+/** Column layout shared by Lucent pgvector embedding tables. */
 const VECTOR_COLUMNS = {
   idColumnName: 'id',
   vectorColumnName: 'embedding',
@@ -32,41 +39,45 @@ const VECTOR_COLUMNS = {
 export class VectorStoreFactory {
   private readonly logger = new Logger(VectorStoreFactory.name);
   private readonly connectionString: string | null;
-  private readonly stores = new Map<string, PGVectorStore>();
+  private readonly provider: VectorProviderChoice;
+  private readonly stores = new Map<string, LucentVectorStore>();
   private readonly initPromises = new Map<string, Promise<void>>();
 
   constructor(
     private readonly configService: ConfigService,
     private readonly llmRuntime: LlmRuntimeService,
+    @Optional()
+    private readonly extensionProbe?: PostgresExtensionProbeService,
   ) {
     this.connectionString =
       this.configService.get<string>(EnvKey.DATABASE_URL) ?? null;
+    this.provider = normalizeVectorProvider(
+      this.configService.get<string>(EnvKey.VECTOR_PROVIDER) ?? 'pgvector',
+    );
   }
 
   /**
-   * Returns a lazily-initialised `PGVectorStore` for the given table, or `null`
-   * when embedding or database is not configured.
-   *
-   * Multiple callers requesting the same table name receive the same instance.
+   * Returns a lazily-initialised store for the given collection/table, or
+   * `null` when the provider is off / misconfigured / missing extensions.
    */
-  getStore(tableName: string): Promise<PGVectorStore | null> {
-    const existing = this.stores.get(tableName);
+  getStore(collectionName: string): Promise<LucentVectorStore | null> {
+    const existing = this.stores.get(collectionName);
     if (existing) return Promise.resolve(existing);
 
-    const inFlight = this.initPromises.get(tableName);
+    const inFlight = this.initPromises.get(collectionName);
     if (inFlight) {
-      return inFlight.then(() => this.stores.get(tableName) ?? null);
+      return inFlight.then(() => this.stores.get(collectionName) ?? null);
     }
 
-    const promise = this.initializeStore(tableName);
-    this.initPromises.set(tableName, promise);
-    return promise.then(() => this.stores.get(tableName) ?? null);
+    const promise = this.initializeStore(collectionName);
+    this.initPromises.set(collectionName, promise);
+    return promise.then(() => this.stores.get(collectionName) ?? null);
   }
 
-  private async initializeStore(tableName: string): Promise<void> {
-    if (!this.connectionString) {
+  private async initializeStore(collectionName: string): Promise<void> {
+    if (this.provider === 'none') {
       this.logger.warn(
-        `Skipping vector store init for "${tableName}": DATABASE_URL not configured`,
+        `Skipping vector store "${collectionName}": VECTOR_PROVIDER=none`,
       );
       return;
     }
@@ -74,9 +85,81 @@ export class VectorStoreFactory {
     const embeddings = this.llmRuntime.createEmbeddingModel();
     if (!embeddings) {
       this.logger.warn(
-        `Skipping vector store init for "${tableName}": embedding model not configured`,
+        `Skipping vector store "${collectionName}": embedding model not configured`,
       );
       return;
+    }
+
+    try {
+      switch (this.provider) {
+        case 'pgvector': {
+          const store = await this.createPgVectorStore(
+            collectionName,
+            embeddings,
+          );
+          if (store) this.stores.set(collectionName, store);
+          return;
+        }
+        case 'qdrant': {
+          const store = await this.createQdrantStore(
+            collectionName,
+            embeddings,
+          );
+          if (store) this.stores.set(collectionName, store);
+          return;
+        }
+        case 'milvus': {
+          const store = await this.createMilvusStore(
+            collectionName,
+            embeddings,
+          );
+          if (store) this.stores.set(collectionName, store);
+          return;
+        }
+        case 'chroma': {
+          const store = await this.createChromaStore(
+            collectionName,
+            embeddings,
+          );
+          if (store) this.stores.set(collectionName, store);
+          return;
+        }
+        default: {
+          this.logger.warn(
+            `Unknown VECTOR_PROVIDER=${String(this.provider)}; skipping "${collectionName}"`,
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Vector store init failed for "${collectionName}" (${this.provider}): ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private async createPgVectorStore(
+    tableName: string,
+    embeddings: NonNullable<
+      ReturnType<LlmRuntimeService['createEmbeddingModel']>
+    >,
+  ): Promise<LucentVectorStore | null> {
+    if (!this.connectionString) {
+      this.logger.warn(
+        `Skipping pgvector store "${tableName}": DATABASE_URL not configured`,
+      );
+      return null;
+    }
+
+    if (this.extensionProbe) {
+      const probe = await this.extensionProbe.probe();
+      if (probe.ok && !probe.extensions.vector) {
+        this.logger.warn(
+          `Skipping pgvector store "${tableName}": CREATE EXTENSION vector is missing`,
+        );
+        return null;
+      }
     }
 
     const store = new PGVectorStore(embeddings, {
@@ -88,14 +171,10 @@ export class VectorStoreFactory {
       distanceStrategy: 'cosine',
     });
 
-    // 维度必须显式传入：不传时列建成无维度 `vector`，HNSW 索引无法建立
-    // （索引需要 `embedding::vector(n)` 这一具体类型），检索会退化为全表扫描。
     const dimensions = this.llmRuntime.embeddingDimension;
     await store.ensureTableInDatabase(dimensions ?? undefined);
 
     if (dimensions != null) {
-      // createHnswIndex 内部吞掉异常只打 console.error，因此这里自己再确认一次
-      // 索引真的建成了 —— 静默失败会让检索悄悄退化成全表扫描。
       await store.createHnswIndex({ dimensions });
       const indexed = await this.hasVectorIndex(tableName);
       if (!indexed) {
@@ -109,23 +188,94 @@ export class VectorStoreFactory {
       );
     }
 
-    this.stores.set(tableName, store);
-    this.logger.log(`Vector store ready: ${tableName}`);
+    this.logger.log(`Vector store ready: ${tableName} (pgvector)`);
+    return wrapWithMetadataFilter(store, (filter) => filter);
   }
 
-  /**
-   * Returns whether an HNSW index exists on the table's vector column.
-   *
-   * Used to surface `createHnswIndex`'s swallowed errors instead of letting a
-   * missing index pass silently.
-   */
+  private async createQdrantStore(
+    collectionName: string,
+    embeddings: NonNullable<
+      ReturnType<LlmRuntimeService['createEmbeddingModel']>
+    >,
+  ): Promise<LucentVectorStore | null> {
+    const url = this.configService.get<string>(EnvKey.QDRANT_URL)?.trim();
+    if (!url) {
+      this.logger.warn(
+        `Skipping Qdrant store "${collectionName}": QDRANT_URL not configured`,
+      );
+      return null;
+    }
+
+    const { QdrantVectorStore } = await import('@langchain/qdrant');
+    const apiKey = this.configService.get<string>(EnvKey.QDRANT_API_KEY);
+    const store = await QdrantVectorStore.fromExistingCollection(embeddings, {
+      url,
+      collectionName,
+      ...(apiKey ? { apiKey } : {}),
+    });
+    this.logger.log(`Vector store ready: ${collectionName} (qdrant)`);
+    return wrapWithMetadataFilter(store, toQdrantMetadataFilter);
+  }
+
+  private async createMilvusStore(
+    collectionName: string,
+    embeddings: NonNullable<
+      ReturnType<LlmRuntimeService['createEmbeddingModel']>
+    >,
+  ): Promise<LucentVectorStore | null> {
+    const address = this.configService.get<string>(EnvKey.MILVUS_URL)?.trim();
+    if (!address) {
+      this.logger.warn(
+        `Skipping Milvus store "${collectionName}": MILVUS_URL not configured`,
+      );
+      return null;
+    }
+
+    const { Milvus } = await import('@langchain/community/vectorstores/milvus');
+    const username = this.configService.get<string>(EnvKey.MILVUS_USERNAME);
+    const password = this.configService.get<string>(EnvKey.MILVUS_PASSWORD);
+    const store = new Milvus(embeddings, {
+      collectionName,
+      url: address,
+      ...(username ? { username } : {}),
+      ...(password ? { password } : {}),
+    });
+    this.logger.log(`Vector store ready: ${collectionName} (milvus)`);
+    return wrapWithMetadataFilter(store, (filter) => toMilvusExpr(filter));
+  }
+
+  private async createChromaStore(
+    collectionName: string,
+    embeddings: NonNullable<
+      ReturnType<LlmRuntimeService['createEmbeddingModel']>
+    >,
+  ): Promise<LucentVectorStore | null> {
+    const url = this.configService.get<string>(EnvKey.CHROMA_URL)?.trim();
+    if (!url) {
+      this.logger.warn(
+        `Skipping Chroma store "${collectionName}": CHROMA_URL not configured`,
+      );
+      return null;
+    }
+
+    const { Chroma } = await import('@langchain/community/vectorstores/chroma');
+    const store = await Chroma.fromExistingCollection(embeddings, {
+      collectionName,
+      url,
+    });
+    this.logger.log(`Vector store ready: ${collectionName} (chroma)`);
+    // Chroma accepts plain metadata equality filters.
+    return wrapWithMetadataFilter(store, (filter) => filter);
+  }
+
   private async hasVectorIndex(tableName: string): Promise<boolean> {
     if (!this.connectionString) {
       return false;
     }
 
-    const client = new Client({ connectionString: this.connectionString });
+    let client: Client | null = null;
     try {
+      client = new Client({ connectionString: this.connectionString });
       await client.connect();
       const result = await client.query<{ count: string }>(
         `SELECT count(*)::text AS count
@@ -142,7 +292,9 @@ export class VectorStoreFactory {
       );
       return false;
     } finally {
-      await client.end();
+      if (client != null) {
+        await client.end();
+      }
     }
   }
 }

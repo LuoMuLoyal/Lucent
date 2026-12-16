@@ -47,6 +47,7 @@ function makeService(
     { getFoundationCapabilities: () => foundation } as never,
     { listRuntime: () => Promise.resolve([]) } as never,
     { listEnabled: () => Promise.resolve([]) } as never,
+    { get: () => 'pgvector' } as never,
     { resolveTurnModel: () => Promise.resolve(resolved) } as never,
   );
 }

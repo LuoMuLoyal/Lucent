@@ -8,6 +8,7 @@ import {
 import { toDomainFailure } from '../services/provider-failures.js';
 import type { ConversationView } from './conversation.js';
 import { Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { AssistantCapabilitiesView } from '../ports/views.js';
 import type { AssistantConversationView } from '../ports/views.js';
 import type { AssistantMessageDataView } from '../ports/views.js';
@@ -16,6 +17,7 @@ import type {
   AssistantConfirmResultView,
   ConfirmAssistantProposalView,
 } from '../ports/views.js';
+import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
 import { AssistantPolicyService } from '../services/policy.js';
 import { Conversations } from './conversation.js';
@@ -57,6 +59,7 @@ export class AssistantService {
     private readonly streamOrchestratorService: AssistantStreamOrchestratorService,
     private readonly connectors: ConnectorService,
     private readonly skills: SkillsService,
+    private readonly configService: ConfigService,
     @Optional()
     private readonly modelExecution?: ModelExecutionService,
   ) {}
@@ -126,7 +129,10 @@ export class AssistantService {
         memoryAvailable,
         chatModelConfigured: foundation.chatModelConfigured,
         assistantMemoryEnabled: settings.assistantMemoryEnabled,
+        vectorProvider:
+          this.configService.get<string>(EnvKey.VECTOR_PROVIDER) ?? 'pgvector',
       }),
+
       tools: policy.toolCapabilities,
       externalServers: servers.map((server) => ({
         slug: server.slug,
@@ -262,6 +268,7 @@ function buildDeploymentNotices(input: {
   memoryAvailable: boolean;
   chatModelConfigured: boolean;
   assistantMemoryEnabled: boolean;
+  vectorProvider: string;
 }): AssistantCapabilitiesView['deploymentNotices'] {
   const notices: AssistantCapabilitiesView['deploymentNotices'] = [];
   if (!input.retrievalAvailable) {
@@ -296,6 +303,13 @@ function buildDeploymentNotices(input: {
     notices.push({
       code: 'operator_ai_unconfigured',
       message: 'No usable chat model is configured for this account.',
+    });
+  }
+  if (input.vectorProvider.trim() === 'none') {
+    notices.push({
+      code: 'vector_disabled',
+      message:
+        'Semantic medicine passage search is disabled on this deployment.',
     });
   }
   return notices;
