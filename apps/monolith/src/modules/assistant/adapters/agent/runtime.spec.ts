@@ -142,6 +142,7 @@ describe('AssistantRuntimeService', () => {
       retrievalAvailable: false,
       oagAvailable: false,
       hypergraphAvailable: false,
+      memoryAvailable: true,
       graphNodeNames: ['prepare_context', 'agent', 'tools', 'respond'],
       toolNames: [
         'get_today_records',

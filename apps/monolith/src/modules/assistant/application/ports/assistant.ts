@@ -34,9 +34,15 @@ export interface AssistantRuntimeCapabilities {
    *
    * 与前两个同一条规则，但**独立判定**：三个 sidecar 各自起停，一个不可用不许
    * 把另一个的工具标成不可用。为 false 时 `query_hypergraph` 报
-   * `retrieval_unavailable`，而不是回一个空信封。
+   * `hypergraph_unavailable`，而不是回一个空信封。
    */
   hypergraphAvailable: boolean;
+  /**
+   * Whether the Mem0 memory sidecar is enabled and credentialed.
+   * Cross-conversation memory soft-degrades when false; discovery surfaces
+   * must still tell the client why recall is empty.
+   */
+  memoryAvailable: boolean;
   graphNodeNames: readonly string[];
   toolNames: readonly ToolName[];
   implementedToolNames: readonly ToolName[];
@@ -50,6 +56,8 @@ export interface AssistantToolCapabilitySnapshot {
   implemented: boolean;
   enabled: boolean;
   disabledReason: ToolDisabledReason | null;
+  /** English prose for clients; null when the tool is enabled. */
+  disabledMessage: string | null;
 }
 
 export interface AssistantPolicySnapshot {

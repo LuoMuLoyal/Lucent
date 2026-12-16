@@ -1,3 +1,4 @@
+import { toolDisabledMessage } from '../../../../config/capabilities/status-messages.js';
 import { AssistantPolicyService } from './policy.js';
 import type { AssistantRuntimeCapabilities } from '../ports/assistant.js';
 
@@ -15,6 +16,7 @@ describe('AssistantPolicyService', () => {
         retrievalAvailable: true,
         oagAvailable: true,
         hypergraphAvailable: true,
+        memoryAvailable: true,
         graphNodeNames: ['prepare_context', 'respond'],
         toolNames: [
           'get_today_records',
@@ -145,7 +147,11 @@ describe('AssistantPolicyService', () => {
       'create_record_draft',
       'update_settings_draft',
     ]);
-    expect(policy.toolCapabilities).toEqual([
+    expect(
+      policy.toolCapabilities.map(
+        ({ disabledMessage: _message, ...rest }) => rest,
+      ),
+    ).toEqual([
       {
         name: 'get_today_records',
         requiredContextSources: ['daily_records'],
@@ -355,6 +361,11 @@ describe('AssistantPolicyService', () => {
         disabledReason: null,
       },
     ]);
+    for (const capability of policy.toolCapabilities) {
+      expect(capability.disabledMessage).toBe(
+        toolDisabledMessage(capability.disabledReason),
+      );
+    }
   });
 
   // ── Edge cases ────────────────────────────────────────────────────────
@@ -400,6 +411,7 @@ describe('AssistantPolicyService', () => {
       retrievalAvailable: true,
       oagAvailable: true,
       hypergraphAvailable: true,
+      memoryAvailable: true,
       graphNodeNames: ['prepare_context', 'respond'],
       toolNames: [...ALL_TOOLS],
       implementedToolNames: [...ALL_TOOLS],
@@ -531,12 +543,38 @@ describe('AssistantPolicyService', () => {
     expect(retrievalCap?.implemented).toBe(true);
     expect(retrievalCap?.enabled).toBe(false);
     expect(retrievalCap?.disabledReason).toBe('retrieval_unavailable');
+    expect(retrievalCap?.disabledMessage).toMatch(/LightRAG/i);
 
     const drugbankCap = policy.toolCapabilities.find(
       (tc) => tc.name === 'search_drugbank',
     );
     expect(drugbankCap?.enabled).toBe(true);
     expect(drugbankCap?.disabledReason).toBeNull();
+    expect(drugbankCap?.disabledMessage).toBeNull();
+  });
+
+  it('marks ontology tools as ontology_unavailable when Semantica is off', () => {
+    const policy = service.evaluate(
+      buildFoundation({ oagAvailable: false }),
+      buildSettings(),
+    );
+    const ontologyCap = policy.toolCapabilities.find(
+      (tc) => tc.name === 'reason_ontology',
+    );
+    expect(ontologyCap?.disabledReason).toBe('ontology_unavailable');
+    expect(ontologyCap?.disabledMessage).toMatch(/Semantica/i);
+  });
+
+  it('marks hypergraph tools as hypergraph_unavailable when the sidecar is off', () => {
+    const policy = service.evaluate(
+      buildFoundation({ hypergraphAvailable: false }),
+      buildSettings(),
+    );
+    const hyperCap = policy.toolCapabilities.find(
+      (tc) => tc.name === 'query_hypergraph',
+    );
+    expect(hyperCap?.disabledReason).toBe('hypergraph_unavailable');
+    expect(hyperCap?.disabledMessage).toMatch(/hypergraph/i);
   });
 
   it('reports retrieval_unavailable ahead of model_not_configured for retrieval tools', () => {

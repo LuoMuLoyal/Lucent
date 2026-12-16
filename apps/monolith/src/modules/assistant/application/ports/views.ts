@@ -25,6 +25,14 @@ export interface ToolCapabilityView {
   implemented: boolean;
   enabled: boolean;
   disabledReason: ToolDisabledReason | null;
+  /** English prose; null when enabled. */
+  disabledMessage: string | null;
+}
+
+/** Deployment-level notice for capability panels / banners. */
+export interface AssistantDeploymentNoticeView {
+  code: string;
+  message: string;
 }
 
 /** Effective model descriptor exposed by `GET capabilities`. */
@@ -66,6 +74,19 @@ export interface AssistantCapabilitiesView {
   streamingTransport: 'sse';
   markdownRenderingRecommended: true;
   ragEnabled: boolean;
+  /** Mem0 sidecar available (credentialed). */
+  memoryAvailable: boolean;
+  /**
+   * Stable reason code when the user enabled assistant memory but the Mem0
+   * sidecar is off (`memory_disabled`); otherwise null. Clients localize by
+   * code; do not treat any prose field as locale-correct for end users.
+   */
+  memoryUnavailableReason: string | null;
+  /**
+   * Sidecar / deploy posture notices. `code` is for client l10n; `message` is
+   * English fallback for operators / unknown clients.
+   */
+  deploymentNotices: AssistantDeploymentNoticeView[];
   tools: ToolCapabilityView[];
   externalServers: {
     slug: string;

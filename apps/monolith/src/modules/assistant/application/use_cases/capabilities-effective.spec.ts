@@ -16,6 +16,7 @@ function makeService(
     retrievalAvailable: true,
     oagAvailable: true,
     hypergraphAvailable: true,
+    memoryAvailable: true,
     graphNodeNames: [],
     toolNames: TOOL_NAMES,
     implementedToolNames: TOOL_NAMES,

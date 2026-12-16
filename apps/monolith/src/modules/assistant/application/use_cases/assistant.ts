@@ -92,6 +92,12 @@ export class AssistantService {
       this.skills.listEnabled(userId),
     ]);
 
+    const memoryAvailable = foundation.memoryAvailable;
+    const memoryUnavailableReason =
+      settings.assistantMemoryEnabled && !memoryAvailable
+        ? 'memory_disabled'
+        : null;
+
     return {
       phase: foundation.phase,
       assistantEnabled: settings.assistantEnabled,
@@ -111,6 +117,16 @@ export class AssistantService {
       streamingTransport: 'sse',
       markdownRenderingRecommended: true,
       ragEnabled: foundation.ragEnabled,
+      memoryAvailable,
+      memoryUnavailableReason,
+      deploymentNotices: buildDeploymentNotices({
+        retrievalAvailable: foundation.retrievalAvailable,
+        oagAvailable: foundation.oagAvailable,
+        hypergraphAvailable: foundation.hypergraphAvailable,
+        memoryAvailable,
+        chatModelConfigured: foundation.chatModelConfigured,
+        assistantMemoryEnabled: settings.assistantMemoryEnabled,
+      }),
       tools: policy.toolCapabilities,
       externalServers: servers.map((server) => ({
         slug: server.slug,
@@ -237,6 +253,52 @@ export class AssistantService {
       (uid, cid) => this.assistantConversationService.find(uid, cid),
     );
   }
+}
+
+function buildDeploymentNotices(input: {
+  retrievalAvailable: boolean;
+  oagAvailable: boolean;
+  hypergraphAvailable: boolean;
+  memoryAvailable: boolean;
+  chatModelConfigured: boolean;
+  assistantMemoryEnabled: boolean;
+}): AssistantCapabilitiesView['deploymentNotices'] {
+  const notices: AssistantCapabilitiesView['deploymentNotices'] = [];
+  if (!input.retrievalAvailable) {
+    notices.push({
+      code: 'retrieval_disabled',
+      message:
+        'Medicine knowledge search (LightRAG) is not enabled on this deployment.',
+    });
+  }
+  if (!input.oagAvailable) {
+    notices.push({
+      code: 'ontology_disabled',
+      message:
+        'Ontology reasoning (Semantica) is not enabled on this deployment.',
+    });
+  }
+  if (!input.hypergraphAvailable) {
+    notices.push({
+      code: 'hypergraph_disabled',
+      message:
+        'Knowledge hypergraph queries are not enabled on this deployment.',
+    });
+  }
+  if (input.assistantMemoryEnabled && !input.memoryAvailable) {
+    notices.push({
+      code: 'memory_disabled',
+      message:
+        'Long-term assistant memory is on in settings, but the memory sidecar is not enabled on this deployment.',
+    });
+  }
+  if (!input.chatModelConfigured) {
+    notices.push({
+      code: 'operator_ai_unconfigured',
+      message: 'No usable chat model is configured for this account.',
+    });
+  }
+  return notices;
 }
 
 function describeEffectiveModel(

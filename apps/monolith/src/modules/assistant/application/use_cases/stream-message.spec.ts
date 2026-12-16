@@ -94,6 +94,7 @@ function makeService(options: {
       retrievalAvailable: false,
       oagAvailable: false,
       hypergraphAvailable: false,
+      memoryAvailable: true,
       graphNodeNames: [],
       toolNames: [],
       implementedToolNames: [],

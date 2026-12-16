@@ -36,6 +36,12 @@ export const assistantToolCapabilitySchema = z.object({
     .enum(TOOL_DISABLED_REASONS)
     .nullable()
     .describe('Why the tool is currently disabled, or null when enabled.'),
+  disabledMessage: z
+    .string()
+    .nullable()
+    .describe(
+      'English fallback prose when disabled; clients should localize disabledReason first.',
+    ),
 });
 
 /** Strongly typed single-tool capability entry. */
@@ -135,6 +141,31 @@ export const assistantCapabilitiesDataSchema = z.object({
     .boolean()
     .describe(
       'Whether medicine-leaflet retrieval augmentation is currently enabled.',
+    ),
+  memoryAvailable: z
+    .boolean()
+    .describe(
+      'Whether the Mem0 memory sidecar is enabled and credentialed on this deployment.',
+    ),
+  memoryUnavailableReason: z
+    .string()
+    .nullable()
+    .describe(
+      'Stable code when user memory is on but the sidecar is off (e.g. memory_disabled); clients localize by code.',
+    ),
+  deploymentNotices: z
+    .array(
+      z.object({
+        code: z.string().describe('Stable notice code for client l10n.'),
+        message: z
+          .string()
+          .describe(
+            'English fallback prose; not a substitute for client l10n.',
+          ),
+      }),
+    )
+    .describe(
+      'Deployment-level capability notices (sidecars off, model missing, etc.).',
     ),
   tools: z
     .array(assistantToolCapabilitySchema)

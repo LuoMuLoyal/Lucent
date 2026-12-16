@@ -49,7 +49,12 @@ export const TOOL_DISABLED_REASONS = [
   'model_auth_required',
   'model_tool_unsupported',
   'not_implemented',
+  /** LightRAG / Chinese retrieval sidecar off. */
   'retrieval_unavailable',
+  /** Semantica / ontology sidecar off. */
+  'ontology_unavailable',
+  /** Hypergraph / TypeDB sidecar off. */
+  'hypergraph_unavailable',
   'connector_unavailable',
   'connector_auth_expired',
 ] as const;

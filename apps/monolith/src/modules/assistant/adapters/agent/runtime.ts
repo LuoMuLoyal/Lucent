@@ -50,6 +50,10 @@ import {
 } from '../../application/ports/retrieval.js';
 import { ASSISTANT_HYPERGRAPH } from '../../application/ports/hypergraph.js';
 import type { HypergraphAvailability } from '../../application/ports/hypergraph.js';
+import {
+  ASSISTANT_MEMORY_SIDECAR,
+  type MemorySidecarPort,
+} from '../../application/ports/memory.js';
 import { ASSISTANT_CHECKPOINTER } from '../../application/ports/agent-runtime.js';
 import type { SemanticaAvailability } from '../../application/ports/retrieval.js';
 import { toDomainFailure } from '../../application/services/provider-failures.js';
@@ -182,6 +186,9 @@ export class AssistantRuntimeService {
     @Inject(ASSISTANT_CONVERSATIONS)
     private readonly conversationRepository: ConversationRepositoryPort,
     private readonly streamService: AssistantStreamService,
+    @Optional()
+    @Inject(ASSISTANT_MEMORY_SIDECAR)
+    private readonly memorySidecar?: MemorySidecarPort,
     @Optional()
     private readonly runtimeConfigService?: RuntimeConfigService,
     /** Global config module; absent only in tests that build this class by hand. */
@@ -1128,6 +1135,7 @@ export class AssistantRuntimeService {
     const oagAvailable = this.semanticaClient.isEnabled();
     // 超图是第三个独立 sidecar：它的开关不影响本体图谱那侧，反之亦然。
     const hypergraphAvailable = this.hypergraphClient.isEnabled();
+    const memoryAvailable = this.memorySidecar?.isEnabled() === true;
     return {
       phase: 'foundation',
       chatModelConfigured,
@@ -1139,6 +1147,7 @@ export class AssistantRuntimeService {
       retrievalAvailable,
       oagAvailable,
       hypergraphAvailable,
+      memoryAvailable,
       graphNodeNames: ASSISTANT_RUNTIME_NODE_NAMES,
       toolNames: TOOL_NAMES,
       implementedToolNames: TOOL_NAMES,

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { toolDisabledMessage } from '../../../../config/capabilities/status-messages.js';
 import type { IAssistantUserSettings } from '../../application/ports/readers.js';
 import { selectPermittedTools } from '../../domain/policies/tool-permission.js';
 import type {
@@ -85,25 +86,28 @@ export class AssistantPolicyService {
       foundation.chatModelConfigured &&
       modelToolUseSupported;
 
+    const disabledReason = enabled
+      ? null
+      : this.resolveDisabledReason({
+          assistantEnabled: settings.assistantEnabled,
+          permittedByUser,
+          implemented,
+          retrievalReady,
+          oagReady,
+          hypergraphReady,
+          chatModelConfigured: foundation.chatModelConfigured,
+          modelToolUseSupported,
+          modelUnavailableReason: foundation.modelUnavailableReason ?? null,
+        });
+
     return {
       name: toolName,
       requiredContextSources,
       permittedByUser,
       implemented,
       enabled,
-      disabledReason: enabled
-        ? null
-        : this.resolveDisabledReason({
-            assistantEnabled: settings.assistantEnabled,
-            permittedByUser,
-            implemented,
-            retrievalReady,
-            oagReady,
-            hypergraphReady,
-            chatModelConfigured: foundation.chatModelConfigured,
-            modelToolUseSupported,
-            modelUnavailableReason: foundation.modelUnavailableReason ?? null,
-          }),
+      disabledReason,
+      disabledMessage: toolDisabledMessage(disabledReason),
     };
   }
 
@@ -124,12 +128,15 @@ export class AssistantPolicyService {
     if (!input.permittedByUser) {
       return 'context_disabled';
     }
-    // sidecar 不可用排在 model_not_configured 之前：这两条同时成立时，
-    // "sidecar 没配好"是更具体、更可操作的原因，而模型未配置是全局的。
-    // 三个 sidecar 共用同一个原因值：客户端渲染的都是"该来源暂不可用"，
-    // 而具体是哪一个由工具的 envelope 说清楚。
-    if (!input.retrievalReady || !input.oagReady || !input.hypergraphReady) {
+    // Sidecar-specific reasons before model_not_configured: more actionable.
+    if (!input.retrievalReady) {
       return 'retrieval_unavailable';
+    }
+    if (!input.oagReady) {
+      return 'ontology_unavailable';
+    }
+    if (!input.hypergraphReady) {
+      return 'hypergraph_unavailable';
     }
     if (!input.chatModelConfigured) {
       if (
