@@ -1,35 +1,37 @@
 ---
 type: how-to
 title: 可观测性后端部署与切换
-description: 把 logs / traces / metrics 在 Victoria 栈与 OpenObserve 之间切换。
+description: 用 OBSERVABILITY_SINK 在 OpenObserve / SigNoz / Grafana 之间切换 collector 出口。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-02T00:00:00Z'
+  at: '2026-12-16T00:00:00Z'
 x-lucent-owner: backend
 ---
 
 # How-To: 可观测性后端部署与切换
 
-把 logs / traces / metrics 从 Victoria 栈切到 OpenObserve，以及怎么切回去。
+用 `OBSERVABILITY_SINK` 切换本机 collector 的出口（OpenObserve / SigNoz / Grafana），
+以及可选的 UI 栈（Victoria 监控机 vs Grafana LGTM）。
 
-组件与编排拆分见 `monitoring/otel-collector/README.md`（同址，改配置时读那份）；
+组件与编排拆分见 `monitoring/otel-collector/README.md`；
 环境变量语义见 [environment-variables.md](../reference/environment-variables.md)。
 本文只给操作步骤。
 
 > 🔒 **用占位符，不写真实地址。** `<OO_HOST>` / `<监控机IP>` 与账号口令属运维信息，
 > 只在服务器 `.env` 与私有笔记中维护。
 
-## 零、先理解三个开关
+## 零、先理解开关
 
-链路是 **应用 → 本机 otel-collector → 后端**。应用只认识 collector，不认识任何后端。
+链路是 **应用 → 本机 otel-collector → sink**。应用只认识 collector。
 
-| 想做的事               | 改哪里                                              | 要不要重启应用 |
-| ---------------------- | --------------------------------------------------- | -------------- |
-| 换后端 / 双发 / 回滚   | `monitoring/otel-collector/exporters.yaml` + SIGHUP | **不要**       |
-| 改采样率               | `processors.yaml` 的 `tail_sampling` + SIGHUP       | 不要           |
-| 停掉 Victoria 日志直推 | `.env` 的 `VICTORIALOGS_URL` 置空 + 重启 app/worker | **要**         |
-| 切回 Victoria 日志直推 | `.env` 填回 `VICTORIALOGS_URL` + 重启 app/worker    | **要**         |
+| 想做的事                     | 改哪里                                                                  | 要不要重启应用 |
+| ---------------------------- | ----------------------------------------------------------------------- | -------------- |
+| 换 sink（OO/SigNoz/Grafana） | `.env` 的 `OBSERVABILITY_SINK` + endpoint，`--force-recreate` collector | **不要**       |
+| 改采样率                     | `processors.yaml` 的 `tail_sampling` + SIGHUP                           | 不要           |
+| 自托管 lite UI               | `docker compose -f compose.monitoring.lgtm.yaml up -d`                  | 不要           |
+| 现网 Victoria UI 栈          | `compose.monitoring.yaml`（与 sink 独立）                               | 不要           |
+| 停掉 Victoria 日志直推       | `.env` 的 `VICTORIALOGS_URL` 置空 + 重启 app/worker                     | **要**         |
 
 ## 一、部署 OpenObserve
 
@@ -83,19 +85,45 @@ OpenObserve **默认保留 3650 天（10 年）**，`data_retention` 为 0 等�
 ```dotenv
 # 应用只指向本机 collector 的基地址，不带 /v1/traces
 OTEL_ENABLED=true
+OTEL_EXPORTER_MODE=bundled
 OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318
 OTEL_SERVICE_NAME=lucent-monolith
 OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=production
 OTEL_METRICS_EXPORTER=none          # 指标由 collector 抓 /metrics，不经 SDK
 
-# collector 的出口（不是 app 的变量）
+# collector sink（不是 app 的变量）
+OBSERVABILITY_SINK=openobserve
 OTEL_OPENOBSERVE_ENDPOINT=https://<OO_HOST>/api/<org>
 OTEL_OPENOBSERVE_AUTH=Basic <base64(email:password)>
 OTEL_OPENOBSERVE_STREAM=lucent
 
-# Victoria 退役：日志不再直推（留空）。切回时填回完整 URL。
+# Victoria 日志直推：不用则留空。
 VICTORIALOGS_URL=
 ```
+
+### 切到 Grafana LGTM（lite）
+
+```bash
+docker compose -f compose.monitoring.lgtm.yaml up -d
+```
+
+```dotenv
+OBSERVABILITY_SINK=grafana
+OTEL_SINK_ENDPOINT=http://<LGTM主机>:4318
+```
+
+然后 `docker compose --profile observability up -d --force-recreate otel-collector`。
+
+### 切到 SigNoz
+
+先按 SigNoz 文档装好自托管或 Cloud，再：
+
+```dotenv
+OBSERVABILITY_SINK=signoz
+OTEL_SINK_ENDPOINT=http://<SigNoz_OTLP主机>:4318
+```
+
+重建 collector。本仓不附带完整 SigNoz 拓扑。
 
 ⚠️ 容器里的 `127.0.0.1` 指容器自己。`host.docker.internal` 仅在 Docker Desktop 自动可用；
 Linux 原生 Docker Engine 要在 collector 服务上加
@@ -105,7 +133,7 @@ Linux 原生 Docker Engine 要在 collector 服务上加
 
 ```bash
 # 仓库根
-docker compose up -d otel-collector
+docker compose --profile observability up -d otel-collector
 curl -fsS http://127.0.0.1:13133/          # {"status":"Server available"}
 docker compose logs --tail=20 otel-collector
 ```

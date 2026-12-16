@@ -14,6 +14,10 @@
 #   --profile mq            ↔ RABBITMQ_URL=…（catalog 豁免槽，非安装器能力项）
 #   --profile observability ↔ OTEL_ENABLED=true 且 OTEL_EXPORTER_MODE=bundled
 #                             （external 时自备 OTLP，不起本 profile）
+#                             collector 后端由 OBSERVABILITY_SINK 选择
+#                             （openobserve|signoz|grafana → exporters/<sink>.yaml）
+#                             UI 栈另选：compose.monitoring.yaml（Victoria）或
+#                             compose.monitoring.lgtm.yaml（Grafana LGTM）
 #   --profile worker        ↔ WORKER_MODE=worker（full/api 不起独立 worker）
 #   --profile orchestrator  ↔ 既有编排器（catalog 豁免）
 #   --profile sentinel      ↔ Redis Sentinel（catalog 豁免）

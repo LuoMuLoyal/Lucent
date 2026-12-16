@@ -250,6 +250,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `OPENAPI_EXPORT_SKIP_REDIS`               | 否   | —                           | 导出 OpenAPI 时跳过 Redis 连接，避免离线环境卡住导出                         |
 | `OTEL_ENABLED`                            | 否   | `true`                      | 是否启用 OpenTelemetry 指标与链路；关闭后仍保留日志                          |
 | `OTEL_EXPORTER_MODE`                      | 否   | `bundled`                   | `bundled` 起本机 collector profile；`external` 自备 OTLP 端点                |
+| `OBSERVABILITY_SINK`                      | 否   | `openobserve`               | collector 出口：`openobserve` / `signoz` / `grafana`                         |
 | `PUSH_PROVIDER`                           | 否   | `none`                      | 推送实现：`none` / `log` / `jpush`                                           |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`             | 否   | —                           | OTLP 导出端点；留空表示只采集不导出                                          |
 | `OTEL_RESOURCE_ATTRIBUTES`                | 否   | —                           | OTLP 资源属性，逗号分隔的 key=value                                          |
@@ -1307,8 +1308,13 @@ VICTORIALOGS_URL
 
 下面几项由 `compose/main/otel-collector.yaml` 消费，app 进程本身**不读**。它们是
 「后端地址只出现在 Collector 侧」这条规则的落点：换后端改这里，不动上面的
-`OTEL_*`、不重启 app。
+`OTEL_*`、不重启 app。换 `OBSERVABILITY_SINK` 后需
+`docker compose --profile observability up -d --force-recreate otel-collector`。
 
+- `OBSERVABILITY_SINK` — `openobserve`（默认）/ `signoz` / `grafana`；决定挂载
+  `monitoring/otel-collector/exporters/<sink>.yaml`。
+- `OTEL_SINK_ENDPOINT` — `signoz` / `grafana` 的 OTLP/HTTP 基址（如
+  `http://lgtm:4318`）。
 - `OTEL_OPENOBSERVE_ENDPOINT` — OpenObserve 的 OTLP 基地址，**必须带 org 段**，
   形如 `https://<oo-host>/api/<org>`。
   ⚠️ 结尾**不要**带 `/`：带了就是 404，且只有 collector 的 `failed to send` 日志有痕迹。
@@ -1317,8 +1323,8 @@ VICTORIALOGS_URL
   **属于凭据**，只写进服务器上的 `.env`，不提交。
 - `OTEL_OPENOBSERVE_STREAM` — 日志落哪条流。Default: `lucent`。traces / metrics 由
   OpenObserve 自动建流，只有日志需要显式命名；同 org 下换名字等于换一条流。
-- `OTEL_VICTORIA_TRACES_ENDPOINT` — VictoriaTraces 兼容出口的**完整路径**
-  （非标准，不吃 `/v1/traces` 拼接）。**当前未接线**，留空即可。要接回去需三步：
+- （已移除默认接线）`OTEL_VICTORIA_TRACES_ENDPOINT` — 若仍需 VictoriaTraces，请自备
+  exporter 片段；UI 栈继续用 `compose.monitoring.yaml`。历史说明：
   填这里 + 在 `config.yaml` 取消 `otlphttp/victoria_traces` 的注释 + 把它加进
   `pipelines.traces.exporters`，然后 SIGHUP。
   ⚠️ 不能只填值而不接线，也不能接线而留空：`otlphttp` exporter 即使不被任何
