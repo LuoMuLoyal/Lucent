@@ -315,6 +315,22 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     backendOwnership: 'lucent',
   },
   {
+    id: 'reverse_proxy',
+    kind: 'choice',
+    envKey: EnvKey.REVERSE_PROXY,
+    label: 'Reverse proxy / TLS',
+    choices: ['none', 'caddy', 'traefik', 'nginx'] as const,
+    defaultDeclared: 'none',
+    backendOwnership: 'lucent',
+    profilesByChoice: {
+      none: null,
+      caddy: 'caddy',
+      traefik: 'traefik',
+      nginx: 'nginx',
+    },
+    note: 'Edge only — no docker.sock. Set PROXY_DOMAIN + TRUST_PROXY=true. Caddy/Traefik: ACME (optional PROXY_ACME_EMAIL). Nginx: mount certs under infra/proxy/certs. Do not enable more than one proxy profile.',
+  },
+  {
     id: 'push',
     kind: 'choice',
     envKey: EnvKey.PUSH_PROVIDER,

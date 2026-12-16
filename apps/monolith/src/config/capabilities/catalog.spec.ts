@@ -155,4 +155,30 @@ describe('capability catalog', () => {
     });
     expect(declared.find((c) => c.id === 'mem0')?.declared).toBe(false);
   });
+
+  it('maps reverse_proxy choices to exclusive compose profiles', () => {
+    const slot = CAPABILITY_CATALOG.find((s) => s.id === 'reverse_proxy');
+    expect(slot?.choices).toEqual(['none', 'caddy', 'traefik', 'nginx']);
+    expect(slot?.profilesByChoice).toEqual({
+      none: null,
+      caddy: 'caddy',
+      traefik: 'traefik',
+      nginx: 'nginx',
+    });
+
+    const none = resolveCapabilityDeclarations({
+      [EnvKey.REVERSE_PROXY]: 'none',
+    });
+    expect(none.find((c) => c.id === 'reverse_proxy')?.composeProfile).toBe(
+      undefined,
+    );
+
+    const caddy = resolveCapabilityDeclarations({
+      [EnvKey.REVERSE_PROXY]: 'caddy',
+    });
+    expect(caddy.find((c) => c.id === 'reverse_proxy')?.composeProfile).toBe(
+      'caddy',
+    );
+    expect(collectActiveComposeProfiles(caddy)).toContain('caddy');
+  });
 });

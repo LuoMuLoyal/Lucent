@@ -44,6 +44,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
       mcp: false,
       admin_api: true,
       admin_console: true,
+      reverse_proxy: 'none',
       push: 'none',
       otel: true,
       // Avoid bundled collector profile on the smallest SKU.
@@ -71,6 +72,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
       mcp: false,
       admin_api: true,
       admin_console: true,
+      reverse_proxy: 'none',
       push: 'none',
       otel: true,
       otel_exporter: 'bundled',
@@ -84,7 +86,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
     id: 'full',
     label: 'Full',
     description:
-      'Standard plus Mem0. Graph sidecars (semantica / hypergraph / neo4j) stay off until the installer selects them.',
+      'Standard plus Mem0. Graph sidecars and reverse_proxy (caddy|traefik|nginx) stay off until the installer selects them.',
     values: {
       storage: 's3',
       mail: 'log',
@@ -97,6 +99,7 @@ export const CAPABILITY_PRESETS: readonly CapabilityPreset[] = [
       mcp: false,
       admin_api: true,
       admin_console: true,
+      reverse_proxy: 'none',
       push: 'none',
       otel: true,
       otel_exporter: 'bundled',

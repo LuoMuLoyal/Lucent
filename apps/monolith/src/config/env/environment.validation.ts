@@ -132,6 +132,18 @@ const envSchema = z.object({
     .describe(
       '是否信任反向代理传来的 X-Forwarded-* 头；只有确实位于可信代理之后才可开启',
     ),
+  [EnvKey.REVERSE_PROXY]: z
+    .enum(['none', 'caddy', 'traefik', 'nginx'])
+    .default('none')
+    .describe(
+      '自托管边缘反代：none 直出 3000 / caddy|traefik|nginx 起对应 compose profile（自动或挂载 TLS）',
+    ),
+  [EnvKey.PROXY_DOMAIN]: optionalString.describe(
+    '反代对外域名（ACME 与 Host）；REVERSE_PROXY≠none 时必填',
+  ),
+  [EnvKey.PROXY_ACME_EMAIL]: optionalString.describe(
+    "Let's Encrypt 联系邮箱；caddy/traefik 建议填写，nginx 用挂载证书时可空",
+  ),
   // 进程角色。缺省 `full` 保持单进程行为，因此本开关对本地开发与 e2e 完全透明。
   // 读取点在 `main.ts`（早于 ConfigService），但仍在此校验：一个拼错的
   // `WORKER_MODE=woker` 会让进程以 `full` 启动并在 api 里消费队列 —— 那是最难
@@ -1123,6 +1135,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   assertMem0Environment(config, report);
   assertAiEnvironment(config, report);
   assertRnacosEnvironment(config, report);
+  assertReverseProxyEnvironment(config, report);
   assertRuntimeTunableEnvironment(report);
 });
 
@@ -1467,6 +1480,34 @@ function assertAiEnvironment(
         `Incomplete AI ${group.name} configuration: ${missingKeys.join(', ')}`,
       );
     }
+  }
+}
+
+/**
+ * Reverse proxy / TLS: when `REVERSE_PROXY` is not `none`, the edge terminates
+ * TLS (or HTTP) and Nest must trust `X-Forwarded-*`. Domain is required for
+ * Host / ACME. We do not require ACME email (Caddy can omit it); nginx uses
+ * mounted certificates under `infra/proxy/certs/`.
+ */
+function assertReverseProxyEnvironment(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  const proxy = config[EnvKey.REVERSE_PROXY].trim();
+  if (proxy === 'none') {
+    return;
+  }
+
+  if (!(config[EnvKey.PROXY_DOMAIN] ?? '').trim()) {
+    report(
+      `REVERSE_PROXY=${proxy} requires ${EnvKey.PROXY_DOMAIN} (public hostname for Host / ACME)`,
+    );
+  }
+
+  if ((config[EnvKey.TRUST_PROXY] ?? '').trim() !== 'true') {
+    report(
+      `REVERSE_PROXY=${proxy} requires ${EnvKey.TRUST_PROXY}=true (Nest must trust X-Forwarded-* from the edge)`,
+    );
   }
 }
 

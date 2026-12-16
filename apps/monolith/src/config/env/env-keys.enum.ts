@@ -5,6 +5,16 @@ export enum EnvKey {
   CORS_ORIGIN = 'CORS_ORIGIN',
   TRUST_PROXY = 'TRUST_PROXY',
   /**
+   * Edge reverse proxy / TLS for self-host: `none` | `caddy` | `traefik` | `nginx`.
+   * Maps to compose profiles of the same name. When not `none`, set
+   * `TRUST_PROXY=true` and `PROXY_DOMAIN` (see environment validation).
+   */
+  REVERSE_PROXY = 'REVERSE_PROXY',
+  /** Public hostname for the reverse proxy (ACME + Host). Required when REVERSE_PROXY ≠ none. */
+  PROXY_DOMAIN = 'PROXY_DOMAIN',
+  /** Let's Encrypt contact email (Caddy / Traefik). Optional for nginx (manual certs). */
+  PROXY_ACME_EMAIL = 'PROXY_ACME_EMAIL',
+  /**
    * 本进程在拆分后的角色。在 Nest 之外读取（`main.ts` 用 `process.env`，早于
    * ConfigService 存在），因此它属于「进程引导键」而非普通配置项。
    *
