@@ -39,7 +39,8 @@ service:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch, tail_sampling]
-      exporters: [otlphttp/openobserve]
+      # 具体后端由 exporters/<OBSERVABILITY_SINK>.yaml 提供同名 otlphttp/primary。
+      exporters: [otlphttp/primary]
 
     logs:
       receivers: [filelog]
@@ -50,11 +51,10 @@ service:
           resource/environment,
           batch,
         ]
-      # 日志走**带 stream-name** 的那个 exporter；traces / metrics 用不带流名的，
-      # 否则三信号抢同一个流名，metrics 会整批写不进去（见 exporters.yaml）。
-      exporters: [otlphttp/openobserve_logs]
+      # OpenObserve 的 primary_logs 带 stream-name；其它 sink 可与 primary 同址。
+      exporters: [otlphttp/primary_logs]
 
     metrics:
       receivers: [prometheus]
       processors: [memory_limiter, batch]
-      exporters: [otlphttp/openobserve]
+      exporters: [otlphttp/primary]

@@ -1,0 +1,35 @@
+# exporters — sink=grafana
+# ---------------------------------------------------------------------------
+# 指向 Grafana Alloy、Grafana Cloud OTLP，或 compose.monitoring.lgtm 的 lgtm:4318。
+# 例：http://lgtm:4318
+# Cloud 鉴权：在 headers 增加 Authorization（实例 token），并把 insecure 改为 false。
+exporters:
+  otlphttp/primary:
+    endpoint: ${env:OTEL_SINK_ENDPOINT}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
+    tls:
+      insecure: true
+
+  otlphttp/primary_logs:
+    endpoint: ${env:OTEL_SINK_ENDPOINT}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
+    tls:
+      insecure: true

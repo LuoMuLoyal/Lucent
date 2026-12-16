@@ -1,48 +1,66 @@
 # OTel Collector — 单一遥测接缝
 
-主站上的一层 OTLP 接收器。应用只往这里推，**后端是谁由这里决定**。
+主站上的一层 OTLP 接收器。应用只往这里推，**后端由 `OBSERVABILITY_SINK` 决定**。
 
 ```
-apps/monolith ──OTLP/HTTP──▶ otel-collector ──▶ VictoriaTraces（当前）
-                                  └────────────▶ OpenObserve（Phase 1，加一个 exporter）
+apps/monolith ──OTLP/HTTP──▶ otel-collector ──▶ exporters/<sink>.yaml
+                                 ├ openobserve（默认）
+                                 ├ signoz
+                                 └ grafana（可配 compose.monitoring.lgtm）
 ```
 
 ## 为什么要有它
 
-没有这层时，每换一个后端都要改应用的环境变量并重启业务进程，而且每个非标准后端
-（VictoriaTraces 的 `/insert/opentelemetry/v1/traces`）都会把非标准路径写进应用配置。
-有了它：
+没有这层时，每换一个后端都要改应用环境变量并重启业务进程。有了它：
 
-| 动作                       | 改动范围                                   |
-| -------------------------- | ------------------------------------------ |
-| 加后端 / 双发 / 切换       | `config.yaml` 的 `exporters` 列表 + 热加载 |
-| 回滚后端                   | 同上，秒级                                 |
-| 改采样 / 改批大小 / 加属性 | 同上                                       |
-| 应用侧                     | **永远**只填 `http://127.0.0.1:4318`       |
+| 动作                       | 改动范围                                                       |
+| -------------------------- | -------------------------------------------------------------- |
+| 切换 sink                  | `.env` 的 `OBSERVABILITY_SINK` + endpoint，重建 collector 容器 |
+| 改采样 / 改批大小 / 加属性 | `processors.yaml` + SIGHUP                                     |
+| 应用侧                     | **永远**只填本机 collector 基址                                |
+
+## Sink 一览
+
+| `OBSERVABILITY_SINK`  | exporters 文件               | 必填 env             | UI / 后端栈                                     |
+| --------------------- | ---------------------------- | -------------------- | ----------------------------------------------- |
+| `openobserve`（默认） | `exporters/openobserve.yaml` | `OTEL_OPENOBSERVE_*` | 自建 OpenObserve                                |
+| `signoz`              | `exporters/signoz.yaml`      | `OTEL_SINK_ENDPOINT` | 自建 SigNoz 或 Cloud（本仓不附完整拓扑）        |
+| `grafana`             | `exporters/grafana.yaml`     | `OTEL_SINK_ENDPOINT` | `compose.monitoring.lgtm.yaml` 或 Grafana Cloud |
+
+现网 Victoria UI 栈仍用 `compose.monitoring.yaml`（与 sink 选择独立）。
+
+`config.yaml` 的 pipeline 固定引用 `otlphttp/primary` 与 `otlphttp/primary_logs`；
+各 sink 文件提供同名 exporter，换文件即换后端。
 
 ## 起停
 
 服务定义在 `compose/main/otel-collector.yaml`（由仓库根的 `compose.yaml` 经
-`include` 引入，与其他主站组件同一份编排，不另起一套 compose）：
+`include` 引入）：
 
 ```bash
 # 在仓库根执行
-docker compose up -d otel-collector
+docker compose --profile observability up -d otel-collector
 curl -fsS http://127.0.0.1:13133/        # {"status":"Server available"}
 ```
 
-## 热加载（改配置不用重启）
+换 sink 后必须**重建** collector（volume 源路径含 `${OBSERVABILITY_SINK}`）：
+
+```bash
+docker compose --profile observability up -d --force-recreate otel-collector
+```
+
+## 热加载（改同一 sink 内配置不用重启）
 
 ```bash
 # 1. 先校验，再 reload —— 语法错误时 reload 会被拒绝，旧配置继续生效（不会停机）
 docker compose exec otel-collector \
-  otelcol-contrib validate --config=/etc/otelcol/config.yaml
+  otelcol-contrib validate --config=/etc/otelcol/conf/config.yaml
 
 # 2. 重载
 docker compose kill -s SIGHUP otel-collector
 ```
 
-⚠️ `docker compose restart otel-collector` 会**中断接收**。业务侧不会报错（exporter
+⚠️ `docker compose restart otel-collector` 会**中断接收**。业务侧不会报错（SDK
 有队列与重试），但重启窗口内的 span 有一部分永远到不了后端。能用 SIGHUP 就用 SIGHUP。
 
 ## 排错顺序（数据没到后端时，从这头往那头查）
@@ -56,8 +74,6 @@ docker compose kill -s SIGHUP otel-collector
    失败在涨 = 后端不可达、路径错或凭据错。
 4. **后端侧**：再查后端自己的接收日志。
 
-每一步都有独立的计数器是刻意设计的结果 —— 否则"数据没了"这件事无从归因。
-
 ### OpenObserve 特有的三个误判
 
 - **`Streams` 里新流的 `doc_num=0` 不代表没收到。** 数据先进 WAL，轮转成 Parquet 后
@@ -67,13 +83,6 @@ docker compose kill -s SIGHUP otel-collector
 - **org 段只写在 `endpoint` 里**（`/api/<org>`），`/v1/traces` 由 Collector 拼。两边
   都拼就是 `/v1/traces/v1/traces`，静默收不到。
 
-### VictoriaTraces 兼容出口为什么是注释状态
-
-`otlphttp` exporter **即使不接入任何 pipeline，只要被加载就会校验端点**，空串直接让
-collector 起不来（`at least one endpoint must be specified`）。这与"未配置就静默不发"
-的直觉相反，所以 Victoria 出口在 `config.yaml` 里是**显式开关**：要用时取消注释、
-确保 `OTEL_VICTORIA_TRACES_ENDPOINT` 非空、再加进 `pipelines.traces.exporters`。
-
 ## 已知边界
 
 - **单实例**。应用也是单实例（`WORKER_MODE=api` + `worker` 同机），足够。
@@ -82,5 +91,5 @@ collector 起不来（`at least one endpoint must be specified`）。这与"未�
   分散到不同 gateway、谁也拼不完整。
 - **无鉴权**。OTLP 入口只绑 `127.0.0.1`。要跨机接收（如前端 RUM 直推）时，
   必须先加反向代理做鉴权与 TLS，再改绑地址。
-- **日志 pipeline 尚未启用**。应用仍由 pino 直推 `VICTORIALOGS_URL`；
-  改由 Collector 采集要同时改两侧，见 `config.yaml` 里的注释。
+- **SigNoz 完整拓扑不在本仓**；只提供 collector 出口模板。Grafana lite 用
+  `compose.monitoring.lgtm.yaml`。

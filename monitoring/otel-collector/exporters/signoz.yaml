@@ -1,0 +1,36 @@
+# exporters — sink=signoz
+# ---------------------------------------------------------------------------
+# 指向 SigNoz OTLP/HTTP 入口（自托管 otel 网关或 SigNoz Cloud）。
+# 例：http://signoz-otel-collector:4318
+# ⚠️ 结尾不要带 `/`，不要自拼 /v1/traces。
+# Cloud 需要鉴权时，在本文件 headers 下增加 Authorization（勿把密钥提交进仓）。
+exporters:
+  otlphttp/primary:
+    endpoint: ${env:OTEL_SINK_ENDPOINT}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
+    tls:
+      insecure: true
+
+  otlphttp/primary_logs:
+    endpoint: ${env:OTEL_SINK_ENDPOINT}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
+    tls:
+      insecure: true

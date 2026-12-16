@@ -1,0 +1,36 @@
+# exporters — sink=openobserve
+# ---------------------------------------------------------------------------
+# Pipeline 一律引用 otlphttp/primary 与 otlphttp/primary_logs（见 config.yaml）。
+# 凭据只走环境变量。
+exporters:
+  otlphttp/primary:
+    endpoint: ${env:OTEL_OPENOBSERVE_ENDPOINT}
+    headers:
+      Authorization: ${env:OTEL_OPENOBSERVE_AUTH}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
+
+  # 日志专用：必须带 stream-name，否则与 traces/metrics 抢流。
+  otlphttp/primary_logs:
+    endpoint: ${env:OTEL_OPENOBSERVE_ENDPOINT}
+    headers:
+      Authorization: ${env:OTEL_OPENOBSERVE_AUTH}
+      stream-name: ${env:OTEL_OPENOBSERVE_STREAM}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 1000
+    compression: gzip
