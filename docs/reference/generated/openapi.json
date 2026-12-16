@@ -13332,6 +13332,9 @@
           "mem0": {
             "$ref": "#/components/schemas/AdminDependenciesMem0"
           },
+          "postgresExtensions": {
+            "$ref": "#/components/schemas/AdminDependenciesPostgresExtensions"
+          },
           "capabilities": {
             "type": "array",
             "items": {
@@ -13351,6 +13354,7 @@
           "lightrag",
           "semantica",
           "mem0",
+          "postgresExtensions",
           "capabilities",
           "health",
           "generatedAt"
@@ -13358,13 +13362,48 @@
         "additionalProperties": false,
         "example": {
           "lightrag": {
-            "enabled": true
+            "enabled": true,
+            "status": "active",
+            "operatorMessage": "LightRAG retrieval is enabled (LIGHTRAG_ENABLED=true).",
+            "userMessage": null,
+            "enableHint": null
           },
           "semantica": {
-            "enabled": false
+            "enabled": false,
+            "status": "inactive",
+            "operatorMessage": "Semantica ontology is off (SEMANTICA_ENABLED=false). Related tools and ops soft-degrade; Nest modules may still load.",
+            "userMessage": "Semantica ontology is not enabled on this deployment.",
+            "enableHint": "Set SEMANTICA_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed)."
           },
           "mem0": {
-            "enabled": false
+            "enabled": false,
+            "status": "inactive",
+            "operatorMessage": "Mem0 memory is off (MEM0_ENABLED=false). Related tools and ops soft-degrade; Nest modules may still load.",
+            "userMessage": "Mem0 memory is not enabled on this deployment.",
+            "enableHint": "Set MEM0_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed)."
+          },
+          "postgresExtensions": {
+            "status": "degraded",
+            "operatorMessage": "zhparser missing: optional Chinese FTS config only; ILIKE medicine search still works on plain Postgres.",
+            "userMessage": null,
+            "enableHint": "Optional: use lucent-db image or CREATE EXTENSION zhparser for Chinese FTS configs.",
+            "extensions": [
+              {
+                "name": "vector",
+                "present": true,
+                "role": "pgvector embeddings when VECTOR_PROVIDER=pgvector"
+              },
+              {
+                "name": "pg_trgm",
+                "present": true,
+                "role": "Trigram GIN indexes"
+              },
+              {
+                "name": "zhparser",
+                "present": false,
+                "role": "Optional Chinese full-text parser"
+              }
+            ]
           },
           "capabilities": [
             {
@@ -13373,18 +13412,25 @@
               "label": "LightRAG retrieval",
               "envKey": "LIGHTRAG_ENABLED",
               "declared": true,
+              "status": "active",
+              "operatorMessage": "LightRAG retrieval is enabled (LIGHTRAG_ENABLED=true).",
+              "userMessage": null,
+              "enableHint": null,
               "composeProfile": "lightrag",
               "backendOwnership": "sidecar"
             },
             {
-              "id": "storage",
+              "id": "mail",
               "kind": "choice",
-              "label": "Object storage",
-              "envKey": "STORAGE_PROVIDER",
-              "declared": "s3",
-              "composeProfile": "rustfs",
+              "label": "Mail driver",
+              "envKey": "MAIL_DRIVER",
+              "declared": "log",
+              "status": "degraded",
+              "operatorMessage": "Mail driver is log-only: messages are written to process logs and never leave the host.",
+              "userMessage": "This deployment does not send real email (mail is log-only).",
+              "enableHint": "Set MAIL_DRIVER=smtp and configure SMTP_* secrets.",
               "backendOwnership": "lucent",
-              "choices": ["s3", "tencent-cos", "ali-oss", "local"]
+              "choices": ["log", "smtp"]
             },
             {
               "id": "push",
@@ -13392,6 +13438,10 @@
               "label": "Push provider",
               "envKey": "PUSH_PROVIDER",
               "declared": "none",
+              "status": "inactive",
+              "operatorMessage": "Push provider is inactive (PUSH_PROVIDER=none).",
+              "userMessage": "Push notifications are disabled on this deployment.",
+              "enableHint": "Set PUSH_PROVIDER=jpush or log.",
               "backendOwnership": "lucent",
               "choices": ["none", "log", "jpush"]
             }
@@ -15793,6 +15843,22 @@
             "type": "boolean",
             "description": "Whether medicine-leaflet retrieval augmentation is currently enabled."
           },
+          "memoryAvailable": {
+            "type": "boolean",
+            "description": "Whether the Mem0 memory sidecar is enabled and credentialed on this deployment."
+          },
+          "memoryUnavailableReason": {
+            "nullable": true,
+            "description": "Stable code when user memory is on but the sidecar is off (e.g. memory_disabled); clients localize by code.",
+            "type": "string"
+          },
+          "deploymentNotices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantCapabilitiesResponseDeploymentNotices"
+            },
+            "description": "Deployment-level capability notices (sidecars off, model missing, etc.)."
+          },
           "tools": {
             "type": "array",
             "items": {
@@ -15834,6 +15900,9 @@
           "streamingTransport",
           "markdownRenderingRecommended",
           "ragEnabled",
+          "memoryAvailable",
+          "memoryUnavailableReason",
+          "deploymentNotices",
           "tools",
           "externalServers",
           "skills",
@@ -23333,10 +23402,31 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Whether LIGHTRAG_ENABLED is on for this process."
+            "description": "Whether the sidecar env toggle is on."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "inactive", "degraded", "blocked"]
+          },
+          "operatorMessage": {
+            "type": "string"
+          },
+          "userMessage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enableHint": {
+            "nullable": true,
+            "type": "string"
           }
         },
-        "required": ["enabled"],
+        "required": [
+          "enabled",
+          "status",
+          "operatorMessage",
+          "userMessage",
+          "enableHint"
+        ],
         "additionalProperties": false,
         "description": "LightRAG retrieval sidecar."
       },
@@ -23345,10 +23435,31 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Whether SEMANTICA_ENABLED is on for this process."
+            "description": "Whether the sidecar env toggle is on."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "inactive", "degraded", "blocked"]
+          },
+          "operatorMessage": {
+            "type": "string"
+          },
+          "userMessage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enableHint": {
+            "nullable": true,
+            "type": "string"
           }
         },
-        "required": ["enabled"],
+        "required": [
+          "enabled",
+          "status",
+          "operatorMessage",
+          "userMessage",
+          "enableHint"
+        ],
         "additionalProperties": false,
         "description": "Semantica ontology sidecar."
       },
@@ -23357,12 +23468,85 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Whether MEM0_ENABLED is on for this process."
+            "description": "Whether the sidecar env toggle is on."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "inactive", "degraded", "blocked"]
+          },
+          "operatorMessage": {
+            "type": "string"
+          },
+          "userMessage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enableHint": {
+            "nullable": true,
+            "type": "string"
           }
         },
-        "required": ["enabled"],
+        "required": [
+          "enabled",
+          "status",
+          "operatorMessage",
+          "userMessage",
+          "enableHint"
+        ],
         "additionalProperties": false,
         "description": "Mem0 memory sidecar."
+      },
+      "AdminDependenciesPostgresExtensions": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["active", "inactive", "degraded", "blocked"]
+          },
+          "operatorMessage": {
+            "type": "string"
+          },
+          "userMessage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enableHint": {
+            "nullable": true,
+            "type": "string"
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDependenciesPostgresExtensionsExtensions"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "operatorMessage",
+          "userMessage",
+          "enableHint",
+          "extensions"
+        ],
+        "additionalProperties": false,
+        "description": "Installed Postgres extensions (vector / pg_trgm / zhparser) and soft-degrade hints for plain PG."
+      },
+      "AdminDependenciesPostgresExtensionsExtensions": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["vector", "pg_trgm", "zhparser"]
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "present", "role"],
+        "additionalProperties": false
       },
       "AdminDependenciesCapabilities": {
         "type": "object",
@@ -23389,6 +23573,27 @@
                 "type": "string"
               }
             ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "inactive", "degraded", "blocked"]
+          },
+          "operatorMessage": {
+            "type": "string",
+            "description": "Operator-facing explanation of the current posture."
+          },
+          "userMessage": {
+            "nullable": true,
+            "description": "End-user hint when the off/degraded state is user-visible.",
+            "type": "string"
+          },
+          "enableHint": {
+            "nullable": true,
+            "description": "How to enable or leave degraded mode; null when healthy.",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
           },
           "composeProfile": {
             "type": "string"
@@ -23431,7 +23636,17 @@
             }
           }
         },
-        "required": ["id", "kind", "label", "envKey", "declared"],
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "envKey",
+          "declared",
+          "status",
+          "operatorMessage",
+          "userMessage",
+          "enableHint"
+        ],
         "additionalProperties": false
       },
       "AdminDependenciesCapabilitiesSidecarBackends": {
@@ -26566,6 +26781,21 @@
         "required": ["input", "toolUse", "structuredOutput"],
         "additionalProperties": false
       },
+      "AssistantCapabilitiesResponseDeploymentNotices": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable notice code for client l10n."
+          },
+          "message": {
+            "type": "string",
+            "description": "English fallback prose; not a substitute for client l10n."
+          }
+        },
+        "required": ["code", "message"],
+        "additionalProperties": false
+      },
       "AssistantCapabilitiesResponseTools": {
         "type": "object",
         "properties": {
@@ -26638,9 +26868,16 @@
               "model_tool_unsupported",
               "not_implemented",
               "retrieval_unavailable",
+              "ontology_unavailable",
+              "hypergraph_unavailable",
               "connector_unavailable",
               "connector_auth_expired"
             ]
+          },
+          "disabledMessage": {
+            "nullable": true,
+            "description": "English fallback prose when disabled; clients should localize disabledReason first.",
+            "type": "string"
           }
         },
         "required": [
@@ -26649,7 +26886,8 @@
           "permittedByUser",
           "enabled",
           "implemented",
-          "disabledReason"
+          "disabledReason",
+          "disabledMessage"
         ],
         "additionalProperties": false
       },

@@ -19,10 +19,10 @@ x-lucent-owner: backend
 可插拔组件只允许两种声明（目录：`apps/monolith/src/config/capabilities/catalog.ts`；
 `GET /api/v1/admin/dependencies` 的 `capabilities` 数组按此解析）：
 
-| 形态       | env 形状                                  | 例子                                                                                                   |
-| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **toggle** | `FOO_ENABLED=true\|false`                 | `LIGHTRAG_ENABLED`、`MEM0_ENABLED`、`MCP_ENABLED`、`ADMIN_API_ENABLED`、`OTEL_ENABLED`                 |
-| **choice** | `FOO_PROVIDER` / `FOO_DRIVER` / mode 枚举 | `STORAGE_PROVIDER`、`MAIL_DRIVER`、`AI_PROVIDER`、`PUSH_PROVIDER`、`OTEL_EXPORTER_MODE`、`WORKER_MODE` |
+| 形态       | env 形状                                  | 例子                                                                                                                      |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **toggle** | `FOO_ENABLED=true\|false`                 | `LIGHTRAG_ENABLED`、`MEM0_ENABLED`、`MCP_ENABLED`、`ADMIN_API_ENABLED`、`OTEL_ENABLED`                                    |
+| **choice** | `FOO_PROVIDER` / `FOO_DRIVER` / mode 枚举 | `STORAGE_PROVIDER`、`MAIL_DRIVER`、`AI_PROVIDER`、`VECTOR_PROVIDER`、`PUSH_PROVIDER`、`OTEL_EXPORTER_MODE`、`WORKER_MODE` |
 
 所有权：
 
@@ -42,6 +42,9 @@ x-lucent-owner: backend
   `external` 时自备 OTLP 端点。
 - `PUSH_PROVIDER`：`none` / `log` / `jpush`。遗留 `JPUSH_ENABLED=true` 仅在
   `PUSH_PROVIDER` 为默认 `none` 时仍选用 jpush。
+- `VECTOR_PROVIDER`：`pgvector`（默认，需 `CREATE EXTENSION vector`）/
+  `milvus` / `qdrant` / `chroma` / `none`。外置时分别要求 `MILVUS_URL` /
+  `QDRANT_URL` / `CHROMA_URL`。LightRAG 自有向量库仍在 sidecar env。
 - `ADMIN_CONSOLE_ENABLED` 只管 `/admin` SPA 挂载；`ADMIN_API_ENABLED` 控制是否装载
   `AdminModule`（`/api/v1/admin/*`）。
 
@@ -176,6 +179,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `ASSISTANT_MODEL_ENCRYPTION_KEY`          | 否   | —                           | 助手模型凭据加密密钥（base64，32 字节）                                                                                                 |
 | `ASSISTANT_MODEL_OAUTH_APPS`              | 否   | —                           | 助手模型 OAuth 应用 client id/secret 的 JSON 配置                                                                                       |
 | `ASSISTANT_MODEL_OAUTH_CALLBACK_URL`      | 否   | —                           | 助手模型 OAuth 服务端回调地址                                                                                                           |
+| `CHROMA_URL`                              | 否   | —                           | Chroma HTTP 基址（VECTOR_PROVIDER=chroma），如 http://localhost:8000                                                                    |
 | `CONNECTOR_ENCRYPTION_KEY`                | 否   | —                           | 连接器凭据加密密钥（base64，32 字节）                                                                                                   |
 | `CORS_ORIGIN`                             | 否   | 空串                        | 允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外                                                                                      |
 | `DATABASE_CONNECT_TIMEOUT_MS`             | 否   | `5000`                      | 新建 PostgreSQL 连接的 TCP 超时（毫秒）                                                                                                 |
@@ -241,6 +245,9 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `METRICS_ENABLED`                         | 否   | `true`                      | 是否暴露 Prometheus 指标端点                                                                                                            |
 | `METRICS_PASSWORD`                        | 否   | —                           | 指标端点的 Basic Auth 口令                                                                                                              |
 | `METRICS_USER`                            | 否   | —                           | 指标端点的 Basic Auth 用户名；留空则不启用鉴权                                                                                          |
+| `MILVUS_PASSWORD`                         | 否   | —                           | Milvus 密码（可选）                                                                                                                     |
+| `MILVUS_URL`                              | 否   | —                           | Milvus 地址（VECTOR_PROVIDER=milvus），如 localhost:19530                                                                               |
+| `MILVUS_USERNAME`                         | 否   | —                           | Milvus 用户名（可选）                                                                                                                   |
 | `MIN_CLIENT_VERSION`                      | 否   | —                           | 允许访问的最低客户端版本；低于此版本由客户端提示升级                                                                                    |
 | `NEO4J_DATABASE`                          | 否   | —                           | Neo4j 数据库名                                                                                                                          |
 | `NEO4J_PASSWORD`                          | 否   | —                           | Neo4j 口令；只从环境注入                                                                                                                |
@@ -264,6 +271,8 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `PROXY_DOMAIN`                            | 否   | —                           | 反代对外域名（ACME 与 Host）；REVERSE_PROXY≠none 时必填                                                                                 |
 | `PUBLIC_BASE_URL`                         | 否   | `http://localhost:3000`     | 对外可达的基础地址，用于生成回调、分享与下载链接                                                                                        |
 | `PUSH_PROVIDER`                           | 否   | `none`                      | 推送实现：none 关闭 / log 仅记日志 / jpush 极光；选 jpush 时才要求密钥                                                                  |
+| `QDRANT_API_KEY`                          | 否   | —                           | Qdrant API key（可选）                                                                                                                  |
+| `QDRANT_URL`                              | 否   | —                           | Qdrant HTTP 基址（VECTOR_PROVIDER=qdrant），如 http://localhost:6333                                                                    |
 | `QQ_APP_ID`                               | 否   | —                           | QQ 互联 AppID                                                                                                                           |
 | `QQ_APP_SECRET`                           | 否   | —                           | QQ 互联 AppKey                                                                                                                          |
 | `QQ_REDIRECT_URI`                         | 否   | —                           | QQ 登录回调地址                                                                                                                         |
@@ -325,6 +334,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `TRUST_PROXY`                             | 否   | —                           | 是否信任反向代理传来的 X-Forwarded-* 头；只有确实位于可信代理之后才可开启                                                               |
 | `TURNSTILE_SECRET_KEY`                    | 否   | —                           | Cloudflare Turnstile 服务端校验密钥；留空则不启用                                                                                       |
 | `TURNSTILE_SITE_KEY`                      | 否   | —                           | Turnstile 站点公钥，由 GET /auth/captcha 下发给客户端                                                                                   |
+| `VECTOR_PROVIDER`                         | 否   | `pgvector`                  | 助手段落向量库：pgvector（库内默认）/ milvus                                                                                            | qdrant  | chroma（外置）/ none 关闭；外置需对应 URL      |
 | `VERIFICATION_CODE_LENGTH`                | 否   | `6`                         | 验证码位数                                                                                                                              |
 | `VERIFICATION_CODE_TTL_MS`                | 否   | `300000`                    | 邮箱验证码有效期（毫秒）                                                                                                                |
 | `VERIFICATION_COOLDOWN_MS`                | 否   | `60000`                     | 同一邮箱再次发送验证码的冷却时间（毫秒）                                                                                                |

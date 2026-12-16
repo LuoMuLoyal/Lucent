@@ -120,7 +120,7 @@ BYO：不起 profile，只配 `SEMANTICA_BASE_URL` / `NEO4J_URI` / `HYPERGRAPH_G
 - 预设 **lite / standard / full**，或改为逐项选择
 - 图谱开或关，以及开哪些（semantica / hypergraph / LightRAG；前两者并存，不是互斥）
 - 对象存储：`local` 或 `s3`（`s3` 带 `rustfs` profile；`local` 不带）
-- Postgres：内置服务，或外部实例（只接受带 `vector` 与 `zhparser` 的 PostgreSQL；见第七节）
+- Postgres：内置服务，或外部实例（必装 `pg_trgm`；`VECTOR_PROVIDER=pgvector` 时再要 `vector`；`zhparser` 可选，见 docker/postgres/README 与 admin `postgresExtensions`）
 - 依赖要求 AI 时，询问 provider 与 key（`AI_PROVIDER` 今天的取值是 `openai-compatible` 或空）
 
 然后：生成仍为空的密钥、写文件、检查端口占用与可用内存、可选执行 `docker compose up -d`。
@@ -218,7 +218,8 @@ docker run --rm --env-file .env <lucent image> doctor
 
 ## 七、已知缺口
 
-1. **数据库只有 PostgreSQL。** Prisma provider 与 `vector` / `zhparser` 扩展绑在这一种库上。安装器只提供「内置 Postgres」与「外部 Postgres」。外部实例必须能 `CREATE EXTENSION vector` 与 `zhparser`。不提供 MySQL / SQLite。今天 `postgres` 服务在 core 里、没有 profile；选外部时必须能不启动内置库（给该服务加 profile，lite 预设默认包含它）。
+1. **关系库仍是 PostgreSQL（Prisma）。** 安装器只提供「内置 Postgres」与「外部 Postgres」。外部实例必装 `pg_trgm`；默认 `VECTOR_PROVIDER=pgvector` 时还需 `vector`；`zhparser` 可选（无则 soft-degrade）。段落向量可改挂 `milvus` / `qdrant` / `chroma` / `none`，与关系库解耦。不提供 MySQL / SQLite（另立大项）。今天 `postgres` 服务在 core 里、没有 profile；选外部时必须能不启动内置库（给该服务加 profile，lite 预设默认包含它）。
+
 2. **图组件主站 profile（已落地 2026-12-16）。** 仍待：安装器把 profile 与 BYO URL 写进问答；内存提示带上 Neo4j 基线。
 3. **目录「按取值选 profile」与依赖（部分已落地）。** 2026-12-16 起 `catalog.ts` 已有
    `profilesByChoice` / `requires` / `conflicts` / `backendOwnership`；`storage` 仅

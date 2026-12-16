@@ -292,6 +292,30 @@
       "note": "Edge only — no docker.sock. Set PROXY_DOMAIN + TRUST_PROXY=true. Caddy/Traefik: ACME (optional PROXY_ACME_EMAIL). Nginx: mount certs under infra/proxy/certs. Do not enable more than one proxy profile."
     },
     {
+      "id": "vector",
+      "kind": "choice",
+      "envKey": "VECTOR_PROVIDER",
+      "label": "Vector store (assistant passages)",
+      "defaultDeclared": "pgvector",
+      "profilesByChoice": {
+        "pgvector": null,
+        "milvus": null,
+        "qdrant": null,
+        "chroma": null,
+        "none": null
+      },
+      "nestModule": "AssistantModule (VectorStoreFactory)",
+      "choices": [
+        "pgvector",
+        "milvus",
+        "qdrant",
+        "chroma",
+        "none"
+      ],
+      "backendOwnership": "lucent",
+      "note": "Lucent-owned passage embeddings (DrugBank etc.). Default pgvector needs CREATE EXTENSION vector. External: MILVUS_URL / QDRANT_URL / CHROMA_URL. LightRAG keeps its own store in sidecar env."
+    },
+    {
       "id": "push",
       "kind": "choice",
       "envKey": "PUSH_PROVIDER",
@@ -743,6 +767,42 @@
       },
       "DATABASE_URL": {
         "description": "PostgreSQL 连接串，必须带 schema 参数",
+        "type": "string"
+      },
+      "VECTOR_PROVIDER": {
+        "default": "pgvector",
+        "description": "助手段落向量库：pgvector（库内默认）/ milvus|qdrant|chroma（外置）/ none 关闭；外置需对应 URL",
+        "type": "string",
+        "enum": [
+          "pgvector",
+          "milvus",
+          "qdrant",
+          "chroma",
+          "none"
+        ]
+      },
+      "MILVUS_URL": {
+        "description": "Milvus 地址（VECTOR_PROVIDER=milvus），如 localhost:19530",
+        "type": "string"
+      },
+      "MILVUS_USERNAME": {
+        "description": "Milvus 用户名（可选）",
+        "type": "string"
+      },
+      "MILVUS_PASSWORD": {
+        "description": "Milvus 密码（可选）",
+        "type": "string"
+      },
+      "QDRANT_URL": {
+        "description": "Qdrant HTTP 基址（VECTOR_PROVIDER=qdrant），如 http://localhost:6333",
+        "type": "string"
+      },
+      "QDRANT_API_KEY": {
+        "description": "Qdrant API key（可选）",
+        "type": "string"
+      },
+      "CHROMA_URL": {
+        "description": "Chroma HTTP 基址（VECTOR_PROVIDER=chroma），如 http://localhost:8000",
         "type": "string"
       },
       "LANGGRAPH_CHECKPOINTER_SCHEMA": {
@@ -1749,6 +1809,7 @@
       "THROTTLE_DISABLED",
       "SSE_MAX_CONNECTIONS",
       "SSE_MAX_CONNECTIONS_PER_USER",
+      "VECTOR_PROVIDER",
       "LANGGRAPH_CHECKPOINTER_SCHEMA",
       "RABBITMQ_EXCHANGE",
       "RABBITMQ_CONFIRM_TIMEOUT_SECONDS",
@@ -1855,6 +1916,7 @@
         "admin_api": true,
         "admin_console": true,
         "reverse_proxy": "none",
+        "vector": "pgvector",
         "push": "none",
         "otel": true,
         "otel_exporter": "external",
@@ -1882,6 +1944,7 @@
         "admin_api": true,
         "admin_console": true,
         "reverse_proxy": "none",
+        "vector": "pgvector",
         "push": "none",
         "otel": true,
         "otel_exporter": "bundled",
@@ -1913,6 +1976,7 @@
         "admin_api": true,
         "admin_console": true,
         "reverse_proxy": "none",
+        "vector": "pgvector",
         "push": "none",
         "otel": true,
         "otel_exporter": "bundled",

@@ -16,14 +16,26 @@ autoconf/automake/libtool）。
 
 ## 扩展集
 
-| 扩展       | 来源                  | 用途                         |
-| ---------- | --------------------- | ---------------------------- |
-| `pgvector` | 基底镜像自带          | Lucent 自身向量检索          |
-| `pg_trgm`  | PostgreSQL contrib    | 药品检索模糊匹配（迁移里建） |
-| `zhparser` | 自建编译（SCWS 分词） | 中文药品检索的词边界切分     |
+| 扩展       | 来源                  | 必需？ | 用途                                                     |
+| ---------- | --------------------- | ------ | -------------------------------------------------------- |
+| `pgvector` | 基底镜像自带          | 条件   | `VECTOR_PROVIDER=pgvector` 时的段落向量检索              |
+| `pg_trgm`  | PostgreSQL contrib    | 是     | 药品检索 GIN 三元组索引（迁移 `CREATE EXTENSION`）       |
+| `zhparser` | 自建编译（SCWS 分词） | 否     | 中文 FTS 配置；应用热路径用 ILIKE/contains，无此扩展可跑 |
 
 `zhparser` 的 `.so` 动态链接 SCWS（`/usr/local/lib/libscws.so`），
 词典与规则在 `/usr/share/postgresql/19/tsearch_data/`。
+
+## 普通 / 外部 Postgres
+
+不必绑定 lucent-db 镜像。外部实例只要：
+
+1. **必装** `pg_trgm`（否则含 `gin_trgm_ops` 的迁移会失败）
+2. **当** `VECTOR_PROVIDER=pgvector`（默认）时再装 `vector`；若改用
+   `milvus` / `qdrant` / `chroma` / `none`，库内可不装 pgvector
+3. **可选** `zhparser`——缺省时 admin `/dependencies` 的
+   `postgresExtensions` 记为 soft-degrade，药品搜索仍可用
+
+运行时探测见 Nest `PostgresExtensionProbeService`（admin dependencies）。
 
 ## 启用扩展
 
@@ -31,8 +43,9 @@ autoconf/automake/libtool）。
 
 ```sql
 \c lucent
-CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS zhparser;   -- 需要时
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS vector;      -- VECTOR_PROVIDER=pgvector
+CREATE EXTENSION IF NOT EXISTS zhparser;   -- 可选
 ```
 
 ## 两个 database：`lucent`（开发）与 `test`（e2e）
