@@ -1,0 +1,27 @@
+services:
+  # ── Grafana LGTM all-in-one（自托管 lite 可观测后端）────────────
+  # 收 OTLP（4317/4318），内含 Loki / Grafana / Tempo / Mimir / Pyroscope 等。
+  # 主站 collector 设 OBSERVABILITY_SINK=grafana 且
+  # OTEL_SINK_ENDPOINT=http://lgtm:4318（同机）或监控机公网可达地址。
+  #
+  # UI 默认 :3000（与 Lucent app 冲突时改宿主机映射）。
+  # 仅用于自托管 / 试用，不是现网 Victoria 三机模型的替代文档。
+  lgtm:
+    image: ${LGTM_IMAGE:-grafana/otel-lgtm:0.8.1}
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: ${LGTM_ANONYMOUS:-false}
+    ports:
+      - '${LGTM_UI_PORT:-3001}:3000'
+      - '${LGTM_OTLP_GRPC_PORT:-4317}:4317'
+      - '${LGTM_OTLP_HTTP_PORT:-4318}:4318'
+    volumes:
+      - lgtm-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+volumes:
+  lgtm-data:
