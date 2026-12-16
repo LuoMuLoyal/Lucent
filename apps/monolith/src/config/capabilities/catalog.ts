@@ -156,7 +156,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
           'POSTGRES_HOST',
           'POSTGRES_DATABASE',
         ],
-        note: 'PGKVStorage + PGVectorStorage + PGTableGraphStorage + PGDocStatusStorage. Do not change after ingest.',
+        note: 'PGKVStorage + PGVectorStorage + PGTableGraphStorage + PGDocStatusStorage. Do not change after ingest. Independent of Lucent VECTOR_PROVIDER.',
       },
       {
         id: 'neo4j-graph',
@@ -187,8 +187,42 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
         ],
         note: 'LIGHTRAG_GRAPH_STORAGE=MemgraphStorage (upstream official). Compose profile memgraph or BYO bolt URI. Do not co-start with neo4j (same default Bolt port). Empty store only.',
       },
+      {
+        id: 'milvus-vector',
+        label: 'Milvus vector + keep KV/graph as configured',
+        envKeys: [
+          'LIGHTRAG_VECTOR_STORAGE',
+          'MILVUS_URI',
+          'MILVUS_USER',
+          'MILVUS_PASSWORD',
+          'MILVUS_DB_NAME',
+        ],
+        note: 'Set LIGHTRAG_VECTOR_STORAGE=MilvusVectorDBStorage in infra/lightrag/.env (sidecar keys, not Lucent VECTOR_PROVIDER / MILVUS_URL). Empty store only.',
+      },
+      {
+        id: 'qdrant-vector',
+        label: 'Qdrant vector + keep KV/graph as configured',
+        envKeys: [
+          'LIGHTRAG_VECTOR_STORAGE',
+          'QDRANT_URL',
+          'QDRANT_API_KEY',
+          'QDRANT_COLLECTION_NAME',
+        ],
+        note: 'Set LIGHTRAG_VECTOR_STORAGE=QdrantVectorDBStorage in infra/lightrag/.env. Empty store only; not Lucent VECTOR_PROVIDER.',
+      },
+      {
+        id: 'chroma-vector',
+        label: 'Chroma vector + keep KV/graph as configured',
+        envKeys: [
+          'LIGHTRAG_VECTOR_STORAGE',
+          'CHROMA_URL',
+          'CHROMA_COLLECTION_NAME',
+        ],
+        note: 'Set LIGHTRAG_VECTOR_STORAGE=ChromaVectorDBStorage in infra/lightrag/.env when the sidecar image supports it. Empty store only.',
+      },
     ],
   },
+
   {
     id: 'semantica',
     kind: 'toggle',

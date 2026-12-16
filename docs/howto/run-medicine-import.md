@@ -266,7 +266,9 @@ divided by expected dimension (768)`，整批文档标 failed。启动日志里�
 > ⚠️ **prompt profile 改动后必须重建容器**才会生效（启动时读取），
 > 改文件不重启 = 静默沿用旧 prompt。
 
-英文侧（DrugBank 叙事字段）走 Lucent 自己的 pgvector，与 LightRAG 无关。
+英文侧（DrugBank 叙事字段）走 Lucent 自己的段落向量（`VECTOR_PROVIDER`，默认
+pgvector；可换 milvus/qdrant/chroma），与 LightRAG 的 `LIGHTRAG_VECTOR_STORAGE`
+无关。灌数脚本与运行时共用 `createLucentVectorStore`。
 两阶段，**默认只跑第一阶段，必须显式加 `--embed` 才灌向量**：
 
 ```bash

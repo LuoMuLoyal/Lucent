@@ -108,6 +108,9 @@ describe('capability catalog', () => {
       'pg-table',
       'neo4j-graph',
       'memgraph-graph',
+      'milvus-vector',
+      'qdrant-vector',
+      'chroma-vector',
     ]);
   });
 
