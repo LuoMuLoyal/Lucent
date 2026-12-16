@@ -64,31 +64,31 @@ title: 终端用户自托管
 
 目录里现有槽位（2026-12-13 代码）：
 
-| id              | 形态   | 主键                    | 目录上的 profile               | 默认  |
-| --------------- | ------ | ----------------------- | ------------------------------ | ----- |
-| `storage`       | choice | `STORAGE_PROVIDER`      | `rustfs`（与选项无关，见缺口） | `s3`  |
-| `mail`          | choice | `MAIL_DRIVER`           | —                              | `log` |
-| `ai`            | choice | `AI_PROVIDER`           | —                              | 空    |
-| `lightrag`      | toggle | `LIGHTRAG_ENABLED`      | `lightrag`                     | 关    |
-| `semantica`     | toggle | `SEMANTICA_ENABLED`     | 无（在 `compose.graph.yaml`）  | 关    |
-| `hypergraph`    | toggle | `HYPERGRAPH_ENABLED`    | 无（在 `compose.graph.yaml`）  | 关    |
-| `mem0`          | toggle | `MEM0_ENABLED`          | `mem0`                         | 关    |
-| `rnacos`        | toggle | `RNACOS_ENABLED`        | `rnacos`                       | 关    |
-| `mcp`           | toggle | `MCP_ENABLED`           | —                              | 关    |
-| `admin_api`     | toggle | `ADMIN_API_ENABLED`     | —                              | 开    |
-| `admin_console` | toggle | `ADMIN_CONSOLE_ENABLED` | —                              | 开    |
-| `jpush`         | toggle | `JPUSH_ENABLED`         | —                              | 关    |
-| `otel`          | toggle | `OTEL_ENABLED`          | `observability`                | 开    |
-| `langfuse`      | toggle | `LANGFUSE_ENABLED`      | —                              | 关    |
-| `metrics`       | toggle | `METRICS_ENABLED`       | —                              | 开    |
+| id              | 形态   | 主键                    | 目录上的 profile                        | 默认  |
+| --------------- | ------ | ----------------------- | --------------------------------------- | ----- |
+| `storage`       | choice | `STORAGE_PROVIDER`      | `rustfs`（与选项无关，见缺口）          | `s3`  |
+| `mail`          | choice | `MAIL_DRIVER`           | —                                       | `log` |
+| `ai`            | choice | `AI_PROVIDER`           | —                                       | 空    |
+| `lightrag`      | toggle | `LIGHTRAG_ENABLED`      | `lightrag`                              | 关    |
+| `semantica`     | toggle | `SEMANTICA_ENABLED`     | `semantica`（主站可 include；BYO 不起） | 关    |
+| `hypergraph`    | toggle | `HYPERGRAPH_ENABLED`    | `hypergraph`（同上）                    | 关    |
+| `mem0`          | toggle | `MEM0_ENABLED`          | `mem0`                                  | 关    |
+| `rnacos`        | toggle | `RNACOS_ENABLED`        | `rnacos`                                | 关    |
+| `mcp`           | toggle | `MCP_ENABLED`           | —                                       | 关    |
+| `admin_api`     | toggle | `ADMIN_API_ENABLED`     | —                                       | 开    |
+| `admin_console` | toggle | `ADMIN_CONSOLE_ENABLED` | —                                       | 开    |
+| `jpush`         | toggle | `JPUSH_ENABLED`         | —                                       | 关    |
+| `otel`          | toggle | `OTEL_ENABLED`          | `observability`                         | 开    |
+| `langfuse`      | toggle | `LANGFUSE_ENABLED`      | —                                       | 关    |
+| `metrics`       | toggle | `METRICS_ENABLED`       | —                                       | 开    |
 
 `compose.yaml` 里还有 `mq`、`worker`、`orchestrator`、`sentinel` 四个 profile 没有对应槽位。
 一致性检查要能表达「有意不进安装器」的豁免，否则第 1 步的 CI 会对不上。
 
-图组件今天不在主站 profile 里：`compose.graph.yaml` 整文件是一台图库机，包含
-`compose/graph/neo4j.yaml`、`compose/graph/semantica.yaml`、`compose/graph/hypergraph.yaml`。
-本体图谱（Neo4j + semantica）与知识超图谱（TypeDB）并存，`compose.graph.yaml` 写明两者互不替代。
-Neo4j 内存基线是 heap 512m + pagecache 256m（`compose/graph/neo4j.yaml`，RSS 约 1.2 GiB）。
+图组件已带 profile，并被主站 `compose.yaml` include（默认不起）：`neo4j` /
+`semantica` / `hypergraph`。图库机用 `.env` 的 `COMPOSE_PROFILES=neo4j,semantica,hypergraph`。
+BYO：不起 profile，只配 `SEMANTICA_BASE_URL` / `NEO4J_URI` / `HYPERGRAPH_GRPC_TARGET`。
+本体图谱与知识超图谱仍并存、互不替代。Neo4j 内存基线 heap 512m + pagecache 256m。
 
 管理员脚本 `pnpm admin:seed`（`apps/monolith/scripts/admin/seed-admin.ts`）要求邮箱对应的用户
 已经 `active` 且邮箱已验证，然后 upsert 管理员角色。它不创建用户。
@@ -219,7 +219,7 @@ docker run --rm --env-file .env <lucent image> doctor
 ## 七、已知缺口
 
 1. **数据库只有 PostgreSQL。** Prisma provider 与 `vector` / `zhparser` 扩展绑在这一种库上。安装器只提供「内置 Postgres」与「外部 Postgres」。外部实例必须能 `CREATE EXTENSION vector` 与 `zhparser`。不提供 MySQL / SQLite。今天 `postgres` 服务在 core 里、没有 profile；选外部时必须能不启动内置库（给该服务加 profile，lite 预设默认包含它）。
-2. **图组件在主站 compose 之外。** Neo4j、semantica、hypergraph 要变成主站 profile，或变成单机可以 `include` 的 addon，使一台机器能按 `COMPOSE_PROFILES` 拉起。内存提示至少带上 Neo4j 已有基线（heap 512m + pagecache 256m）。
+2. **图组件主站 profile（已落地 2026-12-16）。** 仍待：安装器把 profile 与 BYO URL 写进问答；内存提示带上 Neo4j 基线。
 3. **目录「按取值选 profile」与依赖（部分已落地）。** 2026-12-16 起 `catalog.ts` 已有
    `profilesByChoice` / `requires` / `conflicts` / `backendOwnership`；`storage` 仅
    `s3→rustfs`；`PUSH_PROVIDER` / `OTEL_EXPORTER_MODE` / LightRAG sidecar 后端菜单已声明。
@@ -233,7 +233,7 @@ docker run --rm --env-file .env <lucent image> doctor
 ## 八、实施顺序
 
 1. 扩展 catalog（字段、预设、测试）、导出 `capabilities.json`、CI 与 compose profile / `.env` 模板对账，并生成 `.env.lite.example`。
-2. 图组件进入主站 compose 的 profile（或单机可 include 的 addon）；内置 Postgres 改为可关闭。
+2. ~~图组件进入主站 compose 的 profile~~（已落地）；内置 Postgres 改为可关闭。
 3. `doctor` 命令（镜像入口，复用 zod）。到这里，直接改文件的路径闭合。
 4. Go CLI `lucent init`（含 `--preset` / `--yes`、密钥幂等、端口与内存检查、可选 `compose up`）。
 5. 首次创建管理员。
