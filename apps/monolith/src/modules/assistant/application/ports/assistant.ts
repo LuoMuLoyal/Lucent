@@ -1,8 +1,10 @@
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import type {
   ContextSource,
   ToolDisabledReason,
   ToolName,
 } from '../../domain/policies/tool-permission.js';
+import type { ModelExecutionBinding } from '../../../models/index.js';
 
 export interface AssistantRuntimeCapabilities {
   phase: 'foundation';
@@ -271,4 +273,8 @@ export interface AssistantToolExecutionContext {
   memoryEnabled: boolean;
   /** Arguments of the tool call currently being executed (empty when the tool takes none). */
   toolArgs?: Record<string, unknown>;
+  /** Turn-scoped model binding, carried into tool-internal generation calls. */
+  modelBinding?: ModelExecutionBinding | null;
+  /** Turn-scoped chat model constructed from `modelBinding`. */
+  chatModel?: BaseChatModel | null;
 }

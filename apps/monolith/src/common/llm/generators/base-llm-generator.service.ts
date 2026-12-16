@@ -14,6 +14,7 @@ import {
 import { JsonOutputKeyToolsParser } from '@langchain/core/output_parsers/openai_tools';
 import { ChatGenerationChunk } from '@langchain/core/outputs';
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import type { ZodObject, ZodType } from 'zod';
 import type { LlmRole, LlmRuntimePort } from '../llm-runtime.port.js';
 import { AI_MODEL_TIMEOUT_MS } from '../../../config/app-defaults.constants.js';
@@ -97,17 +98,26 @@ export abstract class BaseLlmGeneratorService<
    * attributes. Success sets the span to OK; failures record the exception and
    * mark the span ERROR before re-throwing.
    */
-  async generate(context: TContext, promptCopy: TPromptCopy): Promise<TOutput> {
+  async generate(
+    context: TContext,
+    promptCopy: TPromptCopy,
+    override?: {
+      readonly chatModel?: BaseChatModel;
+      readonly modelName?: string;
+    },
+  ): Promise<TOutput> {
     return llmTracer.startActiveSpan(
       `llm.${this.options.streamName}.generate`,
       async (span) => {
         span.setAttribute('llm.model_role', this.modelRole);
         span.setAttribute(
           'llm.model_name',
-          this.llmRuntimeService.getModelName(this.modelRole) ?? 'unknown',
+          override?.modelName ??
+            this.llmRuntimeService.getModelName(this.modelRole) ??
+            'unknown',
         );
         try {
-          const result = await this.runGenerate(context, promptCopy);
+          const result = await this.runGenerate(context, promptCopy, override);
           span.setStatus({ code: SpanStatusCode.OK });
           return result;
         } catch (error) {
@@ -133,12 +143,18 @@ export abstract class BaseLlmGeneratorService<
   private async runGenerate(
     context: TContext,
     promptCopy: TPromptCopy,
+    override?: {
+      readonly chatModel?: BaseChatModel;
+      readonly modelName?: string;
+    },
   ): Promise<TOutput> {
-    const model = this.createStructuredOutputModel();
+    const model = this.createStructuredOutputModel(override?.chatModel);
     const messages = this.buildMessages(context, promptCopy);
     const start = performance.now();
     const modelName =
-      this.llmRuntimeService.getModelName(this.modelRole) ?? 'unknown';
+      override?.modelName ??
+      this.llmRuntimeService.getModelName(this.modelRole) ??
+      'unknown';
 
     // Langfuse trace identity. The handler only becomes meaningful once
     // `src/tracing.ts` registered the span processor; with tracing off this
@@ -382,14 +398,15 @@ export abstract class BaseLlmGeneratorService<
     ];
   }
 
-  private createStructuredOutputModel() {
-    return this.llmRuntimeService
-      .createChatModel(this.modelRole, MODEL_OPTIONS)
-      .withStructuredOutput(this.schema, {
-        name: this.options.toolName,
-        method: 'functionCalling',
-        strict: true,
-      });
+  private createStructuredOutputModel(baseModel?: BaseChatModel) {
+    const model: BaseChatModel =
+      baseModel ??
+      this.llmRuntimeService.createChatModel(this.modelRole, MODEL_OPTIONS);
+    return model.withStructuredOutput(this.schema, {
+      name: this.options.toolName,
+      method: 'functionCalling',
+      strict: true,
+    });
   }
 
   private createStreamingModel() {

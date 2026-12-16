@@ -155,7 +155,7 @@ export class AssistantToolOntologyReasoningService {
       });
     }
 
-    if (!this.cypherGenerator.hasLanguageModel()) {
+    if (context.chatModel == null && !this.cypherGenerator.hasLanguageModel()) {
       return this.buildUnavailableEnvelope({
         question,
         limitInfo,
@@ -225,6 +225,14 @@ export class AssistantToolOntologyReasoningService {
             attempt,
           },
           {},
+          {
+            ...(context.chatModel != null
+              ? { chatModel: context.chatModel }
+              : {}),
+            ...(context.modelBinding != null
+              ? { modelName: context.modelBinding.modelName }
+              : {}),
+          },
         );
       } catch (error) {
         this.logger.warn(

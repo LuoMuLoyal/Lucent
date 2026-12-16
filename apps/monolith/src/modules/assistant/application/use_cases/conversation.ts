@@ -15,7 +15,7 @@
  * string reaching the client.
  */
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { trace } from '@opentelemetry/api';
 import {
   createDomainFailure,
@@ -42,6 +42,7 @@ import {
   type ConversationSummary,
 } from '../../domain/conversation/conversations.js';
 import { AssistantMemoryService } from '../services/memory.js';
+import { ModelExecutionService } from '../../../models/index.js';
 
 /** How many conversations the list endpoint returns. */
 export const RECENT_CONVERSATION_LIMIT = 20;
@@ -91,6 +92,8 @@ export class Conversations {
     private readonly repository: ConversationRepositoryPort,
     private readonly memoryService: AssistantMemoryService,
     private readonly llmRuntimeService: LlmRuntimeService,
+    @Optional()
+    private readonly modelExecution?: ModelExecutionService,
   ) {}
 
   // ── reads (read models; never load the aggregate) ─────────────────────
@@ -319,17 +322,28 @@ export class Conversations {
     const firstUserMessage = messages.find(
       (message) => message.role === 'user',
     );
-    if (
-      firstUserMessage == null ||
-      !this.llmRuntimeService.hasRoleConfig('chat')
-    ) {
+    if (firstUserMessage == null) {
       return;
     }
     try {
-      const model = this.llmRuntimeService.createChatModel(
-        'chat',
-        TITLE_MODEL_OPTIONS,
-      );
+      let model;
+      if (this.modelExecution != null) {
+        const resolved = await this.modelExecution.resolveTurnModel(
+          record.userId,
+        );
+        if (resolved.binding == null) {
+          return;
+        }
+        model = this.modelExecution.createChatModel(resolved.binding);
+      } else {
+        if (!this.llmRuntimeService.hasRoleConfig('chat')) {
+          return;
+        }
+        model = this.llmRuntimeService.createChatModel(
+          'chat',
+          TITLE_MODEL_OPTIONS,
+        );
+      }
       const response = await model.invoke([
         { role: 'system', content: TITLE_REFINEMENT_SYSTEM_PROMPT },
         { role: 'user', content: firstUserMessage.content },

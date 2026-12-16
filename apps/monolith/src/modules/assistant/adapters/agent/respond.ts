@@ -65,6 +65,8 @@ function extractContent(response: unknown): string {
 export function buildRespondNode(deps: {
   createModel: () => BaseChatModel;
   respondCache?: AssistantRespondCache;
+  /** Scopes the simple-chat cache to a user and model binding when set. */
+  cacheKeyPrefix?: string;
   onText?: (text: string) => void | Promise<void>;
   /** Loop cap for this build; the code baseline when absent. */
   maxToolLoops?: () => number;
@@ -84,8 +86,12 @@ export function buildRespondNode(deps: {
       deps.respondCache != null &&
       typeof state.userMessage === 'string' &&
       state.userMessage.length > 0;
+    const scopePrefix =
+      deps.cacheKeyPrefix != null && deps.cacheKeyPrefix.length > 0
+        ? `${deps.cacheKeyPrefix}:`
+        : '';
     const cacheKey = cacheable
-      ? `assistant:simple-chat:${state.locale}:${SIMPLE_CHAT_PROMPT_VERSION}:${makeShortHash(state.userMessage)}`
+      ? `assistant:simple-chat:${scopePrefix}${state.locale}:${SIMPLE_CHAT_PROMPT_VERSION}:${makeShortHash(state.userMessage)}`
       : null;
 
     if (state.finalContent != null) {

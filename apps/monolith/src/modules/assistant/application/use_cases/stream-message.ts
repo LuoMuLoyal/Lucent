@@ -6,7 +6,7 @@ import {
   type ResultAsync,
 } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type {
   AssistantMessageDataView,
   AssistantToolDetailView,
@@ -18,6 +18,12 @@ import {
   type AgentRuntimePort,
 } from '../ports/agent-runtime.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
+import type {
+  GeneratedBy,
+  ModelExecutionBinding,
+  ModelExecutionService,
+} from '../../../models/index.js';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { AssistantPolicyService } from '../services/policy.js';
 
 /**
@@ -68,7 +74,56 @@ export class AssistantStreamOrchestratorService {
     private readonly assistantToolExecutor: ToolExecutorPort,
     private readonly assistantConversationService: Conversations,
     private readonly metricsService: MetricsService,
+    @Optional()
+    private readonly modelExecution?: ModelExecutionService,
   ) {}
+
+  /** Resolves the turn binding once, or maps an unusable selection. */
+  private async resolveTurnModel(userId: string): Promise<{
+    readonly model: BaseChatModel;
+    readonly binding: ModelExecutionBinding;
+    readonly generatedBy: GeneratedBy;
+  } | null> {
+    if (this.modelExecution == null) return null;
+    const resolved = await this.modelExecution.createTurnModel(userId);
+    if (resolved.model == null || resolved.resolved.binding == null) {
+      const unavailable = resolved.resolved.unavailable;
+      if (
+        unavailable?.source === 'operator' &&
+        unavailable.reason === 'not_configured'
+      ) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'dependency',
+            code: 'DEPENDENCY_UNAVAILABLE',
+            detail: '助手服务尚未配置',
+          }),
+        );
+      }
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'conflict',
+          code: 'MODEL_NOT_USABLE',
+          errors: {
+            reason: unavailable?.reason ?? 'model_not_usable',
+            source: unavailable?.source ?? 'user',
+          },
+        }),
+      );
+    }
+    const binding = resolved.resolved.binding;
+    const generatedBy = resolved.resolved.generatedBy;
+    if (generatedBy == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'conflict',
+          code: 'MODEL_NOT_USABLE',
+          errors: { reason: 'model_not_usable', source: binding.source },
+        }),
+      );
+    }
+    return { model: resolved.model, binding, generatedBy };
+  }
 
   getFoundationCapabilities(): AssistantRuntimeCapabilities {
     return this.assistantAgentService.describeFoundation();
@@ -110,7 +165,8 @@ export class AssistantStreamOrchestratorService {
       );
     }
 
-    if (!foundation.chatModelConfigured) {
+    const turn = await this.resolveTurnModel(userId);
+    if (this.modelExecution == null && !foundation.chatModelConfigured) {
       throw new DomainFailureException(
         createDomainFailure({
           kind: 'dependency',
@@ -126,6 +182,9 @@ export class AssistantStreamOrchestratorService {
       userMessage: lastUserMessage,
       enabledContextSources: policy.enabledContextSources,
       memoryEnabled: settings.assistantMemoryEnabled,
+      ...(turn != null
+        ? { modelBinding: turn.binding, chatModel: turn.model }
+        : {}),
     };
 
     const conversationResult = await this.assistantAgentService.runConversation(
@@ -145,6 +204,9 @@ export class AssistantStreamOrchestratorService {
         conversationHistory: this.conversationHistory(messages),
         ...(dto.conversationId != null
           ? { conversationId: dto.conversationId }
+          : {}),
+        ...(turn != null
+          ? { chatModel: turn.model, modelBinding: turn.binding }
           : {}),
         buildMemoryBlock: (id) =>
           this.assistantConversationService.buildMemoryBlock(id),
@@ -224,6 +286,9 @@ export class AssistantStreamOrchestratorService {
           messages,
           allowedTools: conversationResult.selectedTools,
           toolResults: conversationResult.toolResults,
+          ...(turn != null
+            ? { chatModel: turn.model, modelName: turn.binding.modelName }
+            : {}),
         },
         onChunk,
       );
@@ -234,7 +299,7 @@ export class AssistantStreamOrchestratorService {
       messages,
       assistantContent: result.content,
       usedTools: result.usedToolNames,
-      generatedBy: null,
+      generatedBy: turn?.generatedBy ?? null,
     });
 
     return {
@@ -243,7 +308,7 @@ export class AssistantStreamOrchestratorService {
       content: result.content,
       generatedAt: nowIsoString(),
       usedTools: result.usedToolNames,
-      generatedBy: null,
+      generatedBy: turn?.generatedBy ?? null,
       proposedActions: conversationResult.toolResults.flatMap(
         (toolResult) => toolResult.proposedActions ?? [],
       ),
@@ -292,24 +357,33 @@ export class AssistantStreamOrchestratorService {
       throw new DomainFailureException(this.conversationNotFound());
     }
 
+    const turn = await this.resolveTurnModel(userId);
     const { checkpointId } =
       await this.assistantAgentService.regenerateLastMessage(
         userId,
         conversationId,
       );
 
+    const cacheKeyPrefix =
+      turn != null && turn.binding.source === 'user'
+        ? `user:${userId}:${turn.binding.bindingKey}`
+        : undefined;
     const { finalContent } =
       await this.assistantAgentService.replayFromCheckpoint(
         conversationId,
         checkpointId,
         (text) => onChunk({ content: text }),
+        {
+          ...(turn != null ? { chatModel: turn.model } : {}),
+          ...(cacheKeyPrefix != null ? { cacheKeyPrefix } : {}),
+        },
       );
 
     await this.assistantConversationService.appendAssistantMessage(
       userId,
       conversationId,
       finalContent,
-      null,
+      turn?.generatedBy ?? null,
     );
 
     return {
@@ -318,7 +392,7 @@ export class AssistantStreamOrchestratorService {
       content: finalContent,
       generatedAt: nowIsoString(),
       usedTools: [],
-      generatedBy: null,
+      generatedBy: turn?.generatedBy ?? null,
       proposedActions: [],
       toolDetails: [],
     };

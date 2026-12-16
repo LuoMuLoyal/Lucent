@@ -20,6 +20,7 @@ import {
 import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';
 import { resolveRuntimePrompt } from '../../../../config/runtime/prompt-registry.js';
 import type { ToolName } from '../../domain/policies/tool-permission.js';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import type {
   AssistantConversationMessage,
   AssistantMessageResult,
@@ -63,20 +64,24 @@ export class AssistantStreamService {
       messages: AssistantConversationMessage[];
       allowedTools: readonly ToolName[];
       toolResults: readonly AssistantToolExecutionResult[];
+      chatModel?: BaseChatModel | null;
+      modelName?: string | null;
     },
     onChunk: (event: AssistantStreamChunkEvent) => void | Promise<void>,
   ): Promise<AssistantMessageResult> {
-    const model = this.llmRuntimeService.createChatModel(
-      'chat',
-      CHAT_MODEL_OPTIONS,
-    );
+    const model =
+      input.chatModel ??
+      this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS);
     const messages = this.buildMessages(
       input.messages,
       input.allowedTools,
       input.toolResults,
     );
     const start = performance.now();
-    const modelName = this.llmRuntimeService.getModelName('chat') ?? 'unknown';
+    const modelName =
+      input.modelName ??
+      this.llmRuntimeService.getModelName('chat') ??
+      'unknown';
     let stream;
     this.circuitBreaker.acquire();
     try {

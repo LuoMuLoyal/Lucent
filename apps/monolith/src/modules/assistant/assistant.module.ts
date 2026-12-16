@@ -38,6 +38,7 @@ import { PrismaConversations } from './infrastructure/persistence/conversations.
 import { Mem0ClientService } from './infrastructure/memory/mem0-client.js';
 import { ASSISTANT_MEMORY_SIDECAR } from './application/ports/memory.js';
 import { ConnectorsModule } from '../connectors/connectors.module.js';
+import { ModelsModule } from '../models/models.module.js';
 import { McpConnectorRegistry } from './infrastructure/mcp/registry.js';
 import { ASSISTANT_EXTERNAL_MCP } from './application/ports/external-mcp.js';
 import { PrismaSummaries } from './infrastructure/persistence/summaries.js';
@@ -86,6 +87,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
   imports: [
     AuthModule,
     ConnectorsModule,
+    ModelsModule,
     LlmCommonModule,
     LlmRuntimeModule,
     MedicinesModule,

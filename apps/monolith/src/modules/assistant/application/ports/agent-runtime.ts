@@ -18,8 +18,10 @@ import type {
   AssistantToolExecutionResult,
   AssistantRuntimeCapabilities,
 } from './assistant.js';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import type { ToolName } from '../../domain/policies/tool-permission.js';
 import type { AssistantAgentMode } from '../../../settings/index.js';
+import type { ModelExecutionBinding } from '../../../models/index.js';
 
 /**
  * What `validate` decided about a turn's tool results.
@@ -95,6 +97,8 @@ export interface AssistantToolCallContext {
   userMessage: string;
   enabledContextSources: readonly string[];
   memoryEnabled: boolean;
+  modelBinding?: ModelExecutionBinding | null;
+  chatModel?: BaseChatModel | null;
 }
 
 /** The graph runtime the stream orchestrator drives. */
@@ -134,6 +138,10 @@ export interface AgentRuntimePort {
        * operator's runtime key; the other two override it for this user.
        */
       agentMode?: AssistantAgentMode;
+      /** Turn-scoped chat model; absent only in hand-built legacy tests. */
+      chatModel?: BaseChatModel | null;
+      /** Turn-scoped immutable binding for tools and cache isolation. */
+      modelBinding?: ModelExecutionBinding | null;
     },
     executeTools: (
       toolCalls: readonly AssistantToolCall[],
@@ -153,6 +161,8 @@ export interface AgentRuntimePort {
       messages: AssistantConversationMessage[];
       allowedTools: readonly ToolName[];
       toolResults: readonly AssistantToolExecutionResult[];
+      chatModel?: BaseChatModel | null;
+      modelName?: string | null;
     },
     onChunk: (event: AssistantStreamChunkEvent) => void | Promise<void>,
   ): Promise<AssistantMessageResult>;
@@ -183,5 +193,9 @@ export interface AgentRuntimePort {
     conversationId: string,
     checkpointId: string,
     onText: (text: string) => void | Promise<void>,
+    options?: {
+      readonly chatModel?: BaseChatModel | null;
+      readonly cacheKeyPrefix?: string | undefined;
+    },
   ): Promise<{ finalContent: string }>;
 }

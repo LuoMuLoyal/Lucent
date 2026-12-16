@@ -59,6 +59,8 @@ export interface AssistantGraphDeps {
   buildMemoryBlock?: (userId: string) => Promise<string>;
   /** Simple-chat response cache; when absent, replies are not cached. */
   respondCache?: AssistantRespondCache;
+  /** Additional cache-key scope for user-configured models (user + binding). */
+  respondCacheKeyPrefix?: string;
   /** Postgres-backed checkpointer; when null the graph stays stateless. */
   checkpointer?: BaseCheckpointSaver | null;
   /** Persisted conversation id, used as the LangGraph thread id. */

@@ -137,6 +137,9 @@ export function buildAssistantRuntimeGraph(deps: AssistantGraphDeps) {
         ...(deps.respondCache != null
           ? { respondCache: deps.respondCache }
           : {}),
+        ...(deps.respondCacheKeyPrefix != null
+          ? { cacheKeyPrefix: deps.respondCacheKeyPrefix }
+          : {}),
         maxToolLoops: () => maxToolLoops,
       }),
     )

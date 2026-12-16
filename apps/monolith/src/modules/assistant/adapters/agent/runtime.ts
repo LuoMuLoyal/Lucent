@@ -107,6 +107,11 @@ import type { DeepAgentPendingReview } from './proposal-review.js';
 import type { AgentMiddleware } from 'langchain';
 import type { ToolExecutorFn } from './deps.js';
 import type { AssistantRespondCache } from './respond.js';
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import type {
+  ModelExecutionBinding,
+  ModelExecutionService,
+} from '../../../models/index.js';
 
 const ASSISTANT_META_TOOLS = [
   {
@@ -201,7 +206,43 @@ export class AssistantRuntimeService {
     /** Skill bodies and allow-lists. Absent in hand-built tests. */
     @Optional()
     private readonly skills?: SkillsService,
+    /** User model binding resolver; absent only in hand-built legacy tests. */
+    @Optional()
+    private readonly modelExecution?: ModelExecutionService,
   ) {}
+
+  /**
+   * Resolves one turn-scoped model + binding for a user, or throws the stable
+   * MODEL_NOT_USABLE failure when the explicit selection cannot execute.
+   */
+  private async resolveTurnModelFor(userId: string): Promise<{
+    readonly binding: ModelExecutionBinding | null;
+    readonly chatModel: BaseChatModel | null;
+    readonly cacheKeyPrefix: string | undefined;
+  }> {
+    if (this.modelExecution == null) {
+      return { binding: null, chatModel: null, cacheKeyPrefix: undefined };
+    }
+    const resolved = await this.modelExecution.resolveTurnModel(userId);
+    if (resolved.binding == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'conflict',
+          code: 'MODEL_NOT_USABLE',
+          errors: {
+            reason: resolved.unavailable?.reason ?? 'model_not_usable',
+            source: resolved.unavailable?.source ?? 'user',
+          },
+        }),
+      );
+    }
+    const chatModel = this.modelExecution.createChatModel(resolved.binding);
+    const cacheKeyPrefix =
+      resolved.binding.source === 'user'
+        ? `user:${userId}:${resolved.binding.bindingKey}`
+        : undefined;
+    return { binding: resolved.binding, chatModel, cacheKeyPrefix };
+  }
 
   /**
    * Tool maxima advertised to the model for this turn. Read from the snapshot
@@ -514,10 +555,28 @@ export class AssistantRuntimeService {
        * the operator's `ASSISTANT_AGENT_RUNTIME`; the other two override it.
        */
       agentMode?: AssistantAgentMode;
+      chatModel?: BaseChatModel | null;
+      modelBinding?: ModelExecutionBinding | null;
     },
     executeTools: ToolExecutorFn,
     onChunk?: (event: AssistantStreamChunkEvent) => void | Promise<void>,
   ): Promise<AssistantConversationResult> {
+    let turnChatModel: BaseChatModel | null = input.chatModel ?? null;
+    let turnBinding: ModelExecutionBinding | null = input.modelBinding ?? null;
+    let cacheKeyPrefix: string | undefined =
+      turnBinding?.source === 'user'
+        ? `user:${input.userId}:${turnBinding.bindingKey}`
+        : undefined;
+    if (this.modelExecution != null && turnChatModel == null) {
+      const resolved = await this.resolveTurnModelFor(input.userId);
+      turnChatModel = resolved.chatModel;
+      turnBinding = resolved.binding;
+      cacheKeyPrefix = resolved.cacheKeyPrefix;
+    }
+    const createTurnModel = (): BaseChatModel =>
+      turnChatModel ??
+      this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS);
+    void turnBinding;
     const checkpointer =
       this.checkpointerService.getSaver() as BaseCheckpointSaver | null;
     // HITL review (interrupt + confirm) only makes sense for a persisted
@@ -537,8 +596,7 @@ export class AssistantRuntimeService {
     ) {
       try {
         const runResult = await runDeepAgentTurn({
-          createModel: () =>
-            this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS),
+          createModel: createTurnModel,
           toolNames: input.allowedTools,
           budgets: this.readToolLimitBudgets(),
           execute: (calls) => executeTools(calls),
@@ -573,8 +631,10 @@ export class AssistantRuntimeService {
     );
 
     const graph = buildAssistantRuntimeGraph({
-      createModel: () =>
-        this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS),
+      createModel: createTurnModel,
+      ...(cacheKeyPrefix != null
+        ? { respondCacheKeyPrefix: cacheKeyPrefix }
+        : {}),
       onText: async (content) => {
         streamedContent = true;
         await onChunk?.({ content });
@@ -721,18 +781,25 @@ export class AssistantRuntimeService {
       tags: ['assistant', 'resume'],
     });
 
+    const resolved = await this.resolveTurnModelFor(input.userId);
     const graphPending = await this.readGraphPendingReview(
       input.conversationId,
     );
     if (graphPending != null) {
-      return this.resumeGraphThread(input, graphPending, langfuse);
+      return this.resumeGraphThread(
+        input,
+        graphPending,
+        langfuse,
+        resolved.chatModel,
+        resolved.cacheKeyPrefix,
+      );
     }
 
     const deepPending = await this.readDeepAgentPendingReview(
       input.conversationId,
     );
     if (deepPending != null) {
-      return this.resumeDeepAgentThread(input, langfuse);
+      return this.resumeDeepAgentThread(input, langfuse, resolved.chatModel);
     }
 
     throw new DomainFailureException(
@@ -798,8 +865,15 @@ export class AssistantRuntimeService {
     },
     _pending: AssistantPendingReview,
     langfuse: ReturnType<typeof langfuseTraceConfig>,
+    chatModel: BaseChatModel | null = null,
+    cacheKeyPrefix?: string,
   ): Promise<{ finalContent: string | null }> {
-    const graph = this.buildGraphWithCheckpointer(input.conversationId);
+    const graph = this.buildGraphWithCheckpointer(
+      input.conversationId,
+      undefined,
+      chatModel,
+      cacheKeyPrefix,
+    );
     const threadConfig = { configurable: { thread_id: input.conversationId } };
 
     // The resume turn is a separate trace from the turn that suspended: it
@@ -828,6 +902,7 @@ export class AssistantRuntimeService {
       note?: string;
     },
     langfuse: ReturnType<typeof langfuseTraceConfig>,
+    chatModel: BaseChatModel | null = null,
   ): Promise<{ finalContent: string | null }> {
     const checkpointer =
       this.checkpointerService.getSaver() as BaseCheckpointSaver | null;
@@ -840,7 +915,9 @@ export class AssistantRuntimeService {
     }
 
     const agent = buildAssistantDeepAgent({
-      model: this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS),
+      model:
+        chatModel ??
+        this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS),
       toolNames: [],
       budgets: this.readToolLimitBudgets(),
       execute: () => Promise.resolve([]),
@@ -1010,6 +1087,8 @@ export class AssistantRuntimeService {
       messages: AssistantConversationMessage[];
       allowedTools: readonly ToolName[];
       toolResults: readonly AssistantToolExecutionResult[];
+      chatModel?: BaseChatModel | null;
+      modelName?: string | null;
     },
     onChunk: (event: AssistantStreamChunkEvent) => void | Promise<void>,
   ): Promise<AssistantMessageResult> {
@@ -1068,6 +1147,8 @@ export class AssistantRuntimeService {
   private buildGraphWithCheckpointer(
     conversationId: string,
     onText?: (text: string) => void | Promise<void>,
+    chatModel?: BaseChatModel | null,
+    cacheKeyPrefix?: string,
   ) {
     const checkpointer =
       this.checkpointerService.getSaver() as BaseCheckpointSaver | null;
@@ -1081,7 +1162,11 @@ export class AssistantRuntimeService {
 
     return buildAssistantRuntimeGraph({
       createModel: () =>
+        chatModel ??
         this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS),
+      ...(cacheKeyPrefix != null
+        ? { respondCacheKeyPrefix: cacheKeyPrefix }
+        : {}),
       // The resume/read path never reaches the agent↔tools loop; tools are
       // only executed by the original (now suspended) invocation.
       executeTools: () => Promise.resolve([]),
@@ -1265,8 +1350,17 @@ export class AssistantRuntimeService {
     conversationId: string,
     checkpointId: string,
     onText: (text: string) => void | Promise<void>,
+    options?: {
+      readonly chatModel?: BaseChatModel | null;
+      readonly cacheKeyPrefix?: string | undefined;
+    },
   ): Promise<{ finalContent: string }> {
-    const graph = this.buildGraphWithCheckpointer(conversationId, onText);
+    const graph = this.buildGraphWithCheckpointer(
+      conversationId,
+      onText,
+      options?.chatModel ?? null,
+      options?.cacheKeyPrefix,
+    );
     const config = { configurable: { thread_id: conversationId } };
 
     // Fork the thread from the recorded checkpoint and clear the final
