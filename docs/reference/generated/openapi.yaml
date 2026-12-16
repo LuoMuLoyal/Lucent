@@ -12133,6 +12133,20 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        isProactiveAssistantEnabled:
+          type: boolean
+        isDndEnabled:
+          type: boolean
+        dndStartMinutes:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        dndEndMinutes:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
         configured:
           type: boolean
           description: Whether the user has a persisted preference row.
@@ -12146,6 +12160,10 @@ components:
         - isSleepReminderEnabled
         - sleepBedtimeMinutes
         - sleepWakeTimeMinutes
+        - isProactiveAssistantEnabled
+        - isDndEnabled
+        - dndStartMinutes
+        - dndEndMinutes
         - configured
         - updatedAt
       additionalProperties: false
@@ -13752,6 +13770,24 @@ components:
           minimum: 0
           maximum: 1439
           description: Wake time as minutes after local midnight.
+        isProactiveAssistantEnabled:
+          type: boolean
+          description: Enable proactive assistant follow-ups (tickets wake).
+        isDndEnabled:
+          type: boolean
+          description: Enable do-not-disturb quiet hours for proactive wake.
+        dndStartMinutes:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: DND start as minutes after local midnight.
+        dndEndMinutes:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: DND end as minutes after local midnight.
       additionalProperties: false
     GenerateSummaryRequest:
       default: {}
