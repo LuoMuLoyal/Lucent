@@ -8622,6 +8622,174 @@
         "tags": ["User Models"]
       }
     },
+    "/api/v1/user/files/upload": {
+      "post": {
+        "operationId": "createUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Presigned upload URL for the requested file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateFileUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported content type or file size above the limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Object storage backend is not reachable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Object storage backend timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a presigned upload URL for a file",
+        "tags": ["Files"]
+      }
+    },
+    "/api/v1/user/files/attachments": {
+      "post": {
+        "operationId": "createAttachmentUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttachmentUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateAttachmentUploadResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a private image attachment upload",
+        "tags": ["Files"]
+      }
+    },
+    "/api/v1/user/files/attachments/{id}/complete": {
+      "post": {
+        "operationId": "completeAttachmentUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Verify the uploaded bytes and mark a private image attachment ready",
+        "tags": ["Files"]
+      }
+    },
+    "/api/v1/user/files/attachments/{id}": {
+      "get": {
+        "operationId": "getAttachment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Resolve a private signed URL for a ready attachment",
+        "tags": ["Files"]
+      }
+    },
     "/api/v1/user/settings": {
       "get": {
         "operationId": "getSettings",
@@ -11154,71 +11322,6 @@
         ],
         "summary": "Get the latest data export request",
         "tags": ["Data Export"]
-      }
-    },
-    "/api/v1/user/files/upload": {
-      "post": {
-        "operationId": "createUpload",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUploadRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Presigned upload URL for the requested file.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateFileUploadResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Unsupported content type or file size above the limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Object storage backend is not reachable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "Object storage backend timed out.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Create a presigned upload URL for a file",
-        "tags": ["Files"]
       }
     },
     "/api/v1/layouts": {
@@ -15492,6 +15595,125 @@
         "required": ["attemptId", "status", "available", "reason"],
         "additionalProperties": false
       },
+      "CreateFileUploadResponse": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "Signed PUT URL for direct object storage upload."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Headers that must be sent with the PUT upload."
+          },
+          "publicUrl": {
+            "nullable": true,
+            "type": "string",
+            "description": "Optional public/CDN URL when a public base URL is configured."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Signed URL expiry timestamp (ISO 8601)."
+          },
+          "maxSizeBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Maximum accepted upload size in bytes."
+          }
+        },
+        "required": [
+          "provider",
+          "bucket",
+          "objectKey",
+          "uploadUrl",
+          "headers",
+          "publicUrl",
+          "expiresAt",
+          "maxSizeBytes"
+        ],
+        "additionalProperties": false
+      },
+      "CreateAttachmentUploadResponse": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "maxSizeBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "attachmentId",
+          "contentType",
+          "sizeBytes",
+          "uploadUrl",
+          "headers",
+          "expiresAt",
+          "maxSizeBytes"
+        ],
+        "additionalProperties": false
+      },
+      "AttachmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready"]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "contentType", "sizeBytes", "status", "url"],
+        "additionalProperties": false
+      },
       "AssistantCapabilitiesResponse": {
         "type": "object",
         "properties": {
@@ -17320,57 +17542,6 @@
           "fileName",
           "fileSizeBytes",
           "errorMessage"
-        ],
-        "additionalProperties": false
-      },
-      "CreateFileUploadResponse": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string"
-          },
-          "bucket": {
-            "type": "string"
-          },
-          "objectKey": {
-            "type": "string"
-          },
-          "uploadUrl": {
-            "type": "string",
-            "description": "Signed PUT URL for direct object storage upload."
-          },
-          "headers": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Headers that must be sent with the PUT upload."
-          },
-          "publicUrl": {
-            "nullable": true,
-            "type": "string",
-            "description": "Optional public/CDN URL when a public base URL is configured."
-          },
-          "expiresAt": {
-            "type": "string",
-            "description": "Signed URL expiry timestamp (ISO 8601)."
-          },
-          "maxSizeBytes": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Maximum accepted upload size in bytes."
-          }
-        },
-        "required": [
-          "provider",
-          "bucket",
-          "objectKey",
-          "uploadUrl",
-          "headers",
-          "publicUrl",
-          "expiresAt",
-          "maxSizeBytes"
         ],
         "additionalProperties": false
       },
@@ -19532,6 +19703,53 @@
         "required": ["modelId", "reasoningEffort"],
         "additionalProperties": false
       },
+      "CreateUploadRequest": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z]+\\/[-a-z0-9+.]+$",
+            "description": "MIME type"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "File size in bytes"
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[^\\\\/]+$",
+            "description": "Original filename"
+          }
+        },
+        "required": ["contentType", "sizeBytes"],
+        "additionalProperties": false,
+        "description": "Create a presigned file upload."
+      },
+      "CreateAttachmentUploadRequest": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z]+\\/[-a-z0-9+.]+$",
+            "description": "Declared image MIME type; re-verified from bytes on completion."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Declared file size in bytes."
+          }
+        },
+        "required": ["contentType", "sizeBytes"],
+        "additionalProperties": false
+      },
       "UpdateSettingsRequest": {
         "type": "object",
         "properties": {
@@ -20515,33 +20733,6 @@
         },
         "required": ["password"],
         "additionalProperties": false
-      },
-      "CreateUploadRequest": {
-        "type": "object",
-        "properties": {
-          "contentType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[a-z]+\\/[-a-z0-9+.]+$",
-            "description": "MIME type"
-          },
-          "sizeBytes": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
-            "maximum": 9007199254740991,
-            "description": "File size in bytes"
-          },
-          "fileName": {
-            "type": "string",
-            "maxLength": 255,
-            "pattern": "^[^\\\\/]+$",
-            "description": "Original filename"
-          }
-        },
-        "required": ["contentType", "sizeBytes"],
-        "additionalProperties": false,
-        "description": "Create a presigned file upload."
       },
       "SaveLayoutRequest": {
         "type": "object",
@@ -26465,6 +26656,20 @@
             "nullable": true,
             "$ref": "#/components/schemas/AssistantConversationDataMessagesGeneratedBy"
           },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Private attachment ids attached to this user message."
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantConversationDataMessagesAttachments"
+            },
+            "description": "Attachment descriptors with fresh signed URLs or placeholders."
+          },
           "createdAt": {
             "type": "string",
             "description": "ISO-8601 timestamp when the message was created."
@@ -26475,6 +26680,8 @@
           "content",
           "usedTools",
           "generatedBy",
+          "attachmentIds",
+          "attachments",
           "createdAt"
         ],
         "additionalProperties": false
@@ -26505,6 +26712,34 @@
         "required": ["providerName", "modelId", "modelName", "reasoningEffort"],
         "additionalProperties": false
       },
+      "AssistantConversationDataMessagesAttachments": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unavailable"]
+          },
+          "contentType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["id", "status", "contentType", "sizeBytes", "url"],
+        "additionalProperties": false
+      },
       "AssistantConversationResponseMessages": {
         "type": "object",
         "properties": {
@@ -26528,6 +26763,20 @@
             "nullable": true,
             "$ref": "#/components/schemas/AssistantConversationResponseMessagesGeneratedBy"
           },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Private attachment ids attached to this user message."
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantConversationResponseMessagesAttachments"
+            },
+            "description": "Attachment descriptors with fresh signed URLs or placeholders."
+          },
           "createdAt": {
             "type": "string",
             "description": "ISO-8601 timestamp when the message was created."
@@ -26538,6 +26787,8 @@
           "content",
           "usedTools",
           "generatedBy",
+          "attachmentIds",
+          "attachments",
           "createdAt"
         ],
         "additionalProperties": false
@@ -26566,6 +26817,34 @@
           }
         },
         "required": ["providerName", "modelId", "modelName", "reasoningEffort"],
+        "additionalProperties": false
+      },
+      "AssistantConversationResponseMessagesAttachments": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "unavailable"]
+          },
+          "contentType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["id", "status", "contentType", "sizeBytes", "url"],
         "additionalProperties": false
       },
       "DoseLogListResponseItems": {
@@ -30817,6 +31096,16 @@
             "maxLength": 8000,
             "description": "Plain or Markdown-ready message content.",
             "example": "我最近头痛，布洛芬一次应该吃多少？"
+          },
+          "attachmentIds": {
+            "description": "Private ready image attachment ids for a user message.",
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           }
         },
         "required": ["role", "content"],
