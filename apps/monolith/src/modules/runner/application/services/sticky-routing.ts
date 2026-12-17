@@ -402,7 +402,7 @@ export class RunnerStickyRouting implements OnModuleInit, OnModuleDestroy {
     }
   >();
 
-  settleRemoteInvoke(deviceId: string, view: InvokeResultView): void {
+  settleRemoteInvoke(_deviceId: string, view: InvokeResultView): void {
     const pending = this.remotePending.get(view.id);
     if (!pending) return;
     clearTimeout(pending.timer);

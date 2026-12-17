@@ -60,7 +60,19 @@ export class RunnerController {
   })
   @SerializeOptions({ schema: pairRunnerResponseSchema })
   async pair(@Body({ schema: pairRunnerSchema }) body: PairRunnerDto) {
-    return unwrapResult(this.registry.pair(body));
+    return unwrapResult(
+      this.registry.pair({
+        code: body.code,
+        displayName: body.displayName,
+        platform: body.platform,
+        ...(body.capabilities !== undefined
+          ? { capabilities: body.capabilities }
+          : {}),
+        ...(body.protocolVersion !== undefined
+          ? { protocolVersion: body.protocolVersion }
+          : {}),
+      }),
+    );
   }
 
   @Get()
@@ -104,7 +116,17 @@ export class RunnerController {
     @Body({ schema: patchRunnerSchema }) body: PatchRunnerDto,
   ) {
     const item = await unwrapResult(
-      this.registry.patchDevice(user.sub, id, body),
+      this.registry.patchDevice(user.sub, id, {
+        ...(body.displayName !== undefined
+          ? { displayName: body.displayName }
+          : {}),
+        ...(body.permissionTier !== undefined
+          ? { permissionTier: body.permissionTier }
+          : {}),
+        ...(body.approvedCapabilities !== undefined
+          ? { approvedCapabilities: body.approvedCapabilities }
+          : {}),
+      }),
     );
     return {
       ...item,
@@ -128,8 +150,8 @@ export class RunnerController {
         userId: user.sub,
         deviceId: id,
         command: body.command,
-        params: body.params,
-        timeoutMs: body.timeoutMs,
+        ...(body.params !== undefined ? { params: body.params } : {}),
+        ...(body.timeoutMs !== undefined ? { timeoutMs: body.timeoutMs } : {}),
       }),
     );
   }

@@ -11642,6 +11642,169 @@
         "summary": "Stream the agent continuation for one interaction on a surface",
         "tags": ["Layouts"]
       }
+    },
+    "/api/v1/runners/pairing-codes": {
+      "post": {
+        "operationId": "createRunnerPairingCode",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a short-lived runner pairing code",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners/pair": {
+      "post": {
+        "operationId": "pairRunner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRunnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pair a lucent-runner with a one-time code",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners": {
+      "get": {
+        "operationId": "listRunners",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List paired runner devices for the current user",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners/{id}": {
+      "delete": {
+        "operationId": "revokeRunner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Revoke a runner device token",
+        "tags": ["Runners"]
+      },
+      "patch": {
+        "operationId": "patchRunner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRunnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update display name, permission tier, or approved capabilities",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners/{id}/invoke": {
+      "post": {
+        "operationId": "invokeRunner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvokeRunnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Forward an invoke command to an online lucent-runner",
+        "tags": ["Runners"]
+      }
     }
   },
   "info": {
@@ -20971,6 +21134,86 @@
         },
         "required": ["messages", "document"],
         "description": "One interaction round for a generated surface."
+      },
+      "PairRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 64
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "platform": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "capabilities": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "protocolVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["code", "displayName", "platform"]
+      },
+      "PatchRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "permissionTier": {
+            "type": "string",
+            "enum": ["full", "ask", "restricted"]
+          },
+          "approvedCapabilities": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "InvokeRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600000
+          }
+        },
+        "required": ["command"]
       },
       "NotificationListResponseItems": {
         "type": "object",
