@@ -7800,6 +7800,211 @@
         "tags": ["Assistant"]
       }
     },
+    "/api/v1/runners/pairing-codes": {
+      "post": {
+        "operationId": "createRunnerPairingCode",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunnerPairingCodeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a short-lived runner pairing code",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners/pair": {
+      "post": {
+        "operationId": "pairRunner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRunnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairRunnerResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pair a lucent-runner with a one-time code",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners": {
+      "get": {
+        "operationId": "listRunners",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunnerDeviceListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List paired runner devices for the current user",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners/{id}": {
+      "delete": {
+        "operationId": "revokeRunner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunnerDeletedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Revoke a runner device token",
+        "tags": ["Runners"]
+      },
+      "patch": {
+        "operationId": "patchRunner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRunnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunnerDeviceResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update display name, permission tier, or approved capabilities",
+        "tags": ["Runners"]
+      }
+    },
+    "/api/v1/runners/{id}/invoke": {
+      "post": {
+        "operationId": "invokeRunner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvokeRunnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvokeRunnerResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Forward an invoke command to an online lucent-runner",
+        "tags": ["Runners"]
+      }
+    },
     "/api/v1/user/models/catalog": {
       "get": {
         "operationId": "listModelCatalogTemplates",
@@ -11641,211 +11846,6 @@
         ],
         "summary": "Stream the agent continuation for one interaction on a surface",
         "tags": ["Layouts"]
-      }
-    },
-    "/api/v1/runners/pairing-codes": {
-      "post": {
-        "operationId": "createRunnerPairingCode",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunnerPairingCodeResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Create a short-lived runner pairing code",
-        "tags": ["Runners"]
-      }
-    },
-    "/api/v1/runners/pair": {
-      "post": {
-        "operationId": "pairRunner",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PairRunnerRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PairRunnerResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Pair a lucent-runner with a one-time code",
-        "tags": ["Runners"]
-      }
-    },
-    "/api/v1/runners": {
-      "get": {
-        "operationId": "listRunners",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunnerDeviceListResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "List paired runner devices for the current user",
-        "tags": ["Runners"]
-      }
-    },
-    "/api/v1/runners/{id}": {
-      "delete": {
-        "operationId": "revokeRunner",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunnerDeletedResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Revoke a runner device token",
-        "tags": ["Runners"]
-      },
-      "patch": {
-        "operationId": "patchRunner",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchRunnerRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunnerDeviceResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Update display name, permission tier, or approved capabilities",
-        "tags": ["Runners"]
-      }
-    },
-    "/api/v1/runners/{id}/invoke": {
-      "post": {
-        "operationId": "invokeRunner",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InvokeRunnerRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvokeRunnerResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Forward an invoke command to an online lucent-runner",
-        "tags": ["Runners"]
       }
     }
   },
@@ -16249,6 +16249,157 @@
         "required": ["cleared", "archivedConversationId"],
         "additionalProperties": false
       },
+      "RunnerPairingCodeResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "expiresAt"],
+        "additionalProperties": false
+      },
+      "PairRunnerResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceToken": {
+            "type": "string"
+          },
+          "protocolVersion": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "approvedCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "deviceId",
+          "deviceToken",
+          "protocolVersion",
+          "approvedCapabilities"
+        ],
+        "additionalProperties": false
+      },
+      "RunnerDeviceListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunnerDeviceListResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "RunnerDeletedResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["deleted"],
+        "additionalProperties": false
+      },
+      "RunnerDeviceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "protocolVersion": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approvedCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissionTier": {
+            "type": "string",
+            "enum": ["full", "ask", "restricted"]
+          },
+          "memoryMode": {
+            "type": "string",
+            "enum": ["none", "local", "mem0", "both"]
+          },
+          "workspacePack": {
+            "type": "string",
+            "enum": ["openclaw", "minimal", "none"]
+          },
+          "lastSeenAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "platform",
+          "protocolVersion",
+          "capabilities",
+          "approvedCapabilities",
+          "permissionTier",
+          "memoryMode",
+          "workspacePack",
+          "lastSeenAt",
+          "createdAt",
+          "online"
+        ],
+        "additionalProperties": false
+      },
+      "InvokeRunnerResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "result": {},
+          "error": {
+            "$ref": "#/components/schemas/InvokeRunnerResponseError"
+          }
+        },
+        "required": ["id", "ok"],
+        "additionalProperties": false
+      },
       "DoseLogListResponse": {
         "type": "object",
         "properties": {
@@ -17994,147 +18145,6 @@
         "additionalProperties": false,
         "description": "One surface layout."
       },
-      "RunnerPairingCodeResponse": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string"
-          }
-        },
-        "required": ["code", "expiresAt"],
-        "additionalProperties": false
-      },
-      "PairRunnerResponse": {
-        "type": "object",
-        "properties": {
-          "deviceId": {
-            "type": "string"
-          },
-          "deviceToken": {
-            "type": "string"
-          },
-          "protocolVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "approvedCapabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "deviceId",
-          "deviceToken",
-          "protocolVersion",
-          "approvedCapabilities"
-        ],
-        "additionalProperties": false
-      },
-      "RunnerDeviceListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunnerDeviceListResponseItems"
-            }
-          }
-        },
-        "required": ["items"],
-        "additionalProperties": false
-      },
-      "RunnerDeletedResponse": {
-        "type": "object",
-        "properties": {
-          "deleted": {
-            "type": "boolean",
-            "enum": [true]
-          }
-        },
-        "required": ["deleted"],
-        "additionalProperties": false
-      },
-      "RunnerDeviceResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "platform": {
-            "type": "string"
-          },
-          "protocolVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "capabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "approvedCapabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "permissionTier": {
-            "type": "string",
-            "enum": ["full", "ask", "restricted"]
-          },
-          "lastSeenAt": {
-            "nullable": true,
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "online": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "displayName",
-          "platform",
-          "protocolVersion",
-          "capabilities",
-          "approvedCapabilities",
-          "permissionTier",
-          "lastSeenAt",
-          "createdAt",
-          "online"
-        ],
-        "additionalProperties": false
-      },
-      "InvokeRunnerResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "ok": {
-            "type": "boolean"
-          },
-          "result": {},
-          "error": {
-            "$ref": "#/components/schemas/InvokeRunnerResponseError"
-          }
-        },
-        "required": ["id", "ok"],
-        "additionalProperties": false
-      },
       "CreateDailyRecordRequest": {
         "type": "object",
         "properties": {
@@ -19803,6 +19813,94 @@
         "required": ["messages"],
         "additionalProperties": false
       },
+      "PairRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 64
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "platform": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "capabilities": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "protocolVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["code", "displayName", "platform"]
+      },
+      "PatchRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "permissionTier": {
+            "type": "string",
+            "enum": ["full", "ask", "restricted"]
+          },
+          "approvedCapabilities": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "memoryMode": {
+            "type": "string",
+            "enum": ["none", "local", "mem0", "both"]
+          },
+          "workspacePack": {
+            "type": "string",
+            "enum": ["openclaw", "minimal", "none"]
+          }
+        }
+      },
+      "InvokeRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600000
+          }
+        },
+        "required": ["command"]
+      },
       "CreateModelProviderRequest": {
         "type": "object",
         "properties": {
@@ -21317,86 +21415,6 @@
         },
         "required": ["messages", "document"],
         "description": "One interaction round for a generated surface."
-      },
-      "PairRunnerRequest": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "minLength": 4,
-            "maxLength": 64
-          },
-          "displayName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "platform": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "capabilities": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
-          },
-          "protocolVersion": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": ["code", "displayName", "platform"]
-      },
-      "PatchRunnerRequest": {
-        "type": "object",
-        "properties": {
-          "displayName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "permissionTier": {
-            "type": "string",
-            "enum": ["full", "ask", "restricted"]
-          },
-          "approvedCapabilities": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
-          }
-        }
-      },
-      "InvokeRunnerRequest": {
-        "type": "object",
-        "properties": {
-          "command": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "params": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "timeoutMs": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
-            "maximum": 600000
-          }
-        },
-        "required": ["command"]
       },
       "NotificationListResponseItems": {
         "type": "object",
@@ -27630,6 +27648,87 @@
         "required": ["id", "status", "contentType", "sizeBytes", "url"],
         "additionalProperties": false
       },
+      "RunnerDeviceListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "protocolVersion": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approvedCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissionTier": {
+            "type": "string",
+            "enum": ["full", "ask", "restricted"]
+          },
+          "memoryMode": {
+            "type": "string",
+            "enum": ["none", "local", "mem0", "both"]
+          },
+          "workspacePack": {
+            "type": "string",
+            "enum": ["openclaw", "minimal", "none"]
+          },
+          "lastSeenAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "platform",
+          "protocolVersion",
+          "capabilities",
+          "approvedCapabilities",
+          "permissionTier",
+          "memoryMode",
+          "workspacePack",
+          "lastSeenAt",
+          "createdAt",
+          "online"
+        ],
+        "additionalProperties": false
+      },
+      "InvokeRunnerResponseError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "message"],
+        "additionalProperties": false
+      },
       "DoseLogListResponseItems": {
         "type": "object",
         "properties": {
@@ -31593,77 +31692,6 @@
           }
         },
         "required": ["percent"],
-        "additionalProperties": false
-      },
-      "RunnerDeviceListResponseItems": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "platform": {
-            "type": "string"
-          },
-          "protocolVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "capabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "approvedCapabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "permissionTier": {
-            "type": "string",
-            "enum": ["full", "ask", "restricted"]
-          },
-          "lastSeenAt": {
-            "nullable": true,
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "online": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "displayName",
-          "platform",
-          "protocolVersion",
-          "capabilities",
-          "approvedCapabilities",
-          "permissionTier",
-          "lastSeenAt",
-          "createdAt",
-          "online"
-        ],
-        "additionalProperties": false
-      },
-      "InvokeRunnerResponseError": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": ["code", "message"],
         "additionalProperties": false
       },
       "CreateDailyRecordRequestAttachments": {
