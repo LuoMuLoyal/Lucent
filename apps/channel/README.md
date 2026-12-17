@@ -50,8 +50,18 @@ Flow: resolve `(channel, platformUserId)` → optional pairing code in text →
 Without those env vars, `lucent_process` falls back to an echo-style reply so
 local import smoke still works.
 
+## Bot credentials
+
+Monolith stores per-user channel bot secrets in a secret-box
+(`CHANNEL_ENCRYPTION_KEY`, falls back to `CONNECTOR_ENCRYPTION_KEY`). The
+sidecar loads decrypted config via
+`GET /api/v1/channels/internal/sidecar-config` (same
+`CHANNEL_SIDECAR_SECRET` as resolve/turn).
+
 ## Status
 
 - Skeleton + upstream pin + stripped IM deps: done
 - Lucent `ProcessHandler` + HTTP client: done
-- Monolith binding / pairing / internal APIs: done (compose / Luminous UI later)
+- Monolith binding / pairing / bot credentials / sidecar-config: done
+- Luminous Settings bot enable + credentials sheet: done
+- Compose / `uv sync` echo smoke: network-dependent
