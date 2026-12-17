@@ -13,6 +13,7 @@ import { RUNNER_WS_PROTOCOL } from '../../domain/protocol.js';
 import { RunnerRegistry } from '../../application/services/device-registry.js';
 import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
 import { RunnerSessions } from '../../application/services/sessions.js';
+import { RunnerStickyRouting } from '../../application/services/sticky-routing.js';
 import { helloOkFrame, parseInboundFrame } from './parse-frame.js';
 
 const MAX_FRAME_BYTES = 1 * 1024 * 1024;
@@ -46,6 +47,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
     private readonly registry: RunnerRegistry,
     private readonly sessions: RunnerSessions,
     private readonly invokeForwarder: InvokeForwarder,
+    private readonly sticky: RunnerStickyRouting,
   ) {}
 
   onModuleInit(): void {
@@ -93,6 +95,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
       if (state.authedDeviceId) {
         this.sessions.detach(state.authedDeviceId, socket);
         this.invokeForwarder.cancelDevice(state.authedDeviceId);
+        void this.sticky.markOffline(state.authedDeviceId);
       }
     });
     socket.on('error', (error) => {
@@ -140,10 +143,19 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
         return;
       case 'pong':
         this.sessions.markPong(state.authedDeviceId, new Date());
+        void this.sticky.markOnline(state.authedDeviceId);
         return;
-      case 'invoke.result':
+      case 'invoke.result': {
         this.invokeForwarder.settleResult(state.authedDeviceId, frame);
+        const view = {
+          id: frame.id,
+          ok: frame.ok,
+          ...(frame.result !== undefined ? { result: frame.result } : {}),
+          ...(frame.error ? { error: frame.error } : {}),
+        };
+        this.sticky.settleRemoteInvoke(state.authedDeviceId, view);
         return;
+      }
       default: {
         const _exhaustive: never = frame;
         return _exhaustive;
@@ -181,6 +193,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
       connectedAt: now,
       lastPongAt: now,
     });
+    void this.sticky.markOnline(device.id);
     socket.send(
       JSON.stringify(
         helloOkFrame({

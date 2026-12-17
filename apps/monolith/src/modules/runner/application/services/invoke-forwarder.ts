@@ -1,9 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   createDomainFailure,
   errAsync,
   fromPromise,
+  okAsync,
   type DomainFailure,
   type ResultAsync,
 } from '../../../../common/result/index.js';
@@ -11,6 +12,7 @@ import { DomainFailureException } from '../../../../common/result/domain-failure
 import type { InboundInvokeResult } from '../../adapters/ws/parse-frame.js';
 import { RunnerStore } from '../ports/device-store.js';
 import { RunnerSessions } from './sessions.js';
+import { RunnerStickyRouting } from './sticky-routing.js';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_TIMEOUT_MS = 10 * 60_000;
@@ -79,6 +81,8 @@ export class InvokeForwarder {
   constructor(
     private readonly store: RunnerStore,
     private readonly sessions: RunnerSessions,
+    @Inject(forwardRef(() => RunnerStickyRouting))
+    private readonly sticky: RunnerStickyRouting,
   ) {}
 
   invoke(input: {
@@ -115,31 +119,32 @@ export class InvokeForwarder {
         );
       }
       const session = this.sessions.get(input.deviceId);
-      if (!session || session.socket.readyState !== session.socket.OPEN) {
-        return errAsync(offline());
+      const params = input.params ?? {};
+      if (session && session.socket.readyState === session.socket.OPEN) {
+        const id = randomUUID();
+        const frame = {
+          type: 'invoke' as const,
+          id,
+          command,
+          params,
+        };
+        return fromPromise(
+          this.awaitResult(input.deviceId, id, frame, timeoutMs),
+          mapInvokeError,
+        );
       }
 
-      const id = randomUUID();
-      const frame = {
-        type: 'invoke' as const,
-        id,
-        command,
-        params: input.params ?? {},
-      };
-
       return fromPromise(
-        this.awaitResult(input.deviceId, id, frame, timeoutMs),
-        (error: unknown): DomainFailure => {
-          if (error instanceof DomainFailureException) {
-            return error.failure;
-          }
-          return createDomainFailure({
-            kind: 'internal',
-            code: 'INTERNAL_ERROR',
-            detail: error instanceof Error ? error.message : String(error),
-            cause: error,
-          });
-        },
+        this.sticky.forwardRemote({
+          deviceId: input.deviceId,
+          userId: input.userId,
+          command,
+          params,
+          timeoutMs,
+        }),
+        mapInvokeError,
+      ).andThen((remote) =>
+        remote == null ? errAsync(offline()) : okAsync(remote),
       );
     });
   }
@@ -204,4 +209,16 @@ export class InvokeForwarder {
       }
     });
   }
+}
+
+function mapInvokeError(error: unknown): DomainFailure {
+  if (error instanceof DomainFailureException) {
+    return error.failure;
+  }
+  return createDomainFailure({
+    kind: 'internal',
+    code: 'INTERNAL_ERROR',
+    detail: error instanceof Error ? error.message : String(error),
+    cause: error,
+  });
 }

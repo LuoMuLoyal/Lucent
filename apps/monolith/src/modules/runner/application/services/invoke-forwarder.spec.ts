@@ -3,6 +3,13 @@ import { WebSocket } from 'ws';
 import { MemoryRunnerStore } from '../testing/memory-device-store.js';
 import { InvokeForwarder } from './invoke-forwarder.js';
 import { RunnerSessions } from './sessions.js';
+import type { RunnerStickyRouting } from './sticky-routing.js';
+
+function stubSticky(): RunnerStickyRouting {
+  return {
+    forwardRemote: vi.fn().mockResolvedValue(null),
+  } as unknown as RunnerStickyRouting;
+}
 
 function mockSocket(): WebSocket {
   return {
@@ -17,7 +24,7 @@ describe('InvokeForwarder', () => {
   it('forwards invoke and resolves on invoke.result', async () => {
     const store = new MemoryRunnerStore();
     const sessions = new RunnerSessions();
-    const forwarder = new InvokeForwarder(store, sessions);
+    const forwarder = new InvokeForwarder(store, sessions, stubSticky());
 
     const device = await store.createDevice({
       userId: 'u1',
@@ -75,7 +82,7 @@ describe('InvokeForwarder', () => {
   it('rejects when capability is not approved', async () => {
     const store = new MemoryRunnerStore();
     const sessions = new RunnerSessions();
-    const forwarder = new InvokeForwarder(store, sessions);
+    const forwarder = new InvokeForwarder(store, sessions, stubSticky());
     const device = await store.createDevice({
       userId: 'u1',
       displayName: 'desk',
@@ -101,7 +108,7 @@ describe('InvokeForwarder', () => {
   it('rejects when runner is offline', async () => {
     const store = new MemoryRunnerStore();
     const sessions = new RunnerSessions();
-    const forwarder = new InvokeForwarder(store, sessions);
+    const forwarder = new InvokeForwarder(store, sessions, stubSticky());
     const device = await store.createDevice({
       userId: 'u1',
       displayName: 'desk',

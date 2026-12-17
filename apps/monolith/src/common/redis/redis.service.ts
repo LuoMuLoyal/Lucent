@@ -113,6 +113,46 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * intermediate state.
    */
   async atomicIncrement(key: string, ttlMs: number): Promise<number> {
+    const client = this.requireClient();
+    const result = await client.eval(
+      ATOMIC_INCREMENT_SCRIPT,
+      1,
+      key,
+      String(ttlMs),
+    );
+    return Number(result);
+  }
+
+  /** Thin ioredis GET — callers must handle missing Redis via `isAvailable`. */
+  async get(key: string): Promise<string | null> {
+    return this.requireClient().get(key);
+  }
+
+  /** Thin ioredis SET with EX seconds. */
+  async setex(key: string, ttlSeconds: number, value: string): Promise<void> {
+    await this.requireClient().setex(key, ttlSeconds, value);
+  }
+
+  /** Thin ioredis DEL. */
+  async del(...keys: string[]): Promise<number> {
+    if (keys.length === 0) return 0;
+    return this.requireClient().del(...keys);
+  }
+
+  /** Thin ioredis PUBLISH. */
+  async publish(channel: string, message: string): Promise<number> {
+    return this.requireClient().publish(channel, message);
+  }
+
+  /**
+   * Duplicate connection for SUBSCRIBE (ioredis requires a dedicated connection).
+   * Caller owns quit().
+   */
+  duplicateSubscriber(): Promise<Redis> {
+    return Promise.resolve(this.requireClient().duplicate());
+  }
+
+  private requireClient(): Redis {
     if (this.client == null) {
       throw new DomainFailureException(
         createDomainFailure({
@@ -122,12 +162,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         }),
       );
     }
-    const result = await this.client.eval(
-      ATOMIC_INCREMENT_SCRIPT,
-      1,
-      key,
-      String(ttlMs),
-    );
-    return Number(result);
+    return this.client;
   }
 }

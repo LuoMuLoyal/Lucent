@@ -15,6 +15,7 @@ import { CurrentUser, JwtAuthGuard, Public } from '../../../auth/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { RunnerRegistry } from '../../application/services/device-registry.js';
 import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
+import { RunnerSessions } from '../../application/services/sessions.js';
 import {
   deletedSchema,
   invokeRunnerResponseSchema,
@@ -38,6 +39,7 @@ export class RunnerController {
   constructor(
     private readonly registry: RunnerRegistry,
     private readonly invokeForwarder: InvokeForwarder,
+    private readonly sessions: RunnerSessions,
   ) {}
 
   @Post('pairing-codes')
@@ -69,7 +71,15 @@ export class RunnerController {
   @SerializeOptions({ schema: runnerDeviceListSchema })
   async list(@CurrentUser() user: UserPayload) {
     const items = await unwrapResult(this.registry.listDevices(user.sub));
-    return { items };
+    const onlineIds = new Set(
+      this.sessions.listForUser(user.sub).map((session) => session.deviceId),
+    );
+    return {
+      items: items.map((item) => ({
+        ...item,
+        online: onlineIds.has(item.id),
+      })),
+    };
   }
 
   @Delete(':id')
@@ -93,7 +103,13 @@ export class RunnerController {
     @Param('id') id: string,
     @Body({ schema: patchRunnerSchema }) body: PatchRunnerDto,
   ) {
-    return unwrapResult(this.registry.patchDevice(user.sub, id, body));
+    const item = await unwrapResult(
+      this.registry.patchDevice(user.sub, id, body),
+    );
+    return {
+      ...item,
+      online: this.sessions.get(id) != null,
+    };
   }
 
   @Post(':id/invoke')

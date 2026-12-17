@@ -31,6 +31,7 @@ export const runnerDeviceSchema = z.object({
   permissionTier: z.enum(['full', 'ask', 'restricted']),
   lastSeenAt: z.string().nullable(),
   createdAt: z.string(),
+  online: z.boolean(),
 });
 
 export const runnerDeviceListSchema = z.object({

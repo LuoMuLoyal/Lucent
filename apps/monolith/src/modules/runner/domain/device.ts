@@ -25,6 +25,8 @@ export type RunnerDeviceView = {
   permissionTier: RunnerPermissionTier;
   lastSeenAt: string | null;
   createdAt: string;
+  /** True when this process currently holds an authed WSS session for the device. */
+  online?: boolean;
 };
 
 export function isPermissionTier(value: string): value is RunnerPermissionTier {

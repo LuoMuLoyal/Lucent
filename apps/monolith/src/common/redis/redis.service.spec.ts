@@ -4,12 +4,22 @@ import { RedisService } from './redis.service.js';
 
 const mockRedisInstance = {
   eval: vi.fn(),
+  get: vi.fn(),
+  setex: vi.fn(),
+  del: vi.fn(),
+  publish: vi.fn(),
+  duplicate: vi.fn(),
   quit: vi.fn().mockResolvedValue(undefined),
 };
 
 vi.mock('ioredis', () => {
   class MockRedis {
     eval = mockRedisInstance.eval;
+    get = mockRedisInstance.get;
+    setex = mockRedisInstance.setex;
+    del = mockRedisInstance.del;
+    publish = mockRedisInstance.publish;
+    duplicate = mockRedisInstance.duplicate;
     quit = mockRedisInstance.quit;
   }
   return { default: MockRedis };
