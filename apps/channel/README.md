@@ -13,9 +13,10 @@ See [VENDOR.md](./VENDOR.md). Upstream pin: [UPSTREAM_TAG](./UPSTREAM_TAG).
 Attribution: [NOTICE](./NOTICE).
 
 Upstream **code** comes from the pinned QwenPaw tag. Upstream’s own
-dependency list is **cleared** (`tool.uv.dependency-metadata`); we only
-install IM/channel packages listed in `pyproject.toml` (Feishu/DingTalk/… SDKs,
-httpx, fastapi, …). Console/TUI/browser/agentscope stacks are not installed.
+dependency list is **cleared** (`tool.uv.dependency-metadata` with a matching
+`version`); we only install IM/channel packages listed in `pyproject.toml`
+(Feishu/DingTalk/… SDKs, httpx, fastapi, …). Console/TUI/browser/agentscope
+stacks are not installed.
 
 ## Setup
 
@@ -27,13 +28,24 @@ uv sync
 
 Requires Python `>=3.11,<3.14` (matches QwenPaw).
 
+`[tool.uv.sources]` currently points at the local tree
+`Lumos/tmp/QwenPaw-main` (`2.3.2b1`) with matching
+`dependency-metadata.version`. Plugin sync pin remains `UPSTREAM_TAG`
+(`v2.3.1`). To use GitHub again: set source to
+`ssh://git@github.com/agentscope-ai/QwenPaw.git` tag `v2.3.1` and
+`version = "2.3.1"`.
+
 ## Run (echo / import smoke)
 
 ```bash
 uv run lucent-channel --echo
 ```
 
-Lists plugin ids and imports QwenPaw + `echo_process` / `lucent_process`.
+Lists 18 plugin ids and imports QwenPaw + `echo_process` / `lucent_process`.
+The CLI sets `QWENPAW_WORKING_DIR` / `QWENPAW_DEPENDENCY_STATE_DIR` under
+`apps/channel/.qwenpaw-home` so Windows accounts that cannot create
+`~/.qwenpaw` still pass smoke. A warning about missing `agentscope` on env
+persist is expected (intentionally not installed).
 
 ## Lucent ProcessHandler
 
@@ -64,4 +76,6 @@ sidecar loads decrypted config via
 - Lucent `ProcessHandler` + HTTP client: done
 - Monolith binding / pairing / bot credentials / sidecar-config: done
 - Luminous Settings bot enable + credentials sheet: done
-- Compose / `uv sync` echo smoke: network-dependent
+- `uv sync` + `--echo` (local tree / SSH): done
+- Compose long-running `channels` profile: pending (no daemon entry yet)
+- Matrix live IM loops: pending

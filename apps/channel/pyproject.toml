@@ -30,6 +30,9 @@ dependencies = [
   "filelock>=3.13",
   "shortuuid>=1.0.0",
   "jsonschema>=4.20.0",
+  # ---- QwenPaw channel 导入面实际碰到的轻量依赖（非 agentscope/playwright）----
+  "json-repair>=0.30.0",
+  "psutil>=5.9.0",
   # ---- 各 plugins/channel/*/plugin.json optional_dependencies（全渠道）----
   "lark-oapi>=1.5.3",
   "dingtalk-stream>=0.24.3",
@@ -79,9 +82,12 @@ packages = ["src/lucent_channel"]
 package = true
 # 丢掉上游 pyproject 里的 agentscope / playwright / textual / onnxruntime / remen 等；
 # 渠道侧车只解析我们上面显式列出的依赖。
+# version 必须与解析到的 qwenpaw 发行号一致，否则 override 不生效（会拉回上游全量 deps）。
+# 当前用仓外本地树 `Lumos/tmp/QwenPaw-main`（2.3.2b1）；恢复上游 pin 时改回
+# version = "2.3.1" + ssh://…/QwenPaw.git@v2.3.1（与 UPSTREAM_TAG 对齐）。
 dependency-metadata = [
-  { name = "qwenpaw", requires-dist = [] },
+  { name = "qwenpaw", version = "2.3.2b1", requires-dist = [] },
 ]
 
 [tool.uv.sources]
-qwenpaw = { git = "https://github.com/agentscope-ai/QwenPaw.git", tag = "v2.3.1" }
+qwenpaw = { path = "../../../tmp/QwenPaw-main" }

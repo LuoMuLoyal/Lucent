@@ -3,7 +3,29 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+from pathlib import Path
+
+
+def _ensure_qwenpaw_working_dir() -> Path:
+    """Point QwenPaw scratch at a writable tree under this package.
+
+    Upstream defaults to ``~/.qwenpaw`` (and on Windows also
+    ``%USERPROFILE%\\.qwenpaw`` for dependency admission). Some accounts cannot
+    create that path; echo/import smoke must not depend on it.
+    """
+    root = Path(__file__).resolve().parents[2] / ".qwenpaw-home"
+    root.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("QWENPAW_WORKING_DIR", "").strip():
+        os.environ["QWENPAW_WORKING_DIR"] = str(root)
+    # Upstream dependency admission defaults to ~/.qwenpaw; override to a
+    # package-local absolute dir (Windows ACLs often block creating ~/.qwenpaw).
+    dep_root = root / "dependency-environments"
+    dep_root.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("QWENPAW_DEPENDENCY_STATE_DIR", "").strip():
+        os.environ["QWENPAW_DEPENDENCY_STATE_DIR"] = str(dep_root.resolve())
+    return Path(os.environ["QWENPAW_WORKING_DIR"]).expanduser().resolve()
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -40,8 +62,10 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     if args.echo:
+        work = _ensure_qwenpaw_working_dir()
         print(f"plugins_root={root}")
         print(f"plugin_count={len(ids)}")
+        print(f"qwenpaw_working_dir={work}")
         for plugin_id in ids:
             print(f"  - {plugin_id}")
         if not ids:
