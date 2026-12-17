@@ -5,13 +5,13 @@ OpenClaw** (MIT), not greenfield.
 
 ## Source snapshot
 
-| Field                              | Value                                                                  |
-| ---------------------------------- | ---------------------------------------------------------------------- |
-| Upstream                           | OpenClaw (`openclaw` npm / GitHub)                                     |
-| Local checkout (not in Lucent git) | `Lumos/tmp/openclaw-main`                                              |
-| Version seen                       | `2026.12.13` (`package.json`)                                          |
-| License                            | MIT — `tmp/openclaw-main/LICENSE` (Copyright 2026 OpenClaw Foundation) |
-| Product binary                     | Go (`lucent-runner`); semantics ported from the TS host below          |
+| Field                        | Value                                                       |
+| ---------------------------- | ----------------------------------------------------------- |
+| Upstream (tools / node host) | OpenClaw (`openclaw`)                                       |
+| OpenClaw checkout            | `Lumos/tmp/openclaw-main` (MIT, 2026.12.13)                 |
+| Upstream (relay close codes) | Orca (`stablyai/orca`)                                      |
+| Orca checkout                | `Lumos/tmp/orca-main` (MIT, app 1.4.214)                    |
+| Product binary               | Go (`lucent-runner`); port mature slices, do not greenfield |
 
 When copying or porting, keep the MIT notice in `NOTICE` / this file.
 

@@ -598,7 +598,7 @@ importers:
         version: 9.10.4(bullmq@5.78.0(supports-color@5.5.0))(typescript@6.0.3)
       '@earendil-works/pi-ai':
         specifier: 1.9.0
-        version: 1.9.0(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@5.5.0)(zod@4.6.5))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(supports-color@5.5.0)(undici@7.29.0)(ws@8.21.1)(zod@4.6.5)
+        version: 1.9.0(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@5.5.0)(zod@4.6.5))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(supports-color@5.5.0)(undici@7.29.0)(ws@8.23.2)(zod@4.6.5)
       '@fastify/compress':
         specifier: ^9.2.2
         version: 9.2.2
@@ -625,34 +625,34 @@ importers:
         version: 5.1.6(@opentelemetry/api@1.9.1)(keyv@6.1.0)
       '@langchain/community':
         specifier: ^1.1.29
-        version: 1.1.29(1bef084204114e87e05165a8b687fa2d)
+        version: 1.1.29(321adf171d810c8d99a27c75d81ff4be)
       '@langchain/core':
         specifier: 1.4.1
-        version: 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+        version: 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       '@langchain/langgraph':
         specifier: 1.7.5
-        version: 1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.5)
+        version: 1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.5)
       '@langchain/langgraph-checkpoint':
         specifier: ^1.2.3
-        version: 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
+        version: 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
       '@langchain/langgraph-checkpoint-postgres':
         specifier: ^1.1.4
-        version: 1.1.4(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)))
+        version: 1.1.4(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)))
       '@langchain/langgraph-sdk':
         specifier: 1.17.0
-        version: 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@langchain/openai':
         specifier: 1.8.4
-        version: 1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)
+        version: 1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)
       '@langchain/pgvector':
         specifier: ^0.1.0
-        version: 0.1.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
+        version: 0.1.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
       '@langchain/qdrant':
         specifier: ^1.0.3
-        version: 1.0.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(typescript@6.0.3)
+        version: 1.0.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(typescript@6.0.3)
       '@langfuse/langchain':
         specifier: ^6.1.1
-        version: 6.1.1(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)
+        version: 6.1.1(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)
       '@langfuse/otel':
         specifier: ^6.1.1
         version: 6.1.1(@opentelemetry/api@1.9.1)(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.0(@opentelemetry/api@1.9.1))(@opentelemetry/otlp-exporter-base@0.223.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))
@@ -769,7 +769,7 @@ importers:
         version: 4.4.0
       deepagents:
         specifier: 1.17.0
-        version: 1.17.0(558628c9896c80773f5a348e06b34575)
+        version: 1.17.0(07df10ff30e0dba9d0721dfd1802d389)
       dotenv:
         specifier: ^18.0.0
         version: 18.0.3
@@ -793,10 +793,10 @@ importers:
         version: 6.1.0
       langchain:
         specifier: 1.6.6
-        version: 1.6.6(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.21.1)
+        version: 1.6.6(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.2)
       langsmith:
         specifier: 0.12.0
-        version: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+        version: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       nacos-sdk-rust-binding-node:
         specifier: 0.8.0
         version: 0.8.0
@@ -845,6 +845,9 @@ importers:
       rxjs:
         specifier: ^7.8.1
         version: 7.8.2
+      ws:
+        specifier: ^8.23.2
+        version: 8.23.2
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -897,6 +900,9 @@ importers:
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
       '@vitest/coverage-v8':
         specifier: ^4.1.10
         version: 4.1.10(vitest@4.1.10)
@@ -15378,6 +15384,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xml2js@0.6.2:
     resolution: {integrity: sha512-T4rieHaC1EXcES0Kxxj4JWgaUQHDk+qwHcYOCFHfiwKz7tOVPLq7Hjq9dM1WCMhylqMEfP7hMcOIChvotiZegA==}
     engines: {node: '>=4.0.0'}
@@ -16165,15 +16183,15 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@18.0.3)(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(zod@4.6.5)':
+  '@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@18.0.3)(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(zod@4.6.5)':
     dependencies:
       '@anthropic-ai/sdk': 0.27.3
       '@browserbasehq/sdk': 2.31.0
       '@playwright/test': 1.66.0
       deepmerge: 4.3.1
       dotenv: 18.0.3
-      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5)
-      ws: 8.21.1
+      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5)
+      ws: 8.23.2
       zod: 4.6.5
       zod-to-json-schema: 3.25.2(zod@4.6.5)
     transitivePeerDependencies:
@@ -16565,7 +16583,7 @@ snapshots:
       react: 19.2.8
       tslib: 2.8.1
 
-  '@earendil-works/pi-ai@1.9.0(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@5.5.0)(zod@4.6.5))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(supports-color@5.5.0)(undici@7.29.0)(ws@8.21.1)(zod@4.6.5)':
+  '@earendil-works/pi-ai@1.9.0(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@5.5.0)(zod@4.6.5))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(supports-color@5.5.0)(undici@7.29.0)(ws@8.23.2)(zod@4.6.5)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.6.5)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
@@ -16576,7 +16594,7 @@ snapshots:
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0(supports-color@5.5.0)
       https-proxy-agent: 9.1.0(supports-color@5.5.0)
-      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5)
+      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5)
       partial-json: 0.1.7
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
@@ -17202,7 +17220,7 @@ snapshots:
 
   '@ibm-cloud/watsonx-ai@1.7.17(supports-color@5.5.0)':
     dependencies:
-      form-data: 4.0.6
+      form-data: 4.0.7
       ibm-cloud-sdk-core: 5.9.7(supports-color@5.5.0)
     transitivePeerDependencies:
       - supports-color
@@ -17627,11 +17645,11 @@ snapshots:
       '@solid-primitives/utils': 6.4.1(solid-js@1.9.19)
       solid-js: 1.9.19
 
-  '@langchain/classic@1.0.66(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@smithy/signature-v4@5.7.2)(cheerio@1.2.0)(google-auth-library@10.9.1(supports-color@5.5.0))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(undici@7.29.0)(ws@8.21.1)':
+  '@langchain/classic@1.0.66(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@smithy/signature-v4@5.7.2)(cheerio@1.2.0)(google-auth-library@10.9.1(supports-color@5.5.0))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/openai': 1.8.8(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)
-      '@langchain/textsplitters': 1.0.2(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/openai': 1.8.8(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(ws@8.23.2)
+      '@langchain/textsplitters': 1.0.2(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
       handlebars: 4.7.10
       js-yaml: 5.5.0
       jsonpointer: 5.0.1
@@ -17640,7 +17658,7 @@ snapshots:
       zod: 4.6.7
     optionalDependencies:
       cheerio: 1.2.0
-      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@opentelemetry/api'
@@ -17653,20 +17671,20 @@ snapshots:
       - undici
       - ws
 
-  '@langchain/community@1.1.29(1bef084204114e87e05165a8b687fa2d)':
+  '@langchain/community@1.1.29(321adf171d810c8d99a27c75d81ff4be)':
     dependencies:
-      '@browserbasehq/stagehand': 1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@18.0.3)(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(zod@4.6.5)
+      '@browserbasehq/stagehand': 1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@18.0.3)(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(zod@4.6.5)
       '@ibm-cloud/watsonx-ai': 1.7.17(supports-color@5.5.0)
-      '@langchain/classic': 1.0.66(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@smithy/signature-v4@5.7.2)(cheerio@1.2.0)(google-auth-library@10.9.1(supports-color@5.5.0))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(undici@7.29.0)(ws@8.21.1)
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/openai': 1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)
+      '@langchain/classic': 1.0.66(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@smithy/signature-v4@5.7.2)(cheerio@1.2.0)(google-auth-library@10.9.1(supports-color@5.5.0))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/openai': 1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)
       binary-extensions: 2.3.0
       flat: 5.0.2
       ibm-cloud-sdk-core: 5.9.7(supports-color@5.5.0)
       js-yaml: 4.3.2
-      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       math-expression-evaluator: 2.0.7
-      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5)
+      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5)
       uuid: 14.0.1
       zod: 4.6.5
     optionalDependencies:
@@ -17688,7 +17706,7 @@ snapshots:
       neo4j-driver: 6.2.0
       pg: 8.23.1
       playwright: 1.66.0
-      ws: 8.21.1
+      ws: 8.23.2
     transitivePeerDependencies:
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
@@ -17697,12 +17715,12 @@ snapshots:
       - peggy
       - undici
 
-  '@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)':
+  '@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)':
     dependencies:
       '@cfworker/json-schema': 4.1.6
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.6.7
@@ -17713,22 +17731,22 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint-postgres@1.1.4(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)))':
+  '@langchain/langgraph-checkpoint-postgres@1.1.4(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)))':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
       pg: 8.23.1
       postgres-array: 3.0.4
     transitivePeerDependencies:
       - pg-native
 
-  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))':
+  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
 
-  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       '@langchain/protocol': 0.0.21
       '@types/json-schema': 7.0.15
       p-queue: 9.3.0
@@ -17737,11 +17755,11 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@langchain/langgraph@1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.5)':
+  '@langchain/langgraph@1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.5)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
+      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.5
@@ -17749,11 +17767,11 @@ snapshots:
       - react
       - react-dom
 
-  '@langchain/langgraph@1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+  '@langchain/langgraph@1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
+      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.7
@@ -17761,11 +17779,11 @@ snapshots:
       - react
       - react-dom
 
-  '@langchain/openai@1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)':
+  '@langchain/openai@1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       js-tiktoken: 1.0.21
-      openai: 7.57.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.7)
+      openai: 7.57.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -17775,11 +17793,11 @@ snapshots:
       - undici
       - ws
 
-  '@langchain/openai@1.8.8(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)':
+  '@langchain/openai@1.8.8(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       js-tiktoken: 1.0.21
-      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.7)
+      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(ws@8.23.2)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -17789,34 +17807,34 @@ snapshots:
       - undici
       - ws
 
-  '@langchain/pgvector@0.1.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))':
+  '@langchain/pgvector@0.1.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       pg: 8.23.1
     transitivePeerDependencies:
       - pg-native
 
   '@langchain/protocol@0.0.21': {}
 
-  '@langchain/qdrant@1.0.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(typescript@6.0.3)':
+  '@langchain/qdrant@1.0.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(typescript@6.0.3)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       '@qdrant/js-client-rest': 1.20.0(typescript@6.0.3)
     transitivePeerDependencies:
       - typescript
 
-  '@langchain/textsplitters@1.0.2(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))':
+  '@langchain/textsplitters@1.0.2(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       js-tiktoken: 1.0.21
 
   '@langfuse/core@6.1.1(@opentelemetry/api@1.9.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
 
-  '@langfuse/langchain@6.1.1(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)':
+  '@langfuse/langchain@6.1.1(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)':
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       '@langfuse/core': 6.1.1(@opentelemetry/api@1.9.1)
       '@langfuse/tracing': 6.1.1(@opentelemetry/api@1.9.1)
       '@opentelemetry/api': 1.9.1
@@ -24123,7 +24141,7 @@ snapshots:
   '@types/node-fetch@2.6.13':
     dependencies:
       '@types/node': 26.6.11
-      form-data: 4.0.6
+      form-data: 4.0.7
 
   '@types/node-int64@0.4.32':
     dependencies:
@@ -25226,7 +25244,7 @@ snapshots:
   axios@1.22.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@5.5.0))
-      form-data: 4.0.6
+      form-data: 4.0.7
       https-proxy-agent: 5.0.1(supports-color@5.5.0)
     transitivePeerDependencies:
       - debug
@@ -26189,20 +26207,20 @@ snapshots:
 
   deep-is@0.1.4: {}
 
-  deepagents@1.17.0(558628c9896c80773f5a348e06b34575):
+  deepagents@1.17.0(07df10ff30e0dba9d0721dfd1802d389):
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/langgraph': 1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.5)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/langgraph': 1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.5)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
+      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       fast-glob: 3.3.3
-      langchain: 1.6.6(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.21.1)
-      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      langchain: 1.6.6(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.2)
+      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       micromatch: 4.0.8
       yaml: 2.9.1
       zod: 4.6.5
     optionalDependencies:
-      '@langchain/openai': 1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)
+      '@langchain/openai': 1.8.4(@aws-sdk/credential-provider-node@3.972.82)(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)
 
   deepmerge-ts@8.0.2: {}
 
@@ -28344,12 +28362,12 @@ snapshots:
 
   kuler@2.0.0: {}
 
-  langchain@1.6.6(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.21.1):
+  langchain@1.6.6(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.2):
     dependencies:
-      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
-      '@langchain/langgraph': 1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1))
-      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1)
+      '@langchain/core': 1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
+      '@langchain/langgraph': 1.7.5(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.4.1(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2))
+      langsmith: 0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@opentelemetry/api'
@@ -28360,15 +28378,15 @@ snapshots:
       - react-dom
       - ws
 
-  langsmith@0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5))(ws@8.21.1):
+  langsmith@0.12.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.221.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5))(ws@8.23.2):
     dependencies:
       p-queue: 6.6.2
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/exporter-trace-otlp-proto': 0.221.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-trace-base': 2.12.0(@opentelemetry/api@1.9.1)
-      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5)
-      ws: 8.21.1
+      openai: 7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5)
+      ws: 8.23.2
 
   layout-base@1.0.2: {}
 
@@ -29513,31 +29531,30 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
-  openai@7.57.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.7):
+  openai@7.57.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.82
       '@smithy/signature-v4': 5.7.2
       google-auth-library: 10.9.1(supports-color@5.5.0)
       undici: 7.29.0
-      ws: 8.21.1
+      ws: 8.23.2
       zod: 4.6.7
 
-  openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.5):
+  openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.23.2)(zod@4.6.5):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.82
       '@smithy/signature-v4': 5.7.2
       google-auth-library: 10.9.1(supports-color@5.5.0)
       undici: 7.29.0
-      ws: 8.21.1
+      ws: 8.23.2
       zod: 4.6.5
 
-  openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(undici@7.29.0)(ws@8.21.1)(zod@4.6.7):
+  openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.2)(google-auth-library@10.9.1(supports-color@5.5.0))(ws@8.23.2)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.82
       '@smithy/signature-v4': 5.7.2
       google-auth-library: 10.9.1(supports-color@5.5.0)
-      undici: 7.29.0
-      ws: 8.21.1
+      ws: 8.23.2
       zod: 4.6.7
 
   openapi-fetch@0.17.0:
@@ -32520,6 +32537,8 @@ snapshots:
       signal-exit: 4.1.0
 
   ws@8.21.1: {}
+
+  ws@8.23.2: {}
 
   xml2js@0.6.2:
     dependencies:

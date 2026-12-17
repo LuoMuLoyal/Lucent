@@ -37,7 +37,9 @@ assistant / tickets 的工具调用转到已连接的 runner。
 | DELETE | `/:id`           | 用户 JWT | 吊销设备                         |
 | PATCH  | `/:id`           | 用户 JWT | 改显示名 / 权限档位 / 批准能力面 |
 
-WebSocket 网关与 invoke 转发见后续切片。
+WebSocket：`/api/v1/runners/ws`（`lucent.runner.v1`）。设备先发 `hello`（deviceToken），
+网关回 `hello.ok`；`ping`/`pong`；`invoke` / `invoke.result` 与工具端口同切片接线。
+关闭码数字对齐 Orca relay（4401 等）。多实例 Redis sticky 后续补。
 
 ## 对标
 
