@@ -1,0 +1,108 @@
+import { z } from 'zod';
+
+export const channelDirectoryItemSchema = z
+  .object({
+    id: z.string().meta({ example: 'feishu' }),
+    name: z.object({
+      en: z.string(),
+      zh: z.string(),
+    }),
+    pluginId: z.string().meta({ example: 'feishu' }),
+    version: z.string().meta({ example: '0.1.5' }),
+  })
+  .describe('One official IM channel from the QwenPaw catalog.');
+
+export const channelDirectoryResponseSchema = z
+  .object({
+    items: z.array(channelDirectoryItemSchema),
+  })
+  .describe('Official IM channel directory.');
+
+export const channelBindingSchema = z
+  .object({
+    id: z.uuid(),
+    channel: z.string(),
+    platformUserId: z.string(),
+    platformConversationId: z.string().nullable(),
+    conversationId: z.string().nullable(),
+    enabled: z.boolean(),
+    updatedAt: z.string(),
+  })
+  .describe('One user↔platform binding.');
+
+export const channelBindingListSchema = z
+  .object({
+    items: z.array(channelBindingSchema),
+  })
+  .describe('Bindings for the authenticated user.');
+
+export const createChannelPairingSchema = z
+  .object({
+    channel: z
+      .string()
+      .max(64)
+      .optional()
+      .describe('Target channel key; omit or empty for any channel.'),
+  })
+  .strict();
+
+export type CreateChannelPairingDto = z.infer<
+  typeof createChannelPairingSchema
+>;
+
+export const channelPairingResponseSchema = z
+  .object({
+    code: z.string(),
+    expiresAt: z.string(),
+    channel: z.string(),
+  })
+  .describe('Short-lived pairing code for IM bind.');
+
+export const deletedBindingSchema = z.object({
+  deleted: z.literal(true),
+});
+
+export const resolveChannelSchema = z
+  .object({
+    channel: z.string().min(1).max(64),
+    platformUserId: z.string().min(1).max(256),
+    platformConversationId: z.string().max(256).optional(),
+    pairingCode: z.string().max(32).optional(),
+  })
+  .strict();
+
+export type ResolveChannelDto = z.infer<typeof resolveChannelSchema>;
+
+export const resolveChannelResponseSchema = z
+  .object({
+    bound: z.boolean(),
+    reason: z
+      .enum(['unbound', 'disabled', 'unknown_channel', 'invalid_pairing'])
+      .optional(),
+    bindingId: z.uuid().optional(),
+    userId: z.uuid().optional(),
+    conversationId: z.string().nullable().optional(),
+    channel: z.string().optional(),
+    platformUserId: z.string().optional(),
+  })
+  .describe('Sidecar resolve outcome for one inbound speaker.');
+
+export const channelTurnSchema = z
+  .object({
+    userId: z.uuid(),
+    text: z.string().min(1).max(8000),
+    conversationId: z.string().max(64).optional(),
+    bindingId: z.uuid().optional(),
+    platformConversationId: z.string().max(256).optional(),
+    language: z.string().max(32).optional(),
+  })
+  .strict();
+
+export type ChannelTurnDto = z.infer<typeof channelTurnSchema>;
+
+export const channelTurnResponseSchema = z
+  .object({
+    conversationId: z.string(),
+    content: z.string(),
+  })
+  .describe('Assistant turn result for the channel sidecar.');

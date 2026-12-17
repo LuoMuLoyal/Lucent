@@ -176,6 +176,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
   // `ASSISTANT_EXTERNAL_MCP` / `CompositeExternalMcp` 供 tickets 等共用 runner+connectors 工具源。
   exports: [
     HistoricalAiSummaryService,
+    AssistantService,
     AssistantToolService,
     CompositeExternalMcp,
     ASSISTANT_EXTERNAL_MCP,

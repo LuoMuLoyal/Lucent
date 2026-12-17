@@ -1064,6 +1064,9 @@ const envSchema = z.object({
   [EnvKey.TESTING_SHARED_SECRET]: optionalString.describe(
     '测试支撑端点的共享密钥；仅测试运行时设置，生产必须留空',
   ),
+  [EnvKey.CHANNEL_SIDECAR_SECRET]: optionalString.describe(
+    'apps/channel 侧车调用内部渠道 API 的共享密钥；未部署侧车时可留空',
+  ),
 
   // ── Client operations (in .env) ─────────────────────────────────
   [EnvKey.SUPPORT_EMAIL]: z.email().optional().describe('应用内展示的支持邮箱'),

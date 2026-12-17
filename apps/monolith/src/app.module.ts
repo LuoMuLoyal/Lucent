@@ -58,6 +58,7 @@ import { NotificationModule } from './modules/notification/notification.module.j
 import { ProductModule } from './modules/product/product.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
 import { PluginsModule } from './modules/plugins/plugins.module.js';
+import { ChannelsModule } from './modules/channels/channels.module.js';
 import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { ModelsModule } from './modules/models/models.module.js';
 import { RunnerModule } from './modules/runner/runner.module.js';
@@ -183,6 +184,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     // `src/modules/layouts/README.md` for why this is not `/user/layouts`.
     LayoutsModule,
     PluginsModule,
+    ChannelsModule,
     ConnectorsModule,
     ModelsModule,
     // Top-level (not under `/user`): pairing is public; device list uses JWT.

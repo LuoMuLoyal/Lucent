@@ -231,6 +231,11 @@ export enum EnvKey {
   LANGFUSE_BASE_URL = 'LANGFUSE_BASE_URL',
   VICTORIALOGS_URL = 'VICTORIALOGS_URL',
   TESTING_SHARED_SECRET = 'TESTING_SHARED_SECRET',
+  /**
+   * Shared secret for `apps/channel` → Lucent internal channel APIs
+   * (`x-channel-sidecar-secret`). Required when the sidecar is deployed.
+   */
+  CHANNEL_SIDECAR_SECRET = 'CHANNEL_SIDECAR_SECRET',
   SLOW_QUERY_THRESHOLD_MS = 'SLOW_QUERY_THRESHOLD_MS',
   DATABASE_POOL_MAX = 'DATABASE_POOL_MAX',
   DATABASE_POOL_IDLE_TIMEOUT_MS = 'DATABASE_POOL_IDLE_TIMEOUT_MS',
