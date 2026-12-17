@@ -35,7 +35,7 @@ type FileFetchResult struct {
 // FileFetch reads a file under the workspace root.
 // Ported from OpenClaw file-fetch.ts (subset: single-shot base64, no duplex chunks yet).
 func FileFetch(params FileFetchParams) FileFetchResult {
-	abs, pathErr := ReadAbsolutePath(params.Path)
+	abs, pathErr := ResolveUnderWorkspace(params.Workspace, params.Path)
 	if pathErr != nil {
 		return FileFetchResult{OK: false, Code: pathErr.Code, Message: pathErr.Message}
 	}

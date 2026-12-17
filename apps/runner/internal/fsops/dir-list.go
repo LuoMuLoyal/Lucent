@@ -44,7 +44,7 @@ type DirListParams struct {
 // DirList lists a directory under the workspace root.
 // Ported from OpenClaw extensions/file-transfer dir-list.ts (subset: no binding preflight yet).
 func DirList(params DirListParams) DirListResult {
-	abs, pathErr := ReadAbsolutePath(params.Path)
+	abs, pathErr := ResolveUnderWorkspace(params.Workspace, params.Path)
 	if pathErr != nil {
 		return DirListResult{OK: false, Code: pathErr.Code, Message: pathErr.Message}
 	}

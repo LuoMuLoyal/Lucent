@@ -7,6 +7,20 @@ import (
 	"testing"
 )
 
+func TestDirListRelativePathDefaultsToWorkspace(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("# a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res := DirList(DirListParams{Path: ".", Workspace: root})
+	if !res.OK {
+		t.Fatalf("%s: %s", res.Code, res.Message)
+	}
+	if len(res.Entries) < 1 {
+		t.Fatalf("entries=%v", res.Entries)
+	}
+}
+
 func TestDirListUnderWorkspace(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("hi"), 0o600); err != nil {

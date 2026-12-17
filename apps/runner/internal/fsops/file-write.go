@@ -35,7 +35,7 @@ type FileWriteResult struct {
 // FileWrite writes base64 content under the workspace root.
 // Ported from OpenClaw file-write.ts (no duplex / binding preflight yet).
 func FileWrite(params FileWriteParams) FileWriteResult {
-	abs, pathErr := ReadAbsolutePath(params.Path)
+	abs, pathErr := ResolveUnderWorkspace(params.Workspace, params.Path)
 	if pathErr != nil {
 		return FileWriteResult{OK: false, Code: pathErr.Code, Message: pathErr.Message}
 	}

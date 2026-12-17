@@ -23,6 +23,29 @@ func (e *PathError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Code, e.Message)
 }
 
+// ResolveUnderWorkspace turns "" / "." / relative paths into an absolute path
+// under workspace so clients (file browser) need not know the host absolute root.
+// Absolute inputs are cleaned as-is; callers still run EnsureUnderRoot.
+func ResolveUnderWorkspace(workspace, input string) (string, *PathError) {
+	if strings.ContainsRune(input, 0) {
+		return "", &PathError{Code: CodeInvalidPath, Message: "path contains NUL byte"}
+	}
+	trimmed := strings.TrimSpace(input)
+	if trimmed == "" || trimmed == "." {
+		if workspace == "" {
+			return "", &PathError{Code: CodeInvalidPath, Message: "workspace required"}
+		}
+		return filepath.Clean(workspace), nil
+	}
+	if filepath.IsAbs(trimmed) {
+		return filepath.Clean(trimmed), nil
+	}
+	if workspace == "" {
+		return "", &PathError{Code: CodeInvalidPath, Message: "path must be absolute"}
+	}
+	return filepath.Clean(filepath.Join(workspace, trimmed)), nil
+}
+
 // ReadAbsolutePath validates an absolute path string.
 // Ported from OpenClaw path-errors.ts `readAbsolutePath`.
 func ReadAbsolutePath(input string) (string, *PathError) {

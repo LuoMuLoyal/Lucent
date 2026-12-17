@@ -24,7 +24,7 @@ type FileStatResult struct {
 
 // FileStat returns metadata for a path under the workspace.
 func FileStat(params FileStatParams) FileStatResult {
-	abs, pathErr := ReadAbsolutePath(params.Path)
+	abs, pathErr := ResolveUnderWorkspace(params.Workspace, params.Path)
 	if pathErr != nil {
 		return FileStatResult{OK: false, Code: pathErr.Code, Message: pathErr.Message}
 	}
