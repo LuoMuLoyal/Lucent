@@ -236,6 +236,11 @@ export enum EnvKey {
    * (`x-channel-sidecar-secret`). Required when the sidecar is deployed.
    */
   CHANNEL_SIDECAR_SECRET = 'CHANNEL_SIDECAR_SECRET',
+  /**
+   * AES-256-GCM key for IM bot credentials (base64, 32 bytes). When unset,
+   * falls back to CONNECTOR_ENCRYPTION_KEY.
+   */
+  CHANNEL_ENCRYPTION_KEY = 'CHANNEL_ENCRYPTION_KEY',
   SLOW_QUERY_THRESHOLD_MS = 'SLOW_QUERY_THRESHOLD_MS',
   DATABASE_POOL_MAX = 'DATABASE_POOL_MAX',
   DATABASE_POOL_IDLE_TIMEOUT_MS = 'DATABASE_POOL_IDLE_TIMEOUT_MS',

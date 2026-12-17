@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -13,12 +14,14 @@ import { Public } from '../../../auth/index.js';
 import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { ChannelBindings } from '../../application/use_cases/bindings.js';
+import { ChannelBots } from '../../application/use_cases/bots.js';
 import { ChannelTurn } from '../../application/use_cases/turn.js';
 import {
   channelTurnResponseSchema,
   channelTurnSchema,
   resolveChannelResponseSchema,
   resolveChannelSchema,
+  sidecarChannelConfigSchema,
   type ChannelTurnDto,
   type ResolveChannelDto,
 } from './dto.js';
@@ -32,7 +35,19 @@ export class ChannelInternalController {
   constructor(
     private readonly bindings: ChannelBindings,
     private readonly turn: ChannelTurn,
+    private readonly bots: ChannelBots,
   ) {}
+
+  @Get('sidecar-config')
+  @ApiOperation({
+    operationId: 'getChannelSidecarConfig',
+    summary: 'Sidecar: list enabled channel bots with decrypted secrets',
+  })
+  @SerializeOptions({ schema: sidecarChannelConfigSchema })
+  async sidecarConfig() {
+    const items = await unwrapResult(this.bots.sidecarConfig());
+    return { items };
+  }
 
   @Post('resolve')
   @HttpCode(HttpStatus.OK)
@@ -85,6 +100,13 @@ export class ChannelInternalController {
     );
   }
 }
+
+registerResponseSchema({
+  path: '/api/v1/channels/internal/sidecar-config',
+  method: 'get',
+  componentName: 'SidecarChannelConfigResponse',
+  schema: sidecarChannelConfigSchema,
+});
 
 registerResponseSchema({
   path: '/api/v1/channels/internal/resolve',

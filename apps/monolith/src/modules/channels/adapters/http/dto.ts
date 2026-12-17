@@ -106,3 +106,50 @@ export const channelTurnResponseSchema = z
     content: z.string(),
   })
   .describe('Assistant turn result for the channel sidecar.');
+
+export const channelBotSchema = z
+  .object({
+    id: z.uuid(),
+    channel: z.string(),
+    enabled: z.boolean(),
+    hasSecrets: z.boolean(),
+    config: z.record(z.string(), z.unknown()).nullable(),
+    updatedAt: z.string(),
+  })
+  .describe('Bot credential metadata without secret plaintext.');
+
+export const channelBotListSchema = z
+  .object({
+    items: z.array(channelBotSchema),
+  })
+  .describe('Bot credentials for the authenticated user.');
+
+export const saveChannelBotSchema = z
+  .object({
+    enabled: z.boolean(),
+    secrets: z.record(z.string(), z.string()).optional(),
+    clearSecrets: z.boolean().optional(),
+    config: z.record(z.string(), z.unknown()).nullable().optional(),
+  })
+  .strict();
+
+export type SaveChannelBotDto = z.infer<typeof saveChannelBotSchema>;
+
+export const deletedBotSchema = z.object({
+  deleted: z.literal(true),
+});
+
+export const sidecarChannelConfigItemSchema = z
+  .object({
+    userId: z.uuid(),
+    channel: z.string(),
+    config: z.record(z.string(), z.unknown()).nullable(),
+    secrets: z.record(z.string(), z.string()),
+  })
+  .describe('One enabled channel config for the sidecar (secrets decrypted).');
+
+export const sidecarChannelConfigSchema = z
+  .object({
+    items: z.array(sidecarChannelConfigItemSchema),
+  })
+  .describe('Enabled channel bot configs for apps/channel.');

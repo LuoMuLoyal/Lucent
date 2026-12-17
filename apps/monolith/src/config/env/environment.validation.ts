@@ -1067,6 +1067,9 @@ const envSchema = z.object({
   [EnvKey.CHANNEL_SIDECAR_SECRET]: optionalString.describe(
     'apps/channel 侧车调用内部渠道 API 的共享密钥；未部署侧车时可留空',
   ),
+  [EnvKey.CHANNEL_ENCRYPTION_KEY]: optionalString.describe(
+    'IM 渠道 bot 凭证 AES-256-GCM 密钥（base64 32 字节）；未设时回退 CONNECTOR_ENCRYPTION_KEY',
+  ),
 
   // ── Client operations (in .env) ─────────────────────────────────
   [EnvKey.SUPPORT_EMAIL]: z.email().optional().describe('应用内展示的支持邮箱'),
@@ -1149,6 +1152,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   };
   assertProductionEnvironment(config, report);
   assertConnectorEncryptionKey(config, report);
+  assertChannelEncryptionKey(config, report);
   validateAssistantModelKey(config, report);
   assertStorageProviderEnvironment(config, report);
   assertJpushEnvironment(config, report);
@@ -1256,6 +1260,19 @@ function assertConnectorEncryptionKey(
   if (decodeSecretBoxKey(raw) == null) {
     report(
       `${EnvKey.CONNECTOR_ENCRYPTION_KEY} must be base64 that decodes to 32 bytes`,
+    );
+  }
+}
+
+function assertChannelEncryptionKey(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  const raw = config[EnvKey.CHANNEL_ENCRYPTION_KEY]?.trim() ?? '';
+  if (raw.length === 0) return;
+  if (decodeSecretBoxKey(raw) == null) {
+    report(
+      `${EnvKey.CHANNEL_ENCRYPTION_KEY} must be base64 that decodes to 32 bytes`,
     );
   }
 }
