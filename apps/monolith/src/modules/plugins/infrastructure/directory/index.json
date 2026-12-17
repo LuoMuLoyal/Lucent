@@ -39,6 +39,25 @@
           "path": "plugins/luminous.ocr/"
         }
       ]
+    },
+    {
+      "id": "luminous.medication-skill",
+      "name": {
+        "zh-CN": "用药助手技能",
+        "en-US": "Medication coach skill"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.medication-skill/"
+        }
+      ]
     }
   ],
   "blocked": []

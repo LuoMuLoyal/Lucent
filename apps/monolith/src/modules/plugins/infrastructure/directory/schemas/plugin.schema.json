@@ -154,7 +154,21 @@
           }
         },
         "layoutTemplates": { "type": "array" },
-        "skills": { "type": "array" },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Path relative to the plugin root, e.g. skills/foo/SKILL.md"
+              }
+            }
+          }
+        },
         "connectors": { "type": "array" },
         "tools": { "type": "array" },
         "rules": { "type": "array" },

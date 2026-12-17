@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.medication-skill",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药助手技能",
+    "en-US": "Medication coach skill"
+  },
+  "description": {
+    "zh-CN": "向助手注入用药安全沟通技能（SKILL.md）。启用后同步到你的技能列表。",
+    "en-US": "Adds a medication-safety coaching skill (SKILL.md) to the assistant. Enabling syncs it into your skills list."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "assistant.skills",
+      "resources": ["medication-safety-coach"],
+      "reason": "安装并启用用药安全沟通技能"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "skills": [
+      {
+        "path": "skills/medication-safety-coach/SKILL.md"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
