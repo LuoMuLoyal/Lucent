@@ -4,7 +4,7 @@ title: 插件仓库与目录服务
 
 # 插件仓库与目录服务
 
-> 状态：**进行中**。2026-12-17 起草；已落地步骤 1–3、设置页权限确认、本地目录回退，以及步骤 4 首个声明式切片（`luminous.medication-skill` → `contributes.skills` 同步 Lucent 技能）。步骤 4 其余（布局模板/连接器预设/规则）与步骤 5（`contributes.tools`）、Marketplace 仍待做；全部验收后再删本文件。
+> 状态：**进行中**。2026-12-17 起草；已落地步骤 1–3、设置页、本地目录回退，以及步骤 4 声明式切片：`contributes.skills`（medication-skill）与 `contributes.connectors`（notes-connector）；Luminous 截图目录已含 `/settings/ai/plugins`。步骤 4 其余（布局模板/规则）与步骤 5（`contributes.tools`）、Marketplace 仍待做；全部验收后再删本文件。
 > **其它文档不要链到本路径**；做完即删（AGENTS.md）。本文件自洽，不依赖仓外草稿。
 >
 > **执行裁决**
