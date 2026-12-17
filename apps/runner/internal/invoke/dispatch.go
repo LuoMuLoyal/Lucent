@@ -46,6 +46,18 @@ func (d *Dispatcher) Handle(req Request) ResultFrame {
 		params.Workspace = d.Workspace
 		res := fsops.FileFetch(params)
 		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
+	case FileStat:
+		var params fsops.FileStatParams
+		_ = json.Unmarshal(req.Params, &params)
+		params.Workspace = d.Workspace
+		res := fsops.FileStat(params)
+		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
+	case FileWrite:
+		var params fsops.FileWriteParams
+		_ = json.Unmarshal(req.Params, &params)
+		params.Workspace = d.Workspace
+		res := fsops.FileWrite(params)
+		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
 	default:
 		return ResultFrame{
 			Type: "invoke.result",

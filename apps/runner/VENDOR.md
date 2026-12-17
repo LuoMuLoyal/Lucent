@@ -94,15 +94,17 @@ Default pack `openclaw`; alternates `minimal` \| `none`. Seed never overwrites.
 
 ## Port status
 
-| Slice                                                 | Status                                                          |
-| ----------------------------------------------------- | --------------------------------------------------------------- |
-| VENDOR map                                            | done                                                            |
-| Go CLI (`init` / `pair` / `run` / `version`)          | done (pair HTTP + workspace seed; run awaits WSS)               |
-| Config dir (`~/.lucent` / `%APPDATA%\Lucent`)         | done — never cwd/.env; `LUCENT_CONFIG_DIR` override             |
-| OpenClaw workspace pack + memoryMode prefs            | done (`internal/workspace`)                                     |
-| Exec plan / tier policy stub                          | done (`internal/policy`, OpenClaw system.run posture)           |
-| Path validation (`readAbsolutePath` + workspace root) | started (`internal/fsops`)                                      |
-| Full fs / shell / MCP Go ports                        | pending                                                         |
-| Outbound WSS client                                   | pending (frame types sketched in monolith `domain/protocol.ts`) |
-| Luminous bot-computer file UI                         | pending                                                         |
-| Lucent assistant memoryMode wiring                    | pending                                                         |
+| Slice                                                 | Status                                                |
+| ----------------------------------------------------- | ----------------------------------------------------- |
+| VENDOR map                                            | done                                                  |
+| Go CLI (`init` / `pair` / `run` / `version`)          | done (pair HTTP + workspace seed; run awaits WSS)     |
+| Config dir (`~/.lucent` / `%APPDATA%\Lucent`)         | done — never cwd/.env; `LUCENT_CONFIG_DIR` override   |
+| OpenClaw workspace pack + memoryMode prefs            | done (`internal/workspace`)                           |
+| Exec plan / tier policy stub                          | done (`internal/policy`, OpenClaw system.run posture) |
+| Path validation (`readAbsolutePath` + workspace root) | done (`internal/fsops`)                               |
+| dir.list / file.fetch / file.stat / file.write        | done (`internal/fsops` + `invoke.Dispatcher`)         |
+| system.run / system.which                             | pending                                               |
+| Local MCP forward                                     | pending                                               |
+| Outbound WSS client                                   | done (`internal/session`; Nest `/api/v1/runners/ws`)  |
+| Luminous bot-computer file UI                         | pending                                               |
+| Lucent assistant memoryMode wiring                    | pending                                               |

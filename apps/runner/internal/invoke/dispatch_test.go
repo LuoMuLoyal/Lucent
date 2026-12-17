@@ -1,6 +1,7 @@
 package invoke
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -25,5 +26,21 @@ func TestDispatchDirListAndFileFetch(t *testing.T) {
 	fetch := d.Handle(Request{ID: "2", Command: FileFetch, Params: params})
 	if !fetch.OK {
 		t.Fatalf("%+v", fetch)
+	}
+
+	stat := d.Handle(Request{ID: "3", Command: FileStat, Params: params})
+	if !stat.OK {
+		t.Fatalf("%+v", stat)
+	}
+
+	writePath := filepath.Join(root, "b.txt")
+	writeParams, _ := json.Marshal(map[string]any{
+		"path":          writePath,
+		"contentBase64": base64.StdEncoding.EncodeToString([]byte("yy")),
+		"overwrite":     true,
+	})
+	wrote := d.Handle(Request{ID: "4", Command: FileWrite, Params: writeParams})
+	if !wrote.OK {
+		t.Fatalf("%+v", wrote)
 	}
 }
