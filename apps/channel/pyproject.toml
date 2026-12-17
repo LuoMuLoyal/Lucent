@@ -5,8 +5,58 @@ description = "Lucent IM channel sidecar — QwenPaw channels + Lucent ProcessHa
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
-  # Full upstream install at pinned tag — do not trim pyproject deps.
-  "qwenpaw @ git+https://github.com/agentscope-ai/QwenPaw.git@v2.3.1",
+  # QwenPaw 代码仍来自上游 pin；其 pyproject 依赖被下方 dependency-metadata 清空，
+  # 只装 IM/渠道运行真正需要的包（不含 agentscope / playwright / textual / onnx 等）。
+  "qwenpaw",
+  # ---- 核心运行（ChannelManager / schemas / registry 会碰到）----
+  "pydantic>=2",
+  "fastapi>=0.115",
+  "python-dotenv>=1.0.0",
+  "anyio>=4.0.0,<4.13.0",
+  "httpx>=0.27.0",
+  "aiofiles>=24.1.0",
+  "aiohttp>=3.9.0",
+  "PyJWT[crypto]>=2.8",
+  "cryptography>=43.0.0",
+  "certifi>=2024.0.0",
+  "websockets>=15.0.1,<16",
+  "websocket-client>=1.9.0",
+  "requests>=2.31.0",
+  "Pillow>=10.0.0",
+  "markdown-it-py>=3.0.0,<5",
+  "linkify-it-py>=2.0.0",
+  "orjson>=3.9",
+  "packaging>=24.0",
+  "filelock>=3.13",
+  "shortuuid>=1.0.0",
+  "jsonschema>=4.20.0",
+  # ---- 各 plugins/channel/*/plugin.json optional_dependencies（全渠道）----
+  "lark-oapi>=1.5.3",
+  "dingtalk-stream>=0.24.3",
+  "alibabacloud-dingtalk>=2.2.42",
+  "alibabacloud-tea-openapi>=0.4.4",
+  "alibabacloud-credentials>=0.3.0",
+  "alibabacloud-tea-util>=0.3.0",
+  "alibabacloud-tea",
+  "discord-py>=2.3",
+  "python-telegram-bot>=20.8",
+  "slack-bolt>=1.22.0",
+  "slack-sdk>=3.33.1",
+  "matrix-nio>=0.26.0,<0.27.0",
+  "vodozemac>=0.9.0.post2",
+  "paho-mqtt>=2.0.0",
+  "msal>=1.20.0",
+  "wecom-aibot-python-sdk==1.0.2",
+  "pycryptodome",
+  "protobuf>=4.22.0",
+  "cachetools>=5.3",
+  "twilio>=9.10.2",
+  "dashscope>=1.0.0",
+  "dashscope-realtime>=0.1.0",
+  "pyVoIP>=1.6.0",
+  "peewee~=3.14",
+  "atomicwrites~=1.4",
+  "audioop-lts; python_version >= '3.13'",
 ]
 
 [project.scripts]
@@ -27,3 +77,11 @@ packages = ["src/lucent_channel"]
 
 [tool.uv]
 package = true
+# 丢掉上游 pyproject 里的 agentscope / playwright / textual / onnxruntime / remen 等；
+# 渠道侧车只解析我们上面显式列出的依赖。
+dependency-metadata = [
+  { name = "qwenpaw", requires-dist = [] },
+]
+
+[tool.uv.sources]
+qwenpaw = { git = "https://github.com/agentscope-ai/QwenPaw.git", tag = "v2.3.1" }

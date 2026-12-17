@@ -12,14 +12,17 @@ DingTalk / WeCom (or any other) drivers in Nest.
 See [VENDOR.md](./VENDOR.md). Upstream pin: [UPSTREAM_TAG](./UPSTREAM_TAG).
 Attribution: [NOTICE](./NOTICE).
 
-Install **full** upstream dependencies — no light-weight excise.
+Upstream **code** comes from the pinned QwenPaw tag. Upstream’s own
+dependency list is **cleared** (`tool.uv.dependency-metadata`); we only
+install IM/channel packages listed in `pyproject.toml` (Feishu/DingTalk/… SDKs,
+httpx, fastapi, …). Console/TUI/browser/agentscope stacks are not installed.
 
 ## Setup
 
 ```bash
 cd apps/channel
 uv sync
-./scripts/sync-plugins.sh
+./scripts/sync-plugins.sh   # or: python scripts/sync_plugins.py
 ```
 
 Requires Python `>=3.11,<3.14` (matches QwenPaw).

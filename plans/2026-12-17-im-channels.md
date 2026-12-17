@@ -10,9 +10,9 @@ title: IM 渠道与消息入站
 > **执行裁决**（2026-12-17 修订：**IM 层直接搬 QwenPaw，不自写飞书/钉钉/企微适配器**）
 >
 > 1. **IM 渠道 ≠ MCP 连接器**：聊天入站/出站是 `channels` 限界；`connectors` 只管远程 MCP。禁止把钉钉/飞书塞进 UserConnector。
-> 2. **整包照搬 QwenPaw 渠道能力**：`Lucent/apps/channel` vendor/依赖上游 **完整** QwenPaw（源码树或 `pip` 按上游 `pyproject` **原样安装全部 dependencies**，含 agentscope 等；各 `plugins/channel/*/plugin.json` 的 optional 一并装齐）。**禁止**「依赖太重就裁掉」；**禁止**在 Nest 重写 driver；**禁止**只挑三家渠道。
-> 3. **唯一自写接缝：`ProcessHandler`**：指向 Lucent assistant（推理仍在 Lucent）。这是接线，不是砍依赖——上游包该装的全装，只是入站后的 `process` 不走 QwenPaw 自己的 agent turn。
-> 4. **运行形态：`Lucent/apps/channel` 侧车**（目录名 `channel`，Apache 允许改名，留 NOTICE）：起 `ChannelManager` + 全渠道插件。产品 UI 仍是 Luminous（不把 QwenPaw Console 当我们的壳）；**安装面不作轻量化 excise**。
+> 2. **搬 QwenPaw 渠道代码 + 全渠道插件；依赖只留 IM 相关**：`apps/channel` 仍用上游 pin 的 QwenPaw **源码包**，但用 uv `dependency-metadata` **清空上游 pyproject 依赖**，只显式安装渠道/SDK 包（各 `plugin.json` optional + fastapi/httpx/…）。**不装** agentscope / playwright / textual / onnxruntime / remen 等与收发 IM 无关的运行时。**禁止**在 Nest 重写 driver；**禁止**只挑三家渠道。
+> 3. **唯一自写接缝：`ProcessHandler`**：指向 Lucent assistant（推理仍在 Lucent）。
+> 4. **运行形态：`Lucent/apps/channel` 侧车**（目录名 `channel`，Apache 允许改名，留 NOTICE）：起 `ChannelManager` + 全渠道插件。产品 UI 仍是 Luminous。
 > 5. **渠道目录（上游 `plugins/channel/`，交付时全带）**：`azure_bot`、`dingtalk`、`discord`、`feishu`、`imessage`、`matrix`、`mattermost`、`mqtt`、`onebot`、`qq`、`sip`、`slack`、`telegram`、`voice`、`wechat`、`wecom`、`xiaoyi`、`yuanbao`（以钉死的上游 tag 目录为准；上游增删跟 tag 升）。平台特有限制（如 iMessage 仅 macOS）跟上游行为，不在 Lucent 侧再砍清单。
 > 6. **安全**：沿用上游 access_control / 群策略，映射 Lucent 用户绑定；凭证进 secret box；未 pairing 不静默挂用户。
 > 7. **验收**：全目录插件可发现/可配置；至少多条异构渠道（含中国系 + Telegram/Discord 等）端到端闭环；其余渠道有启用冒烟或上游等价测试门禁；NOTICE 完整。
@@ -83,11 +83,11 @@ title: IM 渠道与消息入站
 - 在 lucent-runner 内嵌第二套模型循环。
 - 把 IM bot token 当成 UserConnector / MCP。
 - 把 QwenPaw Console 替换成 Lucent 的产品壳（Luminous 仍是 App UI）。
-- 以「依赖重」为由裁 pyproject / 少装插件依赖。
+- 装 agentscope / playwright / Console 栈却只跑 IM。
 
 要做：
 
-- `apps/channel` **按上游完整依赖安装** + 全渠道插件；`ProcessHandler` → Lucent assistant。
+- `apps/channel`：上游渠道**代码** + **IM 向依赖清单** + 全渠道插件；`ProcessHandler` → Lucent assistant。
 - Lucent 绑定 / pairing / 密钥 / Luminous 全渠道列表 / compose。
 - Apache-2.0 NOTICE；上游 tag 钉死。
 
@@ -97,7 +97,7 @@ title: IM 渠道与消息入站
 
 ## 发行物边界
 
-- **`Lucent/apps/channel`（Python 侧车）**：上游 QwenPaw **完整安装**（`pyproject` 依赖原样，不裁）+ **`plugins/channel/*` 全集**；入口 `ChannelManager.from_config(process=lucent_process_handler, ...)`，按配置 `start`。
+- **`Lucent/apps/channel`（Python 侧车）**：上游 QwenPaw **代码**（deps 经 uv 剥离）+ IM/渠道显式依赖 + **`plugins/channel/*` 全集**；入口 `ChannelManager` + Lucent `ProcessHandler`。
 - **Lucent monolith `channels` 模块**：Prisma 绑定、pairing、密钥、侧车配置、目录 API、`sendChannelMessage`、OpenAPI；不含平台协议实现。
 - **Luminous**：全渠道列表；绑定/解绑/状态。
 - **产品壳不换**：不把 QwenPaw Console 当成 Luminous；推理默认走 Lucent `ProcessHandler`（上游 agent 依赖照装，不当借口删除）。
@@ -129,17 +129,18 @@ lucent-runner 仍只经由 Lucent runner 网关；不直连 IM。
 
 ### Vendor 范围（钉死）
 
-| 搬 / 装                                         | 说明                                                                                                                                                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 上游 QwenPaw **完整依赖**                       | 按钉死 tag 的 `pyproject.toml` `dependencies`（及上游文档推荐的 extra，如 `full`）**原样 pip/镜像安装**；agentscope、playwright、mcp 等凡上游列出的一律装，**禁止**以体积/「无关」为由删除       |
-| `src/qwenpaw/app/channels/` + 所需 `qwenpaw` 包 | 整包可用；目录可落在 `apps/channel`，改名留 NOTICE                                                                                                                                               |
-| **`plugins/channel/*` 全部**                    | azure_bot、dingtalk、discord、feishu、imessage、matrix、mattermost、mqtt、onebot、qq、sip、slack、telegram、voice、wechat、wecom、xiaoyi、yuanbao（跟 tag）；各插件 `optional_dependencies` 全装 |
-| Lucent `ProcessHandler`                         | 自写接线；不是砍包                                                                                                                                                                               |
+| 搬 / 装                      | 说明                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 上游 QwenPaw **代码** @ pin  | git 源；`dependency-metadata.requires-dist = []` 丢掉上游整包 deps                                     |
+| **IM/渠道依赖**              | 本仓 `pyproject` 显式列出（插件 SDK + httpx/fastapi/…）；不装 agentscope/playwright/textual/onnx/remen |
+| **`plugins/channel/*` 全部** | 18 渠跟 tag；plugin optional 进显式依赖表                                                              |
+| Lucent `ProcessHandler`      | 自写接线                                                                                               |
 
-| 不做（产品边界，不是砍依赖）                    | 说明                      |
-| ----------------------------------------------- | ------------------------- |
-| 用 QwenPaw Console 替换 Luminous                | UI 壳仍是我们的 App       |
-| 默认用 QwenPaw agent turn 替代 Lucent assistant | 入站仍进 Lucent；依赖照装 |
+| 不做                             | 说明               |
+| -------------------------------- | ------------------ |
+| 用 QwenPaw Console 替换 Luminous | UI 壳仍是 App      |
+| 默认用 QwenPaw agent turn        | 入站进 Lucent      |
+| Nest 重写各 IM driver            | 继续用上游渠道代码 |
 
 ### `ProcessHandler` 合同（上游原文语义）
 
@@ -172,23 +173,23 @@ Lucent handler 职责：解析 `content_parts` 文本/图片 → 解析 platform
 
 - Nest 手写任何 IM 协议栈。
 - 只交付三家中国 IM。
-- **裁剪上游依赖**或「轻量 channel 发行物」。
+- 把 agentscope/playwright 等无关栈装进侧车「图个完整」。
 - 用 QwenPaw Console 替换 Luminous。
-- 为「干净」重写 `BaseChannel`。
+- 为「干净」重写 `BaseChannel` / 少搬渠道插件。
 
 ## 验收清单
 
-- [ ] `apps/channel` 安装与上游 tag 依赖一致（含 extras/插件 optional）；CI 可断言未私自删依赖。
+- [ ] `uv sync` 不拉 agentscope/playwright/textual/onnxruntime/remen；锁文件可断言。
 - [ ] `plugins/channel/*` 全员可配置；插件数 == 上游目录数。
 - [ ] ≥2 条中国系 + ≥2 条国际系真闭环；其余可注册/可启用。
 - [ ] pairing / 群策略 / confirmation / runner 降级可测。
 - [ ] Apache NOTICE；OpenAPI + 客户端；migration-log；删本计划。
 
-## 运维注意（不是砍功能的理由）
+## 运维注意
 
-- 镜像会更大——接受，照搬成本。
 - 上游漂移：钉 tag；升级显式 chore。
 - 双进程：健康检查；密钥权限。
+- 若某渠道 import 仍缺包：补进显式依赖表，而不是恢复上游全量 deps。
 
 ## 参考链接
 

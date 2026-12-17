@@ -5,13 +5,13 @@ adapters. Lucent only supplies `ProcessHandler` → assistant and product UI.
 
 ## Source snapshot
 
-| Field    | Value                                                             |
-| -------- | ----------------------------------------------------------------- |
-| Upstream | [agentscope-ai/QwenPaw](https://github.com/agentscope-ai/QwenPaw) |
-| Pin      | **v2.3.1** (see `UPSTREAM_TAG`)                                   |
-| License  | Apache-2.0 — keep `NOTICE` / this file                            |
-| Install  | Full upstream `pyproject` dependencies (no trim)                  |
-| Plugins  | Entire `plugins/channel/*` from the same tag                      |
+| Field    | Value                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Upstream | [agentscope-ai/QwenPaw](https://github.com/agentscope-ai/QwenPaw)                                                         |
+| Pin      | **v2.3.1** (see `UPSTREAM_TAG`)                                                                                           |
+| License  | Apache-2.0 — keep `NOTICE` / this file                                                                                    |
+| Install  | QwenPaw **code** at pin; upstream deps stripped via uv `dependency-metadata`; only IM/channel packages in our `pyproject` |
+| Plugins  | Entire `plugins/channel/*` from the same tag                                                                              |
 
 ## Seam
 
