@@ -6464,6 +6464,75 @@ paths:
       summary: Report client local scheduling capability
       tags:
         - Reminder Deliveries
+  /api/v1/plugins/directory:
+    get:
+      operationId: listPluginDirectory
+      parameters:
+        - name: appVersion
+          required: true
+          in: query
+          description: Client app semver used to filter compatible plugin versions.
+          schema:
+            type: string
+            minLength: 1
+            description: Client app semver used to filter compatible plugin versions.
+            example: 0.1.0
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PluginDirectoryResponse"
+      security:
+        - access-token: []
+      summary: List official plugins compatible with the calling app version
+      tags:
+        - Plugins
+  /api/v1/plugins/installs:
+    get:
+      operationId: listPluginInstalls
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PluginInstallListResponse"
+      security:
+        - access-token: []
+      summary: List plugin install/enable state for the authenticated user
+      tags:
+        - Plugins
+  /api/v1/plugins/installs/{pluginId}:
+    put:
+      operationId: savePluginInstall
+      parameters:
+        - name: pluginId
+          required: true
+          in: path
+          description: Plugin id from the directory (e.g. luminous.ocr).
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavePluginInstallRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PluginInstallResponse"
+      security:
+        - access-token: []
+      summary: Create or update install/enable state for one plugin
+      tags:
+        - Plugins
   /api/v1/user/dose:
     get:
       operationId: listDoseLogs
@@ -7607,34 +7676,9 @@ paths:
       summary: Stream the agent continuation for one interaction on a surface
       tags:
         - Layouts
-  /api/v1/plugins/directory:
+  /api/v1/channels/directory:
     get:
-      operationId: listPluginDirectory
-      parameters:
-        - name: appVersion
-          required: true
-          in: query
-          description: Client app semver used to filter compatible plugin versions.
-          schema:
-            type: string
-            minLength: 1
-            description: Client app semver used to filter compatible plugin versions.
-            example: 0.1.0
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PluginDirectoryResponse"
-      security:
-        - access-token: []
-      summary: List official plugins compatible with the calling app version
-      tags:
-        - Plugins
-  /api/v1/plugins/installs:
-    get:
-      operationId: listPluginInstalls
+      operationId: listChannelDirectory
       parameters: []
       responses:
         "200":
@@ -7642,40 +7686,108 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PluginInstallListResponse"
+                $ref: "#/components/schemas/ChannelDirectoryResponse"
       security:
         - access-token: []
-      summary: List plugin install/enable state for the authenticated user
+      summary: List official IM channels (QwenPaw catalog)
       tags:
-        - Plugins
-  /api/v1/plugins/installs/{pluginId}:
-    put:
-      operationId: savePluginInstall
-      parameters:
-        - name: pluginId
-          required: true
-          in: path
-          description: Plugin id from the directory (e.g. luminous.ocr).
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SavePluginInstallRequest"
+        - Channels
+  /api/v1/channels/bindings:
+    get:
+      operationId: listChannelBindings
+      parameters: []
       responses:
         "200":
           description: ""
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PluginInstallResponse"
+                $ref: "#/components/schemas/ChannelBindingListResponse"
       security:
         - access-token: []
-      summary: Create or update install/enable state for one plugin
+      summary: List IM channel bindings for the authenticated user
       tags:
-        - Plugins
+        - Channels
+  /api/v1/channels/bindings/{bindingId}:
+    delete:
+      operationId: deleteChannelBinding
+      parameters:
+        - name: bindingId
+          required: true
+          in: path
+          description: Binding id
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      security:
+        - access-token: []
+      summary: Remove one IM channel binding
+      tags:
+        - Channels
+  /api/v1/channels/pairing-codes:
+    post:
+      operationId: createChannelPairingCode
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChannelPairingCodeRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelPairingResponse"
+      security:
+        - access-token: []
+      summary: Create a short-lived IM pairing code
+      tags:
+        - Channels
+  /api/v1/channels/internal/resolve:
+    post:
+      operationId: resolveChannelBinding
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveChannelBindingRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolveChannelResponse"
+      summary: "Sidecar: resolve platform identity to Lucent user"
+      tags:
+        - Channels
+  /api/v1/channels/internal/turn:
+    post:
+      operationId: runChannelTurn
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunChannelTurnRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelTurnResponse"
+      summary: "Sidecar: run one assistant turn for a bound user"
+      tags:
+        - Channels
 info:
   title: Lucent API
   description: Lucent 后端 API 文档
@@ -10733,6 +10845,64 @@ components:
         - passwordReauthenticationRequired
       additionalProperties: false
       description: Authenticated user settings.
+    PluginDirectoryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginDirectoryResponseItems"
+        blocked:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginDirectoryResponseBlocked"
+          description: Blocked id/version ranges the client must refuse to enable.
+      required:
+        - items
+        - blocked
+      additionalProperties: false
+      description: Official plugin directory filtered for the calling app version.
+    PluginInstallListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginInstallListResponseItems"
+      required:
+        - items
+      additionalProperties: false
+      description: All plugin install rows for the authenticated user.
+    PluginInstallResponse:
+      type: object
+      properties:
+        pluginId:
+          type: string
+          example: luminous.ocr
+        version:
+          type: string
+          example: 1.0.0
+        enabled:
+          type: boolean
+          example: true
+        revision:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Optimistic-concurrency token; send back as ifVersion.
+          example: 1
+        updatedAt:
+          type: string
+          description: ISO-8601 timestamp of the last write.
+          example: 2026-12-17T00:00:00.000Z
+      required:
+        - pluginId
+        - version
+        - enabled
+        - revision
+        - updatedAt
+      additionalProperties: false
+      description: One user plugin install/enable record.
     ModelCatalogListResponse:
       type: object
       properties:
@@ -12938,64 +13108,86 @@ components:
         - updatedAt
       additionalProperties: false
       description: One surface layout.
-    PluginDirectoryResponse:
+    ChannelBindingListResponse:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/PluginDirectoryResponseItems"
-        blocked:
-          type: array
-          items:
-            $ref: "#/components/schemas/PluginDirectoryResponseBlocked"
-          description: Blocked id/version ranges the client must refuse to enable.
+            $ref: "#/components/schemas/ChannelBindingListResponseItems"
       required:
         - items
-        - blocked
       additionalProperties: false
-      description: Official plugin directory filtered for the calling app version.
-    PluginInstallListResponse:
+      description: Bindings for the authenticated user.
+    ChannelPairingResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        expiresAt:
+          type: string
+        channel:
+          type: string
+      required:
+        - code
+        - expiresAt
+        - channel
+      additionalProperties: false
+      description: Short-lived pairing code for IM bind.
+    ChannelDirectoryResponse:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/PluginInstallListResponseItems"
+            $ref: "#/components/schemas/ChannelDirectoryResponseItems"
       required:
         - items
       additionalProperties: false
-      description: All plugin install rows for the authenticated user.
-    PluginInstallResponse:
+      description: Official IM channel directory.
+    ResolveChannelResponse:
       type: object
       properties:
-        pluginId:
-          type: string
-          example: luminous.ocr
-        version:
-          type: string
-          example: 1.0.0
-        enabled:
+        bound:
           type: boolean
-          example: true
-        revision:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Optimistic-concurrency token; send back as ifVersion.
-          example: 1
-        updatedAt:
+        reason:
           type: string
-          description: ISO-8601 timestamp of the last write.
-          example: 2026-12-17T00:00:00.000Z
+          enum:
+            - unbound
+            - disabled
+            - unknown_channel
+            - invalid_pairing
+        bindingId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        userId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        conversationId:
+          nullable: true
+          type: string
+        channel:
+          type: string
+        platformUserId:
+          type: string
       required:
-        - pluginId
-        - version
-        - enabled
-        - revision
-        - updatedAt
+        - bound
       additionalProperties: false
-      description: One user plugin install/enable record.
+      description: Sidecar resolve outcome for one inbound speaker.
+    ChannelTurnResponse:
+      type: object
+      properties:
+        conversationId:
+          type: string
+        content:
+          type: string
+      required:
+        - conversationId
+        - content
+      additionalProperties: false
+      description: Assistant turn result for the channel sidecar.
     CreateDailyRecordRequest:
       type: object
       properties:
@@ -15414,6 +15606,28 @@ components:
       required:
         - state
       additionalProperties: false
+    SavePluginInstallRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          minLength: 1
+          description: Installed plugin version (semver).
+          example: 1.0.0
+        enabled:
+          type: boolean
+          description: Whether the plugin is enabled for this user.
+          example: true
+        ifVersion:
+          description: Revision the client last read. Omit or send null for an unconditional write.
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - version
+        - enabled
+      description: Persist install/enable state for one plugin.
     CreateDoseLogRequest:
       type: object
       properties:
@@ -15792,28 +16006,63 @@ components:
         - messages
         - document
       description: One interaction round for a generated surface.
-    SavePluginInstallRequest:
+    CreateChannelPairingCodeRequest:
       type: object
       properties:
-        version:
+        channel:
+          description: Target channel key; omit or empty for any channel.
+          type: string
+          maxLength: 64
+      additionalProperties: false
+    ResolveChannelBindingRequest:
+      type: object
+      properties:
+        channel:
           type: string
           minLength: 1
-          description: Installed plugin version (semver).
-          example: 1.0.0
-        enabled:
-          type: boolean
-          description: Whether the plugin is enabled for this user.
-          example: true
-        ifVersion:
-          description: Revision the client last read. Omit or send null for an unconditional write.
-          nullable: true
-          type: integer
-          minimum: 1
-          maximum: 9007199254740991
+          maxLength: 64
+        platformUserId:
+          type: string
+          minLength: 1
+          maxLength: 256
+        platformConversationId:
+          type: string
+          maxLength: 256
+        pairingCode:
+          type: string
+          maxLength: 32
       required:
-        - version
-        - enabled
-      description: Persist install/enable state for one plugin.
+        - channel
+        - platformUserId
+      additionalProperties: false
+    RunChannelTurnRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        text:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        conversationId:
+          type: string
+          maxLength: 64
+        bindingId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        platformConversationId:
+          type: string
+          maxLength: 256
+        language:
+          type: string
+          maxLength: 32
+      required:
+        - userId
+        - text
+      additionalProperties: false
     NotificationListResponseItems:
       type: object
       properties:
@@ -20150,6 +20399,141 @@ components:
         - currentMedicines
       additionalProperties: false
       description: Fine-grained assistant context permissions.
+    PluginDirectoryResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+          example: luminous.safety-tip
+        name:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+        description:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+        publisher:
+          type: string
+          example: luminous
+        tier:
+          type: string
+          enum:
+            - official
+            - community
+            - private
+        kind:
+          type: string
+          enum:
+            - builtin
+            - declarative
+            - server
+        version:
+          type: string
+          example: 1.0.0
+        minAppVersion:
+          type: string
+          example: 0.1.0
+        pluginApi:
+          type: string
+          example: ^1
+        path:
+          type: string
+          example: plugins/luminous.safety-tip/
+        sha256:
+          type: string
+        signature:
+          type: string
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginDirectoryResponseItemsPermissions"
+        removable:
+          type: boolean
+        safetyCritical:
+          type: boolean
+        defaultEnabled:
+          type: boolean
+      required:
+        - id
+        - name
+        - publisher
+        - tier
+        - kind
+        - version
+        - minAppVersion
+        - pluginApi
+        - path
+        - permissions
+        - removable
+        - safetyCritical
+        - defaultEnabled
+      additionalProperties: false
+      description: One directory entry after appVersion / pluginApi filtering.
+    PluginDirectoryResponseItemsPermissions:
+      type: object
+      properties:
+        scope:
+          type: string
+          example: medicine.read
+        resources:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+          example: 加载用药安全提示文案
+      required:
+        - scope
+        - reason
+      additionalProperties: false
+      description: Permission disclosed at install time.
+    PluginDirectoryResponseBlocked:
+      type: object
+      properties:
+        id:
+          type: string
+        versions:
+          type: string
+        reason:
+          type: string
+      required:
+        - id
+        - versions
+        - reason
+      additionalProperties: false
+    PluginInstallListResponseItems:
+      type: object
+      properties:
+        pluginId:
+          type: string
+          example: luminous.ocr
+        version:
+          type: string
+          example: 1.0.0
+        enabled:
+          type: boolean
+          example: true
+        revision:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Optimistic-concurrency token; send back as ifVersion.
+          example: 1
+        updatedAt:
+          type: string
+          description: ISO-8601 timestamp of the last write.
+          example: 2026-12-17T00:00:00.000Z
+      required:
+        - pluginId
+        - version
+        - enabled
+        - revision
+        - updatedAt
+      additionalProperties: false
+      description: One user plugin install/enable record.
     ModelCatalogListResponseItems:
       type: object
       properties:
@@ -24880,141 +25264,69 @@ components:
       required:
         - percent
       additionalProperties: false
-    PluginDirectoryResponseItems:
+    ChannelBindingListResponseItems:
       type: object
       properties:
         id:
           type: string
-          example: luminous.safety-tip
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        channel:
+          type: string
+        platformUserId:
+          type: string
+        platformConversationId:
+          nullable: true
+          type: string
+        conversationId:
+          nullable: true
+          type: string
+        enabled:
+          type: boolean
+        updatedAt:
+          type: string
+      required:
+        - id
+        - channel
+        - platformUserId
+        - platformConversationId
+        - conversationId
+        - enabled
+        - updatedAt
+      additionalProperties: false
+      description: One user↔platform binding.
+    ChannelDirectoryResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+          example: feishu
         name:
-          type: object
-          additionalProperties:
-            type: string
-          description: Locale → display string map.
-        description:
-          type: object
-          additionalProperties:
-            type: string
-          description: Locale → display string map.
-        publisher:
+          $ref: "#/components/schemas/ChannelDirectoryResponseItemsName"
+        pluginId:
           type: string
-          example: luminous
-        tier:
-          type: string
-          enum:
-            - official
-            - community
-            - private
-        kind:
-          type: string
-          enum:
-            - builtin
-            - declarative
-            - server
+          example: feishu
         version:
           type: string
-          example: 1.0.0
-        minAppVersion:
-          type: string
-          example: 0.1.0
-        pluginApi:
-          type: string
-          example: ^1
-        path:
-          type: string
-          example: plugins/luminous.safety-tip/
-        sha256:
-          type: string
-        signature:
-          type: string
-        permissions:
-          type: array
-          items:
-            $ref: "#/components/schemas/PluginDirectoryResponseItemsPermissions"
-        removable:
-          type: boolean
-        safetyCritical:
-          type: boolean
-        defaultEnabled:
-          type: boolean
+          example: 0.1.5
       required:
         - id
         - name
-        - publisher
-        - tier
-        - kind
-        - version
-        - minAppVersion
-        - pluginApi
-        - path
-        - permissions
-        - removable
-        - safetyCritical
-        - defaultEnabled
-      additionalProperties: false
-      description: One directory entry after appVersion / pluginApi filtering.
-    PluginDirectoryResponseItemsPermissions:
-      type: object
-      properties:
-        scope:
-          type: string
-          example: medicine.read
-        resources:
-          type: array
-          items:
-            type: string
-        reason:
-          type: string
-          example: 加载用药安全提示文案
-      required:
-        - scope
-        - reason
-      additionalProperties: false
-      description: Permission disclosed at install time.
-    PluginDirectoryResponseBlocked:
-      type: object
-      properties:
-        id:
-          type: string
-        versions:
-          type: string
-        reason:
-          type: string
-      required:
-        - id
-        - versions
-        - reason
-      additionalProperties: false
-    PluginInstallListResponseItems:
-      type: object
-      properties:
-        pluginId:
-          type: string
-          example: luminous.ocr
-        version:
-          type: string
-          example: 1.0.0
-        enabled:
-          type: boolean
-          example: true
-        revision:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Optimistic-concurrency token; send back as ifVersion.
-          example: 1
-        updatedAt:
-          type: string
-          description: ISO-8601 timestamp of the last write.
-          example: 2026-12-17T00:00:00.000Z
-      required:
         - pluginId
         - version
-        - enabled
-        - revision
-        - updatedAt
       additionalProperties: false
-      description: One user plugin install/enable record.
+      description: One official IM channel from the QwenPaw catalog.
+    ChannelDirectoryResponseItemsName:
+      type: object
+      properties:
+        en:
+          type: string
+        zh:
+          type: string
+      required:
+        - en
+        - zh
+      additionalProperties: false
     CreateDailyRecordRequestAttachments:
       type: object
       properties:

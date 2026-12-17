@@ -80,7 +80,7 @@ export class ChannelInternalController {
         conversationId: body.conversationId ?? null,
         bindingId: body.bindingId ?? null,
         platformConversationId: body.platformConversationId ?? null,
-        language: body.language,
+        ...(body.language !== undefined ? { language: body.language } : {}),
       }),
     );
   }
