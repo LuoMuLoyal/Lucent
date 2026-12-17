@@ -103,6 +103,7 @@ import {
   narrowToolsByLoadedSkills,
 } from '../../domain/mcp/skill-tools.js';
 import { SkillsService } from '../../../connectors/index.js';
+import { ResolveEnabledPluginTools } from '../../../plugins/index.js';
 import type { ExternalMcpPort } from '../../application/ports/external-mcp.js';
 import { ASSISTANT_EXTERNAL_MCP } from '../../application/ports/external-mcp.js';
 import { buildAssistantDeepAgent, deepAgentThreadId } from './deep-agent.js';
@@ -216,6 +217,9 @@ export class AssistantRuntimeService {
     /** User model binding resolver; absent only in hand-built legacy tests. */
     @Optional()
     private readonly modelExecution?: ModelExecutionService,
+    /** Official server plugin tools for this user. Absent in hand-built tests. */
+    @Optional()
+    private readonly pluginTools?: ResolveEnabledPluginTools,
   ) {}
 
   /**
@@ -426,6 +430,38 @@ export class AssistantRuntimeService {
     // placeholder would reject prompt overrides that were published with the
     // three markers this prompt already demands.
     return sections.join('\n\n');
+  }
+
+  /**
+   * Connector/skill meta-tools plus any enabled official `contributes.tools`.
+   * Returns a spread fragment so callers can omit the key when empty.
+   */
+  private async buildMetaTools(userId: string): Promise<{
+    metaTools?: readonly {
+      readonly name: string;
+      readonly description: string;
+      readonly inputSchema: Record<string, unknown>;
+    }[];
+  }> {
+    const pluginDefs =
+      this.pluginTools != null
+        ? (await this.pluginTools.forUser(userId)).map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+          }))
+        : [];
+    const includeAssistantMeta =
+      this.externalMcp != null || this.skills != null;
+    if (!includeAssistantMeta && pluginDefs.length === 0) {
+      return {};
+    }
+    return {
+      metaTools: [
+        ...(includeAssistantMeta ? ASSISTANT_META_TOOLS : []),
+        ...pluginDefs,
+      ],
+    };
   }
 
   private catalogSummaryMax(): number {
@@ -676,9 +712,7 @@ export class AssistantRuntimeService {
             },
           }
         : {}),
-      ...(this.externalMcp != null || this.skills != null
-        ? { metaTools: ASSISTANT_META_TOOLS }
-        : {}),
+      ...(await this.buildMetaTools(input.userId)),
       // Fetched once per turn and reused for both the prompt catalog and the
       // tool list, so the two can never describe different generations.
       externalToolCatalog,

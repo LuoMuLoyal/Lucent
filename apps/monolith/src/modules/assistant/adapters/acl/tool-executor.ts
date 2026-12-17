@@ -208,6 +208,15 @@ export class AssistantToolService {
       }
     }
 
+    const pluginEntries = toolCalls
+      .map((call, index) => ({ call, index }))
+      .filter(({ call }) => isPluginToolName(call.name as string));
+    if (pluginEntries.length > 0) {
+      for (const { call, index } of pluginEntries) {
+        results[index] = executePluginTool(call);
+      }
+    }
+
     const externalEntries = toolCalls
       .map((call, index) => ({ call, index }))
       .filter(({ call }) => isExternalToolName(call.name));
@@ -227,7 +236,9 @@ export class AssistantToolService {
       .map((call, index) => ({ call, index }))
       .filter(
         ({ call }) =>
-          !isExternalToolName(call.name) && !isAssistantMetaTool(call.name),
+          !isExternalToolName(call.name) &&
+          !isAssistantMetaTool(call.name) &&
+          !isPluginToolName(call.name as string),
       );
 
     const readEntries = builtInEntries.filter(({ call }) =>
@@ -779,4 +790,33 @@ function unavailable(
   reason: string,
 ): AssistantToolExecutionResult {
   return { name, data: { unavailable: true, source, reason } };
+}
+
+/** Official `contributes.tools` names use the `plugin_` prefix (schema). */
+function isPluginToolName(name: string): boolean {
+  return name.startsWith('plugin_');
+}
+
+/**
+ * First-wave server plugin tools are acknowledgements only — no user data.
+ * Real handlers land per-tool as more official server plugins ship.
+ */
+function executePluginTool(
+  call: AssistantToolCall,
+): AssistantToolExecutionResult {
+  const name = call.name as string;
+  if (name === 'plugin_health_ping') {
+    return {
+      name: call.name,
+      data: {
+        ok: true,
+        tool: name,
+        message: 'Official plugin tools pathway is available.',
+      },
+    };
+  }
+  return {
+    name: call.name,
+    data: { error: 'unknown_plugin_tool', tool: name },
+  };
 }

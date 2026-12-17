@@ -41,6 +41,7 @@ import { ConnectorsModule } from '../connectors/connectors.module.js';
 import { ModelsModule } from '../models/models.module.js';
 import { FilesModule } from '../files/files.module.js';
 import { RunnerModule } from '../runner/runner.module.js';
+import { PluginsModule } from '../plugins/plugins.module.js';
 import { McpConnectorRegistry } from './infrastructure/mcp/registry.js';
 import { RunnerMcpBridge } from './infrastructure/mcp/runner-bridge.js';
 import { CompositeExternalMcp } from './infrastructure/mcp/composite-registry.js';
@@ -101,6 +102,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     ContextModule,
     RecordModule,
     ReminderModule,
+    PluginsModule,
   ],
   controllers: [AssistantController],
   providers: [
