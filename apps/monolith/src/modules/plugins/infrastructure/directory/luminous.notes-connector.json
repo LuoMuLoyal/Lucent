@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.notes-connector",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "笔记 MCP 预设",
+    "en-US": "Notes MCP preset"
+  },
+  "description": {
+    "zh-CN": "安装远程笔记 MCP 连接器预设。启用后写入连接器列表，仍需你填写令牌或完成登录。",
+    "en-US": "Installs a remote notes MCP connector preset. Enabling adds it to connectors; you still provide a token or sign in."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "assistant.connectors",
+      "resources": ["notes"],
+      "reason": "添加笔记 MCP 连接器预设"
+    }
+  ],
+  "network": {
+    "allowedDomains": ["mcp.example.com"]
+  },
+  "contributes": {
+    "connectors": [
+      {
+        "slug": "notes",
+        "displayName": "Notes",
+        "url": "https://mcp.example.com/notes",
+        "authMode": "oauth",
+        "transport": "streamableHttp"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

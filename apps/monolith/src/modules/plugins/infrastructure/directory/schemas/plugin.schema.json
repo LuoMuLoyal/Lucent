@@ -169,7 +169,27 @@
             }
           }
         },
-        "connectors": { "type": "array" },
+        "connectors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slug", "displayName", "url", "authMode"],
+            "properties": {
+              "slug": { "type": "string", "minLength": 1 },
+              "displayName": { "type": "string", "minLength": 1 },
+              "url": { "type": "string", "minLength": 1 },
+              "authMode": {
+                "type": "string",
+                "enum": ["none", "token", "oauth"]
+              },
+              "transport": {
+                "type": "string",
+                "enum": ["streamableHttp", "sse"]
+              }
+            }
+          }
+        },
         "tools": { "type": "array" },
         "rules": { "type": "array" },
         "settings": { "type": "array" },

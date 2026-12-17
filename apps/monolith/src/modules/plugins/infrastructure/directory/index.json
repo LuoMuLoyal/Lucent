@@ -58,6 +58,25 @@
           "path": "plugins/luminous.medication-skill/"
         }
       ]
+    },
+    {
+      "id": "luminous.notes-connector",
+      "name": {
+        "zh-CN": "笔记 MCP 预设",
+        "en-US": "Notes MCP preset"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.notes-connector/"
+        }
+      ]
     }
   ],
   "blocked": []
