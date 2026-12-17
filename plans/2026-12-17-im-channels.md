@@ -179,11 +179,11 @@ Lucent handler 职责：解析 `content_parts` 文本/图片 → 解析 platform
 
 ## 验收清单
 
-- [ ] `uv sync` 不拉 agentscope/playwright/textual/onnxruntime/remen；锁文件可断言。
-- [ ] `plugins/channel/*` 全员可配置；插件数 == 上游目录数。
+- [x] `uv sync` 不拉 agentscope/playwright/textual/onnxruntime/remen（`dependency-metadata` 须带匹配 `version`）；本地/SSH 均可；`--echo` 18 plugins + import_ok。
+- [x] `plugins/channel/*` 已同步；插件数 18 == 上游目录数。
 - [ ] ≥2 条中国系 + ≥2 条国际系真闭环；其余可注册/可启用。
 - [ ] pairing / 群策略 / confirmation / runner 降级可测。
-- [ ] Apache NOTICE；OpenAPI + 客户端；migration-log；删本计划。
+- [x] Apache NOTICE；OpenAPI + Luminous 客户端；migration-log（compose profile / 删本计划仍待长驻入口）。
 
 ## 运维注意
 
