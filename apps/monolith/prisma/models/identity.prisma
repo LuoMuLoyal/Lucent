@@ -87,6 +87,7 @@ model User {
   pluginInstalls                 PluginInstall[]
   channelBindings                ChannelBinding[]
   channelPairingCodes            ChannelPairingCode[]
+  channelBotCredentials          ChannelBotCredential[]
   connectors                     UserConnector[]
   assistantModelProviders        AssistantModelProvider[]
   assistantModelConnections      AssistantModelConnection[]
