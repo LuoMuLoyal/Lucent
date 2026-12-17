@@ -19,9 +19,25 @@ go build -o bin/lucent-runner ./cmd/lucent-runner
 ./bin/lucent-runner version
 ```
 
+## Workspace
+
+Default directory: `~/Luminous`. Bootstrap pack defaults to **OpenClaw-compatible**
+(`AGENTS.md`, `SOUL.md`, `IDENTITY.md`, `USER.md`, `BOOTSTRAP.md`, `MEMORY.md`, …).
+See [VENDOR.md](./VENDOR.md) / `internal/workspace/templates/NOTICE.md`.
+
+```bash
+./bin/lucent-runner init --pack openclaw --memory both
+./bin/lucent-runner init --pack minimal --memory local
+./bin/lucent-runner init --pack none --memory mem0
+```
+
+`pair` seeds the same pack unless `--skip-seed`. Existing files are never overwritten.
+
+Memory modes: `none` | `local` | `mem0` | `both` (default `both`). Local files are
+the editable cabinet; Mem0 is semantic retrieval — Lucent wires both when selected.
+
 ## Status
 
-- `lucent-runner pair --base-url … --code …` hits `POST /api/v1/runners/pair`
-  and stores the device token under the Lucent config dir.
-- `run` loads credentials; outbound WSS + OpenClaw-ported invoke still next.
-- Path / exec-plan stubs live under `internal/fsops` and `internal/policy`.
+- `pair` / `init` / workspace seed: done
+- `run` + outbound WSS + fs/shell/MCP ports: next
+- Path / exec-plan stubs: `internal/fsops`, `internal/policy`

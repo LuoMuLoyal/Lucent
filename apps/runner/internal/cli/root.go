@@ -9,6 +9,7 @@ import (
 	"github.com/LuoMuLoyal/lucent/runner/internal/config"
 	"github.com/LuoMuLoyal/lucent/runner/internal/invoke"
 	"github.com/LuoMuLoyal/lucent/runner/internal/pair"
+	"github.com/LuoMuLoyal/lucent/runner/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -21,6 +22,7 @@ func NewRoot() *cobra.Command {
 		SilenceErrors: true,
 	}
 	root.AddCommand(newVersionCommand())
+	root.AddCommand(newInitCommand())
 	root.AddCommand(newPairCommand())
 	root.AddCommand(newRunCommand())
 	return root
@@ -36,12 +38,54 @@ func newVersionCommand() *cobra.Command {
 	}
 }
 
+func newInitCommand() *cobra.Command {
+	var (
+		workspaceDir string
+		packName     string
+		memoryName   string
+	)
+	cmd := &cobra.Command{
+		Use:   "init",
+		Short: "Seed the agent workspace (OpenClaw-compatible pack by default)",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			pack := workspace.ParsePack(packName)
+			mode := workspace.ParseMemoryMode(memoryName)
+			cfg, err := config.ApplyWorkspacePrefs(workspaceDir, pack, mode)
+			if err != nil {
+				return err
+			}
+			res, err := workspace.Seed(cfg.WorkspaceDir, pack)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(
+				cmd.OutOrStdout(),
+				"workspace=%s pack=%s memory=%s written=%v skipped=%v\n",
+				res.WorkspaceDir,
+				res.Pack,
+				mode,
+				res.Written,
+				res.Skipped,
+			)
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&workspaceDir, "workspace", "", "Workspace directory (default ~/Luminous)")
+	cmd.Flags().StringVar(&packName, "pack", string(workspace.PackOpenClaw), "Bootstrap pack: openclaw | minimal | none")
+	cmd.Flags().StringVar(&memoryName, "memory", string(workspace.MemoryBoth), "Memory mode: none | local | mem0 | both")
+	return cmd
+}
+
 func newPairCommand() *cobra.Command {
 	var (
-		baseURL     string
-		code        string
-		displayName string
-		platform    string
+		baseURL      string
+		code         string
+		displayName  string
+		platform     string
+		workspaceDir string
+		packName     string
+		memoryName   string
+		skipSeed     bool
 	)
 	cmd := &cobra.Command{
 		Use:   "pair",
@@ -63,7 +107,7 @@ func newPairCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := config.SaveDeviceAuth(config.DeviceAuth{
+			if err := config.SaveDeviceAuth(config.File{
 				BaseURL:              baseURL,
 				DeviceID:             res.DeviceID,
 				DeviceToken:          res.DeviceToken,
@@ -74,6 +118,29 @@ func newPairCommand() *cobra.Command {
 			}); err != nil {
 				return err
 			}
+
+			pack := workspace.ParsePack(packName)
+			mode := workspace.ParseMemoryMode(memoryName)
+			cfg, err := config.ApplyWorkspacePrefs(workspaceDir, pack, mode)
+			if err != nil {
+				return err
+			}
+			if !skipSeed {
+				seeded, err := workspace.Seed(cfg.WorkspaceDir, pack)
+				if err != nil {
+					return err
+				}
+				fmt.Fprintf(
+					cmd.OutOrStdout(),
+					"workspace=%s pack=%s memory=%s written=%v skipped=%v\n",
+					seeded.WorkspaceDir,
+					seeded.Pack,
+					mode,
+					seeded.Written,
+					seeded.Skipped,
+				)
+			}
+
 			dir, _ := config.Dir()
 			fmt.Fprintf(
 				cmd.OutOrStdout(),
@@ -89,6 +156,10 @@ func newPairCommand() *cobra.Command {
 	cmd.Flags().StringVar(&code, "code", "", "One-time pairing code from Lucent")
 	cmd.Flags().StringVar(&displayName, "name", "lucent-runner", "Device display name")
 	cmd.Flags().StringVar(&platform, "platform", detectPlatform(), "Platform label reported to Lucent")
+	cmd.Flags().StringVar(&workspaceDir, "workspace", "", "Workspace directory (default ~/Luminous)")
+	cmd.Flags().StringVar(&packName, "pack", string(workspace.PackOpenClaw), "Bootstrap pack: openclaw | minimal | none")
+	cmd.Flags().StringVar(&memoryName, "memory", string(workspace.MemoryBoth), "Memory mode: none | local | mem0 | both")
+	cmd.Flags().BoolVar(&skipSeed, "skip-seed", false, "Skip workspace bootstrap after pairing")
 	return cmd
 }
 
@@ -103,9 +174,12 @@ func newRunCommand() *cobra.Command {
 			}
 			fmt.Fprintf(
 				cmd.OutOrStdout(),
-				"run stub: deviceId=%s baseURL=%s — outbound WSS not wired yet\n",
+				"run stub: deviceId=%s baseURL=%s workspace=%s pack=%s memory=%s — outbound WSS not wired yet\n",
 				auth.DeviceID,
 				auth.BaseURL,
+				auth.WorkspaceDir,
+				auth.WorkspacePack,
+				auth.MemoryMode,
 			)
 			return nil
 		},

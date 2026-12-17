@@ -82,14 +82,27 @@ at the gateway.
 - Auto-update / Mac worker bundle installer
 - OpenClaw Gateway process itself (Lucent is the gateway)
 
+## Workspace bootstrap templates
+
+| Role                                               | OpenClaw source                 | Lucent copy                                 |
+| -------------------------------------------------- | ------------------------------- | ------------------------------------------- |
+| AGENTS / SOUL / IDENTITY / USER / BOOT / BOOTSTRAP | `docs/reference/templates/*.md` | `apps/runner/internal/workspace/templates/` |
+| MEMORY.md                                          | concepts (optional seed)        | same dir                                    |
+| Attribution                                        | MIT LICENSE                     | `templates/NOTICE.md`                       |
+
+Default pack `openclaw`; alternates `minimal` \| `none`. Seed never overwrites.
+
 ## Port status
 
 | Slice                                                 | Status                                                          |
 | ----------------------------------------------------- | --------------------------------------------------------------- |
 | VENDOR map                                            | done                                                            |
-| Go CLI skeleton (`pair` / `run` / `version`)          | done (pair HTTP live; run awaits WSS)                           |
-| Config dir (`~/.lucent` / `%APPDATA%\Lucent`)         | done — never cwd/.env                                           |
+| Go CLI (`init` / `pair` / `run` / `version`)          | done (pair HTTP + workspace seed; run awaits WSS)               |
+| Config dir (`~/.lucent` / `%APPDATA%\Lucent`)         | done — never cwd/.env; `LUCENT_CONFIG_DIR` override             |
+| OpenClaw workspace pack + memoryMode prefs            | done (`internal/workspace`)                                     |
 | Exec plan / tier policy stub                          | done (`internal/policy`, OpenClaw system.run posture)           |
 | Path validation (`readAbsolutePath` + workspace root) | started (`internal/fsops`)                                      |
 | Full fs / shell / MCP Go ports                        | pending                                                         |
 | Outbound WSS client                                   | pending (frame types sketched in monolith `domain/protocol.ts`) |
+| Luminous bot-computer file UI                         | pending                                                         |
+| Lucent assistant memoryMode wiring                    | pending                                                         |

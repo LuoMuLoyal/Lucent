@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/LuoMuLoyal/lucent/runner/internal/workspace"
 )
 
 const (
@@ -13,20 +15,27 @@ const (
 	fileName        = "runner.json"
 )
 
-// DeviceAuth is persisted after a successful pair (OpenClaw device-token posture).
-// Only read from this fixed config directory — never from cwd/.env.
-type DeviceAuth struct {
-	BaseURL              string   `json:"baseUrl"`
-	DeviceID             string   `json:"deviceId"`
-	DeviceToken          string   `json:"deviceToken"`
-	ProtocolVersion      int      `json:"protocolVersion"`
-	ApprovedCapabilities []string `json:"approvedCapabilities"`
-	DisplayName          string   `json:"displayName"`
-	Platform             string   `json:"platform"`
+// File is the on-disk lucent-runner config (device auth + workspace/memory prefs).
+// Only read from the fixed config directory — never from cwd/.env.
+type File struct {
+	BaseURL              string               `json:"baseUrl,omitempty"`
+	DeviceID             string               `json:"deviceId,omitempty"`
+	DeviceToken          string               `json:"deviceToken,omitempty"`
+	ProtocolVersion      int                  `json:"protocolVersion,omitempty"`
+	ApprovedCapabilities []string             `json:"approvedCapabilities,omitempty"`
+	DisplayName          string               `json:"displayName,omitempty"`
+	Platform             string               `json:"platform,omitempty"`
+	WorkspaceDir         string               `json:"workspaceDir,omitempty"`
+	WorkspacePack        workspace.Pack       `json:"workspacePack,omitempty"`
+	MemoryMode           workspace.MemoryMode `json:"memoryMode,omitempty"`
 }
 
 // Dir returns the Lucent runner config directory (~/.lucent on Unix, %APPDATA%\Lucent on Windows).
+// LUCENT_CONFIG_DIR overrides both (tests / locked-down hosts).
 func Dir() (string, error) {
+	if override := os.Getenv("LUCENT_CONFIG_DIR"); override != "" {
+		return override, nil
+	}
 	if runtime.GOOS == "windows" {
 		base := os.Getenv("APPDATA")
 		if base == "" {
@@ -53,10 +62,43 @@ func path() (string, error) {
 	return filepath.Join(dir, fileName), nil
 }
 
-// SaveDeviceAuth writes pairing credentials with restrictive permissions.
-func SaveDeviceAuth(auth DeviceAuth) error {
-	if auth.ProtocolVersion == 0 {
-		auth.ProtocolVersion = protocolVersion
+// Load reads runner.json if present; missing file yields empty defaults.
+func Load() (*File, error) {
+	file, err := path()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return &File{}, nil
+		}
+		return nil, err
+	}
+	var cfg File
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		return nil, err
+	}
+	return &cfg, nil
+}
+
+// Save writes the full config with restrictive permissions.
+func Save(cfg *File) error {
+	if cfg.ProtocolVersion == 0 && cfg.DeviceToken != "" {
+		cfg.ProtocolVersion = protocolVersion
+	}
+	if cfg.WorkspacePack == "" {
+		cfg.WorkspacePack = workspace.PackOpenClaw
+	}
+	if cfg.MemoryMode == "" {
+		cfg.MemoryMode = workspace.MemoryBoth
+	}
+	if cfg.WorkspaceDir == "" {
+		dir, err := workspace.DefaultDir()
+		if err != nil {
+			return err
+		}
+		cfg.WorkspaceDir = dir
 	}
 	dir, err := Dir()
 	if err != nil {
@@ -69,29 +111,54 @@ func SaveDeviceAuth(auth DeviceAuth) error {
 	if err != nil {
 		return err
 	}
-	raw, err := json.MarshalIndent(auth, "", "  ")
+	raw, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(file, raw, 0o600)
 }
 
-// LoadDeviceAuth reads saved pairing credentials.
-func LoadDeviceAuth() (*DeviceAuth, error) {
-	file, err := path()
+// SaveDeviceAuth merges pairing credentials into existing prefs.
+func SaveDeviceAuth(auth File) error {
+	cfg, err := Load()
+	if err != nil {
+		return err
+	}
+	cfg.BaseURL = auth.BaseURL
+	cfg.DeviceID = auth.DeviceID
+	cfg.DeviceToken = auth.DeviceToken
+	cfg.ProtocolVersion = auth.ProtocolVersion
+	cfg.ApprovedCapabilities = auth.ApprovedCapabilities
+	cfg.DisplayName = auth.DisplayName
+	cfg.Platform = auth.Platform
+	return Save(cfg)
+}
+
+// LoadDeviceAuth requires paired credentials.
+func LoadDeviceAuth() (*File, error) {
+	cfg, err := Load()
 	if err != nil {
 		return nil, err
 	}
-	raw, err := os.ReadFile(file)
-	if err != nil {
-		return nil, err
-	}
-	var auth DeviceAuth
-	if err := json.Unmarshal(raw, &auth); err != nil {
-		return nil, err
-	}
-	if auth.DeviceID == "" || auth.DeviceToken == "" {
+	if cfg.DeviceID == "" || cfg.DeviceToken == "" {
 		return nil, fmt.Errorf("runner config missing device credentials")
 	}
-	return &auth, nil
+	return cfg, nil
+}
+
+// ApplyWorkspacePrefs updates pack/dir/memory without clearing device auth.
+func ApplyWorkspacePrefs(dir string, pack workspace.Pack, mode workspace.MemoryMode) (*File, error) {
+	cfg, err := Load()
+	if err != nil {
+		return nil, err
+	}
+	if dir != "" {
+		cfg.WorkspaceDir = dir
+	}
+	cfg.WorkspacePack = pack
+	cfg.MemoryMode = mode
+	if err := Save(cfg); err != nil {
+		return nil, err
+	}
+	return cfg, nil
 }
