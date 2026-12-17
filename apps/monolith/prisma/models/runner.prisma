@@ -1,0 +1,45 @@
+// Domain: user-paired lucent-runner devices (CI-style execution hosts)
+// Owning module: runner
+//
+// A runner is a machine-side process that outbound-connects to Lucent, exposes
+// fs / shell / local MCP, and executes jobs dispatched by assistant / tickets.
+// Device tokens are stored hashed (same posture as refresh tokens). Pairing
+// codes are single-use and short-lived.
+
+model RunnerDevice {
+  id                   String    @id @default(uuid())
+  userId               String    @map("user_id")
+  displayName          String    @map("display_name")
+  platform             String
+  protocolVersion      Int       @map("protocol_version") @default(1)
+  /// Declared command / capability surface (OpenClaw-style), e.g. system.run, file.fetch, mcp.tools.call
+  capabilities         Json      @default("[]") @db.JsonB
+  /// Approved subset of capabilities; expansion requires re-approval.
+  approvedCapabilities Json      @default("[]") @map("approved_capabilities") @db.JsonB
+  /// Permission tier chosen by the user: full | ask | restricted
+  permissionTier       String    @default("ask") @map("permission_tier")
+  tokenHash            String    @unique @map("token_hash")
+  lastSeenAt           DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("runner_devices")
+}
+
+model RunnerPairingCode {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  /// Short human-enterable code; unique while unused and unexpired.
+  code      String
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([code])
+  @@index([userId, expiresAt])
+  @@map("runner_pairing_codes")
+}
