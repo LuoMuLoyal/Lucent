@@ -4,7 +4,9 @@ title: IM 渠道与消息入站
 
 # IM 渠道与消息入站
 
-> 状态：**待实施**。2026-12-17 起草（含 QwenPaw / OpenClaw / AgentCore 对标调研全文与执行裁决）。
+> 状态：**进行中**。2026-12-17 起草；同日落地 vendor / 绑定 / bot / Luminous Settings /
+> `--echo` / `--check-plugins` / `--serve` / compose profile。真机矩阵与
+> `ChannelManager.start_all`（上游 Console→agentscope）仍开。
 > **其它文档不要链到本路径**；做完即删（AGENTS.md）。本文件自洽，不依赖仓外草稿。
 
 > **执行裁决**（2026-12-17 修订：**IM 层直接搬 QwenPaw，不自写飞书/钉钉/企微适配器**）
@@ -181,9 +183,12 @@ Lucent handler 职责：解析 `content_parts` 文本/图片 → 解析 platform
 
 - [x] `uv sync` 不拉 agentscope/playwright/textual/onnxruntime/remen（`dependency-metadata` 须带匹配 `version`）；本地/SSH 均可；`--echo` 18 plugins + import_ok。
 - [x] `plugins/channel/*` 已同步；插件数 18 == 上游目录数。
-- [ ] ≥2 条中国系 + ≥2 条国际系真闭环；其余可注册/可启用。
-- [ ] pairing / 群策略 / confirmation / runner 降级可测。
-- [x] Apache NOTICE；OpenAPI + Luminous 客户端；migration-log（compose profile / 删本计划仍待长驻入口）。
+- [x] 其余渠道 CI 加载门禁：`lucent-channel --check-plugins`（discover 18 + 各 driver import）；`python -m unittest discover -s tests`。
+- [ ] ≥2 条中国系 + ≥2 条国际系**真机**闭环（需真实 bot 凭证；工程上用门禁代替「可启用」）。
+- [x] pairing 提取单测；confirmation_required / runner 离线文案映射可测。
+- [ ] 群策略端到端；`ChannelManager.start_all`（上游 Config/tools 仍拉 agentscope，待脱钩）。
+- [x] Apache NOTICE；OpenAPI + Luminous 客户端；`--serve` + compose `--profile channels`；migration-log。
+- [ ] Luminous 主动出站 UI；删本计划（真机矩阵与 start_all 齐后再删）。
 
 ## 运维注意
 
