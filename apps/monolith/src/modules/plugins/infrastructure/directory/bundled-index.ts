@@ -13,6 +13,10 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 import { DirectorySource } from '../../application/ports/directory-source.js';
 import type { ManifestExtras } from '../../domain/directory/compatibility.js';
+import type {
+  PluginRulePackContribution,
+  PluginToolContribution,
+} from '../../domain/directory/contributions.js';
 import type { PluginIndex } from '../../domain/directory/entry.js';
 
 type AddFormats = (ajv: InstanceType<typeof Ajv2020>) => unknown;
@@ -37,6 +41,18 @@ interface RawManifest {
     readonly safetyCritical: boolean;
     readonly defaultEnabled: boolean;
   };
+  readonly contributes?: {
+    readonly tools?: readonly {
+      readonly name: string;
+      readonly description: string;
+      readonly inputSchema: Record<string, unknown>;
+    }[];
+    readonly rules?: readonly {
+      readonly path?: string;
+      readonly id?: string;
+      readonly ruleIds?: readonly string[];
+    }[];
+  };
 }
 
 @Injectable()
@@ -44,6 +60,8 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
   private readonly logger = new Logger(BundledIndex.name);
   private index: PluginIndex | null = null;
   private extras = new Map<string, ManifestExtras>();
+  private tools: PluginToolContribution[] = [];
+  private rulePacks: PluginRulePackContribution[] = [];
 
   onModuleInit(): void {
     this.load();
@@ -65,6 +83,16 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
 
   isKnownPlugin(pluginId: string): boolean {
     return this.loadIndex().plugins.some((entry) => entry.id === pluginId);
+  }
+
+  loadToolContributions(): readonly PluginToolContribution[] {
+    if (this.index == null) this.load();
+    return this.tools;
+  }
+
+  loadRulePackContributions(): readonly PluginRulePackContribution[] {
+    if (this.index == null) this.load();
+    return this.rulePacks;
   }
 
   private load(): void {
@@ -93,6 +121,8 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
 
     const index = rawIndex as PluginIndex;
     const extras = new Map<string, ManifestExtras>();
+    const tools: PluginToolContribution[] = [];
+    const rulePacks: PluginRulePackContribution[] = [];
 
     for (const entry of index.plugins) {
       const manifestPath = join(here, `${entry.id}.json`);
@@ -117,10 +147,31 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
         safetyCritical: manifest.distribution.safetyCritical,
         defaultEnabled: manifest.distribution.defaultEnabled,
       });
+
+      for (const tool of manifest.contributes?.tools ?? []) {
+        tools.push({
+          pluginId: entry.id,
+          name: tool.name,
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+        });
+      }
+
+      for (const rule of manifest.contributes?.rules ?? []) {
+        if (rule.id == null || rule.ruleIds == null) continue;
+        rulePacks.push({
+          pluginId: entry.id,
+          packId: rule.id,
+          ruleIds: rule.ruleIds,
+          defaultEnabled: manifest.distribution.defaultEnabled,
+        });
+      }
     }
 
     this.index = index;
     this.extras = extras;
+    this.tools = tools;
+    this.rulePacks = rulePacks;
     this.logger.log(
       `Loaded plugin directory (${String(index.plugins.length)} official plugins)`,
     );

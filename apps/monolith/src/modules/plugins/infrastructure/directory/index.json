@@ -77,6 +77,63 @@
           "path": "plugins/luminous.notes-connector/"
         }
       ]
+    },
+    {
+      "id": "luminous.today-focus-layout",
+      "name": {
+        "zh-CN": "今日专注布局",
+        "en-US": "Today focus layout"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.today-focus-layout/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.lifestyle-rules",
+      "name": {
+        "zh-CN": "生活方式建议规则",
+        "en-US": "Lifestyle suggestion rules"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.lifestyle-rules/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.health-ping-tool",
+      "name": {
+        "zh-CN": "健康连通检测工具",
+        "en-US": "Health ping tool"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "server",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.health-ping-tool/"
+        }
+      ]
     }
   ],
   "blocked": []

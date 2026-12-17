@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.lifestyle-rules",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "生活方式建议规则",
+    "en-US": "Lifestyle suggestion rules"
+  },
+  "description": {
+    "zh-CN": "控制饮水不足、饮食失衡、症状恶化等生活方式建议规则。关闭后这些规则不再参与今日建议。",
+    "en-US": "Gates water, diet imbalance, and deteriorating-symptom suggestion rules. Disabling stops those rules from contributing to Today suggestions."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "suggestion.rules",
+      "resources": ["lifestyle"],
+      "reason": "启用或关闭生活方式类建议规则包"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "rules": [
+      {
+        "id": "lifestyle",
+        "ruleIds": [
+          "water_behind_target",
+          "diet_imbalance",
+          "deteriorating_symptom"
+        ]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

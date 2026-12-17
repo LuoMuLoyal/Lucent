@@ -153,7 +153,26 @@
             }
           }
         },
-        "layoutTemplates": { "type": "array" },
+        "layoutTemplates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "surface", "path"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "surface": {
+                "type": "string",
+                "enum": ["today", "record", "medicine", "review", "mine"]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Path relative to the plugin root, e.g. layouts/today-focus.json"
+              }
+            }
+          }
+        },
         "skills": {
           "type": "array",
           "items": {
@@ -190,8 +209,51 @@
             }
           }
         },
-        "tools": { "type": "array" },
-        "rules": { "type": "array" },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "description", "inputSchema"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^plugin_[a-z][a-z0-9_]*$",
+                "description": "Must use plugin_ prefix so host tools never collide"
+              },
+              "description": { "type": "string", "minLength": 1 },
+              "inputSchema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Client packages use path; Lucent bundled manifests may inline id+ruleIds.",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Path relative to the plugin root, e.g. rules/lifestyle.json"
+              },
+              "id": { "type": "string", "minLength": 1 },
+              "ruleIds": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "minItems": 1
+              }
+            },
+            "anyOf": [
+              { "required": ["path"] },
+              { "required": ["id", "ruleIds"] }
+            ]
+          }
+        },
         "settings": { "type": "array" },
         "models": { "type": "array" },
         "assets": { "type": "array" }

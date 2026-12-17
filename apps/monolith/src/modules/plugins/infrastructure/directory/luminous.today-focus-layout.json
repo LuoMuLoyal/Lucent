@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.today-focus-layout",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "今日专注布局",
+    "en-US": "Today focus layout"
+  },
+  "description": {
+    "zh-CN": "启用后把「今日」表面换成精简布局（问候、主建议、快捷操作）。关闭不会自动还原你已改过的布局。",
+    "en-US": "Enabling applies a focused Today layout (greeting, primary suggestion, quick actions). Disabling does not restore a layout you already customized."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "layout.write",
+      "resources": ["today"],
+      "reason": "将今日页布局替换为专注模板"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "layoutTemplates": [
+      {
+        "id": "today-focus",
+        "surface": "today",
+        "path": "layouts/today-focus.json"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

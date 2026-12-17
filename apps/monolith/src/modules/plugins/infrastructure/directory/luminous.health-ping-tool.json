@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.health-ping-tool",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "健康连通检测工具",
+    "en-US": "Health ping tool"
+  },
+  "description": {
+    "zh-CN": "在 Lucent 侧注册 plugin_health_ping 工具，供助手探测官方插件 tools 通路是否可用。",
+    "en-US": "Registers plugin_health_ping on Lucent so the assistant can probe the official plugin tools pathway."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "server",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "assistant.tools",
+      "resources": ["plugin_health_ping"],
+      "reason": "向助手注册官方插件服务端工具"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "tools": [
+      {
+        "name": "plugin_health_ping",
+        "description": "Return a short acknowledgement that the official plugin tools pathway is available for this user.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
