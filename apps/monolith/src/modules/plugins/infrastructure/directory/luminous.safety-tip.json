@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.safety-tip",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药安全提示",
+    "en-US": "Medication safety tip"
+  },
+  "description": {
+    "zh-CN": "在用药页展示经审核的用药安全提示卡片。",
+    "en-US": "Shows a curated medication safety tip card on the medicine surface."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "medicine.read",
+      "resources": ["safety-tips"],
+      "reason": "加载用药安全提示文案"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "safety.tip_card",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

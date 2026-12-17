@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T00:00:00.000Z",
+  "plugins": [
+    {
+      "id": "luminous.safety-tip",
+      "name": {
+        "zh-CN": "用药安全提示",
+        "en-US": "Medication safety tip"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.safety-tip/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.ocr",
+      "name": {
+        "zh-CN": "药盒 OCR",
+        "en-US": "Medicine box OCR"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.ocr/"
+        }
+      ]
+    }
+  ],
+  "blocked": []
+}

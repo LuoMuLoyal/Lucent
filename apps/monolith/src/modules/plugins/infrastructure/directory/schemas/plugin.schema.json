@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Luminous plugin manifest",
+  "description": "plugin.json shape aligned with VS Code contributes / Obsidian manifest / MCP server.json field habits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "name",
+    "publisher",
+    "kind",
+    "host",
+    "distribution",
+    "contributes"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_-]*$",
+      "description": "publisher.pluginName (official luminous.*)"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"
+    },
+    "name": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "description": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tier"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "tier": {
+          "type": "string",
+          "enum": ["official", "community", "private"]
+        }
+      }
+    },
+    "kind": { "type": "string", "enum": ["builtin", "declarative", "server"] },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pluginApi", "minAppVersion"],
+      "properties": {
+        "pluginApi": {
+          "type": "string",
+          "description": "Semver range for host plugin API (VS Code engines style), e.g. ^1"
+        },
+        "minAppVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"
+        },
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "ohos",
+              "windows",
+              "macos",
+              "linux",
+              "web"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "distribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["removable", "safetyCritical", "defaultEnabled"],
+      "properties": {
+        "removable": { "type": "boolean" },
+        "safetyCritical": { "type": "boolean" },
+        "defaultEnabled": { "type": "boolean" }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "reason"],
+        "properties": {
+          "scope": { "type": "string", "minLength": 1 },
+          "resources": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowedDomains": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+              },
+              "surfaces": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "sizes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["compact", "regular", "wide"]
+                }
+              },
+              "render": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "configSchema": { "type": "string" },
+              "data": {
+                "type": "array",
+                "items": { "type": "object", "additionalProperties": true }
+              }
+            }
+          }
+        },
+        "layoutTemplates": { "type": "array" },
+        "skills": { "type": "array" },
+        "connectors": { "type": "array" },
+        "tools": { "type": "array" },
+        "rules": { "type": "array" },
+        "settings": { "type": "array" },
+        "models": { "type": "array" },
+        "assets": { "type": "array" }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

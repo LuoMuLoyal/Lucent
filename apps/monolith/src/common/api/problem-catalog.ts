@@ -327,6 +327,18 @@ const definitions = {
     detailKey: 'common.problem_layout_version_conflict_detail',
     retryable: false,
   },
+  PLUGIN_UNKNOWN: {
+    status: 400,
+    titleKey: 'common.problem_plugin_unknown_title',
+    detailKey: 'common.problem_plugin_unknown_detail',
+    retryable: false,
+  },
+  PLUGIN_REVISION_CONFLICT: {
+    status: 409,
+    titleKey: 'common.problem_plugin_revision_conflict_title',
+    detailKey: 'common.problem_plugin_revision_conflict_detail',
+    retryable: false,
+  },
   /**
    * The body is well-formed but carries no way to identify the dose-log slot
    * it targets (no `reminderId`, and no current medicine to fall back on).

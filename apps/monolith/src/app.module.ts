@@ -57,6 +57,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { NotificationModule } from './modules/notification/notification.module.js';
 import { ProductModule } from './modules/product/product.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
+import { PluginsModule } from './modules/plugins/plugins.module.js';
 import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { ModelsModule } from './modules/models/models.module.js';
 import { RunnerModule } from './modules/runner/runner.module.js';
@@ -181,6 +182,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     // own resource line, and `:surface` is already a path segment. See
     // `src/modules/layouts/README.md` for why this is not `/user/layouts`.
     LayoutsModule,
+    PluginsModule,
     ConnectorsModule,
     ModelsModule,
     // Top-level (not under `/user`): pairing is public; device list uses JWT.

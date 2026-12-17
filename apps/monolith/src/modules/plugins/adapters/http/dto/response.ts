@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+const localizedStringSchema = z
+  .record(z.string(), z.string())
+  .describe('Locale → display string map.');
+
+const permissionSchema = z
+  .object({
+    scope: z.string().meta({ example: 'medicine.read' }),
+    resources: z.array(z.string()).optional(),
+    reason: z.string().meta({ example: '加载用药安全提示文案' }),
+  })
+  .describe('Permission disclosed at install time.');
+
+export const pluginDirectoryItemSchema = z
+  .object({
+    id: z.string().meta({ example: 'luminous.safety-tip' }),
+    name: localizedStringSchema,
+    description: localizedStringSchema.optional(),
+    publisher: z.string().meta({ example: 'luminous' }),
+    tier: z.enum(['official', 'community', 'private']),
+    kind: z.enum(['builtin', 'declarative', 'server']),
+    version: z.string().meta({ example: '1.0.0' }),
+    minAppVersion: z.string().meta({ example: '0.1.0' }),
+    pluginApi: z.string().meta({ example: '^1' }),
+    path: z.string().meta({ example: 'plugins/luminous.safety-tip/' }),
+    sha256: z.string().optional(),
+    signature: z.string().optional(),
+    permissions: z.array(permissionSchema),
+    removable: z.boolean(),
+    safetyCritical: z.boolean(),
+    defaultEnabled: z.boolean(),
+  })
+  .describe('One directory entry after appVersion / pluginApi filtering.');
+
+export const pluginDirectoryResponseSchema = z
+  .object({
+    items: z.array(pluginDirectoryItemSchema),
+    blocked: z
+      .array(
+        z.object({
+          id: z.string(),
+          versions: z.string(),
+          reason: z.string(),
+        }),
+      )
+      .describe('Blocked id/version ranges the client must refuse to enable.'),
+  })
+  .describe('Official plugin directory filtered for the calling app version.');
+
+export type PluginDirectoryResponseDto = z.infer<
+  typeof pluginDirectoryResponseSchema
+>;
+
+export const pluginInstallResponseSchema = z
+  .object({
+    pluginId: z.string().meta({ example: 'luminous.ocr' }),
+    version: z.string().meta({ example: '1.0.0' }),
+    enabled: z.boolean().meta({ example: true }),
+    revision: z
+      .number()
+      .int()
+      .describe('Optimistic-concurrency token; send back as ifVersion.')
+      .meta({ example: 1 }),
+    updatedAt: z
+      .string()
+      .describe('ISO-8601 timestamp of the last write.')
+      .meta({ example: '2026-12-17T00:00:00.000Z' }),
+  })
+  .describe('One user plugin install/enable record.');
+
+export type PluginInstallResponseDto = z.infer<
+  typeof pluginInstallResponseSchema
+>;
+
+export const pluginInstallListResponseSchema = z
+  .object({
+    items: z.array(pluginInstallResponseSchema),
+  })
+  .describe('All plugin install rows for the authenticated user.');
+
+export type PluginInstallListResponseDto = z.infer<
+  typeof pluginInstallListResponseSchema
+>;

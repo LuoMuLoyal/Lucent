@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.ocr",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "药盒 OCR",
+    "en-US": "Medicine box OCR"
+  },
+  "description": {
+    "zh-CN": "设备端离线 OCR，用于识别药盒文字。关闭后仍保留 AI 识别入口。",
+    "en-US": "On-device OCR for medicine box text. Disabling keeps the AI recognition path."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "device.camera",
+      "reason": "拍摄药盒照片以供本地 OCR"
+    },
+    {
+      "scope": "device.storage",
+      "resources": ["ocr-models"],
+      "reason": "下载并校验本地 OCR 模型"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "models": [
+      {
+        "id": "paddle-ocr",
+        "kind": "on-device"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
