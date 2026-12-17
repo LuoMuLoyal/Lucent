@@ -19,6 +19,8 @@ export type RunnerHelloOkFrame = {
   type: 'hello.ok';
   approvedCapabilities: string[];
   permissionTier: 'full' | 'ask' | 'restricted';
+  memoryMode: 'none' | 'local' | 'mem0' | 'both';
+  workspacePack: 'openclaw' | 'minimal' | 'none';
 };
 
 export type RunnerInvokeFrame = {

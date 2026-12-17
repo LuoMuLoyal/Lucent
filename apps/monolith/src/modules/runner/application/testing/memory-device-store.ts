@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { RunnerPermissionTier } from '../../domain/device.js';
+import type {
+  RunnerMemoryMode,
+  RunnerPermissionTier,
+  RunnerWorkspacePack,
+} from '../../domain/device.js';
 import {
   RunnerStore,
   type StoredPairingCode,
@@ -68,6 +72,8 @@ export class MemoryRunnerStore extends RunnerStore {
       capabilities: [...input.capabilities],
       approvedCapabilities: [...input.approvedCapabilities],
       permissionTier: input.permissionTier,
+      memoryMode: 'both',
+      workspacePack: 'openclaw',
       tokenHash: input.tokenHash,
       lastSeenAt: null,
       revokedAt: null,
@@ -115,6 +121,8 @@ export class MemoryRunnerStore extends RunnerStore {
       displayName?: string;
       permissionTier?: RunnerPermissionTier;
       approvedCapabilities?: string[];
+      memoryMode?: RunnerMemoryMode;
+      workspacePack?: RunnerWorkspacePack;
     },
   ): Promise<StoredRunnerDevice | null> {
     const row = await this.findDeviceForUser(userId, deviceId);
@@ -125,6 +133,8 @@ export class MemoryRunnerStore extends RunnerStore {
       permissionTier: patch.permissionTier ?? row.permissionTier,
       approvedCapabilities:
         patch.approvedCapabilities ?? row.approvedCapabilities,
+      memoryMode: patch.memoryMode ?? row.memoryMode,
+      workspacePack: patch.workspacePack ?? row.workspacePack,
       updatedAt: new Date(),
     };
     this.devices.set(deviceId, next);

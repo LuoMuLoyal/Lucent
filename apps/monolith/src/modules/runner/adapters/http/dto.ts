@@ -29,6 +29,8 @@ export const runnerDeviceSchema = z.object({
   capabilities: z.array(z.string()),
   approvedCapabilities: z.array(z.string()),
   permissionTier: z.enum(['full', 'ask', 'restricted']),
+  memoryMode: z.enum(['none', 'local', 'mem0', 'both']),
+  workspacePack: z.enum(['openclaw', 'minimal', 'none']),
   lastSeenAt: z.string().nullable(),
   createdAt: z.string(),
   online: z.boolean(),
@@ -42,6 +44,8 @@ export const patchRunnerSchema = z.object({
   displayName: z.string().min(1).max(120).optional(),
   permissionTier: z.enum(['full', 'ask', 'restricted']).optional(),
   approvedCapabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+  memoryMode: z.enum(['none', 'local', 'mem0', 'both']).optional(),
+  workspacePack: z.enum(['openclaw', 'minimal', 'none']).optional(),
 });
 export type PatchRunnerDto = z.infer<typeof patchRunnerSchema>;
 

@@ -131,11 +131,27 @@ export class RunnerController {
         ...(body.approvedCapabilities !== undefined
           ? { approvedCapabilities: body.approvedCapabilities }
           : {}),
+        ...(body.memoryMode !== undefined
+          ? { memoryMode: body.memoryMode }
+          : {}),
+        ...(body.workspacePack !== undefined
+          ? { workspacePack: body.workspacePack }
+          : {}),
       }),
     );
+    const live = this.sessions.get(id);
+    if (live != null && body.memoryMode !== undefined) {
+      live.memoryMode = item.memoryMode;
+    }
+    if (live != null && body.approvedCapabilities !== undefined) {
+      live.approvedCapabilities = item.approvedCapabilities;
+    }
+    if (live != null && body.permissionTier !== undefined) {
+      live.permissionTier = item.permissionTier;
+    }
     return {
       ...item,
-      online: this.sessions.get(id) != null,
+      online: live != null,
     };
   }
 

@@ -11,8 +11,12 @@ import {
 import {
   RUNNER_PROTOCOL_VERSION,
   type RunnerDeviceView,
+  type RunnerMemoryMode,
   type RunnerPermissionTier,
+  type RunnerWorkspacePack,
+  isMemoryMode,
   isPermissionTier,
+  isWorkspacePack,
 } from '../../domain/device.js';
 import { RunnerStore, type StoredRunnerDevice } from '../ports/device-store.js';
 
@@ -30,6 +34,8 @@ function toView(row: {
   capabilities: string[];
   approvedCapabilities: string[];
   permissionTier: RunnerPermissionTier;
+  memoryMode: RunnerMemoryMode;
+  workspacePack: RunnerWorkspacePack;
   lastSeenAt: Date | null;
   createdAt: Date;
 }): RunnerDeviceView {
@@ -41,6 +47,8 @@ function toView(row: {
     capabilities: row.capabilities,
     approvedCapabilities: row.approvedCapabilities,
     permissionTier: row.permissionTier,
+    memoryMode: row.memoryMode,
+    workspacePack: row.workspacePack,
     lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
   };
@@ -161,12 +169,16 @@ export class RunnerRegistry {
       displayName?: string;
       permissionTier?: string;
       approvedCapabilities?: string[];
+      memoryMode?: string;
+      workspacePack?: string;
     },
   ): ResultAsync<RunnerDeviceView, DomainFailure> {
     const next: {
       displayName?: string;
       permissionTier?: RunnerPermissionTier;
       approvedCapabilities?: string[];
+      memoryMode?: RunnerMemoryMode;
+      workspacePack?: RunnerWorkspacePack;
     } = {};
     if (patch.displayName !== undefined) {
       next.displayName = patch.displayName.trim();
@@ -181,6 +193,22 @@ export class RunnerRegistry {
     }
     if (patch.approvedCapabilities !== undefined) {
       next.approvedCapabilities = asStringArray(patch.approvedCapabilities);
+    }
+    if (patch.memoryMode !== undefined) {
+      if (!isMemoryMode(patch.memoryMode)) {
+        return errAsync(
+          validation('memoryMode must be none | local | mem0 | both'),
+        );
+      }
+      next.memoryMode = patch.memoryMode;
+    }
+    if (patch.workspacePack !== undefined) {
+      if (!isWorkspacePack(patch.workspacePack)) {
+        return errAsync(
+          validation('workspacePack must be openclaw | minimal | none'),
+        );
+      }
+      next.workspacePack = patch.workspacePack;
     }
     return settled(this.store.updateDevice(userId, deviceId, next)).andThen(
       (updated) =>

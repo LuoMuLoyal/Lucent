@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { RunnerPermissionTier } from '../../domain/device.js';
+import type {
+  RunnerMemoryMode,
+  RunnerPermissionTier,
+  RunnerWorkspacePack,
+} from '../../domain/device.js';
 import {
   RunnerStore,
   type StoredPairingCode,
@@ -19,6 +23,25 @@ function toTier(value: string): RunnerPermissionTier {
   return 'ask';
 }
 
+function toMemoryMode(value: string): RunnerMemoryMode {
+  if (
+    value === 'none' ||
+    value === 'local' ||
+    value === 'mem0' ||
+    value === 'both'
+  ) {
+    return value;
+  }
+  return 'both';
+}
+
+function toWorkspacePack(value: string): RunnerWorkspacePack {
+  if (value === 'openclaw' || value === 'minimal' || value === 'none') {
+    return value;
+  }
+  return 'openclaw';
+}
+
 function mapDevice(row: {
   id: string;
   userId: string;
@@ -28,6 +51,8 @@ function mapDevice(row: {
   capabilities: Prisma.JsonValue;
   approvedCapabilities: Prisma.JsonValue;
   permissionTier: string;
+  memoryMode: string;
+  workspacePack: string;
   tokenHash: string;
   lastSeenAt: Date | null;
   revokedAt: Date | null;
@@ -43,6 +68,8 @@ function mapDevice(row: {
     capabilities: asStringArray(row.capabilities),
     approvedCapabilities: asStringArray(row.approvedCapabilities),
     permissionTier: toTier(row.permissionTier),
+    memoryMode: toMemoryMode(row.memoryMode),
+    workspacePack: toWorkspacePack(row.workspacePack),
     tokenHash: row.tokenHash,
     lastSeenAt: row.lastSeenAt,
     revokedAt: row.revokedAt,
@@ -170,6 +197,8 @@ export class PrismaRunners extends RunnerStore {
       displayName?: string;
       permissionTier?: RunnerPermissionTier;
       approvedCapabilities?: string[];
+      memoryMode?: RunnerMemoryMode;
+      workspacePack?: RunnerWorkspacePack;
     },
   ): Promise<StoredRunnerDevice | null> {
     const existing = await this.findDeviceForUser(userId, deviceId);
@@ -185,6 +214,12 @@ export class PrismaRunners extends RunnerStore {
           : {}),
         ...(patch.approvedCapabilities !== undefined
           ? { approvedCapabilities: patch.approvedCapabilities }
+          : {}),
+        ...(patch.memoryMode !== undefined
+          ? { memoryMode: patch.memoryMode }
+          : {}),
+        ...(patch.workspacePack !== undefined
+          ? { workspacePack: patch.workspacePack }
           : {}),
       },
     });

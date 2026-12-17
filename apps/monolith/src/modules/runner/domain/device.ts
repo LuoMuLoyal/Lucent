@@ -1,5 +1,9 @@
 export type RunnerPermissionTier = 'full' | 'ask' | 'restricted';
 
+export type RunnerMemoryMode = 'none' | 'local' | 'mem0' | 'both';
+
+export type RunnerWorkspacePack = 'openclaw' | 'minimal' | 'none';
+
 export const RUNNER_PROTOCOL_VERSION = 1;
 
 /** Capability ids aligned with OpenClaw node command surface (subset). */
@@ -23,6 +27,8 @@ export type RunnerDeviceView = {
   capabilities: string[];
   approvedCapabilities: string[];
   permissionTier: RunnerPermissionTier;
+  memoryMode: RunnerMemoryMode;
+  workspacePack: RunnerWorkspacePack;
   lastSeenAt: string | null;
   createdAt: string;
   /** True when this process currently holds an authed WSS session for the device. */
@@ -31,4 +37,17 @@ export type RunnerDeviceView = {
 
 export function isPermissionTier(value: string): value is RunnerPermissionTier {
   return value === 'full' || value === 'ask' || value === 'restricted';
+}
+
+export function isMemoryMode(value: string): value is RunnerMemoryMode {
+  return (
+    value === 'none' ||
+    value === 'local' ||
+    value === 'mem0' ||
+    value === 'both'
+  );
+}
+
+export function isWorkspacePack(value: string): value is RunnerWorkspacePack {
+  return value === 'openclaw' || value === 'minimal' || value === 'none';
 }

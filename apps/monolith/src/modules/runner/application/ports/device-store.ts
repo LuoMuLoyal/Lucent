@@ -1,4 +1,8 @@
-import type { RunnerPermissionTier } from '../../domain/device.js';
+import type {
+  RunnerMemoryMode,
+  RunnerPermissionTier,
+  RunnerWorkspacePack,
+} from '../../domain/device.js';
 
 export type StoredRunnerDevice = {
   id: string;
@@ -9,6 +13,8 @@ export type StoredRunnerDevice = {
   capabilities: string[];
   approvedCapabilities: string[];
   permissionTier: RunnerPermissionTier;
+  memoryMode: RunnerMemoryMode;
+  workspacePack: RunnerWorkspacePack;
   tokenHash: string;
   lastSeenAt: Date | null;
   revokedAt: Date | null;
@@ -69,6 +75,8 @@ export abstract class RunnerStore {
       displayName?: string;
       permissionTier?: RunnerPermissionTier;
       approvedCapabilities?: string[];
+      memoryMode?: RunnerMemoryMode;
+      workspacePack?: RunnerWorkspacePack;
     },
   ): Promise<StoredRunnerDevice | null>;
 

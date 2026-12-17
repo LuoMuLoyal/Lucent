@@ -31,11 +31,15 @@ describe('parseInboundFrame', () => {
       helloOkFrame({
         approvedCapabilities: ['dir.list'],
         permissionTier: 'ask',
+        memoryMode: 'both',
+        workspacePack: 'openclaw',
       }),
     ).toEqual({
       type: 'hello.ok',
       approvedCapabilities: ['dir.list'],
       permissionTier: 'ask',
+      memoryMode: 'both',
+      workspacePack: 'openclaw',
     });
   });
 });

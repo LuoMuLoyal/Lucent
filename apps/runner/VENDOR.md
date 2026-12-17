@@ -109,5 +109,5 @@ Default pack `openclaw`; alternates `minimal` \| `none`. Seed never overwrites.
 | system.run / system.which                             | started (`internal/sysrun`; argv+tier+env sanitize)   |
 | Local MCP forward                                     | started (`mcpfwd` + official go-sdk; stdio only)      |
 | Outbound WSS client                                   | done (`internal/session`; Nest `/api/v1/runners/ws`)  |
-| Luminous bot-computer file UI                         | pending                                               |
-| Lucent assistant memoryMode wiring                    | pending                                               |
+| Luminous bot-computer file UI                         | done (settings runners files + prefs)                 |
+| Lucent assistant memoryMode wiring                    | done (CompositeExternalMcp + MEMORY.md / Mem0)        |
