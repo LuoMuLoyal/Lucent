@@ -6,14 +6,16 @@ title: IM 渠道与消息入站
 
 > 状态：**待实施**。2026-12-17 起草（含 QwenPaw / OpenClaw / AgentCore 对标调研全文与执行裁决）。
 > **其它文档不要链到本路径**；做完即删（AGENTS.md）。本文件自洽，不依赖仓外草稿。
+
+> **执行裁决**（2026-12-17 修订：**IM 层直接搬 QwenPaw，不自写飞书/钉钉/企微适配器**）
 >
-> **执行裁决**
->
-> 1. **IM 渠道 ≠ MCP 连接器**：聊天入站/出站是 `channels`（或同等命名）限界；`connectors` 继续只管远程 MCP 工具面。禁止把钉钉/飞书塞进 UserConnector。
-> 2. **推理循环仍在 Lucent**：渠道只负责 normalize → 用户绑定 → 会话路由 → 调 assistant（及必要的 tickets/通知）；本机 fs/shell/MCP 继续走已落地的 `lucent-runner`，渠道进程不另起一套 agent loop。
-> 3. **首发渠道（中国产品优先）**：飞书 / 钉钉 / 企微 第一批；Telegram 作为西方对照第二批。WhatsApp / Discord / Slack 不挡首发，列入后续插件化渠道。
-> 4. **安全默认**：DM 默认 pairing 或 allowlist（照 OpenClaw `dmPolicy`）；群默认 require-mention + allowlist；凭证进 secret box，不进日志与提示词。
-> 5. **验收**：至少一条渠道端到端（用户在 IM 说话 → Lucent 助手回复回同一会话）；主动推送可走渠道出站或复用 notifications；Luminous 可绑定/解绑渠道账号；与 runner、connectors、plugins 计划正交。
+> 1. **IM 渠道 ≠ MCP 连接器**：聊天入站/出站是 `channels` 限界；`connectors` 只管远程 MCP。禁止把钉钉/飞书塞进 UserConnector。
+> 2. **整包照搬 QwenPaw 渠道能力**：`Lucent/apps/channel` vendor/依赖上游 **完整** QwenPaw（源码树或 `pip` 按上游 `pyproject` **原样安装全部 dependencies**，含 agentscope 等；各 `plugins/channel/*/plugin.json` 的 optional 一并装齐）。**禁止**「依赖太重就裁掉」；**禁止**在 Nest 重写 driver；**禁止**只挑三家渠道。
+> 3. **唯一自写接缝：`ProcessHandler`**：指向 Lucent assistant（推理仍在 Lucent）。这是接线，不是砍依赖——上游包该装的全装，只是入站后的 `process` 不走 QwenPaw 自己的 agent turn。
+> 4. **运行形态：`Lucent/apps/channel` 侧车**（目录名 `channel`，Apache 允许改名，留 NOTICE）：起 `ChannelManager` + 全渠道插件。产品 UI 仍是 Luminous（不把 QwenPaw Console 当我们的壳）；**安装面不作轻量化 excise**。
+> 5. **渠道目录（上游 `plugins/channel/`，交付时全带）**：`azure_bot`、`dingtalk`、`discord`、`feishu`、`imessage`、`matrix`、`mattermost`、`mqtt`、`onebot`、`qq`、`sip`、`slack`、`telegram`、`voice`、`wechat`、`wecom`、`xiaoyi`、`yuanbao`（以钉死的上游 tag 目录为准；上游增删跟 tag 升）。平台特有限制（如 iMessage 仅 macOS）跟上游行为，不在 Lucent 侧再砍清单。
+> 6. **安全**：沿用上游 access_control / 群策略，映射 Lucent 用户绑定；凭证进 secret box；未 pairing 不静默挂用户。
+> 7. **验收**：全目录插件可发现/可配置；至少多条异构渠道（含中国系 + Telegram/Discord 等）端到端闭环；其余渠道有启用冒烟或上游等价测试门禁；NOTICE 完整。
 
 ---
 
@@ -34,8 +36,8 @@ title: IM 渠道与消息入站
 | ---------- | --------------------------------------- | --------------------------------------------------- | ------------------------------------------ |
 | 产品重心   | 本机工作站 + 多入口                     | 渠道即产品，Gateway 常驻                            | Luminous 主 UI；IM 为可选入口              |
 | Harness    | 本机 loop；云上 AgentCore 托管引擎      | Gateway 内 turn + 可插拔 harness；node 执行本机命令 | 循环在 Lucent；runner = node               |
-| 中国 IM    | 钉钉/飞书/企微/微信/QQ 优先             | 飞书/QQ 有；微信/企微偏外部插件                     | 首发飞书/钉钉/企微                         |
-| 西方 IM    | Discord/Telegram/iMessage 等            | Telegram bundled；WhatsApp/Slack/Discord 等极宽     | Telegram 第二批                            |
+| 中国 IM    | 钉钉/飞书/企微/微信/QQ 优先             | 飞书/QQ 有；微信/企微偏外部插件                     | vendor 全套（含飞书/钉钉/企微/微信/QQ…）   |
+| 西方 IM    | Discord/Telegram/iMessage 等            | Telegram bundled；WhatsApp/Slack/Discord 等极宽     | vendor 全套（含 Telegram/Discord/Slack…）  |
 | 配置       | `~/.qwenpaw/workspaces/{id}/agent.json` | `channels.*` + 插件安装                             | Lucent DB + 用户设置；凭证加密             |
 | 主动推送   | `channels send` / channel_message skill | Gateway 出站                                        | 渠道出站 + 现有 notifications              |
 | 与工具关系 | Skills + MCP + Sandbox                  | 渠道插件 + 节点能力面                               | connectors=MCP；runner=本机；channels=聊天 |
@@ -72,18 +74,22 @@ title: IM 渠道与消息入站
 
 已完成的 runner 计划解决了「本机工具面」；本计划解决「人从哪说话进来」。
 
+**怎么搬（结论）：** QwenPaw 渠道层已经是完整产品——`BaseChannel` + `ChannelManager` + 统一队列 + **`plugins/channel/*` 全目录**。接缝只有 `process`。Lucent **整段 vendor**，只换 `ProcessHandler` → assistant；不要 Nest 重写任何平台，也不要人为缩成「先三家」。
+
 不要做：
 
-- 在 lucent-runner 内嵌第二套模型循环来接 IM。
+- 在 Nest 里重写任一 IM 协议栈。
+- 交付物只含 feishu/dingtalk/wecom，其余「以后再说」。
+- 在 lucent-runner 内嵌第二套模型循环。
 - 把 IM bot token 当成 UserConnector / MCP。
-- 第一期追求 OpenClaw 全渠道清单。
+- 把 QwenPaw Console 替换成 Lucent 的产品壳（Luminous 仍是 App UI）。
+- 以「依赖重」为由裁 pyproject / 少装插件依赖。
 
 要做：
 
-- 独立渠道限界 + 入站规范化 + 用户绑定 + 会话映射。
-- 出站回复与主动推送。
-- Luminous 绑定 UI（pairing 码或 OAuth/扫码，按平台）。
-- 与 assistant 现有会话/确认/审计衔接；无人值守 tickets 默认仍不能执行危险本机命令（沿用 runner 档位与 confirmation）。
+- `apps/channel` **按上游完整依赖安装** + 全渠道插件；`ProcessHandler` → Lucent assistant。
+- Lucent 绑定 / pairing / 密钥 / Luminous 全渠道列表 / compose。
+- Apache-2.0 NOTICE；上游 tag 钉死。
 
 ---
 
@@ -91,73 +97,102 @@ title: IM 渠道与消息入站
 
 ## 发行物边界
 
-- **Lucent monolith**：新模块（建议名 `channels`）+ Prisma 绑定表 + webhook/长轮询适配器 + 出站客户端；OpenAPI 导出。
-- **Luminous**：设置里「消息渠道」绑定/解绑/状态；不在首屏塞渠道运营台。
-- **不进本计划**：插件市场（另有插件仓库计划）、runner 能力面扩容、把 Luminous 改成仅 IM 客户端。
+- **`Lucent/apps/channel`（Python 侧车）**：上游 QwenPaw **完整安装**（`pyproject` 依赖原样，不裁）+ **`plugins/channel/*` 全集**；入口 `ChannelManager.from_config(process=lucent_process_handler, ...)`，按配置 `start`。
+- **Lucent monolith `channels` 模块**：Prisma 绑定、pairing、密钥、侧车配置、目录 API、`sendChannelMessage`、OpenAPI；不含平台协议实现。
+- **Luminous**：全渠道列表；绑定/解绑/状态。
+- **产品壳不换**：不把 QwenPaw Console 当成 Luminous；推理默认走 Lucent `ProcessHandler`（上游 agent 依赖照装，不当借口删除）。
 
 ## 端到端目标
 
-1. 用户在 Luminous（或管理流程）绑定一条飞书/钉钉/企微机器人到自己的 Lucent 账号。
-2. 用户在 IM 里 @ 机器人或私聊（按策略）发消息。
-3. Lucent 校验签名/凭证 → 解析用户绑定 → 打开或续上 assistant 会话 → 跑一轮助手（可带 runner 工具，若设备在线且策略允许）。
-4. 回复经同一渠道回到原会话；审计落库。
-5. （可选同期）tickets / suggestion 主动文案可经渠道出站投递，失败不拖垮站内通知。
+1. Luminous 展示并支持配置上游全渠道目录中的任一渠道（平台限制如 iMessage/macOS 按上游）。
+2. Lucent 下发配置；`apps/channel` 装载全插件，仅对 `enabled` 的渠道 `start`。
+3. 任意已启用渠道：IM → QwenPaw 插件 → `lucent_process_handler` → assistant → 出站回会话。
+4. 审计在 Lucent；主动推送经侧车 `send`。
 
 ## 架构裁决
 
 ```text
-IM 平台 ──webhook/WS──► Lucent channels 入站
-                           │ normalize + authz + bind user
-                           ▼
-                      assistant runtime（现有）
-                           │ tools: connectors + runner MCP bridge
-                           ▼
-                      channels 出站 ──► IM 平台
+各 IM 平台（飞书/钉钉/企微/微信/QQ/Telegram/Discord/Slack/…）
+   │  QwenPaw plugins/channel/* 原样
+   ▼
+apps/channel (Python)
+   ChannelManager + 全量 BaseChannel 插件
+   │  AgentRequest(content_parts)
+   ▼
+ProcessHandler ──► Lucent assistant
+   │  Event 流
+   ▼
+BaseChannel.send_* ──► 对应 IM 平台
 
-lucent-runner 仍只经由 runner 网关被 invoke；不直连 IM。
+lucent-runner 仍只经由 Lucent runner 网关；不直连 IM。
 ```
 
-- **会话键**：`(userId, channel, platformConversationId)` → Lucent `conversationId`（或专用 channel-thread）；群会话与私聊策略分开。
-- **多租户**：一台 Lucent 上多个用户各自绑定；一条平台机器人应用可映射多用户（靠 platform user id / pairing），禁止「一个群 bot 共用一个 Lucent 用户」作为默认。
-- **与 notifications**：站内信 / JPush 保留；渠道出站是并行投递面，类型与文案策略在业务层选择，不在 channels 里硬编码健康话术。
+### Vendor 范围（钉死）
+
+| 搬 / 装                                         | 说明                                                                                                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 上游 QwenPaw **完整依赖**                       | 按钉死 tag 的 `pyproject.toml` `dependencies`（及上游文档推荐的 extra，如 `full`）**原样 pip/镜像安装**；agentscope、playwright、mcp 等凡上游列出的一律装，**禁止**以体积/「无关」为由删除       |
+| `src/qwenpaw/app/channels/` + 所需 `qwenpaw` 包 | 整包可用；目录可落在 `apps/channel`，改名留 NOTICE                                                                                                                                               |
+| **`plugins/channel/*` 全部**                    | azure_bot、dingtalk、discord、feishu、imessage、matrix、mattermost、mqtt、onebot、qq、sip、slack、telegram、voice、wechat、wecom、xiaoyi、yuanbao（跟 tag）；各插件 `optional_dependencies` 全装 |
+| Lucent `ProcessHandler`                         | 自写接线；不是砍包                                                                                                                                                                               |
+
+| 不做（产品边界，不是砍依赖）                    | 说明                      |
+| ----------------------------------------------- | ------------------------- |
+| 用 QwenPaw Console 替换 Luminous                | UI 壳仍是我们的 App       |
+| 默认用 QwenPaw agent turn 替代 Lucent assistant | 入站仍进 Lucent；依赖照装 |
+
+### `ProcessHandler` 合同（上游原文语义）
+
+```python
+# qwenpaw.app.channels.base
+ProcessHandler = Callable[[Any], AsyncIterator["Event"]]
+# 入参：AgentRequest（含 content_parts、session/user 元数据）
+# 出参：异步迭代 Event（含 completed 消息事件），供渠道 send_event / send_content_parts
+```
+
+Lucent handler 职责：解析 `content_parts` 文本/图片 → 解析 platform user / session meta → **查 Lucent ChannelBinding**（可 HTTP 问 monolith）→ 调 assistant → 把助手输出收成 QwenPaw `Event`/`TextContent` yield 回去。确认态 `confirmation_required` 先映射成渠道纯文本。
+
+### 多租户与会话
+
+- 绑定表在 Lucent：`(userId, channel, platformUserId)`；侧车每条入站用 meta 问 Lucent「这是谁」。
+- 会话键：`(userId, channel, platformConversationId)` → Lucent `conversationId`。
+- 禁止默认「一个群 bot = 一个 Lucent 用户」。
 
 ## 落地顺序
 
-1. **限界与 schema**：`ChannelBinding`（userId、channel、platformUserId、credentials 引用、enabled、dmPolicy 覆盖）；密钥走现有 secret box 模式。
-2. **入站管线骨架**（OpenClaw 启发、Lucent 自有实现）：verify → normalize → classify（message / reaction / ignore）→ resolve binding → assemble session → dispatch assistant → finalize outbound。第一期可同步；失败入可观测日志，队列可第二期。
-3. **首个适配器（建议飞书）**：成熟官方 SDK/事件订阅；文档写清凭证字段与群 @ 策略。
-4. **钉钉、企微**：复用同一 normalize/dispatch；各适配器只做平台差异。
-5. **出站 + 主动推送 API**：内部 port `sendChannelMessage`；tickets outbox / suggestion 可选接入。
-6. **Luminous UI**：设置页绑定状态、pairing、解绑；ARB 跟 HIG（短标签，不讲实现细节）。
-7. **Telegram（第二批）**：对照 OpenClaw bundled 路径，验证西方 bot 模型；不阻塞首发。
-8. **NOTICE / migration-log / 模块 README**：登记渠道与 connectors/runner 边界；完成后删本计划。
+1. **上游钉 tag + vendor**：`channels/` 核心 + **`plugins/channel` 整树**；NOTICE；锁定版本。
+2. **`apps/channel`**：插件发现测试——目录内每个 channel id 可 load；echo `ProcessHandler`；任选 1～2 个渠道做真机连通冒烟（工程顺序，**不是**产品范围）。
+3. **真 handler** + Lucent 绑定 API。
+4. **monolith**：Prisma、pairing、密钥、**全渠道 directory/OpenAPI**、侧车 config。
+5. **Luminous**：全渠道列表 UI + 主动出站。
+6. **矩阵验收**：中国系 + 国际系至少各 2 条真闭环；其余渠道 enabled 冒烟或 CI 加载门禁全绿。
+7. compose `channels` capability + migration-log；删本计划。
 
 ## 明确不做（本期）
 
-- WhatsApp QR 会话、Signal、IRC、语音通道。
-- 在渠道适配器内执行 shell / 读写用户磁盘。
-- AG-UI 兼容层（除非以后要接 AgentCore；非 Lucent 自托管必选项）。
-- 把渠道插件做成可热加载的第三方二进制（可先内置适配器；插件化跟插件仓库计划对齐后再说）。
+- Nest 手写任何 IM 协议栈。
+- 只交付三家中国 IM。
+- **裁剪上游依赖**或「轻量 channel 发行物」。
+- 用 QwenPaw Console 替换 Luminous。
+- 为「干净」重写 `BaseChannel`。
 
 ## 验收清单
 
-- [ ] 飞书（或钉钉）私聊：绑定用户 ↔ 机器人后，问答闭环。
-- [ ] 群聊：未 allowlist / 未 @ 不触发；策略可测。
-- [ ] 未绑定 platform user 走 pairing，不静默挂到错误 Lucent 用户。
-- [ ] 助手 `confirmation_required` 时，IM 侧能看到征求确认的自然语言（可先文本，不做独立卡片协议）。
-- [ ] runner 离线时仍可答不依赖本机的问题；依赖本机时降级说明清晰。
-- [ ] OpenAPI + Luminous 客户端再生；migration-log 有切片；本计划文件删除。
+- [ ] `apps/channel` 安装与上游 tag 依赖一致（含 extras/插件 optional）；CI 可断言未私自删依赖。
+- [ ] `plugins/channel/*` 全员可配置；插件数 == 上游目录数。
+- [ ] ≥2 条中国系 + ≥2 条国际系真闭环；其余可注册/可启用。
+- [ ] pairing / 群策略 / confirmation / runner 降级可测。
+- [ ] Apache NOTICE；OpenAPI + 客户端；migration-log；删本计划。
 
-## 未决（实施中拍板即可）
+## 运维注意（不是砍功能的理由）
 
-- 首个适配器最终选飞书还是钉钉（看凭证申请成本与现网账号）。
-- 群会话是否默认禁用写工具 / 强制更高确认粒度。
-- 渠道消息是否写入与 App 同一 conversation 时间线，或独立 channel-thread 仅摘要进 App。
+- 镜像会更大——接受，照搬成本。
+- 上游漂移：钉 tag；升级显式 chore。
+- 双进程：健康检查；密钥权限。
 
-## 参考链接（调研用，非仓内依赖）
+## 参考链接
 
-- https://github.com/agentscope-ai/QwenPaw
-- https://docs.openclaw.ai/channels
-- https://docs.openclaw.ai/concepts/architecture
-- https://www.alibabacloud.com/help/en/agentcore/agent-instructions-managed-harness
-- https://dpsm.github.io/agent-harness-anatomy/openclaw/
+- https://github.com/agentscope-ai/QwenPaw （Apache-2.0）
+- `src/qwenpaw/app/channels/base.py`、`manager.py`
+- `plugins/channel/*`（全集）
+- https://github.com/agentscope-ai/QwenPaw/blob/main/website/public/docs/channels.en.md
