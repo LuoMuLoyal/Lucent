@@ -85,6 +85,8 @@ model User {
   productEvents                  UserProductEventLog[]
   layouts                        Layout[]
   pluginInstalls                 PluginInstall[]
+  channelBindings                ChannelBinding[]
+  channelPairingCodes            ChannelPairingCode[]
   connectors                     UserConnector[]
   assistantModelProviders        AssistantModelProvider[]
   assistantModelConnections      AssistantModelConnection[]

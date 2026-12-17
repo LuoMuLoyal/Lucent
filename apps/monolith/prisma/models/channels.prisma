@@ -1,0 +1,44 @@
+// Domain: IM channel bindings (QwenPaw sidecar ↔ Lucent user)
+// Owning module: channels
+//
+// Bindings map a platform identity to one Lucent user. Pairing codes are
+// short-lived and single-use. Bot credentials stay out of this file until the
+// secret-box slice; bindings never store IM tokens.
+
+model ChannelBinding {
+  id                     String   @id @default(uuid())
+  userId                 String   @map("user_id")
+  /// Upstream channel key (feishu, dingtalk, telegram, …).
+  channel                String
+  /// Platform-side user / open id for the speaker.
+  platformUserId         String   @map("platform_user_id")
+  /// Last known IM conversation / session key (optional sticky).
+  platformConversationId String?  @map("platform_conversation_id")
+  /// Lucent assistant conversation id reused across turns.
+  conversationId         String?  @map("conversation_id")
+  enabled                Boolean  @default(true)
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// One Lucent user per platform identity (no silent reattach).
+  @@unique([channel, platformUserId])
+  @@index([userId, channel])
+  @@map("channel_bindings")
+}
+
+model ChannelPairingCode {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  /// Target channel key, or empty string meaning any channel.
+  channel   String    @default("")
+  code      String
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([code])
+  @@index([userId, expiresAt])
+  @@map("channel_pairing_codes")
+}
