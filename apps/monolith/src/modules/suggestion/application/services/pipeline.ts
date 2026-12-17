@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { SuggestionCandidate } from '../../domain/suggestion/suggestion-candidate.js';
 import type { RuleContext } from '../../domain/rule/rule-definition.js';
 import {
@@ -18,6 +18,7 @@ import { BASELINE_PORT, type BaselinePort } from '../ports/baseline.js';
 import { SUGGESTION_CACHE_PORT } from '../ports/suggestion-cache.js';
 import type { SuggestionCachePort } from '../ports/suggestion-cache.js';
 import type { SuggestionSignal } from '../../domain/signal/signal.js';
+import { ResolveDisabledRuleIds } from '../../../plugins/index.js';
 
 /**
  * Output of the suggestion pipeline: arbitration result + degraded flag.
@@ -54,6 +55,9 @@ export class SuggestionPipelineService {
     private readonly feedbackRead: FeedbackReadModel,
     @Inject(BASELINE_PORT) private readonly baseline: BaselinePort,
     @Inject(SUGGESTION_CACHE_PORT) private readonly cache: SuggestionCachePort,
+    /** Absent in unit tests that construct the pipeline by hand. */
+    @Optional()
+    private readonly disabledRuleIds?: ResolveDisabledRuleIds,
   ) {}
 
   /**
@@ -109,10 +113,17 @@ export class SuggestionPipelineService {
       baselineStatus,
     };
 
-    // 3. Run all rules
+    // 3. Run all rules (skip packs the user disabled via plugin installs)
+    const disabledRules =
+      this.disabledRuleIds != null
+        ? await this.disabledRuleIds.forUser(userId)
+        : new Set<string>();
     const candidates: SuggestionCandidate[] = [];
     let degraded = false;
     for (const rule of this.registry.getAll()) {
+      if (disabledRules.has(rule.ruleId)) {
+        continue;
+      }
       if (rule.isBaselineRequired && rule.baselineDimensions != null) {
         const allReady = rule.baselineDimensions.every(
           (dim) => baselineStatus.get(dim) === true,

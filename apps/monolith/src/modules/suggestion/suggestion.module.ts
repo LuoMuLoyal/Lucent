@@ -12,6 +12,7 @@ import { ProductModule } from '../product/product.module.js';
 import { HealthEventsModule } from '../health-events/health-events.module.js';
 import { ContextModule } from '../context/context.module.js';
 import { ReminderModule } from '../reminder/reminder.module.js';
+import { PluginsModule } from '../plugins/plugins.module.js';
 
 import { SuggestionController } from './suggestion.controller.js';
 import { SuggestionPipelineService } from './application/services/pipeline.js';
@@ -96,6 +97,7 @@ import { buildSuggestionRules } from './domain/rule/rule-catalog.js';
     // imported for their exported tokens to resolve.
     ContextModule,
     ReminderModule,
+    PluginsModule,
   ],
   controllers: [SuggestionController],
   providers: [
