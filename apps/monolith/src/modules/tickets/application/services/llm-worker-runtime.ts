@@ -1,7 +1,8 @@
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 
 import { LlmRuntimeService } from '../../../../llm-runtime/index.js';
+import { RunnerSessions } from '../../../runner/application/services/sessions.js';
 import { WAKE_SLEEP_GUARD } from '../../domain/policies/sleep-guard.js';
 import {
   WorkerRuntime,
@@ -15,13 +16,18 @@ import { StubWorkerRuntime } from './stub-worker-runtime.js';
  * Falls back to {@link StubWorkerRuntime} when chat LLM is not configured.
  * Full graph/deepagents stays in assistant — Tickets must not import it
  * (Reminder → Tickets would cycle through Assistant → Reminder).
+ * Online runners are injected as context only; tool execution stays on the
+ * assistant CompositeExternalMcp path.
  */
 @Injectable()
 export class LlmWorkerRuntime extends WorkerRuntime {
   private readonly logger = new Logger(LlmWorkerRuntime.name);
   private readonly stub = new StubWorkerRuntime();
 
-  constructor(private readonly llm: LlmRuntimeService) {
+  constructor(
+    private readonly llm: LlmRuntimeService,
+    @Optional() private readonly runners?: RunnerSessions,
+  ) {
     super();
   }
 
@@ -40,6 +46,7 @@ export class LlmWorkerRuntime extends WorkerRuntime {
         source: t.source,
         payload: t.payload,
       }));
+      const runnerNote = this.onlineRunnerNote(input.userId);
       const response = await model.invoke([
         new SystemMessage(
           [
@@ -47,7 +54,11 @@ export class LlmWorkerRuntime extends WorkerRuntime {
             'You are a ticket worker. Read the triggers and reply with ONLY JSON:',
             '{"kind":"ready"|"failed"|"blocked","summary":"short string"}',
             'No tools. No markdown. Prefer kind=ready when the triggers are clear.',
-          ].join(' '),
+            'Do not claim to run shell or read files; Light Worker cannot invoke runners.',
+            runnerNote,
+          ]
+            .filter((part) => part.length > 0)
+            .join(' '),
         ),
         new HumanMessage(
           JSON.stringify({ workerSessionId: input.workerSessionId, payload }),
@@ -87,6 +98,20 @@ export class LlmWorkerRuntime extends WorkerRuntime {
         },
       };
     }
+  }
+
+  private onlineRunnerNote(userId: string): string {
+    const online = this.runners?.listForUser(userId) ?? [];
+    if (online.length === 0) {
+      return 'No online lucent-runner for this user.';
+    }
+    const summary = online
+      .map(
+        (session) =>
+          `${session.deviceId.slice(0, 8)} tier=${session.permissionTier} caps=${String(session.approvedCapabilities.length)} memory=${session.memoryMode}`,
+      )
+      .join('; ');
+    return `Online lucent-runners (context only): ${summary}.`;
   }
 }
 

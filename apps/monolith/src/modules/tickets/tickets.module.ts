@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { PrismaModule } from '../../prisma/index.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { RunnerModule } from '../runner/runner.module.js';
 import { TicketPassesQueue } from './adapters/queue/passes-queue.js';
 import { ReminderDueSource } from './adapters/sources/reminder-due.js';
 import { DispatchAssessor } from './application/ports/assessor.js';
@@ -24,7 +25,7 @@ import { AgentDispatchStore } from './domain/store.js';
 import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-store.js';
 
 @Module({
-  imports: [PrismaModule, NotificationsModule, LlmRuntimeModule],
+  imports: [PrismaModule, NotificationsModule, LlmRuntimeModule, RunnerModule],
   providers: [
     PrismaAgentDispatchStore,
     { provide: AgentDispatchStore, useExisting: PrismaAgentDispatchStore },

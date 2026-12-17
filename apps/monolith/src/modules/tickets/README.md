@@ -43,7 +43,9 @@ SuperAgent 原型的 **wake 调度** 限界：后台常驻的是 Nest worker 进
 | 轻量 LLM Assessor / Worker（无工具）；Outbox → 站内通知           | 本模块直连 assistant graph/deepagents |
 
 不 import `AssistantModule`：Assistant → Reminder → Tickets 会成环。工具型 Worker
-另开桥接模块再接。
+另开桥接模块再接。Light Worker 已 import `RunnerModule`：在线 runner 只进提示上下文
+（档位 / 能力面数量 / memoryMode），**不**调用 invoke；本机工具仍由 assistant 的
+`CompositeExternalMcp` 执行。
 
 ## 运行时
 
@@ -56,7 +58,8 @@ SuperAgent 原型的 **wake 调度** 限界：后台常驻的是 Nest worker 进
   reminder-due observation（`reminder_due`），其它 observation 仍 silent；提示含
   sleep/轮询禁令（`WAKE_SLEEP_GUARD`）。
 - Worker：`LlmWorkerRuntime`（chat 已配置则一次 JSON 报告，否则 stub）；**无工具**；
-  解析失败 / LLM 异常记 `failed`（不伪装 ready）。
+  可选注入 `RunnerSessions` 作在线设备上下文；解析失败 / LLM 异常记 `failed`
+  （不伪装 ready）。
 - Outbox：`NotificationTicketOutbox` → `INotificationSender`（类型
   `ai_proactive_suggestion`）；blocked/failed 用用户文案，不暴露内部 reason code。
 - `receive` 按 `(userId, source, sourceEventId)` 幂等；已订阅 Thread → `routed` 跳过
