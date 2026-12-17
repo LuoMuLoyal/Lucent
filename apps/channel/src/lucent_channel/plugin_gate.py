@@ -8,7 +8,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from lucent_channel.bootstrap import ensure_runtime_dirs, skip_console_builtin
+from lucent_channel.bootstrap import bootstrap_channel_runtime
 from lucent_channel.discovery import list_plugin_ids, plugins_root
 
 
@@ -64,8 +64,7 @@ def collect_gate_items(root: Path | None = None) -> list[PluginGateItem]:
 
 def run_plugin_gate(*, expect: int = 18) -> PluginGateReport:
     """Discover synced plugins, import each driver class, assert count."""
-    ensure_runtime_dirs()
-    skip_console_builtin()
+    bootstrap_channel_runtime()
 
     from qwenpaw.plugins.discovery import discover_plugins
 

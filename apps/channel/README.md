@@ -49,9 +49,10 @@ uv run python -m unittest discover -s tests
 `QWENPAW_DEPENDENCY_STATE_DIR=apps/channel/.qwenpaw-home/...`. A warning about
 missing `agentscope` on env persist is expected.
 
-`--serve` does **not** yet call `ChannelManager.start_all` (upstream Config /
-Console still import agentscope). It gates plugins, polls Lucent
-`sidecar-config`, and exposes `GET /health` for compose.
+`--serve` bootstraps an agentscope-free shim, seeds all synced plugins into
+QwenPaw’s registry, calls `ChannelManager.start_all`, then `start_one` for
+each Lucent-enabled bot (missing secrets soft-fail). Also: `GET /health`,
+`POST /internal/reload-config`, `POST /internal/send` (sidecar secret).
 
 ## Compose
 

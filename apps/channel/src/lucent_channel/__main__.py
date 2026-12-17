@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    from lucent_channel.bootstrap import ensure_runtime_dirs, skip_console_builtin
+    from lucent_channel.bootstrap import bootstrap_channel_runtime
     from lucent_channel.discovery import list_plugin_ids, plugins_root
 
     root = plugins_root()
@@ -85,8 +85,7 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     if args.echo:
-        work = ensure_runtime_dirs()
-        skip_console_builtin()
+        work = bootstrap_channel_runtime()
         print(f"plugins_root={root}")
         print(f"plugin_count={len(ids)}")
         print(f"qwenpaw_working_dir={work}")
