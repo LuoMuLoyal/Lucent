@@ -18,6 +18,10 @@ model RunnerDevice {
   approvedCapabilities Json      @default("[]") @map("approved_capabilities") @db.JsonB
   /// Permission tier chosen by the user: full | ask | restricted
   permissionTier       String    @default("ask") @map("permission_tier")
+  /// Memory assembly: none | local | mem0 | both (pushed to runner on hello.ok)
+  memoryMode           String    @default("both") @map("memory_mode")
+  /// Workspace bootstrap pack: openclaw | minimal | none
+  workspacePack        String    @default("openclaw") @map("workspace_pack")
   tokenHash            String    @unique @map("token_hash")
   lastSeenAt           DateTime? @map("last_seen_at") @db.Timestamptz(3)
   revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(3)
