@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -12,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { UserPayload } from '../../../auth/index.js';
 import { CurrentUser, JwtAuthGuard, Public } from '../../../auth/index.js';
+import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { RunnerRegistry } from '../../application/services/device-registry.js';
 import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
@@ -43,6 +46,7 @@ export class RunnerController {
   ) {}
 
   @Post('pairing-codes')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
     operationId: 'createRunnerPairingCode',
     summary: 'Create a short-lived runner pairing code',
@@ -54,6 +58,7 @@ export class RunnerController {
 
   @Public()
   @Post('pair')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
     operationId: 'pairRunner',
     summary: 'Pair a lucent-runner with a one-time code',
@@ -135,6 +140,7 @@ export class RunnerController {
   }
 
   @Post(':id/invoke')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
     operationId: 'invokeRunner',
     summary: 'Forward an invoke command to an online lucent-runner',
@@ -156,3 +162,51 @@ export class RunnerController {
     );
   }
 }
+
+registerResponseSchema({
+  path: '/api/v1/runners/pairing-codes',
+  method: 'post',
+  componentName: 'RunnerPairingCodeResponse',
+  schema: pairingCodeResponseSchema,
+  description: 'Short-lived pairing code.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/runners/pair',
+  method: 'post',
+  componentName: 'PairRunnerResponse',
+  schema: pairRunnerResponseSchema,
+  description: 'Device token after pairing.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/runners',
+  method: 'get',
+  componentName: 'RunnerDeviceListResponse',
+  schema: runnerDeviceListSchema,
+  description: 'Paired runners with online presence.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/runners/{id}',
+  method: 'delete',
+  componentName: 'RunnerDeletedResponse',
+  schema: deletedSchema,
+  description: 'Runner revoked.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/runners/{id}',
+  method: 'patch',
+  componentName: 'RunnerDeviceResponse',
+  schema: runnerDeviceSchema,
+  description: 'Updated runner device.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/runners/{id}/invoke',
+  method: 'post',
+  componentName: 'InvokeRunnerResponse',
+  schema: invokeRunnerResponseSchema,
+  description: 'Invoke result from lucent-runner.',
+});

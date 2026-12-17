@@ -7484,8 +7484,12 @@ paths:
       operationId: createRunnerPairingCode
       parameters: []
       responses:
-        "201":
+        "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnerPairingCodeResponse"
       security:
         - access-token: []
       summary: Create a short-lived runner pairing code
@@ -7502,8 +7506,12 @@ paths:
             schema:
               $ref: "#/components/schemas/PairRunnerRequest"
       responses:
-        "201":
+        "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairRunnerResponse"
       security:
         - access-token: []
       summary: Pair a lucent-runner with a one-time code
@@ -7516,6 +7524,10 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnerDeviceListResponse"
       security:
         - access-token: []
       summary: List paired runner devices for the current user
@@ -7533,6 +7545,10 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnerDeletedResponse"
       security:
         - access-token: []
       summary: Revoke a runner device token
@@ -7555,6 +7571,10 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnerDeviceResponse"
       security:
         - access-token: []
       summary: Update display name, permission tier, or approved capabilities
@@ -7576,8 +7596,12 @@ paths:
             schema:
               $ref: "#/components/schemas/InvokeRunnerRequest"
       responses:
-        "201":
+        "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvokeRunnerResponse"
       security:
         - access-token: []
       summary: Forward an invoke command to an online lucent-runner
@@ -12718,6 +12742,118 @@ components:
         - updatedAt
       additionalProperties: false
       description: One surface layout.
+    RunnerPairingCodeResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        expiresAt:
+          type: string
+      required:
+        - code
+        - expiresAt
+      additionalProperties: false
+    PairRunnerResponse:
+      type: object
+      properties:
+        deviceId:
+          type: string
+        deviceToken:
+          type: string
+        protocolVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        approvedCapabilities:
+          type: array
+          items:
+            type: string
+      required:
+        - deviceId
+        - deviceToken
+        - protocolVersion
+        - approvedCapabilities
+      additionalProperties: false
+    RunnerDeviceListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunnerDeviceListResponseItems"
+      required:
+        - items
+      additionalProperties: false
+    RunnerDeletedResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+          enum:
+            - true
+      required:
+        - deleted
+      additionalProperties: false
+    RunnerDeviceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        platform:
+          type: string
+        protocolVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        capabilities:
+          type: array
+          items:
+            type: string
+        approvedCapabilities:
+          type: array
+          items:
+            type: string
+        permissionTier:
+          type: string
+          enum:
+            - full
+            - ask
+            - restricted
+        lastSeenAt:
+          nullable: true
+          type: string
+        createdAt:
+          type: string
+        online:
+          type: boolean
+      required:
+        - id
+        - displayName
+        - platform
+        - protocolVersion
+        - capabilities
+        - approvedCapabilities
+        - permissionTier
+        - lastSeenAt
+        - createdAt
+        - online
+      additionalProperties: false
+    InvokeRunnerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        ok:
+          type: boolean
+        result: {}
+        error:
+          $ref: "#/components/schemas/InvokeRunnerResponseError"
+      required:
+        - id
+        - ok
+      additionalProperties: false
     CreateDailyRecordRequest:
       type: object
       properties:
@@ -24494,6 +24630,63 @@ components:
           type: number
       required:
         - percent
+      additionalProperties: false
+    RunnerDeviceListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        platform:
+          type: string
+        protocolVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        capabilities:
+          type: array
+          items:
+            type: string
+        approvedCapabilities:
+          type: array
+          items:
+            type: string
+        permissionTier:
+          type: string
+          enum:
+            - full
+            - ask
+            - restricted
+        lastSeenAt:
+          nullable: true
+          type: string
+        createdAt:
+          type: string
+        online:
+          type: boolean
+      required:
+        - id
+        - displayName
+        - platform
+        - protocolVersion
+        - capabilities
+        - approvedCapabilities
+        - permissionTier
+        - lastSeenAt
+        - createdAt
+        - online
+      additionalProperties: false
+    InvokeRunnerResponseError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
       additionalProperties: false
     CreateDailyRecordRequestAttachments:
       type: object
