@@ -154,6 +154,7 @@ packages/contracts/go/openapi.gen.go
 # Go 构建产物（apps/orchestrator）。`go build -o bin/...` 的落点；
 # 构建产物不入库，与 admin/dist、apps/monolith/dist 同一处置。
 apps/orchestrator/bin/
+apps/runner/bin/
 apps/orchestrator/.turbo/
 
 # --- apps/site (documentation site) ---

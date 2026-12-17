@@ -5,4 +5,5 @@ go 1.26.2
 use (
 	./packages/contracts/go
 	./apps/orchestrator
+	./apps/runner
 )
