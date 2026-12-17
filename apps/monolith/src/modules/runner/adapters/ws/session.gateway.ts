@@ -14,6 +14,7 @@ import { RunnerRegistry } from '../../application/services/device-registry.js';
 import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
 import { RunnerSessions } from '../../application/services/sessions.js';
 import { RunnerStickyRouting } from '../../application/services/sticky-routing.js';
+import { parseMemoryMode } from '../../application/services/sessions.js';
 import { helloOkFrame, parseInboundFrame } from './parse-frame.js';
 
 const MAX_FRAME_BYTES = 1 * 1024 * 1024;
@@ -170,6 +171,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
       deviceId: string;
       deviceToken: string;
       capabilities: string[];
+      memoryMode?: string;
     },
   ): Promise<void> {
     const auth = await this.registry.authenticateDevice(frame.deviceToken);
@@ -184,11 +186,14 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
     }
     state.authedDeviceId = device.id;
     const now = new Date();
+    // Lucent-stored prefs win for assistant assembly; hello.ok pushes them to the runner.
+    const memoryMode = parseMemoryMode(device.memoryMode);
     this.sessions.attach({
       deviceId: device.id,
       userId: device.userId,
       permissionTier: device.permissionTier,
       approvedCapabilities: device.approvedCapabilities,
+      memoryMode,
       socket,
       connectedAt: now,
       lastPongAt: now,
@@ -199,6 +204,8 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
         helloOkFrame({
           approvedCapabilities: device.approvedCapabilities,
           permissionTier: device.permissionTier,
+          memoryMode,
+          workspacePack: device.workspacePack,
         }),
       ),
     );

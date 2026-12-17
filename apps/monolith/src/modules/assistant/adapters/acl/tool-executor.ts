@@ -362,6 +362,17 @@ export class AssistantToolService {
       call.args,
     );
     if (!outcome.ok) {
+      if (outcome.reason === 'confirmation_required') {
+        return {
+          name: call.name,
+          data: {
+            unavailable: true,
+            source: slug,
+            reason: 'confirmation_required',
+            hint: 'User approval is required. Ask the user, then retry the same tool call with approved=true (runner system_run keeps the same argv; connector tools keep the same arguments).',
+          },
+        };
+      }
       return unavailable(call.name, slug, outcome.reason);
     }
     return {

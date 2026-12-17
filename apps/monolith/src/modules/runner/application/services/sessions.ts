@@ -2,15 +2,31 @@ import { Injectable, Logger } from '@nestjs/common';
 import { WebSocket } from 'ws';
 import type { RunnerPermissionTier } from '../../domain/device.js';
 
+export type RunnerMemoryMode = 'none' | 'local' | 'mem0' | 'both';
+
 export type RunnerSession = {
   deviceId: string;
   userId: string;
   permissionTier: RunnerPermissionTier;
   approvedCapabilities: string[];
+  /** Advertised on hello; defaults to both when omitted. */
+  memoryMode: RunnerMemoryMode;
   socket: WebSocket;
   connectedAt: Date;
   lastPongAt: Date;
 };
+
+export function parseMemoryMode(value: unknown): RunnerMemoryMode {
+  if (
+    value === 'none' ||
+    value === 'local' ||
+    value === 'mem0' ||
+    value === 'both'
+  ) {
+    return value;
+  }
+  return 'both';
+}
 
 /**
  * In-process session map (OpenClaw node connection table posture).

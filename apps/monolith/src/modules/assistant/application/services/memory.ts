@@ -26,11 +26,18 @@
  * setting still gates the whole service — off means off regardless of the
  * sidecar.
  */
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
+import { unwrapResult } from '../../../../common/result/index.js';
 import type { ConversationRepositoryPort } from '../../domain/conversation/conversations.js';
 import { ASSISTANT_CONVERSATIONS } from '../../domain/conversation/conversations.js';
 import type { ConversationState } from '../../domain/conversation/conversation.js';
+import { InvokeForwarder } from '../../../runner/application/services/invoke-forwarder.js';
+import {
+  parseMemoryMode,
+  RunnerSessions,
+  type RunnerMemoryMode,
+} from '../../../runner/application/services/sessions.js';
 import {
   ASSISTANT_MEMORY_SIDECAR,
   type MemorySidecarPort,
@@ -55,6 +62,8 @@ export class AssistantMemoryService {
     private readonly mem0Client: MemorySidecarPort,
     @Inject(ASSISTANT_CONVERSATIONS)
     private readonly conversationRepository: ConversationRepositoryPort,
+    @Optional() private readonly runnerSessions?: RunnerSessions,
+    @Optional() private readonly runnerInvoke?: InvokeForwarder,
   ) {}
 
   /** The user's assistant-memory switch; off means every method is a no-op. */
@@ -109,8 +118,35 @@ export class AssistantMemoryService {
    * memory exists / the sidecar is off (silent degradation).
    */
   async buildMemoryBlock(userId: string): Promise<string> {
-    if (!this.memoryEnabledForSettings()) return '';
+    const mode = this.resolveMemoryMode(userId);
+    const parts: string[] = [];
 
+    if (mode === 'local' || mode === 'both') {
+      const local = await this.buildLocalRunnerMemory(userId);
+      if (local) parts.push(local);
+    }
+
+    if (
+      (mode === 'mem0' || mode === 'both') &&
+      this.memoryEnabledForSettings()
+    ) {
+      const mem0 = await this.buildMem0Block(userId);
+      if (mem0) parts.push(mem0);
+    }
+
+    return parts.join('\n\n');
+  }
+
+  private resolveMemoryMode(userId: string): RunnerMemoryMode {
+    const online = this.runnerSessions?.listForUser(userId) ?? [];
+    if (online.length === 0) {
+      // No runner online: Mem0-only when the sidecar is on; otherwise none.
+      return this.memoryEnabledForSettings() ? 'mem0' : 'none';
+    }
+    return parseMemoryMode(online[0]?.memoryMode);
+  }
+
+  private async buildMem0Block(userId: string): Promise<string> {
     const outcome = await this.mem0Client.searchMemories(
       userId,
       'user preferences and durable facts',
@@ -132,6 +168,44 @@ export class AssistantMemoryService {
       'If the new conversation conflicts with this memory, prioritize the new conversation and say that prior memory may be outdated.',
     ];
     return lines.join('\n');
+  }
+
+  /**
+   * Pulls MEMORY.md (and a short AGENTS.md head) from the first online runner
+   * when memoryMode includes local workspace memory.
+   */
+  private async buildLocalRunnerMemory(userId: string): Promise<string> {
+    const sessions = this.runnerSessions?.listForUser(userId) ?? [];
+    const session = sessions[0];
+    if (!session || this.runnerInvoke == null) return '';
+    if (!session.approvedCapabilities.includes('file.fetch')) return '';
+
+    try {
+      const view = await unwrapResult(
+        this.runnerInvoke.invoke({
+          userId,
+          deviceId: session.deviceId,
+          command: 'file.fetch',
+          params: { path: 'MEMORY.md', maxBytes: 32_000 },
+          timeoutMs: 15_000,
+        }),
+      );
+      if (!view.ok || view.result == null) return '';
+      const text = extractFetchText(view.result);
+      if (!text.trim()) return '';
+      return [
+        'Local runner workspace memory (MEMORY.md) from the paired device:',
+        text.trim().slice(0, 12_000),
+        'Treat as editable local notes, not cloud Mem0 facts.',
+      ].join('\n');
+    } catch (error: unknown) {
+      this.logger.debug(
+        `local runner MEMORY.md skip: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return '';
+    }
   }
 
   /**
@@ -179,4 +253,27 @@ export class AssistantMemoryService {
   static get sidecarEnabledKey(): string {
     return EnvKey.MEM0_ENABLED;
   }
+}
+
+function extractFetchText(result: unknown): string {
+  if (result == null || typeof result !== 'object') return '';
+  const record = result as Record<string, unknown>;
+  if (typeof record['content'] === 'string' && record['isText'] === true) {
+    return record['content'];
+  }
+  if (typeof record['content'] === 'string' && record['encoding'] === 'utf8') {
+    return record['content'];
+  }
+  if (
+    typeof record['content'] === 'string' &&
+    record['encoding'] === 'base64'
+  ) {
+    try {
+      return Buffer.from(record['content'], 'base64').toString('utf8');
+      // eslint-disable-next-line error-handling/no-silent-catch -- invalid base64 → empty memory
+    } catch {
+      return '';
+    }
+  }
+  return '';
 }

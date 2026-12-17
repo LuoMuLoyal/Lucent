@@ -43,6 +43,7 @@ describe('InvokeForwarder', () => {
       userId: 'u1',
       permissionTier: 'full',
       approvedCapabilities: ['dir.list'],
+      memoryMode: 'both',
       socket,
       connectedAt: new Date(),
       lastPongAt: new Date(),

@@ -40,7 +40,10 @@ import { ASSISTANT_MEMORY_SIDECAR } from './application/ports/memory.js';
 import { ConnectorsModule } from '../connectors/connectors.module.js';
 import { ModelsModule } from '../models/models.module.js';
 import { FilesModule } from '../files/files.module.js';
+import { RunnerModule } from '../runner/runner.module.js';
 import { McpConnectorRegistry } from './infrastructure/mcp/registry.js';
+import { RunnerMcpBridge } from './infrastructure/mcp/runner-bridge.js';
+import { CompositeExternalMcp } from './infrastructure/mcp/composite-registry.js';
 import { ASSISTANT_EXTERNAL_MCP } from './application/ports/external-mcp.js';
 import { PrismaSummaries } from './infrastructure/persistence/summaries.js';
 import { AssistantContextService } from './application/services/tool-context.js';
@@ -88,6 +91,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
   imports: [
     AuthModule,
     ConnectorsModule,
+    RunnerModule,
     ModelsModule,
     FilesModule,
     LlmCommonModule,
@@ -110,7 +114,9 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     Mem0ClientService,
     { provide: ASSISTANT_MEMORY_SIDECAR, useExisting: Mem0ClientService },
     McpConnectorRegistry,
-    { provide: ASSISTANT_EXTERNAL_MCP, useExisting: McpConnectorRegistry },
+    RunnerMcpBridge,
+    CompositeExternalMcp,
+    { provide: ASSISTANT_EXTERNAL_MCP, useExisting: CompositeExternalMcp },
     PrismaSummaries,
     { provide: ASSISTANT_SUMMARIES, useExisting: PrismaSummaries },
     Conversations,
@@ -165,6 +171,12 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
   ],
   // `AssistantToolService` 的导出是给 `McpModule` 的：MCP 执行适配器把调用转发给
   // 既有 `executeMany`，而那是它唯一的依赖（见 `adapters/mcp/execution.ts`）。
-  exports: [HistoricalAiSummaryService, AssistantToolService],
+  // `ASSISTANT_EXTERNAL_MCP` / `CompositeExternalMcp` 供 tickets 等共用 runner+connectors 工具源。
+  exports: [
+    HistoricalAiSummaryService,
+    AssistantToolService,
+    CompositeExternalMcp,
+    ASSISTANT_EXTERNAL_MCP,
+  ],
 })
 export class AssistantModule {}

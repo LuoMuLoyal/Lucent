@@ -12,6 +12,7 @@ import (
 	"github.com/LuoMuLoyal/lucent/runner/internal/invoke"
 	"github.com/LuoMuLoyal/lucent/runner/internal/mcpfwd"
 	"github.com/LuoMuLoyal/lucent/runner/internal/policy"
+	"github.com/LuoMuLoyal/lucent/runner/internal/workspace"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 )
@@ -35,12 +36,15 @@ type helloFrame struct {
 	DeviceID        string   `json:"deviceId"`
 	DeviceToken     string   `json:"deviceToken"`
 	Capabilities    []string `json:"capabilities"`
+	MemoryMode      string   `json:"memoryMode,omitempty"`
 }
 
 type helloOkFrame struct {
 	Type                 string   `json:"type"`
 	ApprovedCapabilities []string `json:"approvedCapabilities"`
 	PermissionTier       string   `json:"permissionTier"`
+	MemoryMode           string   `json:"memoryMode,omitempty"`
+	WorkspacePack        string   `json:"workspacePack,omitempty"`
 }
 
 type pingFrame struct {
@@ -78,6 +82,7 @@ func (c *Client) Run(ctx context.Context) error {
 		DeviceID:        c.Cfg.DeviceID,
 		DeviceToken:     c.Cfg.DeviceToken,
 		Capabilities:    caps,
+		MemoryMode:      string(c.Cfg.MemoryMode),
 	}); err != nil {
 		return fmt.Errorf("hello write: %w", err)
 	}
@@ -93,6 +98,8 @@ func (c *Client) Run(ctx context.Context) error {
 		"deviceId", c.Cfg.DeviceID,
 		"tier", ok.PermissionTier,
 		"approved", len(ok.ApprovedCapabilities),
+		"memoryMode", ok.MemoryMode,
+		"workspacePack", ok.WorkspacePack,
 	)
 
 	tier := policy.Tier(ok.PermissionTier)
@@ -106,6 +113,11 @@ func (c *Client) Run(ctx context.Context) error {
 		if c.Dispatcher.Workspace == "" {
 			c.Dispatcher.Workspace = c.Cfg.WorkspaceDir
 		}
+	}
+
+	// Lucent-preferred prefs from hello.ok win over local runner.json.
+	if err := c.applyHelloPrefs(ok); err != nil {
+		logger.Warn("failed to apply hello.ok prefs", "err", err)
 	}
 
 	pingCtx, cancelPing := context.WithCancel(ctx)
@@ -146,6 +158,35 @@ func (c *Client) Run(ctx context.Context) error {
 			logger.Debug("ignored frame", "type", envelope.Type)
 		}
 	}
+}
+
+func (c *Client) applyHelloPrefs(ok helloOkFrame) error {
+	if c.Cfg == nil {
+		return nil
+	}
+	changed := false
+	if ok.MemoryMode != "" {
+		mode := workspace.ParseMemoryMode(ok.MemoryMode)
+		if c.Cfg.MemoryMode != mode {
+			c.Cfg.MemoryMode = mode
+			changed = true
+		}
+	}
+	if ok.WorkspacePack != "" {
+		pack := workspace.ParsePack(ok.WorkspacePack)
+		if c.Cfg.WorkspacePack != pack {
+			c.Cfg.WorkspacePack = pack
+			changed = true
+		}
+	}
+	if len(ok.ApprovedCapabilities) > 0 {
+		c.Cfg.ApprovedCapabilities = append([]string(nil), ok.ApprovedCapabilities...)
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	return config.Save(c.Cfg)
 }
 
 func (c *Client) pingLoop(ctx context.Context, conn *websocket.Conn, logger *slog.Logger) {

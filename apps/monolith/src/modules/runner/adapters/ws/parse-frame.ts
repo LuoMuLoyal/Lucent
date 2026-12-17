@@ -9,6 +9,7 @@ export type InboundHello = {
   deviceId: string;
   deviceToken: string;
   capabilities: string[];
+  memoryMode?: string;
 };
 
 export type InboundPing = { type: 'ping'; ts: number };
@@ -57,13 +58,17 @@ export function parseInboundFrame(raw: string): InboundFrame | null {
       typeof record['protocolVersion'] === 'number'
         ? record['protocolVersion']
         : RUNNER_PROTOCOL_VERSION;
-    return {
+    const hello: InboundHello = {
       type: 'hello',
       protocolVersion,
       deviceId,
       deviceToken,
       capabilities: asStringArray(record['capabilities']),
     };
+    if (typeof record['memoryMode'] === 'string') {
+      hello.memoryMode = record['memoryMode'];
+    }
+    return hello;
   }
   if (type === 'ping' || type === 'pong') {
     const ts = typeof record['ts'] === 'number' ? record['ts'] : Date.now();
@@ -94,6 +99,8 @@ export function parseInboundFrame(raw: string): InboundFrame | null {
 export function helloOkFrame(input: {
   approvedCapabilities: string[];
   permissionTier: RunnerPermissionTier;
+  memoryMode: string;
+  workspacePack: string;
 }): { type: 'hello.ok' } & typeof input {
   return { type: 'hello.ok', ...input };
 }
