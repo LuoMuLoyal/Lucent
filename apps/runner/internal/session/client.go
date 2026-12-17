@@ -22,8 +22,9 @@ const (
 
 // Client is the outbound lucent-runner WebSocket session (OpenClaw node posture).
 type Client struct {
-	Cfg    *config.File
-	Logger *slog.Logger
+	Cfg        *config.File
+	Logger     *slog.Logger
+	Dispatcher *invoke.Dispatcher
 }
 
 type helloFrame struct {
@@ -116,8 +117,20 @@ func (c *Client) Run(ctx context.Context) error {
 		case "pong":
 			// keepalive
 		case "invoke":
-			// Tool dispatch lands with the OpenClaw fs/shell/MCP port slice.
-			logger.Info("invoke received (handler pending)", "bytes", len(data))
+			var req invoke.Request
+			if err := json.Unmarshal(data, &req); err != nil {
+				logger.Warn("bad invoke", "err", err)
+				continue
+			}
+			dispatch := c.Dispatcher
+			if dispatch == nil {
+				dispatch = &invoke.Dispatcher{Workspace: c.Cfg.WorkspaceDir}
+			}
+			result := dispatch.Handle(req)
+			if err := wsjson.Write(ctx, conn, result); err != nil {
+				logger.Warn("invoke.result write failed", "err", err)
+				return err
+			}
 		default:
 			logger.Debug("ignored frame", "type", envelope.Type)
 		}
@@ -147,7 +160,11 @@ func RunWithReconnect(ctx context.Context, cfg *config.File, logger *slog.Logger
 	}
 	backoff := time.Second
 	const maxBackoff = 30 * time.Second
-	client := &Client{Cfg: cfg, Logger: logger}
+	client := &Client{
+		Cfg:        cfg,
+		Logger:     logger,
+		Dispatcher: &invoke.Dispatcher{Workspace: cfg.WorkspaceDir},
+	}
 	for {
 		err := client.Run(ctx)
 		if ctx.Err() != nil {
