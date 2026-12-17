@@ -526,7 +526,8 @@ export class ConnectorService {
     if (row == null || !row.enabled) {
       return { ok: false, reason: 'unknown_connector' };
     }
-    if (row.requireConfirm) {
+    const approved = args['approved'] === true;
+    if (row.requireConfirm && !approved) {
       return { ok: false, reason: 'confirmation_required' };
     }
     if (this.breakerOpen(connectorId)) {
@@ -536,7 +537,14 @@ export class ConnectorService {
     if (target == null) {
       return { ok: false, reason: 'auth_expired' };
     }
-    const outcome = await this.sessions.callTool(target, remoteName, args);
+    // `approved` is a Lucent HITL gate only — never forward to the remote MCP.
+    const remoteArgs: Record<string, unknown> = { ...args };
+    delete remoteArgs['approved'];
+    const outcome = await this.sessions.callTool(
+      target,
+      remoteName,
+      remoteArgs,
+    );
     if (!outcome.ok) {
       this.recordFailure(connectorId);
       return outcome;

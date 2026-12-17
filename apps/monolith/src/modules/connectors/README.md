@@ -38,7 +38,7 @@ Skill 正文不进 system 提示词。模型用 `load_skill` 把它拿回来，�
 | 导出 | `GET /connectors/export` → 无密钥的远程 `mcpServers`                                            |
 | 单条 | `GET /connectors/:id`；PATCH 可改 url/transport/timeout/token/deny-list                         |
 
-`requireConfirm` 为真时，助手调用该连接器的工具会返回 `confirmation_required`，不会真的打到远端。确认通道还没有，开关默认关。
+`requireConfirm` 为真时，助手调用该连接器的工具会返回 `confirmation_required`，不会真的打到远端。用户确认后，同一工具以 `approved=true` 重试即可放行（该字段不会转发给远端 MCP）。开关默认关。
 
 ## 接口
 
