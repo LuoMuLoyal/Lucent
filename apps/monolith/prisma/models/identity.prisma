@@ -84,6 +84,7 @@ model User {
   clinicSummaryShares            UserClinicSummaryShare[]
   productEvents                  UserProductEventLog[]
   layouts                        Layout[]
+  pluginInstalls                 PluginInstall[]
   connectors                     UserConnector[]
   assistantModelProviders        AssistantModelProvider[]
   assistantModelConnections      AssistantModelConnection[]
