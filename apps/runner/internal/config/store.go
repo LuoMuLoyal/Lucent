@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/LuoMuLoyal/lucent/runner/internal/mcpfwd"
 	"github.com/LuoMuLoyal/lucent/runner/internal/workspace"
 )
 
@@ -25,9 +26,10 @@ type File struct {
 	ApprovedCapabilities []string             `json:"approvedCapabilities,omitempty"`
 	DisplayName          string               `json:"displayName,omitempty"`
 	Platform             string               `json:"platform,omitempty"`
-	WorkspaceDir         string               `json:"workspaceDir,omitempty"`
-	WorkspacePack        workspace.Pack       `json:"workspacePack,omitempty"`
-	MemoryMode           workspace.MemoryMode `json:"memoryMode,omitempty"`
+	WorkspaceDir         string                         `json:"workspaceDir,omitempty"`
+	WorkspacePack        workspace.Pack                 `json:"workspacePack,omitempty"`
+	MemoryMode           workspace.MemoryMode           `json:"memoryMode,omitempty"`
+	McpServers           map[string]mcpfwd.ServerConfig `json:"mcpServers,omitempty"`
 }
 
 // Dir returns the Lucent runner config directory (~/.lucent on Unix, %APPDATA%\Lucent on Windows).

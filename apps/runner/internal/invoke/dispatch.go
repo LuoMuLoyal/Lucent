@@ -3,7 +3,10 @@ package invoke
 import (
 	"encoding/json"
 
+	"context"
+
 	"github.com/LuoMuLoyal/lucent/runner/internal/fsops"
+	"github.com/LuoMuLoyal/lucent/runner/internal/mcpfwd"
 	"github.com/LuoMuLoyal/lucent/runner/internal/policy"
 	"github.com/LuoMuLoyal/lucent/runner/internal/sysrun"
 )
@@ -32,6 +35,7 @@ type ResultFrame struct {
 type Dispatcher struct {
 	Workspace string
 	Tier      policy.Tier
+	MCP       *mcpfwd.Manager
 }
 
 // Handle returns an invoke.result frame.
@@ -75,6 +79,21 @@ func (d *Dispatcher) Handle(req Request) ResultFrame {
 		_ = json.Unmarshal(req.Params, &params)
 		res := sysrun.Which(params)
 		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
+	case McpToolsCall:
+		var params mcpfwd.CallParams
+		_ = json.Unmarshal(req.Params, &params)
+		res := d.MCP.CallTool(context.Background(), params)
+		if res.OK {
+			payload := map[string]any{"content": res.Content}
+			if res.StructuredContent != nil {
+				payload["structuredContent"] = res.StructuredContent
+			}
+			if res.IsError {
+				payload["isError"] = true
+			}
+			return resultFromFS(req.ID, true, payload, "", "")
+		}
+		return resultFromFS(req.ID, false, res, res.Code, res.Message)
 	default:
 		return ResultFrame{
 			Type: "invoke.result",

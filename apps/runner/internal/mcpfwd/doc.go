@@ -1,6 +1,8 @@
-// Package mcpfwd will host the OpenClaw node-host MCP manager port
-// (mcp.tools.call / mcp.tools.call.v1).
+// Package mcpfwd hosts local MCP tool calls for lucent-runner
+// (capability mcp.tools.call).
 //
-// Source map: src/node-host/mcp.ts and invoke-mcp-result.ts in tmp/openclaw-main
-// (see ../../VENDOR.md). Per-server / per-tool allowlists stay mandatory.
+// Protocol I/O uses the official Go MCP SDK
+// (github.com/modelcontextprotocol/go-sdk/mcp) — do not reimplement JSON-RPC.
+// Invoke shape follows OpenClaw node-host mcp.tools.call.v1
+// (tmp/openclaw-main/src/node-host/mcp.ts); see ../../VENDOR.md.
 package mcpfwd

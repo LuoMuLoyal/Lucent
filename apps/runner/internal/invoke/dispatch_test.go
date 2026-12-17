@@ -55,3 +55,12 @@ func TestDispatchSystemRunAskDenied(t *testing.T) {
 		t.Fatalf("expected deny: %+v", res)
 	}
 }
+
+func TestDispatchMcpUnavailable(t *testing.T) {
+	d := &Dispatcher{Workspace: t.TempDir()}
+	params, _ := json.Marshal(map[string]any{"server": "docs", "tool": "search"})
+	res := d.Handle(Request{ID: "6", Command: McpToolsCall, Params: params})
+	if res.OK {
+		t.Fatalf("expected unavailable: %+v", res)
+	}
+}

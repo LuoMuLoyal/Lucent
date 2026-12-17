@@ -10,6 +10,7 @@ import (
 
 	"github.com/LuoMuLoyal/lucent/runner/internal/config"
 	"github.com/LuoMuLoyal/lucent/runner/internal/invoke"
+	"github.com/LuoMuLoyal/lucent/runner/internal/mcpfwd"
 	"github.com/LuoMuLoyal/lucent/runner/internal/policy"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
@@ -170,10 +171,15 @@ func RunWithReconnect(ctx context.Context, cfg *config.File, logger *slog.Logger
 	}
 	backoff := time.Second
 	const maxBackoff = 30 * time.Second
+	mcpManager := mcpfwd.NewManager(cfg.McpServers)
+	defer mcpManager.Close()
 	client := &Client{
-		Cfg:        cfg,
-		Logger:     logger,
-		Dispatcher: &invoke.Dispatcher{Workspace: cfg.WorkspaceDir},
+		Cfg:    cfg,
+		Logger: logger,
+		Dispatcher: &invoke.Dispatcher{
+			Workspace: cfg.WorkspaceDir,
+			MCP:       mcpManager,
+		},
 	}
 	for {
 		err := client.Run(ctx)

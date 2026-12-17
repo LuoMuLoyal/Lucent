@@ -44,6 +44,9 @@ command surface Lucent needs:
 
 ### Local MCP
 
+Protocol: official Go SDK `github.com/modelcontextprotocol/go-sdk` (not a
+hand-rolled JSON-RPC client). OpenClaw supplies invoke/manager posture only:
+
 | Role                 | OpenClaw path                                                                      |
 | -------------------- | ---------------------------------------------------------------------------------- |
 | Host MCP manager     | `src/node-host/mcp.ts`                                                             |
@@ -104,7 +107,7 @@ Default pack `openclaw`; alternates `minimal` \| `none`. Seed never overwrites.
 | Path validation (`readAbsolutePath` + workspace root) | done (`internal/fsops`)                               |
 | dir.list / file.fetch / file.stat / file.write        | done (`internal/fsops` + `invoke.Dispatcher`)         |
 | system.run / system.which                             | started (`internal/sysrun`; argv+tier+env sanitize)   |
-| Local MCP forward                                     | pending                                               |
+| Local MCP forward                                     | started (`mcpfwd` + official go-sdk; stdio only)      |
 | Outbound WSS client                                   | done (`internal/session`; Nest `/api/v1/runners/ws`)  |
 | Luminous bot-computer file UI                         | pending                                               |
 | Lucent assistant memoryMode wiring                    | pending                                               |
