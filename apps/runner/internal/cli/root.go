@@ -3,12 +3,17 @@ package cli
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
 	"runtime"
+	"syscall"
 	"time"
 
 	"github.com/LuoMuLoyal/lucent/runner/internal/config"
 	"github.com/LuoMuLoyal/lucent/runner/internal/invoke"
 	"github.com/LuoMuLoyal/lucent/runner/internal/pair"
+	"github.com/LuoMuLoyal/lucent/runner/internal/session"
 	"github.com/LuoMuLoyal/lucent/runner/internal/workspace"
 	"github.com/spf13/cobra"
 )
@@ -172,16 +177,28 @@ func newRunCommand() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("not paired: %w (run lucent-runner pair first)", err)
 			}
+			if auth.WorkspaceDir == "" {
+				dir, err := workspace.DefaultDir()
+				if err != nil {
+					return err
+				}
+				auth.WorkspaceDir = dir
+			}
 			fmt.Fprintf(
 				cmd.OutOrStdout(),
-				"run stub: deviceId=%s baseURL=%s workspace=%s pack=%s memory=%s — outbound WSS not wired yet\n",
+				"connecting deviceId=%s baseURL=%s workspace=%s pack=%s memory=%s\n",
 				auth.DeviceID,
 				auth.BaseURL,
 				auth.WorkspaceDir,
 				auth.WorkspacePack,
 				auth.MemoryMode,
 			)
-			return nil
+			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+			defer stop()
+			logger := slog.New(slog.NewTextHandler(cmd.ErrOrStderr(), &slog.HandlerOptions{
+				Level: slog.LevelInfo,
+			}))
+			return session.RunWithReconnect(ctx, auth, logger)
 		},
 	}
 }
