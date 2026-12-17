@@ -7826,6 +7826,28 @@ paths:
       summary: Delete IM bot credentials for one channel
       tags:
         - Channels
+  /api/v1/channels/messages/send:
+    post:
+      operationId: sendChannelMessage
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendChannelMessageRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendChannelMessageResponse"
+      security:
+        - access-token: []
+      summary: Send an outbound IM message via the channel sidecar
+      tags:
+        - Channels
   /api/v1/channels/internal/sidecar-config:
     get:
       operationId: getChannelSidecarConfig
@@ -13330,6 +13352,17 @@ components:
         - content
       additionalProperties: false
       description: Assistant turn result for the channel sidecar.
+    SendChannelMessageResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - true
+      required:
+        - ok
+      additionalProperties: false
+      description: Outbound IM send accepted by the channel sidecar.
     CreateDailyRecordRequest:
       type: object
       properties:
@@ -16173,6 +16206,26 @@ components:
           additionalProperties: {}
       required:
         - enabled
+      additionalProperties: false
+    SendChannelMessageRequest:
+      type: object
+      properties:
+        channel:
+          type: string
+          minLength: 1
+          maxLength: 64
+        bindingId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        text:
+          type: string
+          minLength: 1
+          maxLength: 8000
+      required:
+        - channel
+        - bindingId
+        - text
       additionalProperties: false
     ResolveChannelBindingRequest:
       type: object
