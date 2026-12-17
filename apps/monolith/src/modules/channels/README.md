@@ -22,6 +22,7 @@ IM 聊天入站/出站的 Lucent 限界。平台协议在 `apps/channel`（QwenP
 - `(channel, platformUserId)` → Lucent `userId` 绑定；pairing 码绑定
 - 每用户×渠道 bot 凭证（AES-GCM secret-box）与侧车明文 config
 - 侧车内部 `resolve` / `turn` / `sidecar-config`（`CHANNEL_SIDECAR_SECRET`）
+- 主动出站 `POST /channels/messages/send` → 侧车 `POST /internal/send`
 
 **不做什么**
 
@@ -42,11 +43,13 @@ DELETE /channels/:channel/bot         → { deleted: true }
 POST /channels/internal/resolve       → bound | reason   (sidecar secret)
 POST /channels/internal/turn          → { conversationId, content }
 GET  /channels/internal/sidecar-config → { items }  (解密后的 secrets+config)
+POST /channels/messages/send          → { ok: true }  (JWT；经侧车出站)
 ```
 
 ## 密钥
 
-| Env                      | 用途                                                     |
-| ------------------------ | -------------------------------------------------------- |
-| `CHANNEL_SIDECAR_SECRET` | 侧车调内部 API；请求头 `x-channel-sidecar-secret`        |
-| `CHANNEL_ENCRYPTION_KEY` | bot secrets AES-GCM；缺省回退 `CONNECTOR_ENCRYPTION_KEY` |
+| Env                        | 用途                                                     |
+| -------------------------- | -------------------------------------------------------- |
+| `CHANNEL_SIDECAR_SECRET`   | 侧车↔monolith；请求头 `x-channel-sidecar-secret`         |
+| `CHANNEL_SIDECAR_BASE_URL` | monolith→侧车出站基址（如 `http://127.0.0.1:8787`）      |
+| `CHANNEL_ENCRYPTION_KEY`   | bot secrets AES-GCM；缺省回退 `CONNECTOR_ENCRYPTION_KEY` |

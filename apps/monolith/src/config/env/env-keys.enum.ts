@@ -237,6 +237,11 @@ export enum EnvKey {
    */
   CHANNEL_SIDECAR_SECRET = 'CHANNEL_SIDECAR_SECRET',
   /**
+   * Base URL for Lucent → apps/channel outbound (`POST /internal/send`).
+   * Example: `http://127.0.0.1:8787`.
+   */
+  CHANNEL_SIDECAR_BASE_URL = 'CHANNEL_SIDECAR_BASE_URL',
+  /**
    * AES-256-GCM key for IM bot credentials (base64, 32 bytes). When unset,
    * falls back to CONNECTOR_ENCRYPTION_KEY.
    */

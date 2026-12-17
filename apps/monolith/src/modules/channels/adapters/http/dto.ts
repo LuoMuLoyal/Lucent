@@ -153,3 +153,19 @@ export const sidecarChannelConfigSchema = z
     items: z.array(sidecarChannelConfigItemSchema),
   })
   .describe('Enabled channel bot configs for apps/channel.');
+
+export const sendChannelMessageSchema = z
+  .object({
+    channel: z.string().min(1).max(64),
+    bindingId: z.uuid(),
+    text: z.string().min(1).max(8000),
+  })
+  .strict();
+
+export type SendChannelMessageDto = z.infer<typeof sendChannelMessageSchema>;
+
+export const sendChannelMessageResponseSchema = z
+  .object({
+    ok: z.literal(true),
+  })
+  .describe('Outbound IM send accepted by the channel sidecar.');

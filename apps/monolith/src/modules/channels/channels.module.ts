@@ -6,10 +6,12 @@ import { ChannelBindingsController } from './adapters/http/bindings.controller.j
 import { ChannelBotsController } from './adapters/http/bots.controller.js';
 import { ChannelDirectoryController } from './adapters/http/directory.controller.js';
 import { ChannelInternalController } from './adapters/http/internal.controller.js';
+import { ChannelMessagesController } from './adapters/http/messages.controller.js';
 import { ChannelSidecarSecretGuard } from './adapters/http/guards/sidecar-secret.guard.js';
 import { ChannelSecrets } from './application/ports/secrets.js';
 import { ChannelBindings } from './application/use_cases/bindings.js';
 import { ChannelBots } from './application/use_cases/bots.js';
+import { ChannelSend } from './application/use_cases/send.js';
 import { ChannelTurn } from './application/use_cases/turn.js';
 import { ListChannelDirectory } from './application/use_cases/list-directory.js';
 import { BindingRepository } from './domain/bindings.js';
@@ -30,6 +32,7 @@ import { PrismaBots } from './infrastructure/persistence/bots.js';
     ChannelDirectoryController,
     ChannelBindingsController,
     ChannelBotsController,
+    ChannelMessagesController,
     ChannelInternalController,
   ],
   providers: [
@@ -42,6 +45,7 @@ import { PrismaBots } from './infrastructure/persistence/bots.js';
     ListChannelDirectory,
     ChannelBindings,
     ChannelBots,
+    ChannelSend,
     ChannelTurn,
     ChannelSidecarSecretGuard,
   ],

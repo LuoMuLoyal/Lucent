@@ -1067,6 +1067,9 @@ const envSchema = z.object({
   [EnvKey.CHANNEL_SIDECAR_SECRET]: optionalString.describe(
     'apps/channel 侧车调用内部渠道 API 的共享密钥；未部署侧车时可留空',
   ),
+  [EnvKey.CHANNEL_SIDECAR_BASE_URL]: optionalString.describe(
+    'Lucent → apps/channel 出站基址（如 http://127.0.0.1:8787）；主动推送时需要',
+  ),
   [EnvKey.CHANNEL_ENCRYPTION_KEY]: optionalString.describe(
     'IM 渠道 bot 凭证 AES-256-GCM 密钥（base64 32 字节）；未设时回退 CONNECTOR_ENCRYPTION_KEY',
   ),
