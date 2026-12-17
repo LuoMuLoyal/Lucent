@@ -369,7 +369,10 @@ export class AssistantToolService {
             unavailable: true,
             source: slug,
             reason: 'confirmation_required',
-            hint: 'User approval is required. Ask the user, then retry the same tool call with approved=true (runner system_run keeps the same argv; connector tools keep the same arguments).',
+            confirmationRequired: true,
+            retryWith: { approved: true },
+            pendingArgs: call.args,
+            hint: 'User approval is required. Ask the user clearly what will run, then retry the same tool call with approved=true (keep argv/arguments unchanged).',
           },
         };
       }

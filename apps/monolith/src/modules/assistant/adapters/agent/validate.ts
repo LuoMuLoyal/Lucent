@@ -51,6 +51,18 @@ function collectProposalIds(
   );
 }
 
+function hasConfirmationRequired(
+  toolResults: readonly AssistantToolExecutionResult[],
+): boolean {
+  return toolResults.some((result) => {
+    const data = result.data;
+    return (
+      data['reason'] === 'confirmation_required' ||
+      data['confirmationRequired'] === true
+    );
+  });
+}
+
 /**
  * Builds the single validation node that replaced the three sub-graph
  * `*_validate` nodes.
@@ -114,6 +126,14 @@ export function createValidateNode(options: {
       messages.push(
         new SystemMessage(
           'No write proposal was produced. Tell the user the target could not be located instead of improvising one.',
+        ),
+      );
+    }
+
+    if (hasConfirmationRequired(state.toolResults)) {
+      messages.push(
+        new SystemMessage(
+          'A runner or connector tool needs user approval (confirmation_required). Ask the user to approve the pending action in plain language; after they agree, retry the same tool with approved=true and the same arguments. Do not claim the action already succeeded.',
         ),
       );
     }
