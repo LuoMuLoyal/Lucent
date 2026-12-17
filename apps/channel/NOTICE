@@ -1,0 +1,16 @@
+Lucent apps/channel
+====================
+
+This product vendors and/or depends on QwenPaw channel software:
+
+  Copyright 2025 The QwenPaw Authors
+  Licensed under the Apache License, Version 2.0
+  https://github.com/agentscope-ai/QwenPaw
+
+Pinned release: see UPSTREAM_TAG in this directory.
+
+A copy of the Apache License 2.0 is available at:
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Lucent-owned glue (ProcessHandler wiring, config bridge to the monolith) is
+separate from the upstream Work; retain this NOTICE in distributions.

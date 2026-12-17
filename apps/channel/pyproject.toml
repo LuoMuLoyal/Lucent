@@ -1,0 +1,29 @@
+[project]
+name = "lucent-channel"
+version = "0.1.0"
+description = "Lucent IM channel sidecar — QwenPaw channels + Lucent ProcessHandler"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  # Full upstream install at pinned tag — do not trim pyproject deps.
+  "qwenpaw @ git+https://github.com/agentscope-ai/QwenPaw.git@v2.3.1",
+]
+
+[project.scripts]
+lucent-channel = "lucent_channel.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lucent_channel"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/lucent_channel" = "lucent_channel"
+
+[tool.uv]
+package = true
