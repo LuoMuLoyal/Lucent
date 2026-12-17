@@ -103,7 +103,7 @@ Default pack `openclaw`; alternates `minimal` \| `none`. Seed never overwrites.
 | Exec plan / tier policy stub                          | done (`internal/policy`, OpenClaw system.run posture) |
 | Path validation (`readAbsolutePath` + workspace root) | done (`internal/fsops`)                               |
 | dir.list / file.fetch / file.stat / file.write        | done (`internal/fsops` + `invoke.Dispatcher`)         |
-| system.run / system.which                             | pending                                               |
+| system.run / system.which                             | started (`internal/sysrun`; argv+tier+env sanitize)   |
 | Local MCP forward                                     | pending                                               |
 | Outbound WSS client                                   | done (`internal/session`; Nest `/api/v1/runners/ws`)  |
 | Luminous bot-computer file UI                         | pending                                               |

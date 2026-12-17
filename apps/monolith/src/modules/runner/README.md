@@ -29,16 +29,17 @@ assistant / tickets 的工具调用转到已连接的 runner。
 
 挂在 `/api/v1/runners`（与 connectors 一样不在 `/user` 前缀下）：
 
-| 方法   | 路径             | 鉴权     | 说明                             |
-| ------ | ---------------- | -------- | -------------------------------- |
-| POST   | `/pairing-codes` | 用户 JWT | 签发短时一次性配对码             |
-| POST   | `/pair`          | Public   | runner 凭码换设备令牌            |
-| GET    | `/`              | 用户 JWT | 列出未吊销设备                   |
-| DELETE | `/:id`           | 用户 JWT | 吊销设备                         |
-| PATCH  | `/:id`           | 用户 JWT | 改显示名 / 权限档位 / 批准能力面 |
+| 方法   | 路径             | 鉴权     | 说明                                 |
+| ------ | ---------------- | -------- | ------------------------------------ |
+| POST   | `/pairing-codes` | 用户 JWT | 签发短时一次性配对码                 |
+| POST   | `/pair`          | Public   | runner 凭码换设备令牌                |
+| GET    | `/`              | 用户 JWT | 列出未吊销设备                       |
+| DELETE | `/:id`           | 用户 JWT | 吊销设备                             |
+| PATCH  | `/:id`           | 用户 JWT | 改显示名 / 权限档位 / 批准能力面     |
+| POST   | `/:id/invoke`    | 用户 JWT | 向在线 runner 转发 invoke 并等待结果 |
 
 WebSocket：`/api/v1/runners/ws`（`lucent.runner.v1`）。设备先发 `hello`（deviceToken），
-网关回 `hello.ok`；`ping`/`pong`；`invoke` / `invoke.result` 与工具端口同切片接线。
+网关回 `hello.ok`；`ping`/`pong`；`InvokeForwarder` 相关 `invoke` / `invoke.result`。
 关闭码数字对齐 Orca relay（4401 等）。多实例 Redis sticky 后续补。
 
 ## 对标

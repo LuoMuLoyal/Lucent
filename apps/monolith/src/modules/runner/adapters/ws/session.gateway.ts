@@ -11,6 +11,7 @@ import { currentWorkerMode } from '../../../../common/queue/worker-role.js';
 import { RUNNER_CLOSE_CODE } from '../../domain/close-codes.js';
 import { RUNNER_WS_PROTOCOL } from '../../domain/protocol.js';
 import { RunnerRegistry } from '../../application/services/device-registry.js';
+import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
 import { RunnerSessions } from '../../application/services/sessions.js';
 import { helloOkFrame, parseInboundFrame } from './parse-frame.js';
 
@@ -44,6 +45,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
     private readonly httpAdapterHost: HttpAdapterHost,
     private readonly registry: RunnerRegistry,
     private readonly sessions: RunnerSessions,
+    private readonly invokeForwarder: InvokeForwarder,
   ) {}
 
   onModuleInit(): void {
@@ -90,6 +92,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
     socket.on('close', () => {
       if (state.authedDeviceId) {
         this.sessions.detach(state.authedDeviceId, socket);
+        this.invokeForwarder.cancelDevice(state.authedDeviceId);
       }
     });
     socket.on('error', (error) => {
@@ -139,10 +142,7 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
         this.sessions.markPong(state.authedDeviceId, new Date());
         return;
       case 'invoke.result':
-        // Invoke correlation / assistant routing lands with the tool-port slice.
-        this.logger.debug(
-          `invoke.result id=${frame.id} ok=${String(frame.ok)} device=${state.authedDeviceId}`,
-        );
+        this.invokeForwarder.settleResult(state.authedDeviceId, frame);
         return;
       default: {
         const _exhaustive: never = frame;

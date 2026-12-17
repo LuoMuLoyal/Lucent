@@ -14,14 +14,18 @@ import type { UserPayload } from '../../../auth/index.js';
 import { CurrentUser, JwtAuthGuard, Public } from '../../../auth/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { RunnerRegistry } from '../../application/services/device-registry.js';
+import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
 import {
   deletedSchema,
+  invokeRunnerResponseSchema,
+  invokeRunnerSchema,
   pairRunnerResponseSchema,
   pairRunnerSchema,
   pairingCodeResponseSchema,
   patchRunnerSchema,
   runnerDeviceListSchema,
   runnerDeviceSchema,
+  type InvokeRunnerDto,
   type PairRunnerDto,
   type PatchRunnerDto,
 } from './dto.js';
@@ -31,7 +35,10 @@ import {
 @UseGuards(JwtAuthGuard)
 @Controller('runners')
 export class RunnerController {
-  constructor(private readonly registry: RunnerRegistry) {}
+  constructor(
+    private readonly registry: RunnerRegistry,
+    private readonly invokeForwarder: InvokeForwarder,
+  ) {}
 
   @Post('pairing-codes')
   @ApiOperation({
@@ -87,5 +94,27 @@ export class RunnerController {
     @Body({ schema: patchRunnerSchema }) body: PatchRunnerDto,
   ) {
     return unwrapResult(this.registry.patchDevice(user.sub, id, body));
+  }
+
+  @Post(':id/invoke')
+  @ApiOperation({
+    operationId: 'invokeRunner',
+    summary: 'Forward an invoke command to an online lucent-runner',
+  })
+  @SerializeOptions({ schema: invokeRunnerResponseSchema })
+  async invoke(
+    @CurrentUser() user: UserPayload,
+    @Param('id') id: string,
+    @Body({ schema: invokeRunnerSchema }) body: InvokeRunnerDto,
+  ) {
+    return unwrapResult(
+      this.invokeForwarder.invoke({
+        userId: user.sub,
+        deviceId: id,
+        command: body.command,
+        params: body.params,
+        timeoutMs: body.timeoutMs,
+      }),
+    );
   }
 }

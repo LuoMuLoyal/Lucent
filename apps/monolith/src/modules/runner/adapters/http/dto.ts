@@ -45,3 +45,22 @@ export const patchRunnerSchema = z.object({
 export type PatchRunnerDto = z.infer<typeof patchRunnerSchema>;
 
 export const deletedSchema = z.object({ deleted: z.literal(true) });
+
+export const invokeRunnerSchema = z.object({
+  command: z.string().min(1).max(128),
+  params: z.record(z.string(), z.unknown()).optional(),
+  timeoutMs: z.number().int().positive().max(600_000).optional(),
+});
+export type InvokeRunnerDto = z.infer<typeof invokeRunnerSchema>;
+
+export const invokeRunnerResponseSchema = z.object({
+  id: z.string(),
+  ok: z.boolean(),
+  result: z.unknown().optional(),
+  error: z
+    .object({
+      code: z.string(),
+      message: z.string(),
+    })
+    .optional(),
+});
