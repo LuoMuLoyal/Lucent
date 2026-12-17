@@ -20,7 +20,8 @@ IM 聊天入站/出站的 Lucent 限界。平台协议在 `apps/channel`（QwenP
 
 - 官方渠道目录（与 `apps/channel/plugins` 对齐）
 - `(channel, platformUserId)` → Lucent `userId` 绑定；pairing 码绑定
-- 侧车内部 `resolve` / `turn`（`CHANNEL_SIDECAR_SECRET`）
+- 每用户×渠道 bot 凭证（AES-GCM secret-box）与侧车明文 config
+- 侧车内部 `resolve` / `turn` / `sidecar-config`（`CHANNEL_SIDECAR_SECRET`）
 
 **不做什么**
 
@@ -35,6 +36,17 @@ GET  /channels/directory              → { items }
 GET  /channels/bindings               → { items }
 DELETE /channels/bindings/:id         → { deleted: true }
 POST /channels/pairing-codes          → { code, expiresAt, channel }
+GET  /channels/bots                   → { items }   (hasSecrets，不回显明文)
+PUT  /channels/:channel/bot           → bot         (secrets 写入后不回显)
+DELETE /channels/:channel/bot         → { deleted: true }
 POST /channels/internal/resolve       → bound | reason   (sidecar secret)
 POST /channels/internal/turn          → { conversationId, content }
+GET  /channels/internal/sidecar-config → { items }  (解密后的 secrets+config)
 ```
+
+## 密钥
+
+| Env                      | 用途                                                     |
+| ------------------------ | -------------------------------------------------------- |
+| `CHANNEL_SIDECAR_SECRET` | 侧车调内部 API；请求头 `x-channel-sidecar-secret`        |
+| `CHANNEL_ENCRYPTION_KEY` | bot secrets AES-GCM；缺省回退 `CONNECTOR_ENCRYPTION_KEY` |

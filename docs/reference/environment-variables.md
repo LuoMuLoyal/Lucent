@@ -180,6 +180,8 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `ASSISTANT_MODEL_OAUTH_APPS`              | 否   | —                           | 助手模型 OAuth 应用 client id/secret 的 JSON 配置                                                                                       |
 | `ASSISTANT_MODEL_OAUTH_CALLBACK_URL`      | 否   | —                           | 助手模型 OAuth 服务端回调地址                                                                                                           |
 | `CHROMA_URL`                              | 否   | —                           | Chroma HTTP 基址（VECTOR_PROVIDER=chroma），如 http://localhost:8000                                                                    |
+| `CHANNEL_ENCRYPTION_KEY`                  | 否   | —                           | 渠道 bot 凭证 AES-GCM 密钥（base64，32 字节）；缺省回退 `CONNECTOR_ENCRYPTION_KEY`                                                      |
+| `CHANNEL_SIDECAR_SECRET`                  | 否   | —                           | `apps/channel` 侧车调用内部 resolve/turn/sidecar-config 的共享密钥（请求头 `x-channel-sidecar-secret`）                                 |
 | `CONNECTOR_ENCRYPTION_KEY`                | 否   | —                           | 连接器凭据加密密钥（base64，32 字节）                                                                                                   |
 | `CORS_ORIGIN`                             | 否   | 空串                        | 允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外                                                                                      |
 | `DATABASE_CONNECT_TIMEOUT_MS`             | 否   | `5000`                      | 新建 PostgreSQL 连接的 TCP 超时（毫秒）                                                                                                 |
@@ -986,6 +988,23 @@ CONNECTOR_CATALOG_SUMMARY_MAX_LENGTH  # 默认 160
 `CONNECTOR_ENCRYPTION_KEY` 是密钥，只存在于 `.env`，不进运行时快照。生产环境缺失，或任何环境里给了一个解码后不是 32 字节的值，进程拒绝启动。开发与测试可以不设；不设时只能安装不带凭据的连接器，带 token 或 OAuth 密钥的写入会失败，不会改成明文。
 
 其余四个键是热键，管单次调用超时、每个 server 放进目录的工具数、每个用户能装的 server 数，以及提示词里每条工具摘要的截断长度。
+
+### IM 渠道侧车与 bot 凭证
+
+```text
+CHANNEL_SIDECAR_SECRET     # apps/channel ↔ monolith 内部 API 共享密钥
+CHANNEL_ENCRYPTION_KEY     # 渠道 bot secrets AES-GCM；缺省回退 CONNECTOR_ENCRYPTION_KEY
+```
+
+侧车用请求头 `x-channel-sidecar-secret` 调
+`POST /api/v1/channels/internal/resolve|turn` 与
+`GET /api/v1/channels/internal/sidecar-config`。两边必须同一字符串；未设时
+开发环境内部接口拒绝侧车调用（不要用空串当「关闭」）。
+
+`CHANNEL_ENCRYPTION_KEY` 只加密用户在 Settings 里保存的渠道 bot 密钥
+（飞书 appSecret 等），不进运行时快照。缺省时与连接器共用
+`CONNECTOR_ENCRYPTION_KEY`；生产建议单独设一把，避免轮换连接器密钥时误伤
+渠道 bot。解码后必须恰好 32 字节（`openssl rand -base64 32`）。
 
 ### MCP 端点 — 把知识检索暴露为外部协议
 
