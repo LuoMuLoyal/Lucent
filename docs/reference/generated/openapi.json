@@ -12069,6 +12069,148 @@
         "tags": ["Channels"]
       }
     },
+    "/api/v1/channels/bots": {
+      "get": {
+        "operationId": "listChannelBots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelBotListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List IM bot credential metadata for the authenticated user",
+        "tags": ["Channels"]
+      }
+    },
+    "/api/v1/channels/bots/{channel}": {
+      "get": {
+        "operationId": "getChannelBot",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "description": "Official channel key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get one IM bot credential metadata",
+        "tags": ["Channels"]
+      },
+      "put": {
+        "operationId": "saveChannelBot",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "description": "Official channel key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveChannelBotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelBotResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create or update IM bot credentials for one channel",
+        "tags": ["Channels"]
+      },
+      "delete": {
+        "operationId": "deleteChannelBot",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "description": "Official channel key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete IM bot credentials for one channel",
+        "tags": ["Channels"]
+      }
+    },
+    "/api/v1/channels/internal/sidecar-config": {
+      "get": {
+        "operationId": "getChannelSidecarConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SidecarChannelConfigResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sidecar: list enabled channel bots with decrypted secrets",
+        "tags": ["Channels"]
+      }
+    },
     "/api/v1/channels/internal/resolve": {
       "post": {
         "operationId": "resolveChannelBinding",
@@ -18524,6 +18666,57 @@
         "additionalProperties": false,
         "description": "Short-lived pairing code for IM bind."
       },
+      "ChannelBotListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelBotListResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Bot credentials for the authenticated user."
+      },
+      "ChannelBotResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "hasSecrets": {
+            "type": "boolean"
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "enabled",
+          "hasSecrets",
+          "config",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "description": "Bot credential metadata without secret plaintext."
+      },
       "ChannelDirectoryResponse": {
         "type": "object",
         "properties": {
@@ -18537,6 +18730,20 @@
         "required": ["items"],
         "additionalProperties": false,
         "description": "Official IM channel directory."
+      },
+      "SidecarChannelConfigResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SidecarChannelConfigResponseItems"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Enabled channel bot configs for apps/channel."
       },
       "ResolveChannelResponse": {
         "type": "object",
@@ -21897,6 +22104,30 @@
             "maxLength": 64
           }
         },
+        "additionalProperties": false
+      },
+      "SaveChannelBotRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "secrets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "clearSecrets": {
+            "type": "boolean"
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": ["enabled"],
         "additionalProperties": false
       },
       "ResolveChannelBindingRequest": {
@@ -32436,6 +32667,43 @@
         "additionalProperties": false,
         "description": "One user↔platform binding."
       },
+      "ChannelBotListResponseItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "hasSecrets": {
+            "type": "boolean"
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "enabled",
+          "hasSecrets",
+          "config",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "description": "Bot credential metadata without secret plaintext."
+      },
       "ChannelDirectoryResponseItems": {
         "type": "object",
         "properties": {
@@ -32471,6 +32739,33 @@
         },
         "required": ["en", "zh"],
         "additionalProperties": false
+      },
+      "SidecarChannelConfigResponseItems": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "secrets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["userId", "channel", "config", "secrets"],
+        "additionalProperties": false,
+        "description": "One enabled channel config for the sidecar (secrets decrypted)."
       },
       "CreateDailyRecordRequestAttachments": {
         "type": "object",
