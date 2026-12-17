@@ -4,7 +4,7 @@ import {
   RunnerStore,
   type StoredPairingCode,
   type StoredRunnerDevice,
-} from '../ports/runner-store.js';
+} from '../ports/device-store.js';
 
 export class MemoryRunnerStore extends RunnerStore {
   readonly devices = new Map<string, StoredRunnerDevice>();

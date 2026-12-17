@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { RunnerSessions } from './runner-sessions.js';
+import { RunnerSessions } from './sessions.js';
 
 function mockSocket(): WebSocket {
   return {

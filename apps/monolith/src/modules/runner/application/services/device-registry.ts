@@ -14,7 +14,7 @@ import {
   type RunnerPermissionTier,
   isPermissionTier,
 } from '../../domain/device.js';
-import { RunnerStore, type StoredRunnerDevice } from '../ports/runner-store.js';
+import { RunnerStore, type StoredRunnerDevice } from '../ports/device-store.js';
 
 const PAIRING_TTL_MS = 10 * 60 * 1000;
 

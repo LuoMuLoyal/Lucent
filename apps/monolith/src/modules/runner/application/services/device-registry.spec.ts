@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryRunnerStore } from '../testing/memory-runner-store.js';
-import { RunnerRegistry } from './runner-registry.js';
+import { MemoryRunnerStore } from '../testing/memory-device-store.js';
+import { RunnerRegistry } from './device-registry.js';
 
 describe('RunnerRegistry', () => {
   it('pairs a device with a one-time code and lists it', async () => {

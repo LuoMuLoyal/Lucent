@@ -6,7 +6,7 @@ import {
   RunnerStore,
   type StoredPairingCode,
   type StoredRunnerDevice,
-} from '../../application/ports/runner-store.js';
+} from '../../application/ports/device-store.js';
 
 function asStringArray(value: Prisma.JsonValue): string[] {
   if (!Array.isArray(value)) return [];

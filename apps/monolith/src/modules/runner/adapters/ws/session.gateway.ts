@@ -10,8 +10,8 @@ import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { currentWorkerMode } from '../../../../common/queue/worker-role.js';
 import { RUNNER_CLOSE_CODE } from '../../domain/close-codes.js';
 import { RUNNER_WS_PROTOCOL } from '../../domain/protocol.js';
-import { RunnerRegistry } from '../../application/services/runner-registry.js';
-import { RunnerSessions } from '../../application/services/runner-sessions.js';
+import { RunnerRegistry } from '../../application/services/device-registry.js';
+import { RunnerSessions } from '../../application/services/sessions.js';
 import { helloOkFrame, parseInboundFrame } from './parse-frame.js';
 
 const MAX_FRAME_BYTES = 1 * 1024 * 1024;

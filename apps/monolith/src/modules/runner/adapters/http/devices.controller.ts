@@ -13,7 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { UserPayload } from '../../../auth/index.js';
 import { CurrentUser, JwtAuthGuard, Public } from '../../../auth/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
-import { RunnerRegistry } from '../../application/services/runner-registry.js';
+import { RunnerRegistry } from '../../application/services/device-registry.js';
 import {
   deletedSchema,
   pairRunnerResponseSchema,
