@@ -1,0 +1,91 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  SerializeOptions,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { UserPayload } from '../../../auth/index.js';
+import { CurrentUser, JwtAuthGuard, Public } from '../../../auth/index.js';
+import { unwrapResult } from '../../../../common/result/index.js';
+import { RunnerRegistry } from '../../application/services/runner-registry.js';
+import {
+  deletedSchema,
+  pairRunnerResponseSchema,
+  pairRunnerSchema,
+  pairingCodeResponseSchema,
+  patchRunnerSchema,
+  runnerDeviceListSchema,
+  runnerDeviceSchema,
+  type PairRunnerDto,
+  type PatchRunnerDto,
+} from './dto.js';
+
+@ApiTags('Runners')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtAuthGuard)
+@Controller('runners')
+export class RunnerController {
+  constructor(private readonly registry: RunnerRegistry) {}
+
+  @Post('pairing-codes')
+  @ApiOperation({
+    operationId: 'createRunnerPairingCode',
+    summary: 'Create a short-lived runner pairing code',
+  })
+  @SerializeOptions({ schema: pairingCodeResponseSchema })
+  async createPairingCode(@CurrentUser() user: UserPayload) {
+    return unwrapResult(this.registry.createPairingCode(user.sub));
+  }
+
+  @Public()
+  @Post('pair')
+  @ApiOperation({
+    operationId: 'pairRunner',
+    summary: 'Pair a lucent-runner with a one-time code',
+  })
+  @SerializeOptions({ schema: pairRunnerResponseSchema })
+  async pair(@Body({ schema: pairRunnerSchema }) body: PairRunnerDto) {
+    return unwrapResult(this.registry.pair(body));
+  }
+
+  @Get()
+  @ApiOperation({
+    operationId: 'listRunners',
+    summary: 'List paired runner devices for the current user',
+  })
+  @SerializeOptions({ schema: runnerDeviceListSchema })
+  async list(@CurrentUser() user: UserPayload) {
+    const items = await unwrapResult(this.registry.listDevices(user.sub));
+    return { items };
+  }
+
+  @Delete(':id')
+  @ApiOperation({
+    operationId: 'revokeRunner',
+    summary: 'Revoke a runner device token',
+  })
+  @SerializeOptions({ schema: deletedSchema })
+  async revoke(@CurrentUser() user: UserPayload, @Param('id') id: string) {
+    return unwrapResult(this.registry.revokeDevice(user.sub, id));
+  }
+
+  @Patch(':id')
+  @ApiOperation({
+    operationId: 'patchRunner',
+    summary: 'Update display name, permission tier, or approved capabilities',
+  })
+  @SerializeOptions({ schema: runnerDeviceSchema })
+  async patch(
+    @CurrentUser() user: UserPayload,
+    @Param('id') id: string,
+    @Body({ schema: patchRunnerSchema }) body: PatchRunnerDto,
+  ) {
+    return unwrapResult(this.registry.patchDevice(user.sub, id, body));
+  }
+}

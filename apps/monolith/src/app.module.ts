@@ -59,6 +59,7 @@ import { ProductModule } from './modules/product/product.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
 import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { ModelsModule } from './modules/models/models.module.js';
+import { RunnerModule } from './modules/runner/runner.module.js';
 import { TicketsModule } from './modules/tickets/tickets.module.js';
 import { TestingModule } from './modules/testing/testing.module.js';
 import { LlmRuntimeModule } from './llm-runtime/llm-runtime.module.js';
@@ -182,6 +183,9 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     LayoutsModule,
     ConnectorsModule,
     ModelsModule,
+    // Top-level (not under `/user`): pairing is public; device list uses JWT.
+    // See `src/modules/runner/README.md`.
+    RunnerModule,
     TicketsModule,
     ...(isTestRuntime ? [TestingModule] : []),
     NotificationModule,
