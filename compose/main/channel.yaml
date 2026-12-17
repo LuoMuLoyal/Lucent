@@ -1,0 +1,48 @@
+services:
+  # ── IM channel sidecar（QwenPaw plugins → Lucent ProcessHandler）────────
+  # 对齐计划 compose --profile channels。长驻入口目前是 health + sidecar-config
+  # 轮询 + 插件 discover/import 门禁；ChannelManager.start_all 仍待上游
+  # Console/agentscope 脱钩。
+  channel:
+    profiles: ['channels']
+    build:
+      context: .
+      dockerfile: apps/channel/Dockerfile
+      additional_contexts:
+        # Lumos/tmp/QwenPaw-main（相对 Lucent 根）
+        qwenpaw: ../tmp/QwenPaw-main
+    image: ${CHANNEL_IMAGE:-lucent-channel:local}
+    restart: unless-stopped
+    environment:
+      LUCENT_BASE_URL: ${LUCENT_BASE_URL:-http://app:3000}
+      CHANNEL_SIDECAR_SECRET: ${CHANNEL_SIDECAR_SECRET:-}
+      CHANNEL_CONFIG_POLL_SECONDS: ${CHANNEL_CONFIG_POLL_SECONDS:-60}
+      QWENPAW_WORKING_DIR: /app
+      QWENPAW_DEPENDENCY_STATE_DIR: /var/lib/lucent-channel/dependency-environments
+    expose:
+      - '8787'
+    ports:
+      # 运维排障；安全组收口。app 走 compose 服务名 channel:8787。
+      - '8787:8787'
+    volumes:
+      - channel-state:/var/lib/lucent-channel
+    depends_on:
+      - app
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8787/health\")" || exit 1',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+volumes:
+  channel-state:

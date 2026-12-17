@@ -35,17 +35,30 @@ Requires Python `>=3.11,<3.14` (matches QwenPaw).
 `ssh://git@github.com/agentscope-ai/QwenPaw.git` tag `v2.3.1` and
 `version = "2.3.1"`.
 
-## Run (echo / import smoke)
+## Run
 
 ```bash
-uv run lucent-channel --echo
+uv run lucent-channel --echo            # import smoke
+uv run lucent-channel --check-plugins   # CI: discover 18 + import drivers
+uv run lucent-channel --serve           # health :8787 + sidecar-config poll
+uv run python -m unittest discover -s tests
 ```
 
-Lists 18 plugin ids and imports QwenPaw + `echo_process` / `lucent_process`.
-The CLI sets `QWENPAW_WORKING_DIR` / `QWENPAW_DEPENDENCY_STATE_DIR` under
-`apps/channel/.qwenpaw-home` so Windows accounts that cannot create
-`~/.qwenpaw` still pass smoke. A warning about missing `agentscope` on env
-persist is expected (intentionally not installed).
+`--echo` lists plugins and imports QwenPaw channel APIs. Runtime dirs use
+`QWENPAW_WORKING_DIR=apps/channel` (so `plugins/` resolves) and
+`QWENPAW_DEPENDENCY_STATE_DIR=apps/channel/.qwenpaw-home/...`. A warning about
+missing `agentscope` on env persist is expected.
+
+`--serve` does **not** yet call `ChannelManager.start_all` (upstream Config /
+Console still import agentscope). It gates plugins, polls Lucent
+`sidecar-config`, and exposes `GET /health` for compose.
+
+## Compose
+
+```bash
+# from Lucent root; needs ../tmp/QwenPaw-main for image build
+docker compose --profile channels up -d channel
+```
 
 ## Lucent ProcessHandler
 
@@ -76,6 +89,6 @@ sidecar loads decrypted config via
 - Lucent `ProcessHandler` + HTTP client: done
 - Monolith binding / pairing / bot credentials / sidecar-config: done
 - Luminous Settings bot enable + credentials sheet: done
-- `uv sync` + `--echo` (local tree / SSH): done
-- Compose long-running `channels` profile: pending (no daemon entry yet)
-- Matrix live IM loops: pending
+- `uv sync` + `--echo` / `--check-plugins`: done
+- `--serve` + compose `--profile channels`: done (ChannelManager.start_all pending)
+- Matrix live IM loops + Luminous outbound UI: pending

@@ -30,9 +30,8 @@
 #                             （BYO：不起 profile，只配 SEMANTICA_BASE_URL）
 #   --profile hypergraph    ↔ HYPERGRAPH_ENABLED=true 且本机起 TypeDB+服务
 #                             （BYO：只配 HYPERGRAPH_GRPC_TARGET）
-#   --profile channels      ↔ 预留：apps/channel 长驻侧车（尚无 daemon 入口 /
-#                             Dockerfile；密钥 CHANNEL_SIDECAR_SECRET /
-#                             CHANNEL_ENCRYPTION_KEY，见 environment-variables.md）
+#   --profile channels      ↔ apps/channel 侧车（health + sidecar-config；
+#                             CHANNEL_SIDECAR_SECRET；见 environment-variables.md）
 #   --profile caddy         ↔ REVERSE_PROXY=caddy（自动 HTTPS；需 PROXY_DOMAIN）
 #   --profile traefik       ↔ REVERSE_PROXY=traefik（ACME；file provider，无 docker.sock）
 #   --profile nginx         ↔ REVERSE_PROXY=nginx（默认 HTTP；证书挂 infra/proxy/certs）
@@ -100,6 +99,8 @@ include:
   - path: compose/main/lightrag.yaml
     project_directory: .
   - path: compose/main/mem0.yaml
+    project_directory: .
+  - path: compose/main/channel.yaml
     project_directory: .
   - path: compose/main/rnacos.yaml
     project_directory: .

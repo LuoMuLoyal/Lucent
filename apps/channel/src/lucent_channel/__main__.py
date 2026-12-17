@@ -3,29 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import os
+import asyncio
 import sys
-from pathlib import Path
-
-
-def _ensure_qwenpaw_working_dir() -> Path:
-    """Point QwenPaw scratch at a writable tree under this package.
-
-    Upstream defaults to ``~/.qwenpaw`` (and on Windows also
-    ``%USERPROFILE%\\.qwenpaw`` for dependency admission). Some accounts cannot
-    create that path; echo/import smoke must not depend on it.
-    """
-    root = Path(__file__).resolve().parents[2] / ".qwenpaw-home"
-    root.mkdir(parents=True, exist_ok=True)
-    if not os.environ.get("QWENPAW_WORKING_DIR", "").strip():
-        os.environ["QWENPAW_WORKING_DIR"] = str(root)
-    # Upstream dependency admission defaults to ~/.qwenpaw; override to a
-    # package-local absolute dir (Windows ACLs often block creating ~/.qwenpaw).
-    dep_root = root / "dependency-environments"
-    dep_root.mkdir(parents=True, exist_ok=True)
-    if not os.environ.get("QWENPAW_DEPENDENCY_STATE_DIR", "").strip():
-        os.environ["QWENPAW_DEPENDENCY_STATE_DIR"] = str(dep_root.resolve())
-    return Path(os.environ["QWENPAW_WORKING_DIR"]).expanduser().resolve()
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -43,8 +22,30 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Print synced plugin ids and exit",
     )
+    parser.add_argument(
+        "--check-plugins",
+        action="store_true",
+        help="CI gate: discover 18 plugins and import each driver entry",
+    )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Long-running health server + sidecar-config poll",
+    )
+    parser.add_argument(
+        "--host",
+        default="0.0.0.0",
+        help="Serve bind host (default 0.0.0.0)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8787,
+        help="Serve bind port (default 8787)",
+    )
     args = parser.parse_args(argv)
 
+    from lucent_channel.bootstrap import ensure_runtime_dirs, skip_console_builtin
     from lucent_channel.discovery import list_plugin_ids, plugins_root
 
     root = plugins_root()
@@ -61,8 +62,31 @@ def main(argv: list[str] | None = None) -> None:
             print(plugin_id)
         return
 
+    if args.check_plugins:
+        from lucent_channel.plugin_gate import run_plugin_gate
+
+        report = run_plugin_gate()
+        print(f"discovered={report.discovered} expected={report.expected}")
+        for item in report.items:
+            print(
+                f"  - {item.plugin_id} → {item.entry_module}.{item.entry_qualname}"
+            )
+        if report.import_errors:
+            for err in report.import_errors:
+                print(f"FAIL {err}", file=sys.stderr)
+            raise SystemExit(1)
+        print("plugin_gate_ok")
+        return
+
+    if args.serve:
+        from lucent_channel.serve import run_serve
+
+        asyncio.run(run_serve(host=args.host, port=args.port))
+        return
+
     if args.echo:
-        work = _ensure_qwenpaw_working_dir()
+        work = ensure_runtime_dirs()
+        skip_console_builtin()
         print(f"plugins_root={root}")
         print(f"plugin_count={len(ids)}")
         print(f"qwenpaw_working_dir={work}")
@@ -74,11 +98,12 @@ def main(argv: list[str] | None = None) -> None:
                 file=sys.stderr,
             )
 
-        # Full upstream import — proves the pinned qwenpaw install resolves.
         from qwenpaw.app.channels.base import BaseChannel, ProcessHandler
-        from qwenpaw.app.channels.manager import ChannelManager
         from lucent_channel.echo import echo_process
         from lucent_channel.process import lucent_process
+
+        # ChannelManager import pulls registry; console builtin already skipped.
+        from qwenpaw.app.channels.manager import ChannelManager
 
         _ = (
             BaseChannel,

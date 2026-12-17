@@ -168,5 +168,16 @@ async def lucent_process(request: Any) -> AsyncIterator[Any]:
         return
 
     content = str(result.get("content") or "").strip() or "(empty reply)"
+    # confirmation_required / runner 降级：助手信封先落成纯文本，渠道侧不挂卡片。
+    lowered = content.lower()
+    if "confirmation_required" in lowered or "需要确认" in content:
+        content = (
+            "需要你在 Lucent / Luminous 中确认后继续。"
+            f"\n{content}"
+        )
+    if "runner" in lowered and (
+        "offline" in lowered or "不可用" in content or "unavailable" in lowered
+    ):
+        content = f"本机 runner 暂不可用，已降级为云端回复。\n{content}"
     async for event in completed(content):
         yield event
