@@ -14,6 +14,9 @@ title: Lucent Runner（本机执行宿主）
 > 3. 按普通 agent 应用配置权限档位；**不因健康/医疗写死架构默认收紧**。
 > 4. **工具面禁止从零自研**：优先 vendor/照抄 OpenClaw node host、Orca/openbot 配对与中继、DSH/Kimi/MCP SDK；Lucent 只做网关与接线胶水。
 > 5. 与同目录 `2026-12-17-plugin-registry.md` 正交（插件管扩展分发；runner 管本机执行）。
+> 6. **工作区 bootstrap 默认照抄 OpenClaw 全家桶**（`AGENTS.md` / `SOUL.md` / `IDENTITY.md` / `USER.md` / `BOOTSTRAP.md` / `MEMORY.md` / `memory/` 等，MIT 归因）；用户可选 `openclaw` | `minimal` | `none`。不因「Lucent 已有 Mem0」废弃本机人设/资料文件。
+> 7. **记忆可插拔**（与昨天能力槽同口径）：`none` | `local`（本机 Markdown）| `mem0` | `both`。本机工作区是可编辑资料柜（图片、报告、原件）；Mem0 是语义检索，二者职责不同，默认 `both`。
+> 8. **「查看 bot 电脑」**：Luminous 经 runner fs 能力浏览/预览/下载工作区；与记忆后端选择正交。
 
 ---
 
@@ -213,10 +216,11 @@ lucent-runner（宿主进程，用户电脑或服务器；工具面优先照抄�
 
 1. 选定主抄本并 vendor/裁剪（优先 OpenClaw node host 的 fs/shell/MCP；许可不清则对照移植，禁止空白纸自研）。
 2. Lucent runner 网关：WebSocket、配对码、设备令牌、在线状态、多实例转发。
-3. 把抄来的文件系统、shell、本机 MCP 接到 runner；与确认通道同一协议面一次做齐。
-4. assistant / tickets 把 runner 暴露为经设备转发的工具源；补齐 connectors requireConfirm。
-5. Luminous：配对 UI、在线状态、确认卡片。
-6. NOTICE / 迁移日志：登记第三方来源与裁剪说明。
+3. **工作区 seed**：默认 OpenClaw 兼容包写入可配置工作目录（默认 `~/Luminous`）；`lucent-runner init` / 首次 pair 调用；已有文件不覆盖。记忆模式写入 runner 配置。
+4. 把抄来的文件系统、shell、本机 MCP 接到 runner；与确认通道同一协议面一次做齐；暴露浏览/下载给 Luminous「bot 电脑」。
+5. assistant 按 `memoryMode` 装配：注入本机 bootstrap（local/both）与/或 Mem0（mem0/both）；tickets 共用 runner 工具源；补齐 connectors requireConfirm。
+6. Luminous：配对 UI、在线状态、确认卡片、本机文件浏览器、记忆/工作区包偏好。
+7. NOTICE / 迁移日志：登记第三方来源与裁剪说明。
 
 ## 推理循环放在哪里
 
