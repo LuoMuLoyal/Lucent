@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 
 	"github.com/LuoMuLoyal/lucent/runner/internal/fsops"
+	"github.com/LuoMuLoyal/lucent/runner/internal/policy"
+	"github.com/LuoMuLoyal/lucent/runner/internal/sysrun"
 )
 
 // Request is a gateway → runner invoke frame.
@@ -29,10 +31,15 @@ type ResultFrame struct {
 // Dispatcher routes OpenClaw-aligned commands to local handlers.
 type Dispatcher struct {
 	Workspace string
+	Tier      policy.Tier
 }
 
 // Handle returns an invoke.result frame.
 func (d *Dispatcher) Handle(req Request) ResultFrame {
+	tier := d.Tier
+	if tier == "" {
+		tier = policy.TierAsk
+	}
 	switch req.Command {
 	case DirList:
 		var params fsops.DirListParams
@@ -57,6 +64,16 @@ func (d *Dispatcher) Handle(req Request) ResultFrame {
 		_ = json.Unmarshal(req.Params, &params)
 		params.Workspace = d.Workspace
 		res := fsops.FileWrite(params)
+		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
+	case SystemRun:
+		var params sysrun.Params
+		_ = json.Unmarshal(req.Params, &params)
+		res := sysrun.Run(tier, params)
+		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
+	case SystemWhich:
+		var params sysrun.WhichParams
+		_ = json.Unmarshal(req.Params, &params)
+		res := sysrun.Which(params)
 		return resultFromFS(req.ID, res.OK, res, res.Code, res.Message)
 	default:
 		return ResultFrame{

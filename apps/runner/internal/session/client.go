@@ -10,6 +10,7 @@ import (
 
 	"github.com/LuoMuLoyal/lucent/runner/internal/config"
 	"github.com/LuoMuLoyal/lucent/runner/internal/invoke"
+	"github.com/LuoMuLoyal/lucent/runner/internal/policy"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 )
@@ -93,6 +94,19 @@ func (c *Client) Run(ctx context.Context) error {
 		"approved", len(ok.ApprovedCapabilities),
 	)
 
+	tier := policy.Tier(ok.PermissionTier)
+	if tier == "" {
+		tier = policy.TierAsk
+	}
+	if c.Dispatcher == nil {
+		c.Dispatcher = &invoke.Dispatcher{Workspace: c.Cfg.WorkspaceDir, Tier: tier}
+	} else {
+		c.Dispatcher.Tier = tier
+		if c.Dispatcher.Workspace == "" {
+			c.Dispatcher.Workspace = c.Cfg.WorkspaceDir
+		}
+	}
+
 	pingCtx, cancelPing := context.WithCancel(ctx)
 	defer cancelPing()
 	go c.pingLoop(pingCtx, conn, logger)
@@ -122,11 +136,7 @@ func (c *Client) Run(ctx context.Context) error {
 				logger.Warn("bad invoke", "err", err)
 				continue
 			}
-			dispatch := c.Dispatcher
-			if dispatch == nil {
-				dispatch = &invoke.Dispatcher{Workspace: c.Cfg.WorkspaceDir}
-			}
-			result := dispatch.Handle(req)
+			result := c.Dispatcher.Handle(req)
 			if err := wsjson.Write(ctx, conn, result); err != nil {
 				logger.Warn("invoke.result write failed", "err", err)
 				return err

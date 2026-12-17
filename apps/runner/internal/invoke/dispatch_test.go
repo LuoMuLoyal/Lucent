@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/LuoMuLoyal/lucent/runner/internal/policy"
 )
 
 func TestDispatchDirListAndFileFetch(t *testing.T) {
@@ -42,5 +44,14 @@ func TestDispatchDirListAndFileFetch(t *testing.T) {
 	wrote := d.Handle(Request{ID: "4", Command: FileWrite, Params: writeParams})
 	if !wrote.OK {
 		t.Fatalf("%+v", wrote)
+	}
+}
+
+func TestDispatchSystemRunAskDenied(t *testing.T) {
+	d := &Dispatcher{Workspace: t.TempDir(), Tier: policy.TierAsk}
+	params, _ := json.Marshal(map[string]any{"command": []string{"echo", "x"}})
+	res := d.Handle(Request{ID: "5", Command: SystemRun, Params: params})
+	if res.OK {
+		t.Fatalf("expected deny: %+v", res)
 	}
 }
