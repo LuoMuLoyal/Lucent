@@ -1,5 +1,7 @@
 .venv/
 .qwenpaw-home/
+# 本地 path 源生成的锁含机器路径；恢复上游 SSH pin 后再考虑入库
+uv.lock
 __pycache__/
 *.py[cod]
 *.egg-info/
