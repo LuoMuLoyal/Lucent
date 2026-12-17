@@ -54,10 +54,19 @@ def main(argv: list[str] | None = None) -> None:
         from qwenpaw.app.channels.base import BaseChannel, ProcessHandler
         from qwenpaw.app.channels.manager import ChannelManager
         from lucent_channel.echo import echo_process
+        from lucent_channel.process import lucent_process
 
-        _ = (BaseChannel, ProcessHandler, ChannelManager, echo_process)
-        print("import_ok=qwenpaw.app.channels + echo_process")
-        print("next=wire ChannelManager.from_config with Lucent ProcessHandler")
+        _ = (
+            BaseChannel,
+            ProcessHandler,
+            ChannelManager,
+            echo_process,
+            lucent_process,
+        )
+        print("import_ok=qwenpaw.app.channels + echo_process + lucent_process")
+        print(
+            "handler=lucent_process when LUCENT_BASE_URL + CHANNEL_SIDECAR_SECRET set"
+        )
         return
 
     parser.print_help()

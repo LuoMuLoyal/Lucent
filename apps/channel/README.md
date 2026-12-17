@@ -27,19 +27,31 @@ uv sync
 
 Requires Python `>=3.11,<3.14` (matches QwenPaw).
 
-## Run (echo handler)
-
-Smoke path before Lucent assistant wiring:
+## Run (echo / import smoke)
 
 ```bash
 uv run lucent-channel --echo
 ```
 
-Lists discoverable channel plugin ids and starts the manager with an echo
-`ProcessHandler` (no real IM credentials required for import/discovery).
+Lists plugin ids and imports QwenPaw + `echo_process` / `lucent_process`.
+
+## Lucent ProcessHandler
+
+Set env and point `ChannelManager` at `lucent_process`:
+
+| Env                      | Purpose                                       |
+| ------------------------ | --------------------------------------------- |
+| `LUCENT_BASE_URL`        | Monolith origin, e.g. `http://127.0.0.1:3000` |
+| `CHANNEL_SIDECAR_SECRET` | Same value as Lucent `CHANNEL_SIDECAR_SECRET` |
+
+Flow: resolve `(channel, platformUserId)` → optional pairing code in text →
+`POST /api/v1/channels/internal/turn` → completed `Event`.
+
+Without those env vars, `lucent_process` falls back to an echo-style reply so
+local import smoke still works.
 
 ## Status
 
-- Skeleton + upstream pin: in progress
-- Lucent assistant `ProcessHandler`: next
-- Monolith binding / pairing APIs: later
+- Skeleton + upstream pin + stripped IM deps: done
+- Lucent `ProcessHandler` + HTTP client: done
+- Monolith binding / pairing / internal APIs: done (compose / Luminous UI later)
