@@ -19,7 +19,7 @@ description: NestJS 后端的目标、架构决策、模块边界与运维手册
 
 - [术语表](reference/glossary.md) — 术语单一来源
 - [限界上下文与集成契约](reference/context-map.md) — 限界上下文清单与集成契约
-- [环境变量](reference/environment-variables.md) — 环境变量与本地基线
+- [环境变量](reference/environment-variables.md) — 环境变量与本地基线（含自托管能力槽说明）
 - [部署模型](reference/deployment.md) — 三机 compose 部署模型
 - [数据库设计规范](reference/database-conventions.md) — 数据模型与表约定
 - [日志约定](reference/logging-conventions.md) — 日志字段名与分级约定
@@ -32,7 +32,7 @@ description: NestJS 后端的目标、架构决策、模块边界与运维手册
 - [新增 NestJS 模块](howto/add-new-module.md) — 目录、分层与登记步骤
 - [部署 Lucent](howto/deploy.md) — 三机 compose 的上线顺序、健康检查与回滚
 - [上线与灰度：队列编排器](howto/deploy-orchestrator.md) — 队列编排器的上线与灰度
-- [可观测性后端部署与切换](howto/observability-deploy.md) — Victoria 栈与 OpenObserve 之间切换
+- [可观测性后端部署与切换](howto/observability-deploy.md) — `OBSERVABILITY_SINK`（OpenObserve / SigNoz / Grafana）与可选 UI 栈
 - [运行药品数据导入](howto/run-medicine-import.md) — 从 `DrugDataBase/` 导入药品知识
 - [导出 OpenAPI 并再生下游客户端](howto/sync-openapi-client.md) — 契约变化后的传播链
 - [构建与发布文档站](howto/build-and-publish-site.md) — docs 站构建与 GitHub Pages 发布

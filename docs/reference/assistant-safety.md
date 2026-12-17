@@ -60,7 +60,8 @@ Rules:
 - Source selection is a server-side decision. Callers may name a source, but the workspace mapping
   and the `verifiability` value are assigned by the server, never by the model.
 - Retrieval sources are never merged. `search_cn_products` / `get_cn_product_detail` use
-  SQL, Chinese prose uses LightRAG, and DrugBank passages use Lucent's own pgvector tables.
+  SQL, Chinese prose uses LightRAG, and DrugBank passages use Lucent's paragraph vector
+  store (`VECTOR_PROVIDER`, default `pgvector`; optional milvus / qdrant / chroma / none).
 - Every ontology-grounded conclusion must carry citations resolvable to a source table and row; a
   result with rows but no citations is reported as `uncited`, not `citable`.
 - Rule-derived conclusions must be marked as derived and must not be presented in the same shape as

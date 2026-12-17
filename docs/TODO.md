@@ -5,7 +5,7 @@ description: 延后项与缺口跟踪；完成即删行。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-15T00:00:00Z'
+  at: '2026-12-17T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -13,7 +13,7 @@ x-lucent-owner: backend
 
 本文件是唯一 TODO 台账,条目完成即删行。
 
-Last updated: 2026-12-15
+Last updated: 2026-12-17
 
 This file keeps active backend follow-up items that are intentionally deferred.
 Keep durable implementation context in the owning code comments when the TODO is tightly coupled to
@@ -75,8 +75,10 @@ today's `Lucent/docs/logs/migration-log/YYYY-MM-DD.md`(跨仓事项在各自仓�
   `leaflet` 与 `qa` 共享一个命名空间，靠 doc id 前缀区分；需要物理隔离要另起
   实例。已在 assistant README / env 文档 / deployment 记录。
 
-`VectorStoreFactory` 与 `ASSISTANT_VECTOR_*` **不删**：`search_drugbank`（英文侧）
-走 Lucent 自己的 pgvector 表，与 LightRAG 无关。
+`VectorStoreFactory` / `createLucentVectorStore` 与 `ASSISTANT_VECTOR_*` **不删**：
+`search_drugbank`（英文侧）走 Lucent 段落向量（`VECTOR_PROVIDER`，默认
+`pgvector`；可改 milvus / qdrant / chroma / none），与 LightRAG 的
+`LIGHTRAG_VECTOR_STORAGE` 分离。
 
 ## 2026-09-11 文件上传链路遗留（上传链路收敛时发现）
 

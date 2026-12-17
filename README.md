@@ -56,6 +56,10 @@ their root too, so a rule that says `^src/common/` means `apps/monolith/src/comm
 - **AI Pipeline** — Today analysis, Report summaries, NL record candidates, meal-analysis vision,
   agent-based assistant with source-split retrieval, SSE streaming, proposal-based writes confirmed
   by the user. Models are limited to understanding, summarising, explaining and reminder copy.
+- **User-configured assistant models** — each user can add providers, store credentials under a
+  dedicated encryption key, pick a model and reasoning effort, and attach private images when the
+  selected model accepts them. Deployment role models stay separate (ADR-0026). See
+  `src/modules/models/README.md`.
 - **Wake scheduling** — a resident BullMQ pass loop and PostgreSQL state take reminders and other
   sources through rule gates, optional LLM assessment, tickets and assignments. Model calls happen
   only when an event or task needs them, and idle passes make no model request. See
@@ -65,7 +69,8 @@ their root too, so a rule that says `^src/common/` means `apps/monolith/src/comm
   a rule identifier and version, so a card is auditable and the model only rephrases it.
 - **Medicine Knowledge** — CN products + leaflet chunks, DrugBank facts, medical QA corpus. Three
   retrieval sources are kept strictly separate: Chinese prose via LightRAG, DrugBank passages via
-  Lucent's own pgvector tables, CN product lookups via SQL.
+  Lucent's paragraph vector store (`VECTOR_PROVIDER`, default `pgvector`), CN product lookups via
+  SQL.
 - **Ontology-Augmented Generation** — DrugBank structured facts are mapped **deterministically** into
   a Neo4j graph (no model extraction); reasoning only calls versioned pre-registered rules where the
   caller supplies an intent and a scope but never a query, and every conclusion carries a
@@ -114,6 +119,8 @@ date before the Flutter lane starts.
 | Runtime config        | [docs/explanation/runtime-config-lifecycle.md](docs/explanation/runtime-config-lifecycle.md)             |
 | Context map           | [docs/reference/context-map.md](docs/reference/context-map.md)                                           |
 | Environment variables | [docs/reference/environment-variables.md](docs/reference/environment-variables.md)                       |
+| Capability catalog    | `docs/reference/generated/capabilities.json` (generated; `pnpm export:capabilities`)                     |
+| Lite env template     | [`.env.lite.example`](.env.lite.example) (aligns with `presets.lite`)                                    |
 | Deployment            | [docs/reference/deployment.md](docs/reference/deployment.md)                                             |
 | API contract          | `docs/reference/generated/openapi.{json,yaml}` (generated, tracked)                                      |
 | ADRs                  | [docs/reference/adr/](docs/reference/adr/)                                                               |
@@ -130,6 +137,8 @@ date before the Flutter lane starts.
 
 - API contract: controller / DTO code plus a local generated
   `docs/reference/generated/openapi.json` (also written as `openapi.yaml`) export.
+- Self-host capability catalog: `docs/reference/generated/capabilities.json`
+  (`pnpm export:capabilities` / `pnpm capabilities:check`).
 - Database model: `apps/monolith/prisma/schema.prisma`.
 - Runtime configuration: [docs/reference/environment-variables.md](docs/reference/environment-variables.md).
 - Medicine data imports: `apps/monolith/src/modules/medicines/README.md`.
@@ -178,7 +187,8 @@ Lucent CI re-exports the spec and fails when the committed
   into this codebase — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
 - Passport JWT
 - Pino / nestjs-pino structured logging
-- prom-client / VictoriaMetrics / Grafana metrics (ADR-0006, ADR-0016)
+- prom-client metrics; OTLP collector sinks via `OBSERVABILITY_SINK`
+  (`openobserve` / `signoz` / `grafana`; Victoria stack remains an optional UI compose)
 - WeChat Web / Mobile OAuth login
 - OpenAPI-generated client/docs
 - LangChain / LangGraph-based AI integration foundation
@@ -199,8 +209,9 @@ Local infrastructure note:
   **zhparser** on top of `pgvector/pgvector:pg18`. Build it once with
   `docker build -t lucent-db:18 docker/postgres`. A single instance carries both
   the `lucent` (dev) and `test` (e2e) databases.
-- pgvector is required for Lucent assistant RAG indexing because local scripts and `PGVectorStore`
-  expect the `vector` extension to exist.
+- Default `VECTOR_PROVIDER=pgvector` needs the `vector` extension for DrugBank paragraph retrieval
+  and local ingest scripts; set `milvus` / `qdrant` / `chroma` / `none` to use an external store or
+  disable vectors (see `docker/postgres/README.md`). `pg_trgm` remains required for Postgres.
 - The English-side OAG graph lives in **Neo4j**, entirely outside Postgres and the Prisma migration
   domain; LightRAG keeps using plain SQL tables. See ADR-0022.
 - GitHub Actions CI uses the same `pgvector/pgvector:pg18` PostgreSQL family for its test database
@@ -243,10 +254,14 @@ Daily-record image uploads are signed by Lucent for Tencent COS. Configure
 `TENCENT_COS_SECRET_ID`, `TENCENT_COS_SECRET_KEY`, `TENCENT_COS_BUCKET`, and
 `TENCENT_COS_REGION` to enable `POST /api/v1/user/record/attachments/images/presign-upload`.
 
-AI runtime configuration is role-based and OpenAI-compatible only. Configure
-`AI_PROVIDER=openai-compatible`, then give each role its own
-`BASE_URL` / `API_KEY` / `MODEL`, including analysis, vision, language,
-chat, chat compression, and embedding. See [docs/reference/environment-variables.md](docs/reference/environment-variables.md).
+Operator AI runtime is role-based. Set `AI_PROVIDER` to `openai-compatible`
+(alias `openai-completions`) or any protocol listed in `capabilities.json` →
+`modelProtocols`, then give each role its own `BASE_URL` / `API_KEY` / `MODEL`
+(analysis, vision, language, chat, chat compression, embedding). User-configured
+assistant models are a separate surface under `/api/v1/user/models` and do not
+share credentials with the operator pool. See
+[docs/reference/environment-variables.md](docs/reference/environment-variables.md)
+and ADR-0026.
 `AI_LANGUAGE_MODEL` powers `POST /api/v1/user/record/candidate-records/generate`,
 which converts one natural-language note into user-confirmed candidate daily records
 without writing directly into the final daily-record table.
@@ -309,8 +324,8 @@ Documentation gates: `pnpm docs:verify` (structure, freshness, append-only) and 
 
 - `apps/monolith/src/modules/` contains business feature modules: auth, account, user, settings,
   context, record, analysis, suggestion, reports, health-events, medicine knowledge, dose, reminder,
-  notifications, export, layouts, assistant, admin, and supporting modules. Each module's intent and
-  boundaries live in its code-adjacent `README.md`.
+  notifications, export, layouts, assistant, models, tickets, admin, and supporting modules. Each
+  module's intent and boundaries live in its code-adjacent `README.md`.
 - Top-level `src/` keeps app bootstrap and infrastructure/runtime support: `common`, `config`,
   `i18n`, `mail`, `prisma`, `llm-runtime`.
 - `src/common/` separates shared code by role instead of a catch-all `utils/` bucket:
@@ -323,12 +338,12 @@ Documentation gates: `pnpm docs:verify` (structure, freshness, append-only) and 
   `import/medicine/` (medicine data import helpers and Python parsers), `arch/`, `docs/`.
 - `compose.yaml` (the app + data + retrieval services), `compose.graph.yaml`
   (the graph backend pair: Neo4j + semantica), `compose.monitoring.yaml`
-  (the metrics/logs/traces stack) and `compose.dev.yaml` (local dev) at the repo
-  root hold the stack definitions — one file per host, so the service list in each
-  file is exactly that host's stack; `infra/` holds sidecar
-  configuration (LightRAG env template and prompt profiles); `monitoring/` contains
-  VictoriaMetrics scrape config and Grafana provisioning/dashboards.
-  Production env templates are split the same way: `.env.production.example`
+  (optional Victoria UI stack), `compose.monitoring.lgtm.yaml` (optional Grafana
+  LGTM), and `compose.dev.yaml` (local dev) at the repo root hold the stack
+  definitions — one file per host, so the service list in each file is exactly that
+  host's stack; `infra/` holds sidecar configuration (LightRAG, proxy templates);
+  `monitoring/otel-collector/` switches OTLP exporters by `OBSERVABILITY_SINK`.
+  Env templates: `.env.lite.example` (lite preset), `.env.production.example`
   (main host), `.env.graph.example` (graph host), `.env.monitoring.example`
   (monitoring host).
 - `entrypoint.sh` at the repo root is the container startup entrypoint (copied into the

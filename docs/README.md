@@ -36,7 +36,8 @@ x-lucent-owner: backend
 
 - [glossary.md](reference/glossary.md) — 术语单一来源
 - [context-map.md](reference/context-map.md) — 限界上下文与集成契约
-- [environment-variables.md](reference/environment-variables.md) — 环境变量与本地基线
+- [environment-variables.md](reference/environment-variables.md) — 环境变量与本地基线（含自托管能力槽）
+- `reference/generated/capabilities.json` — 自托管能力目录 / presets（`pnpm export:capabilities`，禁止手改）
 - [deployment.md](reference/deployment.md) — 三机 compose 部署模型
 - [retention.md](reference/retention.md) — 数据保留与账户删除级联
 - [assistant-safety.md](reference/assistant-safety.md) — AI 医疗红线
@@ -50,7 +51,7 @@ x-lucent-owner: backend
 - [build-and-publish-site.md](howto/build-and-publish-site.md) — 构建与发布文档站
 - [debug-boot-crash.md](howto/debug-boot-crash.md) — 排查启动崩溃
 - [deploy.md](howto/deploy.md) — 部署操作步骤
-- [observability-deploy.md](howto/observability-deploy.md) — 可观测性后端部署
+- [observability-deploy.md](howto/observability-deploy.md) — `OBSERVABILITY_SINK` 与可选 UI 栈
 - [run-medicine-import.md](howto/run-medicine-import.md) — 药品数据导入
 - [sync-openapi-client.md](howto/sync-openapi-client.md) — 导出契约并再生下游客户端
 
@@ -63,7 +64,7 @@ x-lucent-owner: backend
 
 <!-- gen:module-index:start -->
 
-[account](../apps/monolith/src/modules/account/README.md) · [admin](../apps/monolith/src/modules/admin/README.md) · [analysis](../apps/monolith/src/modules/analysis/README.md) · [app-info](../apps/monolith/src/modules/app-info/README.md) · [assistant](../apps/monolith/src/modules/assistant/README.md) · [audit-log](../apps/monolith/src/modules/audit-log/README.md) · [auth](../apps/monolith/src/modules/auth/README.md) · [connectors](../apps/monolith/src/modules/connectors/README.md) · [context](../apps/monolith/src/modules/context/README.md) · [dose](../apps/monolith/src/modules/dose/README.md) · [environment](../apps/monolith/src/modules/environment/README.md) · [export](../apps/monolith/src/modules/export/README.md) · [files](../apps/monolith/src/modules/files/README.md) · [health-events](../apps/monolith/src/modules/health-events/README.md) · [layouts](../apps/monolith/src/modules/layouts/README.md) · [legal](../apps/monolith/src/modules/legal/README.md) · [medicines](../apps/monolith/src/modules/medicines/README.md) · [notification](../apps/monolith/src/modules/notification/README.md) · [notifications](../apps/monolith/src/modules/notifications/README.md) · [product](../apps/monolith/src/modules/product/README.md) · [record](../apps/monolith/src/modules/record/README.md) · [reminder](../apps/monolith/src/modules/reminder/README.md) · [reports](../apps/monolith/src/modules/reports/README.md) · [retention](../apps/monolith/src/modules/retention/README.md) · [settings](../apps/monolith/src/modules/settings/README.md) · [suggestion](../apps/monolith/src/modules/suggestion/README.md) · [testing](../apps/monolith/src/modules/testing/README.md) · [user](../apps/monolith/src/modules/user/README.md)
+[account](../apps/monolith/src/modules/account/README.md) · [admin](../apps/monolith/src/modules/admin/README.md) · [analysis](../apps/monolith/src/modules/analysis/README.md) · [app-info](../apps/monolith/src/modules/app-info/README.md) · [assistant](../apps/monolith/src/modules/assistant/README.md) · [audit-log](../apps/monolith/src/modules/audit-log/README.md) · [auth](../apps/monolith/src/modules/auth/README.md) · [connectors](../apps/monolith/src/modules/connectors/README.md) · [context](../apps/monolith/src/modules/context/README.md) · [dose](../apps/monolith/src/modules/dose/README.md) · [environment](../apps/monolith/src/modules/environment/README.md) · [export](../apps/monolith/src/modules/export/README.md) · [files](../apps/monolith/src/modules/files/README.md) · [health-events](../apps/monolith/src/modules/health-events/README.md) · [layouts](../apps/monolith/src/modules/layouts/README.md) · [legal](../apps/monolith/src/modules/legal/README.md) · [medicines](../apps/monolith/src/modules/medicines/README.md) · [models](../apps/monolith/src/modules/models/README.md) · [notification](../apps/monolith/src/modules/notification/README.md) · [notifications](../apps/monolith/src/modules/notifications/README.md) · [product](../apps/monolith/src/modules/product/README.md) · [record](../apps/monolith/src/modules/record/README.md) · [reminder](../apps/monolith/src/modules/reminder/README.md) · [reports](../apps/monolith/src/modules/reports/README.md) · [retention](../apps/monolith/src/modules/retention/README.md) · [settings](../apps/monolith/src/modules/settings/README.md) · [suggestion](../apps/monolith/src/modules/suggestion/README.md) · [testing](../apps/monolith/src/modules/testing/README.md) · [tickets](../apps/monolith/src/modules/tickets/README.md) · [user](../apps/monolith/src/modules/user/README.md)
 
 <!-- gen:module-index:end -->
 
