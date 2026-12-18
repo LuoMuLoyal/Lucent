@@ -138,7 +138,11 @@ export class Conversations {
     const activated = loaded.conversation.activate();
     if (activated != null) return refuse(activated);
 
+    const previousActive = await this.repository.findActive(userId);
     await this.repository.activate(userId, conversationId);
+    if (previousActive != null && previousActive.id !== conversationId) {
+      await this.memoryService.scheduleExtraction(userId, previousActive.id);
+    }
     const record = await this.repository.find(userId, conversationId);
     if (record == null) return refuse('conversation_not_found');
     return { ok: true, view: await this.toView(record) };

@@ -212,9 +212,9 @@ export class AssistantService {
 
   /**
    * Erases all persisted cross-conversation memories for the user (F-9
-   * memory-erase entry point, used by the settings page). Deleting a single
-   * conversation does not touch memory rows — that linkage is left for a
-   * later task.
+   * memory-erase entry point, used by the settings page). Memory is stored as
+   * user-level Mem0 facts, not per-conversation rows, so deleting one
+   * conversation intentionally leaves cross-conversation memory untouched.
    */
   async clearAssistantMemory(userId: string): Promise<{ cleared: number }> {
     return this.assistantMemoryService.deleteAllForUser(userId);

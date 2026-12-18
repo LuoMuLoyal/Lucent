@@ -12,11 +12,10 @@
  *
  * ## Where extraction is triggered
  *
- * `Conversations.archiveLatest` calls {@link scheduleExtraction} right after the
- * conversation is archived. Extraction therefore runs on the "clear latest"
- * path, which is the one place a thread stops being the active context — the
- * same trigger the deleted implementation used, kept because the archive point
- * is still the only signal that the thread will not receive more turns.
+ * `Conversations.archiveLatest` and switching the active thread in
+ * `Conversations.open` call {@link scheduleExtraction} right after a
+ * conversation is archived. Extraction therefore runs when a thread stops
+ * being the active context — the one place it will receive no more turns.
  *
  * ## Degradation contract
  *
