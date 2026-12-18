@@ -89,7 +89,7 @@ export class MedicinesService {
     );
   }
 
-  // Dead-code endpoint (no C-end consumer); see docs/TODO.md.
+  // Served to Luminous `safety.tip_card` (plugin `luminous.safety-tip`).
   async getRandomSafetyTips(
     excludeIds: string[],
     lang?: string,

@@ -92,7 +92,7 @@ export class MedicinesController {
     private readonly i18n: I18nService,
   ) {}
 
-  // Dead-code endpoint (no C-end consumer); see docs/TODO.md.
+  // Consumed by Luminous `safety.tip_card` (builtin plugin `luminous.safety-tip`).
   @Public()
   @Get('safety-tips')
   @ApiOperation({
