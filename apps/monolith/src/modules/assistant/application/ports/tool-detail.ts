@@ -54,6 +54,8 @@ export const assistantToolDetailDataSchema = z
     ambiguities: z.array(z.string()).optional(),
     source: sourceSchema.nullable().optional(),
     disclaimer: z.string().nullable().optional(),
+    confidenceNote: z.string().nullable().optional(),
+    sourceVersion: z.string().nullable().optional(),
   })
   .strict();
 

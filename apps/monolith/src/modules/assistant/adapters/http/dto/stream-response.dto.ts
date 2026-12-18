@@ -46,6 +46,18 @@ export const assistantToolDetailSchema = z.object({
     .nullable()
     .optional()
     .describe('Optional medical knowledge disclaimer from the tool result.'),
+  confidenceNote: z
+    .string()
+    .optional()
+    .describe(
+      'Optional stored summary confidence note shown as data-as-of copy.',
+    ),
+  sourceVersion: z
+    .string()
+    .optional()
+    .describe(
+      'Optional stored summary source version shown when no note exists.',
+    ),
   citations: z
     .array(
       z.object({

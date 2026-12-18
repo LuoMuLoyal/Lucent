@@ -496,6 +496,7 @@ export class AssistantStreamOrchestratorService {
         resultData != null && typeof resultData === 'object'
           ? (resultData as Record<string, unknown>)
           : undefined;
+      const summaryMeta = this.extractSummaryMeta(resultRecord);
       const parsed = assistantToolDetailDataSchema.safeParse({
         coverage: data['coverage'],
         confidence: data['confidence'],
@@ -505,6 +506,8 @@ export class AssistantStreamOrchestratorService {
           resultRecord != null && 'disclaimer' in resultRecord
             ? resultRecord['disclaimer']
             : undefined,
+        confidenceNote: summaryMeta?.confidenceNote,
+        sourceVersion: summaryMeta?.sourceVersion,
       });
       if (!parsed.success) {
         this.logger.warn(
@@ -514,8 +517,15 @@ export class AssistantStreamOrchestratorService {
         return { name: result.name };
       }
       const detailData: AssistantToolDetailData = parsed.data;
-      const { coverage, confidence, ambiguities, source, disclaimer } =
-        detailData;
+      const {
+        coverage,
+        confidence,
+        ambiguities,
+        source,
+        disclaimer,
+        confidenceNote,
+        sourceVersion,
+      } = detailData;
       const label = this.extractToolLabel(result.name, data);
 
       const detail: AssistantToolDetailView = { name: result.name };
@@ -527,6 +537,12 @@ export class AssistantStreamOrchestratorService {
       }
       if (source != null) detail.source = source;
       if (disclaimer != null) detail.disclaimer = disclaimer;
+      if (confidenceNote != null && confidenceNote.length > 0) {
+        detail.confidenceNote = confidenceNote;
+      }
+      if (sourceVersion != null && sourceVersion.length > 0) {
+        detail.sourceVersion = sourceVersion;
+      }
       const citations = this.extractCitations(result.name, resultRecord);
       if (citations != null) detail.citations = citations;
       const executedQuery = this.extractExecutedQuery(resultRecord);
@@ -544,6 +560,41 @@ export class AssistantStreamOrchestratorService {
    * executed — projecting only the citations would leave the client unable to
    * see the half that explains the selection.
    */
+  /**
+   * Projects the stored-summary data-as-of metadata from a summary tool result.
+   *
+   * Today/Report summary tools wrap the stored row under `result.summary`; the
+   * row carries `confidenceNote` and `sourceVersion`, which the source strip
+   * renders as "data as of". Missing/blank fields stay absent.
+   */
+  private extractSummaryMeta(
+    resultRecord: Record<string, unknown> | undefined,
+  ): { confidenceNote?: string; sourceVersion?: string } | undefined {
+    if (resultRecord == null) return undefined;
+    const rawSummary = resultRecord['summary'];
+    const summary =
+      rawSummary != null && typeof rawSummary === 'object'
+        ? (rawSummary as Record<string, unknown>)
+        : resultRecord;
+    const confidenceNote = this.nonEmptyString(summary['confidenceNote']);
+    const rawVersion = summary['sourceVersion'];
+    const sourceVersion =
+      typeof rawVersion === 'number'
+        ? String(rawVersion)
+        : this.nonEmptyString(rawVersion);
+    if (confidenceNote == null && sourceVersion == null) return undefined;
+    return {
+      ...(confidenceNote != null ? { confidenceNote } : {}),
+      ...(sourceVersion != null ? { sourceVersion } : {}),
+    };
+  }
+
+  private nonEmptyString(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim().length > 0
+      ? value
+      : undefined;
+  }
+
   private extractExecutedQuery(
     resultRecord: Record<string, unknown> | undefined,
   ): string | null {

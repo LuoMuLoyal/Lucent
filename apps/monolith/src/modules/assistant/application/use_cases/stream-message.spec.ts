@@ -37,10 +37,11 @@ function makeService(options: {
   resolved?: Awaited<ReturnType<ModelExecutionService['createTurnModel']>>;
   bindingOverride?: ModelExecutionBinding;
   attachments?: unknown;
+  toolResults?: unknown[];
 }) {
   const model = { marker: 'user-model' };
   const runConversation = vi.fn().mockResolvedValue({
-    toolResults: [],
+    toolResults: options.toolResults ?? [],
     finalContent: 'answer',
     streamedContent: true,
     selectedTools: [],
@@ -176,6 +177,54 @@ describe('AssistantStreamOrchestratorService turn binding', () => {
       modelName: 'DeepSeek Chat',
       reasoningEffort: 'low',
     });
+  });
+
+  it('projects stored summary confidenceNote and sourceVersion into toolDetails', async () => {
+    const { service } = makeService({
+      toolResults: [
+        {
+          name: 'get_today_summary',
+          data: {
+            coverage: { status: 'complete', reason: null },
+            confidence: { level: 'high', reason: 'stored summary' },
+            source: {
+              tool: 'get_today_summary',
+              generatedAt: '2026-12-18T00:00:00.000Z',
+              tables: ['historical_ai_summary'],
+            },
+            result: {
+              summary: {
+                confidenceNote: '基于昨日摘要生成',
+                sourceVersion: 7,
+              },
+              found: true,
+            },
+          },
+        },
+      ],
+    });
+
+    const result = await service
+      .streamMessages(
+        'u1',
+        { messages: [{ role: 'user', content: '昨天总结' }] },
+        'zh-CN',
+        vi.fn(),
+      )
+      .match(
+        (value) => value,
+        (failure) => {
+          throw new Error(failure.code);
+        },
+      );
+
+    expect(result.toolDetails).toEqual([
+      expect.objectContaining({
+        name: 'get_today_summary',
+        confidenceNote: '基于昨日摘要生成',
+        sourceVersion: '7',
+      }),
+    ]);
   });
 
   it('fails with MODEL_NOT_USABLE instead of falling back to the operator model', async () => {

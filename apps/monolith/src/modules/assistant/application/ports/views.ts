@@ -180,6 +180,8 @@ export interface AssistantToolDetailView {
   ambiguities?: string[];
   source?: Record<string, unknown>;
   disclaimer?: string | null;
+  confidenceNote?: string;
+  sourceVersion?: string;
   citations?: unknown[];
   executedQuery?: string;
 }
