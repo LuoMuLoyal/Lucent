@@ -136,7 +136,7 @@ facet kind 在上游仍存在」。它与规则侧的行为测试**缺一不可*
 - `services/lifecycle/manager.service.ts` — 生命周期编排。**读写已分离**：
   两条读路径委托给上面的读模型（缓存仍在 service，属编排），写路径用 B2 的域规则。
   仍未迁移的是 `persistActive` / `expireStaleSuggestions` / `refreshLifecycleStates`
-  的 `updateMany`（见 `docs/TODO.md` 的分页批处理项）。
+  的 `updateMany`（见 `docs/TODO.md`「suggestion 写路径 updateMany 分页批处理」）。
 - `domain/baseline/` — 基线维度与记录。
 - `application/services/` — 两个注册表（`rule-registry.ts`、`rule-version-registry.ts`）。
   它们是**查找表**（Map 状态），不是领域对象，故在 application 层。

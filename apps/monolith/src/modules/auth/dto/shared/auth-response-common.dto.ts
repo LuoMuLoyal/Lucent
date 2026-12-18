@@ -5,8 +5,8 @@ import { z } from 'zod';
  *
  * Each schema replaces the former `@ApiProperty` response class of the same
  * name (minus the `Schema` suffix). The wire shapes (nullable user profile
- * fields etc.) are mirrored exactly; examples are not migrated (see the zod
- * migration TODO for example/nullable metadata completion).
+ * fields etc.) are mirrored exactly; OpenAPI examples / nullable metadata were
+ * intentionally left unmigrated.
  */
 
 /** Replaces `UserBriefDto` — 注册/简略用户信息. */

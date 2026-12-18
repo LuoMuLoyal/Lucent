@@ -13,7 +13,7 @@ x-lucent-owner: backend
 
 本文件是唯一 TODO 台账,条目完成即删行。
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 This file keeps active backend follow-up items that are intentionally deferred.
 Keep durable implementation context in the owning code comments when the TODO is tightly coupled to
@@ -134,15 +134,6 @@ record）保留 legacy `Promise<T>` 契约，内部用 `unwrapResult` 折叠模�
 验收：消费方改为直接消费 events 的 `Result` 后，删除该 shim 与三处 `TODO(error)`
 折叠代码（`services/ownership.service.ts`、`record/services/records.service.ts`、
 `dose/services/dose-logs.service.ts`）。
-
-### D1：dead-code 端点台账（2026-09-18，09-17 审查 S3）
-
-`GET /api/v1/medicines/safety-tips` 接口完整但当前无任何 C 端 UI 消费方
-（死代码保留：i18n、cache、安全过滤等基础设施已搭好）。若未来做随机安全贴士，
-应在移动端药品详情页内以审核内容卡片形式重做。代码侧仅留单行
-`// Dead-code endpoint (no C-end consumer); see docs/TODO.md.` 引用
-（`adapters/http/medicines.controller.ts` 与
-`application/use_cases/medicines.ts` 各一处）。
 
 ### B7：餐食分析 v1 历史记录的展示回填（P3，2026-09-15 五日审查 P3）
 
@@ -298,3 +289,29 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 
 另有一条**口径**必须延续：`labelCount` 是「多少份说明书这样声称」，不是发病率/频次；
 `confidenceMax` 取 `pred1` 而非 `pred0`（后者 44.5% 为零、36% 大于 1）。
+
+## 台账回补（2026-12-18，清单发现条目曾静默脱落）
+
+以下工作仍未完成，但曾从本文件消失、只剩模块 README / 代码注释引用：
+
+### 半衰期感知的漏服提示接入
+
+领域函数与 `half_life` 解析已就绪；`suggestion` 的 `missed_dose_pending` 仍按固定时长。
+接入需「每药每日已提示」持久化，以及 `UserCurrentMedicine → half_life` 关联。
+前提：dev 库仅约 78 条药有 `half_life`，不先补数据则多数落到 `noData`。
+详见 `modules/medicines/README.md`。
+
+### 环境快照接入真实天气 API
+
+当前 `environment` 为静态快照（`dataSource: 'static'`）。外部数据源接入时保持同一契约，
+切 `dataSource: 'live'`。见 `modules/environment/README.md`。
+
+### 餐食分析模型面中文标签
+
+`analysis-context.ts` 的 `MEAL_*` 字符串面向模型、故意未做 i18n（facts JSON 与英文
+prompt 耦合）。用户可见文案已走 i18n；改模型面语言需连带评估提示与评测。
+
+### suggestion 读路径仍直查 Prisma / 写路径 updateMany 分页批处理
+
+`LifecycleService` 写走域规则，读模型部分已拆；`getActiveSuggestions` /
+`getHistory` 与若干 `updateMany` 批处理仍是中间态。见 `modules/suggestion/README.md`。

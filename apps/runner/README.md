@@ -40,4 +40,4 @@ the editable cabinet; Mem0 is semantic retrieval — Lucent wires both when sele
 
 - `pair` / `init` / workspace seed: done
 - `run` outbound WSS (`hello` + reconnect): done; `invoke` handlers next
-- Path / exec-plan stubs: `internal/fsops`, `internal/policy`
+- Path / exec-plan / policy: `internal/fsops`, `internal/policy`（见 VENDOR.md）

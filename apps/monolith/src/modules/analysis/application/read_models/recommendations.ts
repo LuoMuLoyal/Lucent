@@ -15,8 +15,8 @@ export class TodayRecommendationsService {
    * Guide definitions carry an i18n key instead of inline zh/en pairs.
    *
    * The copy lives in `src/i18n/{zh-CN,en}/analysis.json` so it follows
-   * the same path as every other user-visible string, and adding a language no
-   * longer means editing this file (see docs/TODO.md「AI 侧固定中文」).
+   * the same path as every other user-visible string; adding a language does
+   * not require editing this file.
    */
   private readonly guides: GuideSource[] = [
     {

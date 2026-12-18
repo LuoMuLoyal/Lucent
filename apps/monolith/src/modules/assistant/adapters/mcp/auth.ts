@@ -21,9 +21,9 @@
  *
  * ## Why it does not reuse `SEMANTICA_API_KEY`
  *
- * That shared token protects the Semantica sidecar and is already flagged in
- * `docs/TODO.md` for having no TLS on its channel. Adding a second consumer
- * would multiply the blast radius of the same weak secret.
+ * That shared token protects the Semantica sidecar (historically without TLS on
+ * its channel). Adding a second consumer would multiply the blast radius of the
+ * same weak secret.
  */
 import type { IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';

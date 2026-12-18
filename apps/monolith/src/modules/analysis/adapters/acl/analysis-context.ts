@@ -41,7 +41,7 @@ const MAX_CURRENT_MEDICINE_NAMES = 5;
  * They are deliberately *not* localized yet. The facts JSON is produced once per
  * request and the prompt is English; localizing one side without the other (and
  * without re-running the evaluation) would change model input with no measured
- * benefit. See docs/TODO.md「AI 侧固定中文」.
+ * benefit. Tracked in `docs/TODO.md`「餐食分析模型面中文标签」.
  */
 
 export const MEAL_ANALYSIS_MISSING_NOTE =

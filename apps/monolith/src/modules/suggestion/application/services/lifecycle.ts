@@ -41,7 +41,7 @@ const HISTORY_CACHE_KEY_PREFIX = 'suggestion:history';
  *
  * The two must not coexist long-term: "write through the domain rule, read
  * straight from the table" is exactly the kind of intermediate state that keeps
- * working, so nobody notices it never got finished. Tracked in `docs/TODO.md`.
+ * working. Tracked in `docs/TODO.md`「suggestion 读路径仍直查 Prisma」.
  */
 @Injectable()
 export class LifecycleService {
@@ -137,8 +137,8 @@ export class LifecycleService {
    * persisted JSON: the stored `primaryAction` still carries the rule's raw
    * template key (`complete_profile`), which is an internal identifier. This
    * path used to pass it through verbatim, so the same card showed a proper
-   * label on a result-cache hit and the raw key on a miss — see
-   * `docs/TODO.md`「Today 建议卡的服务端契约缺口」.
+   * label on a result-cache hit and the raw key on a miss; labels are now
+   * localized here.
    *
    * The materialized Today result has one current locale; it is deliberately
    * not filtered by request locale, because a cache miss in another locale

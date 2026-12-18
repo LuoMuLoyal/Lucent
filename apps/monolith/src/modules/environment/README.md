@@ -42,7 +42,7 @@ airQuality/temperature/humidity/updatedAt/dataSource/regionHint`。
 - 不做实时天气 API 集成（无第三方凭据）、不做位置追踪、不做医疗建议、
   不做环境变化推送告警、不提供历史环境数据 API。
 - 后续可在外部数据源接入时保持同一契约（`dataSource` 切换 `'live'`），
-  接入计划登记在 `docs/TODO.md` 的 B2。
+  见 `docs/TODO.md`「环境快照接入真实天气 API」。
 
 ## Dependencies
 

@@ -13,8 +13,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
  *   Retrying can never work; an operator has to configure it.
  *
  * Before this class existed, both arrived as `DEPENDENCY_UNAVAILABLE`, so a
- * client could only say "service unavailable" for a permanent configuration
- * gap — see `docs/TODO.md`「AI 未配置与运行时失败不可区分」.
+ * client could only say "service unavailable" for a permanent configuration gap.
  *
  * Two deliberate choices about the payload:
  *

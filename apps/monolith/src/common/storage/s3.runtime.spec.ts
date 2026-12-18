@@ -130,7 +130,7 @@ describe('S3StorageRuntime', () => {
     });
 
     it('leaves an already bucket-qualified base URL untouched', () => {
-      // The workaround recorded in docs/TODO.md set the bucket in the env var;
+      // Older deployments set the bucket in the env var;
       // applying it twice must not produce .../lucent/lucent.
       const runtime = new S3StorageRuntime(
         buildConfigService(

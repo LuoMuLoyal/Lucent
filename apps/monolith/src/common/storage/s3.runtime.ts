@@ -173,7 +173,7 @@ export class S3StorageRuntime extends ObjectStorageRuntime {
    * `files/…` is actually served from `{endpoint}/{bucket}/files/…`. A
    * configured base without the bucket segment (e.g. a bare
    * `https://s3.cn-south-1.qiniucs.com`, the hosted provider this replaced)
-   * therefore produced public URLs that 404 — see `docs/TODO.md`'s S3 entry.
+   * therefore produced public URLs that 404.
    *
    * The bucket is appended here rather than required in the environment
    * variable because path-style addressing is this runtime's own fact: the
@@ -182,8 +182,7 @@ export class S3StorageRuntime extends ObjectStorageRuntime {
    * provider-agnostic field. Keeping the rule next to `forcePathStyle` also
    * means a deployment cannot drift out of sync with the code.
    *
-   * Idempotent: a base that already carries the bucket (the workaround
-   * previously recorded in the TODO) is left untouched.
+   * Idempotent: a base that already carries the bucket is left untouched.
    */
   private resolvePublicBaseUrl(bucket: string, publicBaseUrl: string): string {
     const base = publicBaseUrl.trim();

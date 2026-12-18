@@ -231,7 +231,7 @@ export class MealAnalysisVisionService {
  * 输出不可用（不合契约 / 被安全过滤清空）：上游给了我们不能用的东西。
  *
  * `direction` 只进日志:出网 detail 由 `ProblemCatalog` 注册表按语言给出,
- * 显式 `detail` 会覆盖它(见 `docs/TODO.md` 的文案审计与 ADR-0012)。
+ * 显式 `detail` 会覆盖它（见 ADR-0012）。
  */
 function unusableOutputFailure(
   direction: string,
