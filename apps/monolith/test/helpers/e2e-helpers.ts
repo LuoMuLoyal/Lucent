@@ -98,6 +98,7 @@ export async function createTestApp(
 export async function cleanupDatabase(prisma: PrismaService): Promise<void> {
   // 1. Leaf tables with FK to parent user-tables
   await prisma.userSuggestionFeedback.deleteMany();
+  await prisma.userReportInsightFeedback.deleteMany();
   await prisma.userSuggestion.deleteMany();
   await prisma.userSuggestionBaseline.deleteMany();
   await prisma.userRecordAttachment.deleteMany();

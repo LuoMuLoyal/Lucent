@@ -22,6 +22,9 @@ x-lucent-owner: backend
 - `GET dashboard` — 报告仪表盘（含 medication adherence `observedMetric`：
   taken 为分子，skipped/overdueUnconfirmed 独立计数，无计划槽位返回
   `unknown` 而非 0%；水质标量来自共享毫升规范观测，缺测 ≠ 0）。
+- `POST insights/feedback` — 记录对 finding/pattern 的反馈（targetType +
+  targetId + feedback，按用户与目标 upsert；未知 targetId 返回
+  `VALIDATION_FAILED`）。
 - `POST summary/generate`（同步；队列不可用时直接返回摘要）/
   `POST summary/generate/async`（返回 jobId）/ `GET summary/generate/status/:jobId`
   / `POST summary/generate/stream`（SSE）。AI 摘要受用户设置
@@ -71,11 +74,16 @@ clinic-summary/shares/:shareId`（撤销，204）/ `POST clinic-summary/export/a
 - `clinic-summary/share-access.ts` — 分享可达性谓词（未撤销且未过期）。
 - `clinic-summary/share-scope.ts` — 分享范围校验。
 - `dashboard/query-reasons.ts` — 「为什么这个指标缺测」的原因码。
+- `dashboard/insight-feedback.ts` — 反馈目标类型/取值词表与稳定 insight id
+  校验。
 
 ### infrastructure
 
 - `persistence/clinic-summary.ts` — `ClinicSummaryShares` / `ClinicSummarySources`
   的 Prisma 实现。
+- `persistence/insight-feedback.ts` — `ReportInsightFeedbackStore` 的 Prisma 实现
+  （`user_report_insight_feedbacks`，与 suggestion feedback 分开：报告
+  findings/patterns 是逐请求派生的洞察，没有 suggestion 卡片与评分生命周期）。
 - `pdf/` — 门诊摘要 PDF 渲染（`document` + `clinical-drawers` /
   `record-drawers` / `copy`）。
 - `llm/` — `summary-generator`（结构化输出）、`prompts/`、`schemas/`。

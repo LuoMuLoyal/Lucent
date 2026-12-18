@@ -42,6 +42,7 @@ import { ReportsController } from './adapters/http/controllers/reports.controlle
 import { ClinicSummaryController } from './adapters/http/controllers/clinic-summary.controller.js';
 import { EventReviewController } from './adapters/http/controllers/event-review.controller.js';
 import { ReportsService } from './application/use_cases/get-dashboard.js';
+import { RecordInsightFeedbackUseCase } from './application/use_cases/record-insight-feedback.js';
 
 /** TTL mirror of ReportsController.SHARED_VIEW_TTL_MS (7 days). */
 const SHARED_VIEW_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -67,6 +68,7 @@ describe('ReportsController', () => {
   };
   let cacheManager: { get: vi.Mock; set: vi.Mock };
   let eventReviewService: vi.Mocked<EventReviewService>;
+  let insightFeedbackUseCase: vi.Mocked<RecordInsightFeedbackUseCase>;
   let sseRegistry: SseConnectionRegistry;
 
   beforeEach(async () => {
@@ -81,6 +83,12 @@ describe('ReportsController', () => {
           provide: ReportsService,
           useValue: {
             getDashboard: vi.fn(),
+          },
+        },
+        {
+          provide: RecordInsightFeedbackUseCase,
+          useValue: {
+            record: vi.fn(),
           },
         },
         {
@@ -196,6 +204,7 @@ describe('ReportsController', () => {
     pdfQueueService = module.get(ClinicSummaryPdfQueueService);
     cacheManager = module.get(CACHE_MANAGER);
     eventReviewService = module.get(EventReviewService);
+    insightFeedbackUseCase = module.get(RecordInsightFeedbackUseCase);
     sseRegistry = module.get(SseConnectionRegistry);
   });
 
@@ -217,6 +226,32 @@ describe('ReportsController', () => {
       { range: REPORT_RANGE_LAST_7_DAYS },
       'en',
     );
+  });
+
+  it('submits report insight feedback through the use case', async () => {
+    const response = {
+      targetType: 'finding' as const,
+      targetId: 'hydration_low',
+      feedback: 'useful' as const,
+      updatedAt: '2026-06-12T08:00:00.000Z',
+    };
+    insightFeedbackUseCase.record.mockResolvedValue(response);
+
+    const result = await controller.submitInsightFeedback(
+      { sub: 'u1', email: 'a@b.c', status: 'active' },
+      {
+        targetType: 'finding',
+        targetId: 'hydration_low',
+        feedback: 'useful',
+      },
+    );
+
+    expect(result).toEqual(response);
+    expect(insightFeedbackUseCase.record).toHaveBeenCalledWith('u1', {
+      targetType: 'finding',
+      targetId: 'hydration_low',
+      feedback: 'useful',
+    });
   });
 
   it('should pass custom range dates to dashboard service', async () => {

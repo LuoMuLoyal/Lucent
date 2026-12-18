@@ -76,6 +76,7 @@ model User {
   suggestionBaselines            UserSuggestionBaseline[]
   suggestionBaselineObservations UserSuggestionBaselineObservation[]
   suggestionFeedbacks            UserSuggestionFeedback[]
+  reportInsightFeedbacks         UserReportInsightFeedback[]
   suggestionMaterializations     UserSuggestionMaterialization[]
   medicineNotifyMarks            UserMedicineNotifyMark[]
   todayAnalysisMaterializations  UserAnalysisMaterialization[]

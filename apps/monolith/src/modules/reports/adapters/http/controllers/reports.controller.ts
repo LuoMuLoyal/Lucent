@@ -48,6 +48,12 @@ import {
 import { ReportSummaryQueueService } from '../../../adapters/queue/summary.js';
 import { ReportsAiSummaryService } from '../../../application/use_cases/generate-report-summary.js';
 import { ReportsService } from '../../../application/use_cases/get-dashboard.js';
+import {
+  recordInsightFeedbackSchema,
+  reportInsightFeedbackResponseSchema,
+  RecordInsightFeedbackUseCase,
+  type RecordInsightFeedbackCommand,
+} from '../../../application/use_cases/record-insight-feedback.js';
 
 @ApiTags('Reports')
 @ApiBearerAuth('access-token')
@@ -61,6 +67,7 @@ export class ReportsController {
     private readonly reportSummaryQueueService: ReportSummaryQueueService,
     private readonly sseRegistry: SseConnectionRegistry,
     private readonly sseProblemDetails: SseProblemDetailsMapper,
+    private readonly recordInsightFeedback: RecordInsightFeedbackUseCase,
   ) {}
 
   @Get('dashboard')
@@ -80,6 +87,24 @@ export class ReportsController {
     @I18nLang() language: string,
   ) {
     return await this.reportsService.getDashboard(user.sub, query, language);
+  }
+
+  @Post('insights/feedback')
+  @ApiOperation({
+    operationId: 'submitReportInsightFeedback',
+    summary: 'Submit feedback for a report finding or pattern',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Recorded report insight feedback.',
+  })
+  @SerializeOptions({ schema: reportInsightFeedbackResponseSchema })
+  async submitInsightFeedback(
+    @CurrentUser() user: UserPayload,
+    @Body({ schema: recordInsightFeedbackSchema })
+    dto: RecordInsightFeedbackCommand,
+  ) {
+    return await this.recordInsightFeedback.record(user.sub, dto);
   }
 
   @Post('summary/generate')
@@ -223,6 +248,14 @@ registerResponseSchema({
   componentName: 'ReportSummaryResponse',
   schema: reportSummaryResponseSchema,
   description: 'AI report summary resource.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/user/reports/insights/feedback',
+  method: 'post',
+  componentName: 'ReportInsightFeedbackResponse',
+  schema: reportInsightFeedbackResponseSchema,
+  description: 'Recorded feedback for a report finding or pattern.',
 });
 
 registerResponseSchema({

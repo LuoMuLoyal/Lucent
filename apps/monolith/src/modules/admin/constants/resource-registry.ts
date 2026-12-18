@@ -529,6 +529,12 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     ],
   }),
   defineResource({
+    key: 'user-report-insight-feedbacks',
+    model: 'userReportInsightFeedback',
+    filterFields: ['userId', 'targetType'],
+    writableFields: ['userId', 'targetType', 'targetId', 'feedback'],
+  }),
+  defineResource({
     key: 'assistant-conversations',
     model: 'assistantConversation',
     searchFields: ['title'],
@@ -971,6 +977,7 @@ const USER_RELATED_GROUP_KEYS: readonly {
       'user-suggestion-materializations',
       'user-analysis-materializations',
       'user-suggestion-feedbacks',
+      'user-report-insight-feedbacks',
     ],
   },
   {

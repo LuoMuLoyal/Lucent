@@ -31,6 +31,9 @@ import { ReportsContextService } from './adapters/acl/dashboard-context.js';
 import { ReportsPresenterService } from './application/read_models/dashboard/dashboard-presenter.js';
 
 import { ReportsService } from './application/use_cases/get-dashboard.js';
+import { RecordInsightFeedbackUseCase } from './application/use_cases/record-insight-feedback.js';
+import { ReportInsightFeedbackStore } from './application/ports/insight-feedback.js';
+import { PrismaReportInsightFeedbackStore } from './infrastructure/persistence/insight-feedback.js';
 import { ReportsCacheInvalidationQueueService } from './adapters/queue/cache-invalidation.js';
 import { REPORTS_CACHE_INVALIDATION } from './application/ports/cache-invalidation-events.js';
 import { EventReviewService } from './application/read_models/event-review/review.js';
@@ -79,6 +82,12 @@ import { CLINIC_SUMMARY_PROVIDERS } from './infrastructure/persistence/clinic-su
     ReportsContextService,
     ReportsPresenterService,
     ReportsService,
+    RecordInsightFeedbackUseCase,
+    PrismaReportInsightFeedbackStore,
+    {
+      provide: ReportInsightFeedbackStore,
+      useExisting: PrismaReportInsightFeedbackStore,
+    },
     EventReviewService,
     EventReviewFactsService,
     EventReviewChangesService,

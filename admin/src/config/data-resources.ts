@@ -134,6 +134,11 @@ export const DATA_RESOURCES: DataResource[] = [
     label: 'Suggestion feedbacks',
     group: 'Suggestions & analysis',
   },
+  {
+    key: 'user-report-insight-feedbacks',
+    label: 'Report insight feedbacks',
+    group: 'Suggestions & analysis',
+  },
 
   // Assistant
   {

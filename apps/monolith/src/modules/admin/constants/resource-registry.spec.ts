@@ -7,9 +7,9 @@ import {
 
 describe('admin resource registry', () => {
   it('registers every Prisma table exactly once', () => {
-    expect(ADMIN_RESOURCES).toHaveLength(75);
-    expect(new Set(ADMIN_RESOURCES.map((r) => r.key)).size).toBe(75);
-    expect(new Set(ADMIN_RESOURCES.map((r) => r.model)).size).toBe(75);
+    expect(ADMIN_RESOURCES).toHaveLength(76);
+    expect(new Set(ADMIN_RESOURCES.map((r) => r.key)).size).toBe(76);
+    expect(new Set(ADMIN_RESOURCES.map((r) => r.model)).size).toBe(76);
   });
 
   it('keeps sensitive columns out of the writable allowlist', () => {
@@ -45,9 +45,9 @@ describe('admin resource registry', () => {
     expect(getAdminResource('user-sessions')?.omitFields).toContain(
       'refreshTokenHash',
     );
-    expect(getAdminResource('user-clinic-summary-shares')?.omitFields).toContain(
-      'tokenHash',
-    );
+    expect(
+      getAdminResource('user-clinic-summary-shares')?.omitFields,
+    ).toContain('tokenHash');
   });
 
   it('marks import and log tables read-only', () => {
