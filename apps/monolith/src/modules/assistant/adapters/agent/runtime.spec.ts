@@ -142,7 +142,7 @@ describe('AssistantRuntimeService', () => {
       retrievalAvailable: false,
       oagAvailable: false,
       hypergraphAvailable: false,
-      memoryAvailable: true,
+      memoryAvailable: false,
       graphNodeNames: ['prepare_context', 'agent', 'tools', 'respond'],
       toolNames: [
         'get_today_records',
@@ -1280,6 +1280,7 @@ describe('AssistantRuntimeService', () => {
         buildCheckpointerService() as never,
         buildConversationRepository() as never,
         buildStreamService(llmRuntimeService, buildMetricsService()),
+        undefined,
         runtimeConfig as never,
       );
       return { service, llmRuntimeService, streamSpy };
