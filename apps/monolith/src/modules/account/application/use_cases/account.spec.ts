@@ -16,6 +16,7 @@ import { UserStatus } from '#generated/prisma/client.js';
 
 import { Account } from './account.js';
 import { AccountIdentity } from '../ports/account-identity.js';
+import { AvatarObjectStore } from '../ports/avatar-objects.js';
 import { UserService } from '../../../user/index.js';
 import {
   IdentityUnlinkRejected,
@@ -97,6 +98,7 @@ describe('Account', () => {
   let userService: DeepMocked<UserService>;
   let identities: MockedIdentities;
   let identity: vi.Mocked<AccountIdentity>;
+  let avatarObjects: vi.Mocked<AvatarObjectStore>;
 
   let module: TestingModule;
 
@@ -131,6 +133,12 @@ describe('Account', () => {
             hasPassword: vi.fn().mockReturnValue(okAsync(true)),
           },
         },
+        {
+          provide: AvatarObjectStore,
+          useValue: {
+            deleteAvatar: vi.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
@@ -138,6 +146,7 @@ describe('Account', () => {
     userService = module.get(UserService);
     identities = module.get(LinkedIdentities) as unknown as MockedIdentities;
     identity = module.get(AccountIdentity);
+    avatarObjects = module.get(AvatarObjectStore);
   });
 
   afterEach(() => {
@@ -263,10 +272,70 @@ describe('Account', () => {
         nickname: 'NewNick',
         avatar: 'https://example.com/new-avatar.png',
       });
+      expect(avatarObjects.deleteAvatar).toHaveBeenCalledWith(
+        baseUser.id,
+        baseUser.avatar,
+      );
       expect(result.ok).toBe(true);
       if (!result.ok) throw new Error('expected account success');
       expect(result.value.nickname).toBe('NewNick');
       expect(result.value.avatar).toBe('https://example.com/new-avatar.png');
+    });
+
+    it('cleans up the previous avatar when the avatar is cleared', async () => {
+      (userService.findById as vi.Mock)
+        .mockResolvedValueOnce(baseUser)
+        .mockResolvedValueOnce({ ...baseUser, avatar: null });
+      identities.listForUser
+        .mockResolvedValueOnce([baseIdentity])
+        .mockResolvedValueOnce([baseIdentity]);
+      (userService.update as vi.Mock).mockReturnValue(okAsync(undefined));
+
+      const result = await inspectResult(
+        service.update(baseUser.id, { avatar: '' }),
+      );
+
+      expect(avatarObjects.deleteAvatar).toHaveBeenCalledWith(
+        baseUser.id,
+        baseUser.avatar,
+      );
+      expect(result.ok).toBe(true);
+    });
+
+    it('does not clean up the avatar on nickname-only or unchanged avatar updates', async () => {
+      (userService.findById as vi.Mock)
+        .mockResolvedValueOnce(baseUser)
+        .mockResolvedValueOnce(baseUser)
+        .mockResolvedValueOnce(baseUser)
+        .mockResolvedValueOnce(baseUser);
+      identities.listForUser.mockResolvedValue([baseIdentity]);
+      (userService.update as vi.Mock).mockReturnValue(okAsync(undefined));
+
+      await inspectResult(service.update(baseUser.id, { nickname: 'NewNick' }));
+      await inspectResult(
+        service.update(baseUser.id, { avatar: baseUser.avatar }),
+      );
+
+      expect(avatarObjects.deleteAvatar).not.toHaveBeenCalled();
+    });
+
+    it('does not fail the update when avatar cleanup rejects', async () => {
+      (userService.findById as vi.Mock)
+        .mockResolvedValueOnce(baseUser)
+        .mockResolvedValueOnce({ ...baseUser, avatar: null });
+      identities.listForUser
+        .mockResolvedValueOnce([baseIdentity])
+        .mockResolvedValueOnce([baseIdentity]);
+      (userService.update as vi.Mock).mockReturnValue(okAsync(undefined));
+      avatarObjects.deleteAvatar.mockRejectedValueOnce(
+        new Error('storage down'),
+      );
+
+      const result = await inspectResult(
+        service.update(baseUser.id, { avatar: '' }),
+      );
+
+      expect(result.ok).toBe(true);
     });
 
     it('should normalize empty string to null for clearing', async () => {

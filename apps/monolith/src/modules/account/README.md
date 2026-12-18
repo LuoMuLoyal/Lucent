@@ -54,6 +54,9 @@ account 负责"证明之后如何管理账号"。
 - 身份解绑必须先密码重验(`PasswordReauthService`)。
 - 账号自我注销后,本模块所有端点对该用户返回 401/403:auth 的 access token
   策略拒绝非 `active` 用户。
+- 更新资料时替换/清空头像会在提交后尽力删除旧对象:适配器只反解本存储
+  `publicBaseUrl` 下 `files/{userId}/<name>` 的键,外部 OAuth 头像原样保留;
+  删除失败只记日志,不影响已经成功的资料更新。
 
 ## 测试承接
 

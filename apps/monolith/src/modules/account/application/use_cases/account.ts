@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import type { User } from '#generated/prisma/client.js';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../../../common/result/index.js';
 import { UserService } from '../../../user/index.js';
 import { AccountIdentity } from '../ports/account-identity.js';
+import { AvatarObjectStore } from '../ports/avatar-objects.js';
 import type {
   AccountProfile,
   UnlinkIdentityCommand,
@@ -43,10 +44,13 @@ type AccountUser = User & { identities: LinkedIdentityRow[] };
  */
 @Injectable()
 export class Account {
+  private readonly logger = new Logger(Account.name);
+
   constructor(
     private readonly userService: UserService,
     private readonly identities: LinkedIdentities,
     private readonly identity: AccountIdentity,
+    private readonly avatarObjects: AvatarObjectStore,
   ) {}
 
   /** 读账户档案。 */
@@ -58,7 +62,7 @@ export class Account {
     );
   }
 
-  /** 改昵称/头像；空串表示清空。成功后回读档案。 */
+  /** 改昵称/头像；空串表示清空。成功后回读档案，并尽力清理被替换的旧头像对象。 */
   update(
     userId: string,
     command: UpdateAccountCommand,
@@ -67,13 +71,48 @@ export class Account {
     const avatar = command.avatar === '' ? null : command.avatar;
 
     return this.loadAccountUser(userId)
-      .andThen(() =>
-        this.userService.update(userId, {
-          ...(nickname !== undefined && { nickname }),
-          ...(avatar !== undefined && { avatar }),
-        }),
+      .andThen((user) =>
+        this.userService
+          .update(userId, {
+            ...(nickname !== undefined && { nickname }),
+            ...(avatar !== undefined && { avatar }),
+          })
+          .andThen(() =>
+            fromPromise(
+              this.removeReplacedAvatar(userId, user.avatar, avatar),
+              () =>
+                createDomainFailure({
+                  kind: 'dependency',
+                  code: 'DEPENDENCY_UNAVAILABLE',
+                }),
+            ),
+          ),
       )
       .andThen(() => this.get(userId));
+  }
+
+  private async removeReplacedAvatar(
+    userId: string,
+    previousAvatar: string | null,
+    nextAvatar: string | null | undefined,
+  ): Promise<void> {
+    if (
+      previousAvatar == null ||
+      previousAvatar.length === 0 ||
+      nextAvatar === undefined ||
+      nextAvatar === previousAvatar
+    ) {
+      return;
+    }
+    try {
+      await this.avatarObjects.deleteAvatar(userId, previousAvatar);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to clean up replaced avatar for user ${userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   /**

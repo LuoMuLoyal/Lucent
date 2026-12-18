@@ -1,12 +1,15 @@
 import { Module } from '@nestjs/common';
 
+import { StorageModule } from '../../common/index.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthIdentityService, PasswordReauthService } from '../auth/index.js';
 import { UserModule } from '../user/user.module.js';
 import { AccountController } from './adapters/http/account.controller.js';
 import { Account } from './application/use_cases/account.js';
 import { AccountIdentity } from './application/ports/account-identity.js';
+import { AvatarObjectStore } from './application/ports/avatar-objects.js';
 import { LinkedIdentities } from './application/ports/linked-identities.js';
+import { StorageAvatarObjects } from './infrastructure/storage/avatar-objects.js';
 import { PrismaLinkedIdentities } from './infrastructure/persistence/linked-identities.js';
 
 /**
@@ -25,12 +28,14 @@ import { PrismaLinkedIdentities } from './infrastructure/persistence/linked-iden
  * 会话依赖。
  */
 @Module({
-  imports: [AuthModule, UserModule],
+  imports: [AuthModule, UserModule, StorageModule],
   controllers: [AccountController],
   providers: [
     Account,
     PrismaLinkedIdentities,
     { provide: LinkedIdentities, useExisting: PrismaLinkedIdentities },
+    StorageAvatarObjects,
+    { provide: AvatarObjectStore, useExisting: StorageAvatarObjects },
     {
       provide: AccountIdentity,
       useFactory: (
