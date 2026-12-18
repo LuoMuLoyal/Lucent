@@ -15985,6 +15985,13 @@
             "items": {
               "$ref": "#/components/schemas/ContextResponseCurrentMedicines"
             }
+          },
+          "archivedMedicines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContextResponseArchivedMedicines"
+            },
+            "description": "Stopped/archived medicines kept for history, newest first."
           }
         },
         "required": [
@@ -15992,7 +15999,8 @@
           "profile",
           "allergies",
           "conditions",
-          "currentMedicines"
+          "currentMedicines",
+          "archivedMedicines"
         ],
         "additionalProperties": false
       },
@@ -27407,6 +27415,91 @@
         "additionalProperties": false
       },
       "ContextResponseCurrentMedicines": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Current medicine id."
+          },
+          "source": {
+            "type": "string",
+            "enum": ["drugbank", "cn", "manual"],
+            "description": "Upstream source used to anchor this medicine."
+          },
+          "sourceRefId": {
+            "nullable": true,
+            "description": "Source-specific reference id.",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name shown to the user."
+          },
+          "strengthText": {
+            "nullable": true,
+            "description": "Strength text.",
+            "type": "string"
+          },
+          "doseText": {
+            "nullable": true,
+            "description": "Dose text.",
+            "type": "string"
+          },
+          "route": {
+            "nullable": true,
+            "description": "Administration route.",
+            "type": "string"
+          },
+          "startedAt": {
+            "nullable": true,
+            "description": "Start date in YYYY-MM-DD format.",
+            "type": "string"
+          },
+          "endedAt": {
+            "nullable": true,
+            "description": "End date in YYYY-MM-DD format.",
+            "type": "string"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the medicine is currently active."
+          },
+          "note": {
+            "nullable": true,
+            "description": "User note for the medicine.",
+            "type": "string"
+          },
+          "sourcePayload": {
+            "description": "Original source payload stored in jsonb."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created time in ISO 8601 format."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Updated time in ISO 8601 format."
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "sourceRefId",
+          "displayName",
+          "strengthText",
+          "doseText",
+          "route",
+          "startedAt",
+          "endedAt",
+          "isCurrent",
+          "note",
+          "sourcePayload",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ContextResponseArchivedMedicines": {
         "type": "object",
         "properties": {
           "id": {

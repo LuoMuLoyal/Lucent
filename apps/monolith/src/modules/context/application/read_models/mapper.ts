@@ -67,22 +67,29 @@ export class UserContextMapper {
       }),
     );
 
-    const currentMedicines = user.currentMedicines.map(
-      ({
-        userId: _userId,
-        startedAt,
-        endedAt,
-        createdAt,
-        updatedAt,
-        ...rest
-      }) => ({
-        ...rest,
-        startedAt: formatDateOnly(startedAt),
-        endedAt: formatDateOnly(endedAt),
-        createdAt: createdAt.toISOString(),
-        updatedAt: updatedAt.toISOString(),
-      }),
-    );
+    const mapMedicines = (
+      rows: UserContextRecord['currentMedicines'],
+    ): ContextResponseData['currentMedicines'] =>
+      rows.map(
+        ({
+          userId: _userId,
+          startedAt,
+          endedAt,
+          createdAt,
+          updatedAt,
+          ...rest
+        }) => ({
+          ...rest,
+          startedAt: formatDateOnly(startedAt),
+          endedAt: formatDateOnly(endedAt),
+          createdAt: createdAt.toISOString(),
+          updatedAt: updatedAt.toISOString(),
+        }),
+      );
+
+    const allMedicines = mapMedicines(user.currentMedicines);
+    const currentMedicines = allMedicines.filter((m) => m.isCurrent);
+    const archivedMedicines = allMedicines.filter((m) => !m.isCurrent);
 
     return {
       summary: {
@@ -99,6 +106,7 @@ export class UserContextMapper {
       allergies,
       conditions,
       currentMedicines,
+      archivedMedicines,
     };
   }
 

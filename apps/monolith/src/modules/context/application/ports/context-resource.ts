@@ -155,6 +155,9 @@ export const contextResponseSchema = z.object({
   allergies: z.array(userAllergyItemSchema),
   conditions: z.array(userConditionItemSchema),
   currentMedicines: z.array(userCurrentMedicineItemSchema),
+  archivedMedicines: z
+    .array(userCurrentMedicineItemSchema)
+    .describe('Stopped/archived medicines kept for history, newest first.'),
 });
 
 /** Strongly typed context aggregate payload. */

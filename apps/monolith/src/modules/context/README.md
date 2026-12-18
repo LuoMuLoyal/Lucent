@@ -21,7 +21,7 @@ CRUD，不含通知偏好（notification）与设置开关（settings）。
 
 - `GET /api/v1/user/context` — 返回聚合资源：`summary`
   （age、onboardingCompleted、各类计数、missingCoreProfileFields）、
-  `profile`、`allergies`、`conditions`、`currentMedicines`。
+  `profile`、`allergies`、`conditions`、`currentMedicines`、`archivedMedicines`。
 - `PATCH /api/v1/user/context/profile` — 更新档案（locale/timezone/
   unitSystem/activityLevel/birthDate/sexAtBirth/heightCm/dietaryPreferences/
   weightKg/onboardingCompleted；bloodType 与紧急联系人已移除）。`onboardingCompleted`
@@ -35,9 +35,11 @@ CRUD，不含通知偏好（notification）与设置开关（settings）。
   不存在返回 404。每个写端点都返回更新后的完整聚合资源，并在成功写入后发
   `context.changed`（best-effort，失败只记日志，不回滚写入，也不会让
   写请求失败）。
-- 集合只返回「活跃」子集：allergies 过滤 `isActive=true`、currentMedicines
-  过滤 `isCurrent=true`（`types/types.ts` 的
-  `userHealthContextInclude`），conditions 不过滤——已解决病史仍会随聚合返回。
+- 集合过滤口径：allergies 只返回活跃项（`isActive=true`），currentMedicines
+  只返回活跃项（`isCurrent=true`），已停用药（`isCurrent=false`）由
+  `archivedMedicines` 单列返回（读映射在 `read_models/mapper.ts` 按
+  `isCurrent` 拆分，二者都按 `updatedAt` 倒序），conditions 不过滤——已解决
+  病史仍会随聚合返回。停药行保留原 ID，可用 PATCH `isCurrent=true` 恢复。
 
 ## Profile extras 扩展字段（JSONB 提升）
 

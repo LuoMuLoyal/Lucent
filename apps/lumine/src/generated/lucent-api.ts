@@ -6187,6 +6187,8 @@ export type components = {
         };
         ContextResponse: {
             allergies: components["schemas"]["ContextResponseAllergies"][];
+            /** @description Stopped/archived medicines kept for history, newest first. */
+            archivedMedicines: components["schemas"]["ContextResponseArchivedMedicines"][];
             conditions: components["schemas"]["ContextResponseConditions"][];
             currentMedicines: components["schemas"]["ContextResponseCurrentMedicines"][];
             profile: components["schemas"]["ContextResponseProfile"];
@@ -6219,6 +6221,39 @@ export type components = {
              * @enum {string|null}
              */
             severity: "mild" | "moderate" | "severe" | "unknown" | null;
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        ContextResponseArchivedMedicines: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Display name shown to the user. */
+            displayName: string;
+            /** @description Dose text. */
+            doseText: string | null;
+            /** @description End date in YYYY-MM-DD format. */
+            endedAt: string | null;
+            /** @description Current medicine id. */
+            id: string;
+            /** @description Whether the medicine is currently active. */
+            isCurrent: boolean;
+            /** @description User note for the medicine. */
+            note: string | null;
+            /** @description Administration route. */
+            route: string | null;
+            /**
+             * @description Upstream source used to anchor this medicine.
+             * @enum {string}
+             */
+            source: "drugbank" | "cn" | "manual";
+            /** @description Original source payload stored in jsonb. */
+            sourcePayload: unknown;
+            /** @description Source-specific reference id. */
+            sourceRefId: string | null;
+            /** @description Start date in YYYY-MM-DD format. */
+            startedAt: string | null;
+            /** @description Strength text. */
+            strengthText: string | null;
             /** @description Updated time in ISO 8601 format. */
             updatedAt: string;
         };

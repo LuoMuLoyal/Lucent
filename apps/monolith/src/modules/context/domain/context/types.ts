@@ -31,8 +31,9 @@ export const userContextInclude = {
   conditions: {
     orderBy: { updatedAt: 'desc' as const },
   },
+  // Both active and stopped rows are loaded in one query; the read mapper
+  // splits them into `currentMedicines` / `archivedMedicines` by isCurrent.
   currentMedicines: {
-    where: { isCurrent: true },
     orderBy: { updatedAt: 'desc' as const },
   },
 } satisfies Prisma.UserInclude;
