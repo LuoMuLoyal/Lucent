@@ -22,6 +22,14 @@ import { RunnerStore, type StoredRunnerDevice } from '../ports/device-store.js';
 
 const PAIRING_TTL_MS = 10 * 60 * 1000;
 
+/** File and directory caps approved on first pair. Shell and MCP stay off. */
+const PAIRING_DEFAULT_APPROVED = new Set([
+  'dir.list',
+  'file.fetch',
+  'file.stat',
+  'file.write',
+]);
+
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
@@ -113,9 +121,12 @@ export class RunnerRegistry {
         }
 
         const capabilities = asStringArray(input.capabilities);
-        // First pairing auto-approves the declared surface (OpenClaw bootstrap);
-        // later expansion still goes through PATCH approve.
-        const approvedCapabilities = [...capabilities];
+        // Keep the runner's full declared surface. Auto-approve only file and
+        // directory caps; system.run, system.which, and mcp.tools.call wait
+        // until the user enables them in Settings.
+        const approvedCapabilities = capabilities.filter((id) =>
+          PAIRING_DEFAULT_APPROVED.has(id),
+        );
         const protocolVersion =
           input.protocolVersion ?? RUNNER_PROTOCOL_VERSION;
         const deviceToken = randomBytes(32).toString('base64url');

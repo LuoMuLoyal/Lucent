@@ -21,10 +21,7 @@ describe('RunnerRegistry', () => {
     expect(paired.isOk()).toBe(true);
     if (paired.isErr()) return;
     expect(paired.value.deviceToken.length).toBeGreaterThan(20);
-    expect(paired.value.approvedCapabilities).toEqual([
-      'system.run',
-      'file.fetch',
-    ]);
+    expect(paired.value.approvedCapabilities).toEqual(['file.fetch']);
 
     const reuse = await registry.pair({
       code,
@@ -38,6 +35,51 @@ describe('RunnerRegistry', () => {
     if (listed.isErr()) return;
     expect(listed.value).toHaveLength(1);
     expect(listed.value[0]?.displayName).toBe('desk');
+    expect(listed.value[0]?.capabilities).toEqual(['system.run', 'file.fetch']);
+    expect(listed.value[0]?.approvedCapabilities).toEqual(['file.fetch']);
+  });
+
+  it('auto-approves only file and directory capabilities', async () => {
+    const store = new MemoryRunnerStore();
+    const registry = new RunnerRegistry(store);
+    const issued = await registry.createPairingCode('user-1');
+    expect(issued.isOk()).toBe(true);
+    if (issued.isErr()) return;
+
+    const declared = [
+      'system.run',
+      'system.which',
+      'file.fetch',
+      'file.write',
+      'file.stat',
+      'dir.list',
+      'mcp.tools.call',
+    ];
+    const paired = await registry.pair({
+      code: issued.value.code,
+      displayName: 'desk',
+      platform: 'windows',
+      capabilities: declared,
+    });
+    expect(paired.isOk()).toBe(true);
+    if (paired.isErr()) return;
+    expect(paired.value.approvedCapabilities).toEqual([
+      'file.fetch',
+      'file.write',
+      'file.stat',
+      'dir.list',
+    ]);
+
+    const listed = await registry.listDevices('user-1');
+    expect(listed.isOk()).toBe(true);
+    if (listed.isErr()) return;
+    expect(listed.value[0]?.capabilities).toEqual(declared);
+    expect(listed.value[0]?.approvedCapabilities).toEqual([
+      'file.fetch',
+      'file.write',
+      'file.stat',
+      'dir.list',
+    ]);
   });
 
   it('authenticates a device token and rejects reuse after revoke', async () => {
