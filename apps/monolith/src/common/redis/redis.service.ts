@@ -139,6 +139,28 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return this.requireClient().del(...keys);
   }
 
+  /** Thin ioredis SADD. */
+  async sadd(key: string, ...members: string[]): Promise<number> {
+    if (members.length === 0) return 0;
+    return this.requireClient().sadd(key, ...members);
+  }
+
+  /** Thin ioredis SMEMBERS. */
+  async smembers(key: string): Promise<string[]> {
+    return this.requireClient().smembers(key);
+  }
+
+  /** Thin ioredis SREM. */
+  async srem(key: string, ...members: string[]): Promise<number> {
+    if (members.length === 0) return 0;
+    return this.requireClient().srem(key, ...members);
+  }
+
+  /** Thin ioredis EXPIRE (seconds). */
+  async expire(key: string, ttlSeconds: number): Promise<number> {
+    return this.requireClient().expire(key, ttlSeconds);
+  }
+
   /** Thin ioredis PUBLISH. */
   async publish(channel: string, message: string): Promise<number> {
     return this.requireClient().publish(channel, message);

@@ -20,6 +20,15 @@ const ROUTE_TTL_SECONDS = 90;
 const BUS_CHANNEL = 'lucent:runner:bus';
 const REPLY_PREFIX = 'lucent:runner:reply:';
 
+export type RunnerOnlinePresence = {
+  deviceId: string;
+  userId: string;
+  instanceId: string;
+  permissionTier: string;
+  approvedCapabilities: string[];
+  memoryMode: string;
+};
+
 type BusInvokeMessage = {
   kind: 'invoke';
   requestId: string;
@@ -123,13 +132,54 @@ export class RunnerStickyRouting implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async markOnline(deviceId: string): Promise<void> {
+  /**
+   * Sticky route + online presence. Pass `meta` on hello so other pods can
+   * list the device; ping/pong may call with deviceId only to refresh TTL.
+   */
+  async markOnline(
+    deviceId: string,
+    meta?: Omit<RunnerOnlinePresence, 'deviceId' | 'instanceId'> &
+      Partial<Pick<RunnerOnlinePresence, 'instanceId'>>,
+  ): Promise<void> {
     if (!this.redis.isAvailable) return;
     try {
       await this.redis.setex(
         this.routeKey(deviceId),
         ROUTE_TTL_SECONDS,
         this.instanceId,
+      );
+      const existing = await this.readPresence(deviceId);
+      const local = this.sessions.get(deviceId);
+      const next: RunnerOnlinePresence = {
+        deviceId,
+        userId: meta?.userId ?? existing?.userId ?? local?.userId ?? '',
+        instanceId: this.instanceId,
+        permissionTier:
+          meta?.permissionTier ??
+          existing?.permissionTier ??
+          local?.permissionTier ??
+          'ask',
+        approvedCapabilities:
+          meta?.approvedCapabilities ??
+          existing?.approvedCapabilities ??
+          local?.approvedCapabilities ??
+          [],
+        memoryMode:
+          meta?.memoryMode ??
+          existing?.memoryMode ??
+          local?.memoryMode ??
+          'both',
+      };
+      if (!next.userId) return;
+      await this.redis.setex(
+        this.onlineKey(deviceId),
+        ROUTE_TTL_SECONDS,
+        JSON.stringify(next),
+      );
+      await this.redis.sadd(this.onlineUserKey(next.userId), deviceId);
+      await this.redis.expire(
+        this.onlineUserKey(next.userId),
+        ROUTE_TTL_SECONDS,
       );
     } catch (error: unknown) {
       this.logger.warn(
@@ -147,6 +197,11 @@ export class RunnerStickyRouting implements OnModuleInit, OnModuleDestroy {
       if (current === this.instanceId) {
         await this.redis.del(this.routeKey(deviceId));
       }
+      const presence = await this.readPresence(deviceId);
+      await this.redis.del(this.onlineKey(deviceId));
+      if (presence?.userId) {
+        await this.redis.srem(this.onlineUserKey(presence.userId), deviceId);
+      }
     } catch (error: unknown) {
       this.logger.warn(
         `sticky markOffline failed: ${
@@ -154,6 +209,87 @@ export class RunnerStickyRouting implements OnModuleInit, OnModuleDestroy {
         }`,
       );
     }
+  }
+
+  async isOnline(deviceId: string): Promise<boolean> {
+    if (this.sessions.get(deviceId)) return true;
+    if (!this.redis.isAvailable) return false;
+    try {
+      const route = await this.redis.get(this.routeKey(deviceId));
+      if (route) return true;
+      return (await this.redis.get(this.onlineKey(deviceId))) != null;
+    } catch (error: unknown) {
+      this.logger.warn(
+        `isOnline failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  async listOnlineForUser(userId: string): Promise<RunnerOnlinePresence[]> {
+    const local: RunnerOnlinePresence[] = this.sessions
+      .listForUser(userId)
+      .map((session) => ({
+        deviceId: session.deviceId,
+        userId: session.userId,
+        instanceId: this.instanceId,
+        permissionTier: session.permissionTier,
+        approvedCapabilities: session.approvedCapabilities,
+        memoryMode: session.memoryMode,
+      }));
+    const byId = new Map<string, RunnerOnlinePresence>(
+      local.map((row) => [row.deviceId, row]),
+    );
+    if (!this.redis.isAvailable) return [...byId.values()];
+    try {
+      const ids = await this.redis.smembers(this.onlineUserKey(userId));
+      for (const deviceId of ids) {
+        if (byId.has(deviceId)) continue;
+        const presence = await this.readPresence(deviceId);
+        if (presence && presence.userId === userId) {
+          byId.set(deviceId, presence);
+        }
+      }
+    } catch (error: unknown) {
+      this.logger.warn(
+        `listOnlineForUser failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+    return [...byId.values()];
+  }
+
+  private onlineKey(deviceId: string): string {
+    return `lucent:runner:online:${deviceId}`;
+  }
+
+  private onlineUserKey(userId: string): string {
+    return `lucent:runner:online:user:${userId}`;
+  }
+
+  private async readPresence(
+    deviceId: string,
+  ): Promise<RunnerOnlinePresence | null> {
+    if (!this.redis.isAvailable) return null;
+    try {
+      const raw = await this.redis.get(this.onlineKey(deviceId));
+      if (!raw) return null;
+      return JSON.parse(raw) as RunnerOnlinePresence;
+    } catch (error: unknown) {
+      this.logger.warn(
+        `readPresence failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
+    }
+  }
+
+  private routeKey(deviceId: string): string {
+    return `lucent:runner:route:${deviceId}`;
   }
 
   /**
@@ -237,10 +373,6 @@ export class RunnerStickyRouting implements OnModuleInit, OnModuleDestroy {
         );
       }
     }
-  }
-
-  private routeKey(deviceId: string): string {
-    return `lucent:runner:route:${deviceId}`;
   }
 
   private async onBusMessage(channel: string, raw: string): Promise<void> {

@@ -32,12 +32,13 @@ import { unwrapResult } from '../../../../common/result/index.js';
 import type { ConversationRepositoryPort } from '../../domain/conversation/conversations.js';
 import { ASSISTANT_CONVERSATIONS } from '../../domain/conversation/conversations.js';
 import type { ConversationState } from '../../domain/conversation/conversation.js';
+import { RunnerRegistry } from '../../../runner/application/services/device-registry.js';
 import { InvokeForwarder } from '../../../runner/application/services/invoke-forwarder.js';
 import {
   parseMemoryMode,
-  RunnerSessions,
   type RunnerMemoryMode,
 } from '../../../runner/application/services/sessions.js';
+import { RunnerStickyRouting } from '../../../runner/application/services/sticky-routing.js';
 import {
   ASSISTANT_MEMORY_SIDECAR,
   type MemorySidecarPort,
@@ -62,7 +63,8 @@ export class AssistantMemoryService {
     private readonly mem0Client: MemorySidecarPort,
     @Inject(ASSISTANT_CONVERSATIONS)
     private readonly conversationRepository: ConversationRepositoryPort,
-    @Optional() private readonly runnerSessions?: RunnerSessions,
+    @Optional() private readonly sticky?: RunnerStickyRouting,
+    @Optional() private readonly runnerRegistry?: RunnerRegistry,
     @Optional() private readonly runnerInvoke?: InvokeForwarder,
   ) {}
 
@@ -118,7 +120,7 @@ export class AssistantMemoryService {
    * memory exists / the sidecar is off (silent degradation).
    */
   async buildMemoryBlock(userId: string): Promise<string> {
-    const mode = this.resolveMemoryMode(userId);
+    const mode = await this.resolveMemoryMode(userId);
     const parts: string[] = [];
 
     if (mode === 'local' || mode === 'both') {
@@ -137,13 +139,33 @@ export class AssistantMemoryService {
     return parts.join('\n\n');
   }
 
-  private resolveMemoryMode(userId: string): RunnerMemoryMode {
-    const online = this.runnerSessions?.listForUser(userId) ?? [];
-    if (online.length === 0) {
-      // No runner online: Mem0-only when the sidecar is on; otherwise none.
-      return this.memoryEnabledForSettings() ? 'mem0' : 'none';
+  /**
+   * Prefer Redis sticky presence, then Lucent-stored device prefs (DB), then
+   * Mem0-only / none when no runner is paired.
+   */
+  private async resolveMemoryMode(userId: string): Promise<RunnerMemoryMode> {
+    const online = (await this.sticky?.listOnlineForUser(userId)) ?? [];
+    if (online.length > 0) {
+      return parseMemoryMode(online[0]?.memoryMode);
     }
-    return parseMemoryMode(online[0]?.memoryMode);
+    if (this.runnerRegistry != null) {
+      try {
+        const devices = await unwrapResult(
+          this.runnerRegistry.listDevices(userId),
+        );
+        if (devices.length > 0) {
+          return parseMemoryMode(devices[0]?.memoryMode);
+        }
+      } catch (error: unknown) {
+        this.logger.debug(
+          `resolveMemoryMode device list skip: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+    // No runner paired: Mem0-only when the sidecar is on; otherwise none.
+    return this.memoryEnabledForSettings() ? 'mem0' : 'none';
   }
 
   private async buildMem0Block(userId: string): Promise<string> {
@@ -175,16 +197,17 @@ export class AssistantMemoryService {
    * when memoryMode includes local workspace memory.
    */
   private async buildLocalRunnerMemory(userId: string): Promise<string> {
-    const sessions = this.runnerSessions?.listForUser(userId) ?? [];
-    const session = sessions[0];
-    if (!session || this.runnerInvoke == null) return '';
-    if (!session.approvedCapabilities.includes('file.fetch')) return '';
+    const online = (await this.sticky?.listOnlineForUser(userId)) ?? [];
+    const device = online.find((row) =>
+      row.approvedCapabilities.includes('file.fetch'),
+    );
+    if (!device || this.runnerInvoke == null) return '';
 
     try {
       const view = await unwrapResult(
         this.runnerInvoke.invoke({
           userId,
-          deviceId: session.deviceId,
+          deviceId: device.deviceId,
           command: 'file.fetch',
           params: { path: 'MEMORY.md', maxBytes: 32_000 },
           timeoutMs: 15_000,

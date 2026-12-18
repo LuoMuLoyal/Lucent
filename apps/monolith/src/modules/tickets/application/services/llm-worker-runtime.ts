@@ -2,7 +2,7 @@ import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 
 import { LlmRuntimeService } from '../../../../llm-runtime/index.js';
-import { RunnerSessions } from '../../../runner/application/services/sessions.js';
+import { RunnerStickyRouting } from '../../../runner/application/services/sticky-routing.js';
 import { WAKE_SLEEP_GUARD } from '../../domain/policies/sleep-guard.js';
 import {
   WorkerRuntime,
@@ -26,7 +26,7 @@ export class LlmWorkerRuntime extends WorkerRuntime {
 
   constructor(
     private readonly llm: LlmRuntimeService,
-    @Optional() private readonly runners?: RunnerSessions,
+    @Optional() private readonly sticky?: RunnerStickyRouting,
   ) {
     super();
   }
@@ -46,7 +46,7 @@ export class LlmWorkerRuntime extends WorkerRuntime {
         source: t.source,
         payload: t.payload,
       }));
-      const runnerNote = this.onlineRunnerNote(input.userId);
+      const runnerNote = await this.onlineRunnerNote(input.userId);
       const response = await model.invoke([
         new SystemMessage(
           [
@@ -100,15 +100,15 @@ export class LlmWorkerRuntime extends WorkerRuntime {
     }
   }
 
-  private onlineRunnerNote(userId: string): string {
-    const online = this.runners?.listForUser(userId) ?? [];
+  private async onlineRunnerNote(userId: string): Promise<string> {
+    const online = (await this.sticky?.listOnlineForUser(userId)) ?? [];
     if (online.length === 0) {
       return 'No online lucent-runner for this user.';
     }
     const summary = online
       .map(
-        (session) =>
-          `${session.deviceId.slice(0, 8)} tier=${session.permissionTier} caps=${String(session.approvedCapabilities.length)} memory=${session.memoryMode}`,
+        (row) =>
+          `${row.deviceId.slice(0, 8)} tier=${row.permissionTier} caps=${String(row.approvedCapabilities.length)} memory=${row.memoryMode}`,
       )
       .join('; ');
     return `Online lucent-runners (context only): ${summary}.`;

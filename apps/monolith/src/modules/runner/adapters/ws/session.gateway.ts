@@ -141,10 +141,13 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
     switch (frame.type) {
       case 'ping':
         socket.send(JSON.stringify({ type: 'pong', ts: frame.ts }));
+        // Runner heartbeats are ping→pong; refresh sticky/presence TTL here
+        // (pong from the device is rare — Lucent does not initiate ping).
+        this.refreshPresence(state.authedDeviceId);
         return;
       case 'pong':
         this.sessions.markPong(state.authedDeviceId, new Date());
-        void this.sticky.markOnline(state.authedDeviceId);
+        this.refreshPresence(state.authedDeviceId);
         return;
       case 'invoke.result': {
         this.invokeForwarder.settleResult(state.authedDeviceId, frame);
@@ -198,7 +201,12 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
       connectedAt: now,
       lastPongAt: now,
     });
-    void this.sticky.markOnline(device.id);
+    void this.sticky.markOnline(device.id, {
+      userId: device.userId,
+      permissionTier: device.permissionTier,
+      approvedCapabilities: device.approvedCapabilities,
+      memoryMode,
+    });
     socket.send(
       JSON.stringify(
         helloOkFrame({
@@ -209,5 +217,20 @@ export class RunnerWsGateway implements OnModuleInit, OnModuleDestroy {
         }),
       ),
     );
+  }
+
+  /** Refresh route + presence TTL; re-seed meta from the local session. */
+  private refreshPresence(deviceId: string): void {
+    const session = this.sessions.get(deviceId);
+    if (session == null) {
+      void this.sticky.markOnline(deviceId);
+      return;
+    }
+    void this.sticky.markOnline(deviceId, {
+      userId: session.userId,
+      permissionTier: session.permissionTier,
+      approvedCapabilities: session.approvedCapabilities,
+      memoryMode: session.memoryMode,
+    });
   }
 }
