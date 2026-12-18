@@ -227,6 +227,28 @@ export class AuthOAuthStateService {
       return err(this.invalidUri());
     }
 
+    const expectedPath = this.providerCallbackPath(provider);
+
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      const scheme = parsed.protocol.slice(0, -1).toLowerCase();
+      if (!this.isAllowedCallbackScheme(scheme)) {
+        return err(this.invalidUri());
+      }
+      const actualPath =
+        parsed.hostname.length > 0
+          ? `/${parsed.hostname}${parsed.pathname}`
+          : parsed.pathname;
+      if (
+        parsed.port.length > 0 ||
+        parsed.hash.length > 0 ||
+        actualPath !== expectedPath
+      ) {
+        return err(this.invalidUri());
+      }
+      parsed.search = '';
+      return ok(parsed.toString());
+    }
+
     if (isLoopback) {
       if (
         parsed.protocol !== 'http:' ||
@@ -239,7 +261,6 @@ export class AuthOAuthStateService {
       return ok(parsed.toString());
     }
 
-    const expectedPath = this.providerCallbackPath(provider);
     if (
       parsed.protocol !== 'https:' ||
       parsed.pathname !== expectedPath ||
@@ -272,6 +293,14 @@ export class AuthOAuthStateService {
       false,
     );
     return Array.isArray(corsOrigin) && corsOrigin.includes(origin);
+  }
+
+  private isAllowedCallbackScheme(scheme: string): boolean {
+    const allowed = this.configService.get<string[]>(
+      'app.oauthCallbackSchemes',
+      [],
+    );
+    return allowed.includes(scheme);
   }
 
   private invalidUri(): DomainFailure {

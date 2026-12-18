@@ -680,6 +680,11 @@
         "description": "允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外",
         "type": "string"
       },
+      "OAUTH_CALLBACK_SCHEMES": {
+        "default": "",
+        "description": "OAuth 登录 callbackUri 放行的移动端自定义 scheme 白名单，逗号分隔（如 com.devluo.luminous）；留空表示不放行自定义 scheme",
+        "type": "string"
+      },
       "PUBLIC_BASE_URL": {
         "default": "http://localhost:3000",
         "description": "对外可达的基础地址，用于生成回调、分享与下载链接",
@@ -1841,6 +1846,7 @@
       "HOST",
       "PORT",
       "CORS_ORIGIN",
+      "OAUTH_CALLBACK_SCHEMES",
       "PUBLIC_BASE_URL",
       "SLOW_REQUEST_THRESHOLD_MS",
       "SLOW_QUERY_THRESHOLD_MS",

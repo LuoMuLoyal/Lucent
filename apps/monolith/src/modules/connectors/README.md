@@ -20,7 +20,7 @@ x-lucent-parent: /explanation/architecture.md
 
 静态 token 和 OAuth access/refresh token 用 `CONNECTOR_ENCRYPTION_KEY` 做 AES-256-GCM，按条独立 IV。生产环境没有一把 32 字节的密钥就不起进程。响应里只暴露 `hasCredential`，从不回传密文。
 
-OAuth 的一次性 state 放在 auth 模块已有的缓存里，回调地址沿用登录那套白名单：带端口的 loopback `http`，或 `CORS_ORIGIN` 里的 `https`。自定义 scheme 不放行。
+OAuth 的一次性 state 放在 auth 模块已有的缓存里，回调地址沿用登录那套白名单：带端口的 loopback `http`，或 `CORS_ORIGIN` 里的 `https`。登录另可由 `OAUTH_CALLBACK_SCHEMES` 放行自定义 scheme；连接器回调仍不接受自定义 scheme。
 
 `AMAP_MCP_ENABLED` 与 `AMAP_MCP_KEY` 仍会合成一个 slug 为 `amap` 的内置 server，直到这个用户自己安装了 slug `amap` 的连接器。目录里的高德条目在安装时会把运维密钥抄进该用户的密文，只此一次。
 

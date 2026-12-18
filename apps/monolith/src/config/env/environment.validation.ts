@@ -272,6 +272,12 @@ const envSchema = z.object({
     .string()
     .default('')
     .describe('允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外'),
+  [EnvKey.OAUTH_CALLBACK_SCHEMES]: z
+    .string()
+    .default('')
+    .describe(
+      'OAuth 登录 callbackUri 放行的移动端自定义 scheme 白名单，逗号分隔（如 com.devluo.luminous）；留空表示不放行自定义 scheme',
+    ),
   [EnvKey.PUBLIC_BASE_URL]: z
     .string()
     .default('http://localhost:3000')

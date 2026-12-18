@@ -258,6 +258,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `NEO4J_URI`                               | 否   | —                           | Neo4j Bolt 地址；业务只读图查询直连此处                                                                                                 |
 | `NEO4J_USER`                              | 否   | —                           | Neo4j 用户名                                                                                                                            |
 | `NODE_ENV`                                | 否   | `development`               | 运行环境：development / test / production，影响配置校验强度与日志格式默认值                                                             |
+| `OAUTH_CALLBACK_SCHEMES`                  | 否   | 空串                        | OAuth 登录 callbackUri 放行的移动端自定义 scheme 白名单，逗号分隔（如 com.devluo.luminous）；留空表示不放行自定义 scheme                |
 | `OAUTH_STATE_TTL_MS`                      | 否   | `600000`                    | OAuth state 参数有效期（毫秒）；超时即拒绝回调                                                                                          |
 | `OBSERVABILITY_SINK`                      | 否   | `openobserve`               | 本机 collector 的后端：openobserve / signoz / grafana；对应 exporters/<sink>.yaml                                                       |
 | `OPENAPI_EXPORT_SKIP_DB_CONNECT`          | 否   | —                           | 导出 OpenAPI 时跳过真实数据库连接，仅内省不连库                                                                                         |

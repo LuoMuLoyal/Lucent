@@ -109,20 +109,6 @@ OAuth callbackUri）。验收：`adb shell pm get-app-links <pkg>` 显示 `verif
 且真机点开 `https://<域名>/login/oauth/qq?code=&state=` 能进 app。对侧登记见 Luminous
 `docs/TODO.md`。
 
-### OAuth callbackUri 放行移动端自定义 scheme（2026-10-16，Luminous 内嵌 WebView 接入时发现）
-
-`AuthOAuthStateService.normalizeCallbackUri` 目前只接受两类 `callbackUri`：loopback `http`
-带端口，或 `https` + CORS 白名单 origin + 固定 provider 回调路径（`/login/oauth/{wechat,qq,google}`）。
-Luminous 移动端新增「应用内 WebView 授权」后，两条路都能走通：loopback 模式已在桌面端验证，
-移动端也可用站点 origin 的 https 回调地址。**但两者都不是移动端最优解**——loopback 需要
-在设备上起本地 HTTP server，https 站点回调则依赖 WebView 拦截到该地址后不再真正请求。
-
-若要让移动端用自定义 scheme（如 `app-scheme://login/oauth/qq`）直接回跳，需要在
-`normalizeCallbackUri` 增加一条 scheme 白名单分支，并在 `CORS_ORIGIN` 之外引入独立的
-允许 scheme 配置项。验收：白名单内 scheme 通过、白名单外一律 `VALIDATION_FAILED`，
-且 `/login/oauth/*` 路径约束仍然生效（防开放重定向）。对侧登记见 Luminous
-`docs/TODO.md`。
-
 ### B7：餐食分析 v1 历史记录的展示回填（P3，2026-09-15 五日审查 P3）
 
 餐食分析 v2 重构后，迁移前已分析的餐食记录在客户端不再显示分析结果：v1→v2 新增的热列

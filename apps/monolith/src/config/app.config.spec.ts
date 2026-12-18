@@ -8,6 +8,7 @@ describe('appConfig', () => {
     EnvKey.HOST,
     EnvKey.PORT,
     EnvKey.CORS_ORIGIN,
+    EnvKey.OAUTH_CALLBACK_SCHEMES,
     EnvKey.TRUST_PROXY,
     EnvKey.PUBLIC_BASE_URL,
   ];
@@ -35,6 +36,7 @@ describe('appConfig', () => {
       host: string;
       port: number;
       corsOrigin: boolean | string[];
+      oauthCallbackSchemes: string[];
       trustProxy: boolean;
       publicBaseUrl: string;
     };
@@ -95,6 +97,22 @@ describe('appConfig', () => {
     const config = callFactory();
 
     expect(config.corsOrigin).toEqual(['https://a.com', 'https://b.com']);
+  });
+
+  it('parses OAuth callback schemes from comma-separated names and strips a scheme suffix', () => {
+    process.env[EnvKey.OAUTH_CALLBACK_SCHEMES] =
+      ' Com.DevLuo.Luminous , app-scheme:// , bad scheme, ';
+
+    const config = callFactory();
+
+    expect(config.oauthCallbackSchemes).toEqual([
+      'com.devluo.luminous',
+      'app-scheme',
+    ]);
+  });
+
+  it('defaults OAuth callback schemes to empty', () => {
+    expect(callFactory().oauthCallbackSchemes).toEqual([]);
   });
 
   it('respects custom host and port', () => {

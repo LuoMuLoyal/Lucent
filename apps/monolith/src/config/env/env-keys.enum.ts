@@ -3,6 +3,8 @@ export enum EnvKey {
   HOST = 'HOST',
   PORT = 'PORT',
   CORS_ORIGIN = 'CORS_ORIGIN',
+  /** Comma-separated custom URL schemes allowed for OAuth login callbackUri (e.g. com.devluo.luminous). */
+  OAUTH_CALLBACK_SCHEMES = 'OAUTH_CALLBACK_SCHEMES',
   TRUST_PROXY = 'TRUST_PROXY',
   /**
    * Edge reverse proxy / TLS for self-host: `none` | `caddy` | `traefik` | `nginx`.

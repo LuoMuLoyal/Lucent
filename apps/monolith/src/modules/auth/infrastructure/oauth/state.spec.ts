@@ -41,14 +41,17 @@ describe('AuthOAuthStateService', () => {
   let service: AuthOAuthStateService;
   let cache: vi.Mocked<Cache>;
   let runtimeValues: Record<string, unknown>;
+  let allowedCallbackSchemes: string[];
 
   beforeEach(async () => {
     Reflect.deleteProperty(process.env, EnvKey.OAUTH_STATE_TTL_MS);
     runtimeValues = {};
+    allowedCallbackSchemes = [];
 
     const mockConfigService = {
       get: vi.fn((key: string, fallback?: unknown) => {
         if (key === 'app.corsOrigin') return false;
+        if (key === 'app.oauthCallbackSchemes') return allowedCallbackSchemes;
         if (key === (EnvKey.OAUTH_STATE_TTL_MS as string))
           // Mirrors the zod validation backfill: unset → default.
           return process.env[EnvKey.OAUTH_STATE_TTL_MS] ?? '600000';
@@ -172,6 +175,78 @@ describe('AuthOAuthStateService', () => {
         error: expect.objectContaining({ code: 'VALIDATION_FAILED' }),
       });
       expect(cache.set).not.toHaveBeenCalled();
+    });
+
+    it('accepts a whitelisted custom scheme with the provider callback path', async () => {
+      allowedCallbackSchemes = ['app-scheme'];
+
+      const outcome = await collectResult(
+        service.createState(
+          'qq',
+          'login',
+          'app-scheme://login/oauth/qq?from=app',
+        ),
+      );
+
+      expect(outcome.ok).toBe(true);
+      expect(cache.set).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          callbackUri: 'app-scheme://login/oauth/qq',
+        }),
+        DEFAULT_OAUTH_STATE_TTL_MS,
+      );
+    });
+
+    it('accepts a custom scheme with the path directly after the colon', async () => {
+      allowedCallbackSchemes = ['app-scheme'];
+
+      const outcome = await collectResult(
+        service.createState(
+          'google',
+          'login',
+          'app-scheme:/login/oauth/google',
+        ),
+      );
+
+      expect(outcome.ok).toBe(true);
+    });
+
+    it('rejects a custom scheme that is not whitelisted', async () => {
+      const outcome = await collectResult(
+        service.createState('qq', 'login', 'app-scheme://login/oauth/qq'),
+      );
+
+      expect(outcome).toEqual({
+        ok: false,
+        error: expect.objectContaining({ code: 'VALIDATION_FAILED' }),
+      });
+      expect(cache.set).not.toHaveBeenCalled();
+    });
+
+    it('rejects a whitelisted custom scheme pointing at another provider path', async () => {
+      allowedCallbackSchemes = ['app-scheme'];
+
+      const outcome = await collectResult(
+        service.createState('qq', 'login', 'app-scheme://login/oauth/google'),
+      );
+
+      expect(outcome.ok).toBe(false);
+      expect(cache.set).not.toHaveBeenCalled();
+    });
+
+    it('rejects a whitelisted custom scheme with a port or fragment', async () => {
+      allowedCallbackSchemes = ['app-scheme'];
+
+      const withPort = await collectResult(
+        service.createState('qq', 'login', 'app-scheme://login:443/oauth/qq'),
+      );
+      const withHash = await collectResult(
+        service.createState('qq', 'login', 'app-scheme://login/oauth/qq#frag'),
+      );
+
+      expect(withPort.ok).toBe(false);
+      expect(withHash.ok).toBe(false);
     });
 
     it('should rethrow cache failures instead of masking them as state errors', async () => {
