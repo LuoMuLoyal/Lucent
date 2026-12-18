@@ -7,9 +7,6 @@ import type { ReportSummaryDataDto } from '../../application/read_models/report-
  * without depending on the full ReportsAiSummaryService class hierarchy
  * (which extends BaseLlmSummaryService with streaming, persistence, and
  * fallback methods).
- *
- * Registered in ReportsModule via:
- * `{ provide: IReportSummaryReader, useExisting: ReportsAiSummaryService }`
  */
 export abstract class IReportSummaryReader {
   abstract generate(

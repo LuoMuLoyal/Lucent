@@ -10,9 +10,6 @@ import type {
  * without depending on the full UserContextService API (which also
  * includes write methods for allergies, conditions, medicines, and event
  * emission).
- *
- * Registered in ContextModule via:
- * `{ provide: IUserContextReader, useExisting: UserContextService }`
  */
 export abstract class IUserContextReader {
   abstract getForUser(

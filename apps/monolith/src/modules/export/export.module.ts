@@ -41,8 +41,8 @@ import { ReportPdf } from './application/ports/report-pdf.js';
   providers: [
     PrismaObjectStorage,
     { provide: ObjectStorage, useExisting: PrismaObjectStorage },
-    { provide: ExportRequests, useClass: PrismaExportRequests },
     PrismaExportRequests,
+    { provide: ExportRequests, useExisting: PrismaExportRequests },
     ReportExportPdfService,
     // `ProcessExport` injects the port token, not the concrete class: without
     // this binding Nest reports `can't resolve ... ReportPdf at index [3]`.

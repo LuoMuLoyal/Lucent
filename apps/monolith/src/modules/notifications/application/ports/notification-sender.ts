@@ -21,9 +21,6 @@ export interface NotificationScope {
  * to create notifications (suggestion, analysis, auth,
  * reminder, export, notification) without
  * depending on the full NotificationsService API.
- *
- * Registered in NotificationsModule via:
- * `{ provide: INotificationSender, useExisting: NotificationsService }`
  */
 export abstract class INotificationSender {
   abstract create(

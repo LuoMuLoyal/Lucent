@@ -13,7 +13,7 @@ x-lucent-owner: backend
 
 # ADR-0009: 跨模块数据访问治理
 
-- **Status**: accepted（「读模型 / 纯 CRUD 模块可跳过 port」豁免由 ADR-0024 取代；其余规则仍有效）
+- **Status**: accepted（「读模型 / 纯 CRUD 模块可跳过 port」豁免由 ADR-0024 取代；其余规则仍有效；2026-12-18 补充 Port 归属与命名约定）
 - **Date**: 2026-07-17
 - **Deciders**: LuoMuLoyal
 
@@ -104,6 +104,18 @@ MyRepository,                          // concrete class 作为 provider
 // ❌ 错误：useClass 创建第二个实例，与 concrete 不同步
 { provide: MyRepositoryPort, useClass: MyRepository },
 ```
+
+#### Port 归属与命名
+
+- **归属**：消费方定义的最小跨模块 port 放消费方 `application/ports/`（如
+  `AvatarObjectStore`、assistant 的 `IUserSettingsPort`）；表高频跨读的 reader port
+  放 owning module 的 `application/ports/`，实现留 `infrastructure/`。
+- **命名**：已有 `I*` / `*Port` / `*Reader` 名称保持不动，不做无价值重命名；**新增**
+  port 用职责名词（`AvatarObjectStore`、`SuggestionQueryPort`），不为了「像接口」强行
+  加 `I` 前缀。DI token 直接使用 abstract class；只有必须按名注入且不能依赖类令牌时
+  才导出字符串 token。
+- **JSDoc**：port 文件只描述自身语义、归属与错误契约；绑定与 export 规则以本节为唯一
+  说明，不再在每个 port 文件重复「Registered in ...Module via ...」段落。
 
 #### Export 规则
 

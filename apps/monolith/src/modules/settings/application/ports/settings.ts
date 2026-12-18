@@ -6,9 +6,6 @@
  * cache internals — the point of the port is that its implementation can move
  * between layers without touching the consumers.
  *
- * Registered in `SettingsModule` via
- * `{ provide: IUserSettingsPort, useExisting: UserSettingsService }`.
- *
  * ## Signatures name application-owned types only
  *
  * `UserSettingsResource` / `UpdateUserSettingsCommand` live in
