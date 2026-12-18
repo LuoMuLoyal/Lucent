@@ -220,15 +220,12 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 ## OnSIDES 不良反应遗留（2026-11-25，原计划两阶段均已落地）
 
 数据导入与查询端点都已上线（`onsides_*` 两张表、三个读端点、`import:onsides*`）。
-下面两项**未做**，不是漏掉：
+客户端已接入药物详情不良反应区，契约也已随 OpenAPI 同步到 Luminous/Lumine。
+剩余一项**未做**，不是漏掉：
 
 - **全量导入。** 当前 dev 库只有 200 行源数据的样量（142 个配对）。全量是 693 万行源行、
   聚合后落库行数远小于此。跑之前确认 `DrugDataBase/raw/onsides/v3.1.1/csv/` 就位，
   顺序必须是 `onsides-reactions` → `onsides-effects`（事实表对字典有外键）。
-- **客户端接线与 CI 契约同步。** 三个端点已进 `openapi.json`，但 Luminous 尚未
-  `bootstrap.dart` 重生成（Flutter 客户端本来就还没接这个源），Lumine 也未 `pnpm contract`。
-  **注意**：11-24 的模块短名改名让接口路径发生破坏性变更，客户端重生成应与那批一起做，
-  不要只为本功能单独跑一次。
 
 另有一条**口径**必须延续：`labelCount` 是「多少份说明书这样声称」，不是发病率/频次；
 `confidenceMax` 取 `pred1` 而非 `pred0`（后者 44.5% 为零、36% 大于 1）。
