@@ -80,16 +80,6 @@ today's `Lucent/docs/logs/migration-log/YYYY-MM-DD.md`(跨仓事项在各自仓�
 `pgvector`；可改 milvus / qdrant / chroma / none），与 LightRAG 的
 `LIGHTRAG_VECTOR_STORAGE` 分离。
 
-## 2026-09-11 文件上传链路遗留（上传链路收敛时发现）
-
-### 对象存储缺少删除/生命周期能力（P3）
-
-`POST /api/v1/user/files/upload` 只签发预签名上传凭证，`/user/files` 下没有删除端点：用户上传
-头像/附件后放弃保存、或替换旧头像，对象会永久留在 bucket 里。方案：增加对象删除能力（或将
-`{prefix}/{userId}/…` 前缀 + 时间的生命周期回收策略交给存储后端），并在 Luminous 的
-「替换/移除」路径调用。验收：替换头像后旧对象可被回收，且用户无法借删除端点触达他人对象
-（沿用各资源端点「跨用户访问 → 404」的 e2e 约定）。对侧登记见 Luminous `docs/TODO.md`。
-
 ## 后续可做
 
 ### 深链域名与 App Link 校验文件的部署（2026-10-16，Luminous 深链接入时发现）

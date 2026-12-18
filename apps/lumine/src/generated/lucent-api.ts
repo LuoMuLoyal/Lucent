@@ -184,6 +184,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analysis/{userId}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a manual Today-analysis refresh for one user */
+        post: operations["refreshAdminUserAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit-logs": {
         parameters: {
             query?: never;
@@ -195,6 +212,59 @@ export type paths = {
         get: operations["listAdminAuditLogs"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List user-installed MCP connectors across accounts */
+        get: operations["listAdminConnectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/connectors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one user-installed MCP connector */
+        get: operations["getAdminConnector"];
+        put?: never;
+        post?: never;
+        /** Delete a user-installed MCP connector */
+        delete: operations["deleteAdminConnector"];
+        options?: never;
+        head?: never;
+        /** Enable, disable, or rename a user connector */
+        patch: operations["updateAdminConnector"];
+        trace?: never;
+    };
+    "/api/v1/admin/connectors/{id}/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe a user connector and refresh its tool cache */
+        post: operations["probeAdminConnector"];
         delete?: never;
         options?: never;
         head?: never;
@@ -349,10 +419,27 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** Get enablement of the optional assistant sidecars */
+        /** Get sidecar enablement and deep health for this process */
         get: operations["getAdminDependencies"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/export-requests/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-queue a failed export request */
+        post: operations["retryAdminExportRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -411,6 +498,178 @@ export type paths = {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/push-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List admin notification push deliveries and their outcomes */
+        get: operations["listAdminPushDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/push-deliveries/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed admin notification push delivery */
+        post: operations["retryAdminPushDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an in-app system announcement for selected users with optional push */
+        post: operations["sendAdminNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/knowledge/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarize medicine knowledge import batches */
+        get: operations["getAdminKnowledgeImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/lightrag/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild a LightRAG workspace from chunk tables */
+        post: operations["reindexAdminLightrag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/retention/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview or run data retention cleanup */
+        post: operations["runAdminRetention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/runtime-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the current runtime-config snapshot (prompts fingerprinted) */
+        get: operations["getAdminRuntimeConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shares/clinic-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List clinic-summary share links across accounts */
+        get: operations["listAdminClinicSummaryShares"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List user-installed assistant skills across accounts */
+        get: operations["listAdminSkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one user-installed assistant skill */
+        get: operations["getAdminSkill"];
+        put?: never;
+        post?: never;
+        /** Delete a user-installed assistant skill */
+        delete: operations["deleteAdminSkill"];
+        options?: never;
+        head?: never;
+        /** Enable, disable, or rename a user skill */
+        patch: operations["updateAdminSkill"];
         trace?: never;
     };
     "/api/v1/admin/users": {
@@ -891,6 +1150,178 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/channels/bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List IM channel bindings for the authenticated user */
+        get: operations["listChannelBindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/bindings/{bindingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one IM channel binding */
+        delete: operations["deleteChannelBinding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List IM bot credential metadata for the authenticated user */
+        get: operations["listChannelBots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/bots/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one IM bot credential metadata */
+        get: operations["getChannelBot"];
+        /** Create or update IM bot credentials for one channel */
+        put: operations["saveChannelBot"];
+        post?: never;
+        /** Delete IM bot credentials for one channel */
+        delete: operations["deleteChannelBot"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List official IM channels (QwenPaw catalog) */
+        get: operations["listChannelDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/internal/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sidecar: resolve platform identity to Lucent user */
+        post: operations["resolveChannelBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/internal/sidecar-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sidecar: list enabled channel bots with decrypted secrets */
+        get: operations["getChannelSidecarConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/internal/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sidecar: run one assistant turn for a bound user */
+        post: operations["runChannelTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/messages/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send an outbound IM message via the channel sidecar */
+        post: operations["sendChannelMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/pairing-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a short-lived IM pairing code */
+        post: operations["createChannelPairingCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors": {
         parameters: {
             query?: never;
@@ -916,7 +1347,8 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get one installed connector */
+        get: operations["getConnector"];
         put?: never;
         post?: never;
         /** Remove one connector */
@@ -925,6 +1357,23 @@ export type paths = {
         head?: never;
         /** Update one connector */
         patch: operations["updateConnector"];
+        trace?: never;
+    };
+    "/api/v1/connectors/{id}/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe connectivity without wiping the previous tool cache on failure */
+        post: operations["probeConnector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/connectors/{id}/refresh": {
@@ -936,7 +1385,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Pull tools/list again */
+        /** Pull tools/list again; keeps the previous cache when the pull fails */
         post: operations["refreshConnector"];
         delete?: never;
         options?: never;
@@ -978,6 +1427,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export installed connectors as a remote-only mcpServers document */
+        get: operations["exportConnectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/import": {
         parameters: {
             query?: never;
@@ -987,7 +1453,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Import a Claude-style mcpServers document */
+        /** Import a Claude/Cursor/Kimi-style mcpServers document; stdio entries are rejected per-server */
         post: operations["importConnectors"];
         delete?: never;
         options?: never;
@@ -1595,6 +2061,57 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plugins/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List official plugins compatible with the calling app version */
+        get: operations["listPluginDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plugins/installs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List plugin install/enable state for the authenticated user */
+        get: operations["listPluginInstalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plugins/installs/{pluginId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create or update install/enable state for one plugin */
+        put: operations["savePluginInstall"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/app-info": {
         parameters: {
             query?: never;
@@ -1606,6 +2123,109 @@ export type paths = {
         get: operations["getAppInfo"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paired runner devices for the current user */
+        get: operations["listRunners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a runner device token */
+        delete: operations["revokeRunner"];
+        options?: never;
+        head?: never;
+        /** Update display name, permission tier, or approved capabilities */
+        patch: operations["patchRunner"];
+        trace?: never;
+    };
+    "/api/v1/runners/{id}/invoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forward an invoke command to an online lucent-runner */
+        post: operations["invokeRunner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runners/approvals/{approvalId}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide a pending runner/connector tool approval (allow once / always / deny) */
+        post: operations["decideRunnerApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runners/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pair a lucent-runner with a one-time code */
+        post: operations["pairRunner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runners/pairing-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a short-lived runner pairing code */
+        post: operations["createRunnerPairingCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2164,6 +2784,74 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/files/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a private image attachment upload */
+        post: operations["createAttachmentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/files/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve a private signed URL for a ready attachment */
+        get: operations["getAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/files/attachments/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify the uploaded bytes and mark a private image attachment ready */
+        post: operations["completeAttachmentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/files/object": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one uploaded file object owned by the caller */
+        delete: operations["deleteFileObject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/files/upload": {
         parameters: {
             query?: never;
@@ -2260,6 +2948,268 @@ export type paths = {
         /** Get the current active health event */
         get: operations["active"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in model provider templates available to add */
+        get: operations["listModelCatalogTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/catalog/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One built-in model provider template with its catalog models */
+        get: operations["getModelCatalogTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/configured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List models the user configured */
+        get: operations["listConfiguredModels"];
+        put?: never;
+        /** Add a model under one of the user providers */
+        post: operations["createConfiguredModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/configured/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a model that is not currently selected */
+        delete: operations["deleteConfiguredModel"];
+        options?: never;
+        head?: never;
+        /** Update a configured model */
+        patch: operations["updateConfiguredModel"];
+        trace?: never;
+    };
+    "/api/v1/user/models/configured/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a bounded inference probe with a saved model configuration */
+        post: operations["testConfiguredModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a model connection and its credentials */
+        delete: operations["deleteModelConnection"];
+        options?: never;
+        head?: never;
+        /** Update or replace credentials on a model connection */
+        patch: operations["updateModelConnection"];
+        trace?: never;
+    };
+    "/api/v1/user/models/connections/{id}/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserved OAuth authorization start (returns unavailable for now) */
+        post: operations["startModelConnectionOAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/discover-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe a draft custom endpoint for candidate model ids */
+        post: operations["discoverModels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/oauth/authorizations/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reserved OAuth attempt status (returns unavailable for now) */
+        get: operations["getModelOAuthAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/oauth/authorizations/{attemptId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserved OAuth attempt cancel (returns unavailable for now) */
+        post: operations["cancelModelOAuthAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List user-configured model providers */
+        get: operations["listModelProviders"];
+        put?: never;
+        /** Create a provider from a built-in template or a custom gateway */
+        post: operations["createModelProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one user-configured model provider */
+        get: operations["getModelProvider"];
+        put?: never;
+        post?: never;
+        /** Delete an empty model provider */
+        delete: operations["deleteModelProvider"];
+        options?: never;
+        head?: never;
+        /** Update a user-configured model provider */
+        patch: operations["updateModelProvider"];
+        trace?: never;
+    };
+    "/api/v1/user/models/providers/{id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a credential-bearing connection to a provider */
+        post: operations["createModelConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/providers/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a saved provider and list its models when supported */
+        post: operations["testModelProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/models/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the effective assistant model selection */
+        get: operations["getModelSelection"];
+        /** Select a user model or follow the deployment default */
+        put: operations["putModelSelection"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3126,6 +4076,127 @@ export type components = {
             /** @enum {string} */
             userStatus: "active" | "suspended" | "deleted";
         };
+        AdminAnalysisRefreshData: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AdminAnalysisRefreshDataBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AdminAnalysisRefreshDataMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        };
+        AdminAnalysisRefreshDataBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AdminAnalysisRefreshDataMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AdminAnalysisRefreshDataMetricsObservedMetric"];
+        };
+        AdminAnalysisRefreshDataMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AdminAnalysisRefreshPendingData: {
+            jobId: string;
+            /** @enum {string} */
+            status: "pending";
+        };
+        AdminAnalysisRefreshReadData: {
+            analysis: components["schemas"]["AdminAnalysisRefreshReadDataAnalysis"];
+            computedAt: string | null;
+            computedVersion: number;
+            retryAfterSeconds: number | null;
+            sourceVersion: number;
+            /** @enum {string} */
+            status: "empty" | "pending" | "ready" | "stale" | "failed";
+        };
+        AdminAnalysisRefreshReadDataAnalysis: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AdminAnalysisRefreshReadDataAnalysisBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AdminAnalysisRefreshReadDataAnalysisMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        } | null;
+        AdminAnalysisRefreshReadDataAnalysisBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AdminAnalysisRefreshReadDataAnalysisMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AdminAnalysisRefreshReadDataAnalysisMetricsObservedMetric"];
+        };
+        AdminAnalysisRefreshReadDataAnalysisMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
+        AdminAnalysisRefreshReadyData: {
+            analysis: components["schemas"]["AdminAnalysisRefreshReadyDataAnalysis"];
+            /** @enum {string} */
+            status: "ready";
+        };
+        AdminAnalysisRefreshReadyDataAnalysis: {
+            action: string;
+            actionLabel: string;
+            briefingGenerated: boolean;
+            bullets: components["schemas"]["AdminAnalysisRefreshReadyDataAnalysisBullets"][];
+            confidenceNote: string;
+            date: string;
+            generatedAt: string;
+            metrics?: components["schemas"]["AdminAnalysisRefreshReadyDataAnalysisMetrics"][];
+            sourceVersion?: number;
+            summary: string;
+        };
+        AdminAnalysisRefreshReadyDataAnalysisBullets: {
+            /** @enum {string} */
+            kind: "medication" | "hydration" | "sleep" | "general";
+            text: string;
+        };
+        AdminAnalysisRefreshReadyDataAnalysisMetrics: {
+            /** @enum {string} */
+            kind: "medication" | "water" | "sleep";
+            observedMetric: components["schemas"]["AdminAnalysisRefreshReadyDataAnalysisMetricsObservedMetric"];
+        };
+        AdminAnalysisRefreshReadyDataAnalysisMetricsObservedMetric: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
+        };
         AdminAuditLogListResponse: {
             items: components["schemas"]["AdminAuditLogListResponseItems"][];
             limit: number;
@@ -3134,6 +4205,8 @@ export type components = {
         };
         AdminAuditLogListResponseItems: {
             action: string;
+            /** Format: email */
+            actorEmail: string | null;
             actorUserId: string;
             /** Format: date-time */
             createdAt: string;
@@ -3141,32 +4214,332 @@ export type components = {
             resourceId: string | null;
             resourceType: string | null;
         };
+        AdminConnectorListResponse: {
+            items: components["schemas"]["AdminConnectorListResponseItems"][];
+            limit: number;
+            page: number;
+            total: number;
+        };
+        AdminConnectorListResponseItems: {
+            authMode: string;
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            enabled: boolean;
+            hasCredential: boolean;
+            id: string;
+            lastError: string | null;
+            /** Format: date-time */
+            lastProbedAt: string | null;
+            slug: string;
+            /** @enum {string} */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            toolCount: number;
+            transport: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
+            /** Format: email */
+            userEmail: string | null;
+            userId: string;
+        };
+        AdminConnectorProbeResponse: {
+            connector: components["schemas"]["AdminConnectorProbeResponseConnector"];
+            error: string | null;
+            ok: boolean;
+            /** @enum {string} */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            toolCount: number;
+            toolsPreserved: boolean;
+        };
+        AdminConnectorProbeResponseConnector: {
+            authMode: string;
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            enabled: boolean;
+            hasCredential: boolean;
+            id: string;
+            lastError: string | null;
+            /** Format: date-time */
+            lastProbedAt: string | null;
+            slug: string;
+            /** @enum {string} */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            toolCount: number;
+            transport: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
+            /** Format: email */
+            userEmail: string | null;
+            userId: string;
+        };
+        AdminConnectorSummary: {
+            authMode: string;
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            enabled: boolean;
+            hasCredential: boolean;
+            id: string;
+            lastError: string | null;
+            /** Format: date-time */
+            lastProbedAt: string | null;
+            slug: string;
+            /** @enum {string} */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            toolCount: number;
+            transport: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
+            /** Format: email */
+            userEmail: string | null;
+            userId: string;
+        };
         /**
          * @example {
          *       "lightrag": {
-         *         "enabled": true
+         *         "enabled": true,
+         *         "status": "active",
+         *         "operatorMessage": "LightRAG retrieval is enabled (LIGHTRAG_ENABLED=true).",
+         *         "userMessage": null,
+         *         "enableHint": null
          *       },
          *       "semantica": {
-         *         "enabled": false
+         *         "enabled": false,
+         *         "status": "inactive",
+         *         "operatorMessage": "Semantica ontology is off (SEMANTICA_ENABLED=false). Related tools and ops soft-degrade; Nest modules may still load.",
+         *         "userMessage": "Semantica ontology is not enabled on this deployment.",
+         *         "enableHint": "Set SEMANTICA_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed)."
+         *       },
+         *       "mem0": {
+         *         "enabled": false,
+         *         "status": "inactive",
+         *         "operatorMessage": "Mem0 memory is off (MEM0_ENABLED=false). Related tools and ops soft-degrade; Nest modules may still load.",
+         *         "userMessage": "Mem0 memory is not enabled on this deployment.",
+         *         "enableHint": "Set MEM0_ENABLED=true and provide required secrets / sidecar URL, then restart (or publish runtime overlay where allowed)."
+         *       },
+         *       "postgresExtensions": {
+         *         "status": "degraded",
+         *         "operatorMessage": "zhparser missing: optional Chinese FTS config only; ILIKE medicine search still works on plain Postgres.",
+         *         "userMessage": null,
+         *         "enableHint": "Optional: use lucent-db image or CREATE EXTENSION zhparser for Chinese FTS configs.",
+         *         "extensions": [
+         *           {
+         *             "name": "vector",
+         *             "present": true,
+         *             "role": "pgvector embeddings when VECTOR_PROVIDER=pgvector"
+         *           },
+         *           {
+         *             "name": "pg_trgm",
+         *             "present": true,
+         *             "role": "Trigram GIN indexes"
+         *           },
+         *           {
+         *             "name": "zhparser",
+         *             "present": false,
+         *             "role": "Optional Chinese full-text parser"
+         *           }
+         *         ]
+         *       },
+         *       "capabilities": [
+         *         {
+         *           "id": "lightrag",
+         *           "kind": "toggle",
+         *           "label": "LightRAG retrieval",
+         *           "envKey": "LIGHTRAG_ENABLED",
+         *           "declared": true,
+         *           "status": "active",
+         *           "operatorMessage": "LightRAG retrieval is enabled (LIGHTRAG_ENABLED=true).",
+         *           "userMessage": null,
+         *           "enableHint": null,
+         *           "composeProfile": "lightrag",
+         *           "backendOwnership": "sidecar"
+         *         },
+         *         {
+         *           "id": "mail",
+         *           "kind": "choice",
+         *           "label": "Mail driver",
+         *           "envKey": "MAIL_DRIVER",
+         *           "declared": "log",
+         *           "status": "degraded",
+         *           "operatorMessage": "Mail driver is log-only: messages are written to process logs and never leave the host.",
+         *           "userMessage": "This deployment does not send real email (mail is log-only).",
+         *           "enableHint": "Set MAIL_DRIVER=smtp and configure SMTP_* secrets.",
+         *           "backendOwnership": "lucent",
+         *           "choices": [
+         *             "log",
+         *             "smtp"
+         *           ]
+         *         },
+         *         {
+         *           "id": "push",
+         *           "kind": "choice",
+         *           "label": "Push provider",
+         *           "envKey": "PUSH_PROVIDER",
+         *           "declared": "none",
+         *           "status": "inactive",
+         *           "operatorMessage": "Push provider is inactive (PUSH_PROVIDER=none).",
+         *           "userMessage": "Push notifications are disabled on this deployment.",
+         *           "enableHint": "Set PUSH_PROVIDER=jpush or log.",
+         *           "backendOwnership": "lucent",
+         *           "choices": [
+         *             "none",
+         *             "log",
+         *             "jpush"
+         *           ]
+         *         }
+         *       ],
+         *       "health": {
+         *         "status": "ok",
+         *         "details": {
+         *           "app": {
+         *             "status": "up"
+         *           },
+         *           "database": {
+         *             "status": "up",
+         *             "durationMs": 4
+         *           },
+         *           "cache": {
+         *             "status": "up",
+         *             "durationMs": 2
+         *           }
+         *         }
          *       },
          *       "generatedAt": "2026-01-16T08:30:00.000Z"
          *     }
          */
         AdminDependencies: {
+            /** @description Self-host capability catalog resolved against env / runtime snapshot. */
+            capabilities: components["schemas"]["AdminDependenciesCapabilities"][];
             /** @description Response generation time (ISO 8601). */
             generatedAt: string;
+            health: components["schemas"]["AdminDependenciesHealth"];
             lightrag: components["schemas"]["AdminDependenciesLightrag"];
+            mem0: components["schemas"]["AdminDependenciesMem0"];
+            postgresExtensions: components["schemas"]["AdminDependenciesPostgresExtensions"];
             semantica: components["schemas"]["AdminDependenciesSemantica"];
+        };
+        AdminDependenciesCapabilities: {
+            /** @enum {string} */
+            backendOwnership?: "lucent" | "sidecar";
+            choices?: string[];
+            composeProfile?: string;
+            composeProfiles?: string[];
+            conflicts?: string[];
+            declared: boolean | string;
+            /** @description How to enable or leave degraded mode; null when healthy. */
+            enableHint: string | null;
+            envKey: string;
+            id: string;
+            /** @enum {string} */
+            kind: "toggle" | "choice";
+            label: string;
+            nestModule?: string;
+            note?: string;
+            /** @description Operator-facing explanation of the current posture. */
+            operatorMessage: string;
+            requires?: string[];
+            sidecarBackends?: components["schemas"]["AdminDependenciesCapabilitiesSidecarBackends"][];
+            /** @enum {string} */
+            status: "active" | "inactive" | "degraded" | "blocked";
+            /** @description End-user hint when the off/degraded state is user-visible. */
+            userMessage: string | null;
+        };
+        AdminDependenciesCapabilitiesSidecarBackends: {
+            envKeys: string[];
+            id: string;
+            label: string;
+            note?: string;
+        };
+        /** @description Deep health indicators (database / cache / app). */
+        AdminDependenciesHealth: {
+            details: {
+                [key: string]: {
+                    durationMs?: number;
+                    message?: string;
+                    /** @enum {string} */
+                    status: "up" | "degraded" | "down";
+                };
+            };
+            /** @enum {string} */
+            status: "ok" | "error" | "degraded" | "shutting_down";
         };
         /** @description LightRAG retrieval sidecar. */
         AdminDependenciesLightrag: {
-            /** @description Whether LIGHTRAG_ENABLED is on for this process. */
+            /** @description Whether the sidecar env toggle is on. */
             enabled: boolean;
+            enableHint: string | null;
+            operatorMessage: string;
+            /** @enum {string} */
+            status: "active" | "inactive" | "degraded" | "blocked";
+            userMessage: string | null;
+        };
+        /** @description Mem0 memory sidecar. */
+        AdminDependenciesMem0: {
+            /** @description Whether the sidecar env toggle is on. */
+            enabled: boolean;
+            enableHint: string | null;
+            operatorMessage: string;
+            /** @enum {string} */
+            status: "active" | "inactive" | "degraded" | "blocked";
+            userMessage: string | null;
+        };
+        /** @description Installed Postgres extensions (vector / pg_trgm / zhparser) and soft-degrade hints for plain PG. */
+        AdminDependenciesPostgresExtensions: {
+            enableHint: string | null;
+            extensions: components["schemas"]["AdminDependenciesPostgresExtensionsExtensions"][];
+            operatorMessage: string;
+            /** @enum {string} */
+            status: "active" | "inactive" | "degraded" | "blocked";
+            userMessage: string | null;
+        };
+        AdminDependenciesPostgresExtensionsExtensions: {
+            /** @enum {string} */
+            name: "vector" | "pg_trgm" | "zhparser";
+            present: boolean;
+            role: string;
         };
         /** @description Semantica ontology sidecar. */
         AdminDependenciesSemantica: {
-            /** @description Whether SEMANTICA_ENABLED is on for this process. */
+            /** @description Whether the sidecar env toggle is on. */
             enabled: boolean;
+            enableHint: string | null;
+            operatorMessage: string;
+            /** @enum {string} */
+            status: "active" | "inactive" | "degraded" | "blocked";
+            userMessage: string | null;
+        };
+        /**
+         * @example {
+         *       "id": "8f1c2f7e-9d1a-4a5b-bc2d-3c4e5f6a7b8c",
+         *       "status": "pending",
+         *       "queued": true
+         *     }
+         */
+        AdminExportRetryResponse: {
+            id: string;
+            queued: boolean;
+            status: string;
+        };
+        AdminKnowledgeImportsSummary: {
+            byStatus: {
+                [key: string]: number;
+            };
+            generatedAt: string;
+            recent: components["schemas"]["AdminKnowledgeImportsSummaryRecent"][];
+            total: number;
+        };
+        AdminKnowledgeImportsSummaryRecent: {
+            createdAt: string;
+            id: string;
+            importedRowCount: number | null;
+            rejectedRowCount: number | null;
+            sourceKey: string;
+            sourceName: string;
+            status: string;
         };
         AdminLegalDocument: {
             contentEn: string;
@@ -3195,6 +4568,27 @@ export type components = {
             updatedAt: string;
         };
         AdminLegalDocumentList: components["schemas"]["AdminLegalDocumentItem"][];
+        /**
+         * @example {
+         *       "workspace": "qa",
+         *       "dryRun": false,
+         *       "reset": true,
+         *       "deleted": 0,
+         *       "enqueued": 120,
+         *       "eligible": 120,
+         *       "generatedAt": "2026-01-15T08:30:00.000Z"
+         *     }
+         */
+        AdminLightragReindexResponse: {
+            deleted: number;
+            dryRun: boolean;
+            eligible: number;
+            enqueued: number;
+            generatedAt: string;
+            reset: boolean;
+            /** @enum {string} */
+            workspace: "qa" | "leaflet";
+        };
         AdminMetricsOverview: {
             /**
              * Format: date-time
@@ -3212,6 +4606,48 @@ export type components = {
             suspended: number;
             /** @example 1280 */
             total: number;
+        };
+        AdminNotificationSendResponse: {
+            results: components["schemas"]["AdminNotificationSendResponseResults"][];
+            sentAt: string;
+        };
+        AdminNotificationSendResponseResults: {
+            error: string | null;
+            /** @enum {string} */
+            inApp: "created" | "failed";
+            notificationId: string | null;
+            /** @enum {string} */
+            push: "skipped" | "sent" | "not_configured" | "failed";
+            userId: string;
+        };
+        AdminPushDeliveryListResponse: {
+            items: components["schemas"]["AdminPushDeliveryListResponseItems"][];
+            limit: number;
+            page: number;
+            total: number;
+        };
+        AdminPushDeliveryListResponseItems: {
+            attempts: number;
+            batchId: string;
+            /** Format: date-time */
+            createdAt: string;
+            errorMessage: string | null;
+            id: string;
+            /** Format: date-time */
+            lastAttemptAt: string;
+            notificationId: string | null;
+            /** @enum {string} */
+            status: "sent" | "failed" | "not_configured" | "skipped" | "pending";
+            title: string;
+            userEmail: string | null;
+            userId: string;
+        };
+        AdminPushRetryResponse: {
+            attempts: number;
+            errorMessage: string | null;
+            id: string;
+            /** @enum {string} */
+            status: "sent" | "failed" | "not_configured" | "skipped" | "pending";
         };
         AdminQaChunk: {
             answer: string;
@@ -3275,6 +4711,40 @@ export type components = {
         AdminResourceRow: {
             [key: string]: unknown;
         };
+        /**
+         * @example {
+         *       "dryRun": true,
+         *       "categories": {
+         *         "expiredSessions": 2,
+         *         "readNotifications": 18,
+         *         "expiredFeedback": 0,
+         *         "productEventLog": 140,
+         *         "softDeletedAccounts": 1
+         *       },
+         *       "generatedAt": "2026-01-15T08:30:00.000Z"
+         *     }
+         */
+        AdminRetentionRunResponse: {
+            categories: {
+                [key: string]: number;
+            };
+            dryRun: boolean;
+            generatedAt: string;
+        };
+        AdminRuntimeConfigSnapshot: {
+            generatedAt: string;
+            promptFingerprints: {
+                [key: string]: string | null;
+            };
+            revision: string | null;
+            seq: number;
+            /** @enum {string} */
+            source: "env" | "remote" | "local-cache";
+            values: {
+                [key: string]: unknown;
+            };
+            version: string;
+        };
         AdminSafetyTip: {
             /** @example dosage */
             category: string;
@@ -3306,6 +4776,61 @@ export type components = {
             updatedAt: string;
         };
         AdminSafetyTipList: components["schemas"]["AdminSafetyTipItem"][];
+        AdminShareListResponse: {
+            items: components["schemas"]["AdminShareListResponseItems"][];
+            limit: number;
+            page: number;
+            total: number;
+        };
+        AdminShareListResponseItems: {
+            accessCount: number;
+            createdAt: string;
+            eventId: string | null;
+            expiresAt: string;
+            id: string;
+            revokedAt: string | null;
+            /** @enum {string} */
+            status: "active" | "revoked" | "expired";
+            /** Format: email */
+            userEmail: string | null;
+            userId: string;
+        };
+        AdminSkillListResponse: {
+            items: components["schemas"]["AdminSkillListResponseItems"][];
+            limit: number;
+            page: number;
+            total: number;
+        };
+        AdminSkillListResponseItems: {
+            bodyChars: number;
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            enabled: boolean;
+            id: string;
+            name: string;
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: email */
+            userEmail: string | null;
+            userId: string;
+        };
+        AdminSkillSummary: {
+            bodyChars: number;
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            enabled: boolean;
+            id: string;
+            name: string;
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: email */
+            userEmail: string | null;
+            userId: string;
+        };
         AdminUserListResponse: {
             items: components["schemas"]["AdminUserListResponseItems"][];
             limit: number;
@@ -3622,16 +5147,25 @@ export type components = {
             assistantEnabled: boolean;
             /** @description Whether cross-conversation assistant memory reuse is enabled for this user. */
             assistantMemoryEnabled: boolean;
-            /** @description Whether the configured chat model role exists server-side. */
+            /** @description Whether the current user has an effective constructible chat model (user-configured or deployment default). */
             chatModelConfigured: boolean;
+            /** @description Deployment-level capability notices (sidecars off, model missing, etc.). */
+            deploymentNotices: components["schemas"]["AssistantCapabilitiesResponseDeploymentNotices"][];
             /** @description Connectors attached for this user, including the builtin map server when configured. */
             externalServers: components["schemas"]["AssistantCapabilitiesResponseExternalServers"][];
+            /** @description Input modalities accepted by the effective usable model. */
+            inputModalities: ("text" | "image")[];
             /** @description Whether an actual end-user chat interaction route is ready to be exposed. */
             interactiveChatReady: boolean;
             /** @description Whether the LangGraph orchestration foundation is active. */
             langGraphReady: boolean;
             /** @description Whether the frontend should expect Markdown output and render it faithfully. */
             markdownRenderingRecommended: boolean;
+            /** @description Whether the Mem0 memory sidecar is enabled and credentialed on this deployment. */
+            memoryAvailable: boolean;
+            /** @description Stable code when user memory is on but the sidecar is off (e.g. memory_disabled); clients localize by code. */
+            memoryUnavailableReason: string | null;
+            model: components["schemas"]["AssistantCapabilitiesResponseModel"];
             /**
              * @description Current backend rollout phase for the assistant.
              * @enum {string}
@@ -3664,16 +5198,43 @@ export type components = {
             /** @description Whether the assistant may read sleep records and summaries. */
             sleepRecords: boolean;
         };
+        AssistantCapabilitiesResponseDeploymentNotices: {
+            /** @description Stable notice code for client l10n. */
+            code: string;
+            /** @description English fallback prose; not a substitute for client l10n. */
+            message: string;
+        };
         AssistantCapabilitiesResponseExternalServers: {
             displayName: string;
             slug: string;
             /** @enum {string} */
-            status: "ready" | "unreachable" | "auth_expired";
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
             tools: components["schemas"]["AssistantCapabilitiesResponseExternalServersTools"][];
         };
         AssistantCapabilitiesResponseExternalServersTools: {
             enabled: boolean;
             name: string;
+        };
+        /** @description Effective model description for this user; null when no model is configured. */
+        AssistantCapabilitiesResponseModel: {
+            availableEfforts: string[];
+            capabilities: components["schemas"]["AssistantCapabilitiesResponseModelCapabilities"];
+            configVersion: string | null;
+            defaultEffort: string | null;
+            modelId: string | null;
+            modelName: string | null;
+            providerName: string | null;
+            reasoningEffort: string | null;
+            /** @enum {string} */
+            source: "operator" | "user";
+            unavailableReason: string | null;
+            usable: boolean;
+        } | null;
+        AssistantCapabilitiesResponseModelCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
         };
         AssistantCapabilitiesResponseSkills: {
             description: string;
@@ -3682,11 +5243,13 @@ export type components = {
             slug: string;
         };
         AssistantCapabilitiesResponseTools: {
+            /** @description English fallback prose when disabled; clients should localize disabledReason first. */
+            disabledMessage: string | null;
             /**
              * @description Why the tool is currently disabled, or null when enabled.
              * @enum {string|null}
              */
-            disabledReason: "chat_disabled" | "context_disabled" | "model_not_configured" | "not_implemented" | "retrieval_unavailable" | "connector_unavailable" | "connector_auth_expired" | null;
+            disabledReason: "chat_disabled" | "context_disabled" | "model_not_configured" | "model_auth_required" | "model_tool_unsupported" | "not_implemented" | "retrieval_unavailable" | "ontology_unavailable" | "hypergraph_unavailable" | "connector_unavailable" | "connector_auth_expired" | null;
             /** @description Whether this tool is currently executable for this user. */
             enabled: boolean;
             /** @description Whether the server has already implemented this tool beyond planning/foundation wiring. */
@@ -3744,10 +5307,15 @@ export type components = {
             updatedAt: string;
         } | null;
         AssistantConversationDataMessages: {
+            /** @description Private attachment ids attached to this user message. */
+            attachmentIds: string[];
+            /** @description Attachment descriptors with fresh signed URLs or placeholders. */
+            attachments: components["schemas"]["AssistantConversationDataMessagesAttachments"][];
             /** @description Persisted Markdown-ready message content. */
             content: string;
             /** @description ISO-8601 timestamp when the message was created. */
             createdAt: string;
+            generatedBy: components["schemas"]["AssistantConversationDataMessagesGeneratedBy"];
             /**
              * @description Persisted conversation role visible to the client.
              * @enum {string}
@@ -3756,6 +5324,25 @@ export type components = {
             /** @description Tool names recorded for this message. Non-empty for assistant messages that used tools. */
             usedTools: string[];
         };
+        AssistantConversationDataMessagesAttachments: {
+            contentType: string | null;
+            id: string;
+            sizeBytes: number | null;
+            /** @enum {string} */
+            status: "ready" | "unavailable";
+            url: string | null;
+        };
+        /** @description Model provenance for assistant messages; null for user or legacy messages. */
+        AssistantConversationDataMessagesGeneratedBy: {
+            /** @description Upstream model identifier used for this reply. */
+            modelId: string;
+            /** @description Display name of the model used for this reply. */
+            modelName: string;
+            /** @description Display name of the provider used for this reply. */
+            providerName: string;
+            /** @description Effective reasoning effort, or null when the model default applied. */
+            reasoningEffort: string | null;
+        } | null;
         AssistantConversationResponse: {
             /** @description ISO-8601 creation timestamp. */
             createdAt: string;
@@ -3776,10 +5363,15 @@ export type components = {
             updatedAt: string;
         };
         AssistantConversationResponseMessages: {
+            /** @description Private attachment ids attached to this user message. */
+            attachmentIds: string[];
+            /** @description Attachment descriptors with fresh signed URLs or placeholders. */
+            attachments: components["schemas"]["AssistantConversationResponseMessagesAttachments"][];
             /** @description Persisted Markdown-ready message content. */
             content: string;
             /** @description ISO-8601 timestamp when the message was created. */
             createdAt: string;
+            generatedBy: components["schemas"]["AssistantConversationResponseMessagesGeneratedBy"];
             /**
              * @description Persisted conversation role visible to the client.
              * @enum {string}
@@ -3788,6 +5380,25 @@ export type components = {
             /** @description Tool names recorded for this message. Non-empty for assistant messages that used tools. */
             usedTools: string[];
         };
+        AssistantConversationResponseMessagesAttachments: {
+            contentType: string | null;
+            id: string;
+            sizeBytes: number | null;
+            /** @enum {string} */
+            status: "ready" | "unavailable";
+            url: string | null;
+        };
+        /** @description Model provenance for assistant messages; null for user or legacy messages. */
+        AssistantConversationResponseMessagesGeneratedBy: {
+            /** @description Upstream model identifier used for this reply. */
+            modelId: string;
+            /** @description Display name of the model used for this reply. */
+            modelName: string;
+            /** @description Display name of the provider used for this reply. */
+            providerName: string;
+            /** @description Effective reasoning effort, or null when the model default applied. */
+            reasoningEffort: string | null;
+        } | null;
         /** @description Recent assistant conversation summaries. */
         AssistantConversationSummary: components["schemas"]["AssistantConversationSummaryItem"][];
         AssistantConversationSummaryItem: {
@@ -3806,6 +5417,15 @@ export type components = {
             title: string | null;
             /** @description ISO-8601 update timestamp. */
             updatedAt: string;
+        };
+        AttachmentResponse: {
+            contentType: string;
+            /** @example att_9f2c1e4a7b8d4c6e */
+            id: string;
+            sizeBytes: number;
+            /** @enum {string} */
+            status: "ready";
+            url: string;
         };
         CaptchaResponse: {
             /**
@@ -3832,6 +5452,83 @@ export type components = {
             newPassword: string;
             /** @description 当前密码（敏感操作再认证用） */
             password: string;
+        };
+        /** @description Bindings for the authenticated user. */
+        ChannelBindingListResponse: {
+            items: components["schemas"]["ChannelBindingListResponseItems"][];
+        };
+        /** @description One user↔platform binding. */
+        ChannelBindingListResponseItems: {
+            channel: string;
+            conversationId: string | null;
+            enabled: boolean;
+            /** Format: uuid */
+            id: string;
+            platformConversationId: string | null;
+            platformUserId: string;
+            updatedAt: string;
+        };
+        /** @description Bot credentials for the authenticated user. */
+        ChannelBotListResponse: {
+            items: components["schemas"]["ChannelBotListResponseItems"][];
+        };
+        /** @description Bot credential metadata without secret plaintext. */
+        ChannelBotListResponseItems: {
+            channel: string;
+            config: {
+                [key: string]: unknown;
+            } | null;
+            enabled: boolean;
+            hasSecrets: boolean;
+            /** Format: uuid */
+            id: string;
+            updatedAt: string;
+        };
+        /** @description Bot credential metadata without secret plaintext. */
+        ChannelBotResponse: {
+            channel: string;
+            config: {
+                [key: string]: unknown;
+            } | null;
+            enabled: boolean;
+            hasSecrets: boolean;
+            /** Format: uuid */
+            id: string;
+            updatedAt: string;
+        };
+        /** @description Official IM channel directory. */
+        ChannelDirectoryResponse: {
+            items: components["schemas"]["ChannelDirectoryResponseItems"][];
+        };
+        /** @description One official IM channel from the QwenPaw catalog. */
+        ChannelDirectoryResponseItems: {
+            /** @example feishu */
+            id: string;
+            name: components["schemas"]["ChannelDirectoryResponseItemsName"];
+            /** @example feishu */
+            pluginId: string;
+            /** @example 0.1.5 */
+            version: string;
+        };
+        ChannelDirectoryResponseItemsName: {
+            en: string;
+            zh: string;
+        };
+        /** @description Short-lived pairing code for IM bind. */
+        ChannelPairingResponse: {
+            /** @example feishu */
+            channel: string;
+            /** @example abcd1234 */
+            code: string;
+            /** @example 2026-12-18T12:00:00.000Z */
+            expiresAt: string;
+        };
+        /** @description Assistant turn result for the channel sidecar. */
+        ChannelTurnResponse: {
+            /** @example 你好，我是 Lucent 助手。 */
+            content: string;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            conversationId: string;
         };
         ClinicSummaryExportJobResponse: {
             /**
@@ -4061,6 +5758,90 @@ export type components = {
             code: string;
             state: string;
         };
+        ConfiguredModelListResponse: {
+            items: components["schemas"]["ConfiguredModelListResponseItems"][];
+            nextCursor: string | null;
+        };
+        ConfiguredModelListResponseItems: {
+            capabilities: components["schemas"]["ConfiguredModelListResponseItemsCapabilities"];
+            catalogVersion: string | null;
+            configVersion: number;
+            contextWindow: number | null;
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            displayName: string;
+            id: string;
+            maxOutputTokens: number | null;
+            /** @enum {string} */
+            protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+            providerId: string;
+            templateModelId: string | null;
+            thinking: components["schemas"]["ConfiguredModelListResponseItemsThinking"];
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+            wireModelId: string;
+        };
+        ConfiguredModelListResponseItemsCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
+        };
+        ConfiguredModelListResponseItemsThinking: {
+            /** @enum {string|null} */
+            defaultEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            levels: components["schemas"]["ConfiguredModelListResponseItemsThinkingLevels"][];
+            supported: boolean;
+        };
+        ConfiguredModelListResponseItemsThinkingLevels: {
+            /** @enum {string} */
+            effort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            wire: string | null;
+        };
+        ConfiguredModelResponse: {
+            capabilities: components["schemas"]["ConfiguredModelResponseCapabilities"];
+            catalogVersion: string | null;
+            configVersion: number;
+            contextWindow: number | null;
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            displayName: string;
+            id: string;
+            maxOutputTokens: number | null;
+            /** @enum {string} */
+            protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+            providerId: string;
+            templateModelId: string | null;
+            thinking: components["schemas"]["ConfiguredModelResponseThinking"];
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+            wireModelId: string;
+        };
+        ConfiguredModelResponseCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
+        };
+        ConfiguredModelResponseThinking: {
+            /** @enum {string|null} */
+            defaultEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            levels: components["schemas"]["ConfiguredModelResponseThinkingLevels"][];
+            supported: boolean;
+        };
+        ConfiguredModelResponseThinkingLevels: {
+            /** @enum {string} */
+            effort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            wire: string | null;
+        };
+        ConfiguredModelTestResponse: {
+            classification: string;
+            latencyMs: number;
+            modelId: string | null;
+            modelName: string | null;
+            ok: boolean;
+            providerName: string | null;
+        };
         ConfirmProposalRequest: {
             /**
              * @example approved
@@ -4116,6 +5897,84 @@ export type components = {
              */
             deleted: true;
         };
+        ConnectorExportResponse: {
+            mcpServers: {
+                [key: string]: {
+                    /**
+                     * @example streamable-http
+                     * @enum {string}
+                     */
+                    transport?: "streamable-http" | "sse";
+                    /** @example https://mcp.example.com/mcp */
+                    url: string;
+                };
+            };
+        };
+        ConnectorImportResponse: {
+            items: components["schemas"]["ConnectorImportResponseItems"][];
+            rejected: components["schemas"]["ConnectorImportResponseRejected"][];
+        };
+        ConnectorImportResponseItems: {
+            /**
+             * @example token
+             * @enum {string}
+             */
+            authMode: "none" | "token" | "oauth";
+            /** @example 2026-12-03T04:00:00.000Z */
+            createdAt: string;
+            /** @example Notes */
+            displayName: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example true */
+            hasCredential: boolean;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            id: string;
+            /** @enum {string} */
+            kind: "mcp";
+            /** @example null */
+            lastError: string | null;
+            /** @example 2026-12-13T04:00:00.000Z */
+            lastProbedAt: string | null;
+            /** @example false */
+            requireConfirm: boolean;
+            /** @example notes */
+            slug: string;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            /** @example 10000 */
+            timeoutMs: number | null;
+            /**
+             * @example [
+             *       "create_note"
+             *     ]
+             */
+            toolAllowList: string[] | null;
+            /**
+             * @example [
+             *       "dangerous_tool"
+             *     ]
+             */
+            toolDenyList: string[] | null;
+            /**
+             * @example streamable-http
+             * @enum {string}
+             */
+            transport: "streamable-http" | "sse";
+            /** @example 2026-12-03T04:00:00.000Z */
+            updatedAt: string;
+            /** @example https://mcp.example.com/mcp */
+            url: string;
+        };
+        ConnectorImportResponseRejected: {
+            /** @example playwright */
+            name: string;
+            /** @example Lucent only supports remote URL MCP servers. */
+            reason: string;
+        };
         ConnectorListResponse: {
             items: components["schemas"]["ConnectorListResponseItems"][];
         };
@@ -4131,10 +5990,16 @@ export type components = {
             displayName: string;
             /** @example true */
             enabled: boolean;
+            /** @example true */
+            hasCredential: boolean;
             /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
             id: string;
             /** @enum {string} */
             kind: "mcp";
+            /** @example null */
+            lastError: string | null;
+            /** @example 2026-12-13T04:00:00.000Z */
+            lastProbedAt: string | null;
             /** @example false */
             requireConfirm: boolean;
             /** @example notes */
@@ -4143,13 +6008,21 @@ export type components = {
              * @example ready
              * @enum {string}
              */
-            status: "ready" | "unreachable" | "auth_expired";
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            /** @example 10000 */
+            timeoutMs: number | null;
             /**
              * @example [
              *       "create_note"
              *     ]
              */
             toolAllowList: string[] | null;
+            /**
+             * @example [
+             *       "dangerous_tool"
+             *     ]
+             */
+            toolDenyList: string[] | null;
             /**
              * @example streamable-http
              * @enum {string}
@@ -4175,6 +6048,77 @@ export type components = {
             /** @example tK3n0Vd8Yb2Qr4Xs7Lc1Aw9Ze6 */
             state: string;
         };
+        ConnectorProbeResponse: {
+            connector: components["schemas"]["ConnectorProbeResponseConnector"];
+            /** @example null */
+            error: string | null;
+            /** @example true */
+            ok: boolean;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            /** @example 3 */
+            toolCount: number;
+            /** @example false */
+            toolsPreserved: boolean;
+        };
+        ConnectorProbeResponseConnector: {
+            /**
+             * @example token
+             * @enum {string}
+             */
+            authMode: "none" | "token" | "oauth";
+            /** @example 2026-12-03T04:00:00.000Z */
+            createdAt: string;
+            /** @example Notes */
+            displayName: string;
+            /** @example true */
+            enabled: boolean;
+            /** @example true */
+            hasCredential: boolean;
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            id: string;
+            /** @enum {string} */
+            kind: "mcp";
+            /** @example null */
+            lastError: string | null;
+            /** @example 2026-12-13T04:00:00.000Z */
+            lastProbedAt: string | null;
+            /** @example false */
+            requireConfirm: boolean;
+            /** @example notes */
+            slug: string;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            /** @example 10000 */
+            timeoutMs: number | null;
+            /**
+             * @example [
+             *       "create_note"
+             *     ]
+             */
+            toolAllowList: string[] | null;
+            /**
+             * @example [
+             *       "dangerous_tool"
+             *     ]
+             */
+            toolDenyList: string[] | null;
+            /**
+             * @example streamable-http
+             * @enum {string}
+             */
+            transport: "streamable-http" | "sse";
+            /** @example 2026-12-03T04:00:00.000Z */
+            updatedAt: string;
+            /** @example https://mcp.example.com/mcp */
+            url: string;
+        };
         ConnectorResponse: {
             /**
              * @example token
@@ -4187,10 +6131,16 @@ export type components = {
             displayName: string;
             /** @example true */
             enabled: boolean;
+            /** @example true */
+            hasCredential: boolean;
             /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
             id: string;
             /** @enum {string} */
             kind: "mcp";
+            /** @example null */
+            lastError: string | null;
+            /** @example 2026-12-13T04:00:00.000Z */
+            lastProbedAt: string | null;
             /** @example false */
             requireConfirm: boolean;
             /** @example notes */
@@ -4199,13 +6149,21 @@ export type components = {
              * @example ready
              * @enum {string}
              */
-            status: "ready" | "unreachable" | "auth_expired";
+            status: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+            /** @example 10000 */
+            timeoutMs: number | null;
             /**
              * @example [
              *       "create_note"
              *     ]
              */
             toolAllowList: string[] | null;
+            /**
+             * @example [
+             *       "dangerous_tool"
+             *     ]
+             */
+            toolDenyList: string[] | null;
             /**
              * @example streamable-http
              * @enum {string}
@@ -4411,6 +6369,28 @@ export type components = {
              */
             severity?: "mild" | "moderate" | "severe" | "unknown";
         };
+        CreateAttachmentUploadRequest: {
+            /** @description Declared image MIME type; re-verified from bytes on completion. */
+            contentType: string;
+            /** @description Declared file size in bytes. */
+            sizeBytes: number;
+        };
+        CreateAttachmentUploadResponse: {
+            /** @example att_9f2c1e4a7b8d4c6e */
+            attachmentId: string;
+            contentType: string;
+            expiresAt: string;
+            headers: {
+                [key: string]: string;
+            };
+            maxSizeBytes: number;
+            sizeBytes: number;
+            uploadUrl: string;
+        };
+        CreateChannelPairingCodeRequest: {
+            /** @description Target channel key; omit or empty for any channel. */
+            channel?: string;
+        };
         CreateConditionRequest: {
             /**
              * @description Diagnosis date in YYYY-MM-DD format.
@@ -4434,6 +6414,36 @@ export type components = {
              */
             status?: "active" | "resolved" | "suspected";
         };
+        CreateConfiguredModelRequest: {
+            capabilities?: components["schemas"]["CreateConfiguredModelRequestCapabilities"];
+            contextWindow?: number | null;
+            displayName?: string;
+            maxOutputTokens?: number | null;
+            /** @enum {string} */
+            protocol?: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+            /** Format: uuid */
+            providerId: string;
+            templateModelId?: string | null;
+            thinking?: components["schemas"]["CreateConfiguredModelRequestThinking"];
+            wireModelId: string;
+        };
+        CreateConfiguredModelRequestCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
+        };
+        CreateConfiguredModelRequestThinking: {
+            /** @enum {string|null} */
+            defaultEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            levels: components["schemas"]["CreateConfiguredModelRequestThinkingLevels"][];
+            supported: boolean;
+        };
+        CreateConfiguredModelRequestThinkingLevels: {
+            /** @enum {string} */
+            effort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            wire: string | null;
+        };
         CreateConnectorRequest: {
             /** @enum {string} */
             authMode?: "none" | "token" | "oauth";
@@ -4452,11 +6462,13 @@ export type components = {
             staticHeaders?: {
                 [key: string]: string;
             };
+            timeoutMs?: number | null;
             token?: string;
             /** @enum {string} */
             tokenIn?: "header" | "query";
             tokenName?: string;
             toolAllowList?: string[] | null;
+            toolDenyList?: string[] | null;
             /** @enum {string} */
             transport?: "streamable-http" | "sse";
             url?: string;
@@ -4726,6 +6738,172 @@ export type components = {
             /** @description Date in YYYY-MM-DD format when the reminder starts. */
             startDate?: string | null;
         };
+        CreateModelConnectionRequest: {
+            /** @enum {string} */
+            authMethod: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            cloudConfig?: components["schemas"]["CreateModelConnectionRequestCloudConfig"];
+            credential?: components["schemas"]["CreateModelConnectionRequestCredential"];
+            displayName?: string;
+            modelAllowList?: string[] | null;
+        };
+        CreateModelConnectionRequestCloudConfig: {
+            accountId?: string;
+            audience?: string;
+            externalId?: string;
+            gatewayId?: string;
+            issuer?: string;
+            location?: string;
+            project?: string;
+            region?: string;
+            resourceEndpoint?: string;
+            roleArn?: string;
+            sessionName?: string;
+            tenantId?: string;
+            workspaceId?: string;
+        };
+        CreateModelConnectionRequestCredential: {
+            accessKeyId?: string;
+            accessToken?: string;
+            apiKey?: string;
+            clientAssertion?: string;
+            clientId?: string;
+            clientSecret?: string;
+            expiresAt?: number;
+            externalId?: string;
+            federationToken?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            idToken?: string;
+            profileName?: string;
+            refreshToken?: string;
+            roleArn?: string;
+            secretAccessKey?: string;
+            serviceAccountJson?: string;
+            sessionToken?: string;
+            sourceAccessKeyId?: string;
+            sourceClientId?: string;
+            sourceClientSecret?: string;
+            sourceRefreshToken?: string;
+            sourceSecretAccessKey?: string;
+            sourceSessionToken?: string;
+            subjectToken?: string;
+            tenantId?: string;
+            tokenType?: string;
+            webIdentityToken?: string;
+        };
+        CreateModelProviderRequest: {
+            baseUrl?: string | null;
+            config?: components["schemas"]["CreateModelProviderRequestConfig"];
+            connection?: components["schemas"]["CreateModelProviderRequestConnection"];
+            credentialHeaderNames?: string[];
+            displayName?: string;
+            models?: components["schemas"]["CreateModelProviderRequestModels"][];
+            /** @enum {string|null} */
+            protocol?: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages" | null;
+            templateKey?: string | null;
+        };
+        CreateModelProviderRequestConfig: {
+            accountId?: string;
+            apiVersion?: string;
+            audience?: string;
+            deploymentMap?: {
+                [key: string]: string;
+            };
+            externalId?: string;
+            gatewayId?: string;
+            issuer?: string;
+            location?: string;
+            organization?: string;
+            profile?: string;
+            project?: string;
+            region?: string;
+            resourceEndpoint?: string;
+            roleArn?: string;
+            tenantId?: string;
+        };
+        CreateModelProviderRequestConnection: {
+            /** @enum {string} */
+            authMethod: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            cloudConfig?: components["schemas"]["CreateModelProviderRequestConnectionCloudConfig"];
+            credential?: components["schemas"]["CreateModelProviderRequestConnectionCredential"];
+            displayName?: string;
+            modelAllowList?: string[] | null;
+        };
+        CreateModelProviderRequestConnectionCloudConfig: {
+            accountId?: string;
+            audience?: string;
+            externalId?: string;
+            gatewayId?: string;
+            issuer?: string;
+            location?: string;
+            project?: string;
+            region?: string;
+            resourceEndpoint?: string;
+            roleArn?: string;
+            sessionName?: string;
+            tenantId?: string;
+            workspaceId?: string;
+        };
+        CreateModelProviderRequestConnectionCredential: {
+            accessKeyId?: string;
+            accessToken?: string;
+            apiKey?: string;
+            clientAssertion?: string;
+            clientId?: string;
+            clientSecret?: string;
+            expiresAt?: number;
+            externalId?: string;
+            federationToken?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            idToken?: string;
+            profileName?: string;
+            refreshToken?: string;
+            roleArn?: string;
+            secretAccessKey?: string;
+            serviceAccountJson?: string;
+            sessionToken?: string;
+            sourceAccessKeyId?: string;
+            sourceClientId?: string;
+            sourceClientSecret?: string;
+            sourceRefreshToken?: string;
+            sourceSecretAccessKey?: string;
+            sourceSessionToken?: string;
+            subjectToken?: string;
+            tenantId?: string;
+            tokenType?: string;
+            webIdentityToken?: string;
+        };
+        CreateModelProviderRequestModels: {
+            capabilities?: components["schemas"]["CreateModelProviderRequestModelsCapabilities"];
+            contextWindow?: number | null;
+            displayName?: string;
+            maxOutputTokens?: number | null;
+            /** @enum {string} */
+            protocol?: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+            templateModelId?: string | null;
+            thinking?: components["schemas"]["CreateModelProviderRequestModelsThinking"];
+            wireModelId: string;
+        };
+        CreateModelProviderRequestModelsCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
+        };
+        CreateModelProviderRequestModelsThinking: {
+            /** @enum {string|null} */
+            defaultEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            levels: components["schemas"]["CreateModelProviderRequestModelsThinkingLevels"][];
+            supported: boolean;
+        };
+        CreateModelProviderRequestModelsThinkingLevels: {
+            /** @enum {string} */
+            effort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            wire: string | null;
+        };
         CreateNotificationRequest: {
             /** @description Action route target for the frontend. */
             action?: string | null;
@@ -4763,6 +6941,9 @@ export type components = {
              * @enum {string}
              */
             range?: "last_7_days" | "last_30_days";
+        };
+        CreateRunnerPairingCodeRequest: {
+            approvedCapabilities?: string[];
         };
         CreateSkillRequest: {
             allowedTools?: string[] | null;
@@ -5073,11 +7254,48 @@ export type components = {
             /** @description Image width in pixels. */
             width: number | null;
         };
+        DecideRunnerApprovalRequest: {
+            /**
+             * @example allow-once
+             * @enum {string}
+             */
+            decision: "allow-once" | "allow-always" | "deny";
+        };
+        DecideRunnerApprovalResponse: {
+            /**
+             * @example allow-once
+             * @enum {string}
+             */
+            decision: "allow-once" | "allow-always" | "deny";
+            /** @example sha256hex… */
+            fingerprint: string;
+            /** @example a1b2c3d4-e5f6-7890-abcd-ef1234567890 */
+            id: string;
+            /**
+             * @example runner
+             * @enum {string}
+             */
+            kind: "runner" | "connector";
+            /** @example ls -la */
+            summary: string;
+            /** @example system_run */
+            toolName: string;
+        };
         DeleteAccountRequest: {
             /** @description 邮箱验证码（OAuth-only 用户使用此方式确认注销） */
             code?: string;
             /** @description 当前密码（有密码的用户使用此方式确认注销） */
             password?: string;
+        };
+        DiscoverModelsRequest: {
+            apiKey?: string;
+            baseUrl: string;
+            cursor?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
         };
         DoseLogListResponse: {
             /** @description Dose logs for the date. */
@@ -6063,13 +8281,19 @@ export type components = {
         ImportConnectorsRequest: {
             mcpServers: {
                 [key: string]: {
+                    args?: string[];
+                    command?: string;
                     /** @description Non-secret request headers. */
                     headers?: {
                         [key: string]: string;
                     };
                     /** @enum {string} */
                     transport?: "streamable-http" | "sse";
-                    url: string;
+                    /** @enum {string} */
+                    type?: "http" | "sse" | "streamable-http" | "stdio" | "local" | "remote";
+                    url?: string;
+                } & {
+                    [key: string]: unknown;
                 };
             };
         };
@@ -6101,6 +8325,32 @@ export type components = {
             sources: string[];
             /** @description MedDRA term type (LLT today). */
             termType: string;
+        };
+        InvokeRunnerRequest: {
+            command: string;
+            params?: {
+                [key: string]: unknown;
+            };
+            timeoutMs?: number;
+        };
+        InvokeRunnerResponse: {
+            error?: components["schemas"]["InvokeRunnerResponseError"];
+            /** @example inv_9f2c1e4a7b8d4c6e */
+            id: string;
+            /** @example true */
+            ok: boolean;
+            /**
+             * @example {
+             *       "entries": []
+             *     }
+             */
+            result?: unknown;
+        };
+        InvokeRunnerResponseError: {
+            /** @example OFFLINE */
+            code: string;
+            /** @example runner offline */
+            message: string;
         };
         /** @description All stored layouts of the authenticated user. */
         LayoutListResponse: {
@@ -7331,6 +9581,252 @@ export type components = {
             /** @description Transporter display name. */
             transporterName: string;
         };
+        ModelCatalogListResponse: {
+            items: components["schemas"]["ModelCatalogListResponseItems"][];
+            nextCursor: string | null;
+        };
+        ModelCatalogListResponseItems: {
+            apiKey: boolean;
+            authMethods: ("none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token")[];
+            catalogVersion: string;
+            defaultBaseUrl: string | null;
+            key: string;
+            modelCount: number;
+            name: string;
+            oauth: components["schemas"]["ModelCatalogListResponseItemsOauth"];
+        };
+        ModelCatalogListResponseItemsOauth: {
+            isSubscription: boolean;
+            loginLabel?: string;
+            name: string;
+            signedInLabel?: string;
+        } | null;
+        ModelCatalogTemplateResponse: {
+            apiKey: boolean;
+            authMethods: ("none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token")[];
+            authOptions: components["schemas"]["ModelCatalogTemplateResponseAuthOptions"][];
+            catalogVersion: string;
+            configFields: string[];
+            defaultBaseUrl: string | null;
+            key: string;
+            modelCount: number;
+            models: components["schemas"]["ModelCatalogTemplateResponseModels"][];
+            name: string;
+            oauth: components["schemas"]["ModelCatalogTemplateResponseOauth"];
+        };
+        ModelCatalogTemplateResponseAuthOptions: {
+            configFields: string[];
+            label: string;
+            /** @enum {string} */
+            method: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            secretFields: string[];
+        };
+        ModelCatalogTemplateResponseModels: {
+            capabilities: components["schemas"]["ModelCatalogTemplateResponseModelsCapabilities"];
+            contextWindow: number | null;
+            id: string;
+            maxOutputTokens: number | null;
+            name: string;
+            /** @enum {string} */
+            protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+            thinking: components["schemas"]["ModelCatalogTemplateResponseModelsThinking"];
+        };
+        ModelCatalogTemplateResponseModelsCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
+        };
+        ModelCatalogTemplateResponseModelsThinking: {
+            /** @enum {string|null} */
+            defaultEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            levels: components["schemas"]["ModelCatalogTemplateResponseModelsThinkingLevels"][];
+            supported: boolean;
+        };
+        ModelCatalogTemplateResponseModelsThinkingLevels: {
+            /** @enum {string} */
+            effort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            wire: string | null;
+        };
+        ModelCatalogTemplateResponseOauth: {
+            isSubscription: boolean;
+            loginLabel?: string;
+            name: string;
+            signedInLabel?: string;
+        } | null;
+        ModelConnectionResponse: {
+            /** @enum {string} */
+            authMethod: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            cloudConfig: {
+                [key: string]: string;
+            };
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            credentialVersion: number;
+            /** @description ISO 8601 timestamp. */
+            disconnectedAt: string | null;
+            displayName: string;
+            /** @description ISO 8601 timestamp. */
+            expiresAt: string | null;
+            hasCredential: boolean;
+            id: string;
+            identitySummary: string | null;
+            /** @description ISO 8601 timestamp. */
+            lastVerifiedAt: string | null;
+            modelAllowList: string[] | null;
+            /** @enum {string} */
+            status: "active" | "expired" | "needs_reauth" | "disconnected" | "unavailable";
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+        };
+        ModelDiscoveryResponse: {
+            classification: string | null;
+            items: components["schemas"]["ModelDiscoveryResponseItems"][];
+            nextCursor: string | null;
+            ok: boolean;
+            supported: boolean;
+        };
+        ModelDiscoveryResponseItems: {
+            displayName: string | null;
+            id: string;
+        };
+        ModelOAuthAttemptReservedResponse: {
+            /** @example oauth_9f2c1e4a7b8d4c6e */
+            attemptId: string;
+            /**
+             * @example false
+             * @enum {boolean}
+             */
+            available: false;
+            /** @enum {string} */
+            reason: "oauth_not_supported";
+            status: string;
+        };
+        ModelOAuthUnavailableResponse: {
+            /**
+             * @example false
+             * @enum {boolean}
+             */
+            available: false;
+            /** @example conn_9f2c1e4a7b8d4c6e */
+            connectionId: string;
+            /** @enum {string} */
+            reason: "oauth_not_supported";
+        };
+        ModelProviderListResponse: {
+            items: components["schemas"]["ModelProviderListResponseItems"][];
+            nextCursor: string | null;
+        };
+        ModelProviderListResponseItems: {
+            baseUrl: string | null;
+            config: {
+                [key: string]: unknown;
+            };
+            configVersion: number;
+            connections: components["schemas"]["ModelProviderListResponseItemsConnections"][];
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            credentialHeaderNames: string[];
+            displayName: string;
+            id: string;
+            /** @enum {string|null} */
+            protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages" | null;
+            templateKey: string | null;
+            templateVersion: string | null;
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+        };
+        ModelProviderListResponseItemsConnections: {
+            /** @enum {string} */
+            authMethod: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            cloudConfig: {
+                [key: string]: string;
+            };
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            credentialVersion: number;
+            /** @description ISO 8601 timestamp. */
+            disconnectedAt: string | null;
+            displayName: string;
+            /** @description ISO 8601 timestamp. */
+            expiresAt: string | null;
+            hasCredential: boolean;
+            id: string;
+            identitySummary: string | null;
+            /** @description ISO 8601 timestamp. */
+            lastVerifiedAt: string | null;
+            modelAllowList: string[] | null;
+            /** @enum {string} */
+            status: "active" | "expired" | "needs_reauth" | "disconnected" | "unavailable";
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+        };
+        ModelProviderResponse: {
+            baseUrl: string | null;
+            config: {
+                [key: string]: unknown;
+            };
+            configVersion: number;
+            connections: components["schemas"]["ModelProviderResponseConnections"][];
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            credentialHeaderNames: string[];
+            displayName: string;
+            id: string;
+            /** @enum {string|null} */
+            protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages" | null;
+            templateKey: string | null;
+            templateVersion: string | null;
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+        };
+        ModelProviderResponseConnections: {
+            /** @enum {string} */
+            authMethod: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            cloudConfig: {
+                [key: string]: string;
+            };
+            /** @description ISO 8601 timestamp. */
+            createdAt: string;
+            credentialVersion: number;
+            /** @description ISO 8601 timestamp. */
+            disconnectedAt: string | null;
+            displayName: string;
+            /** @description ISO 8601 timestamp. */
+            expiresAt: string | null;
+            hasCredential: boolean;
+            id: string;
+            identitySummary: string | null;
+            /** @description ISO 8601 timestamp. */
+            lastVerifiedAt: string | null;
+            modelAllowList: string[] | null;
+            /** @enum {string} */
+            status: "active" | "expired" | "needs_reauth" | "disconnected" | "unavailable";
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string;
+        };
+        ModelProviderTestResponse: {
+            /** @enum {string} */
+            checked: "catalog" | "models" | "none";
+            classification: string;
+            modelCount: number | null;
+            ok: boolean;
+        };
+        ModelResourceDeletedResponse: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+        };
+        ModelSelectionResponse: {
+            configVersion: number | null;
+            modelId: string | null;
+            /** @enum {string|null} */
+            reasoningEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            /** @description ISO 8601 timestamp. */
+            updatedAt: string | null;
+        };
         NotificationDetailResponse: {
             /** @description Action route target for the frontend. */
             action: string | null;
@@ -7377,7 +9873,11 @@ export type components = {
         NotificationSettingsResponse: {
             /** @description Whether the user has a persisted preference row. */
             configured: boolean;
+            dndEndMinutes: number | null;
+            dndStartMinutes: number | null;
+            isDndEnabled: boolean;
             isHealthAlertsEnabled: boolean;
+            isProactiveAssistantEnabled: boolean;
             isSleepReminderEnabled: boolean;
             isWaterRemindersEnabled: boolean;
             isWeeklyInsightEnabled: boolean;
@@ -7404,9 +9904,40 @@ export type components = {
              */
             state: string;
         };
+        PairRunnerRequest: {
+            approvedCapabilities?: string[];
+            capabilities?: string[];
+            code: string;
+            displayName: string;
+            platform: string;
+            protocolVersion?: number;
+        };
+        PairRunnerResponse: {
+            /**
+             * @example [
+             *       "dir.list",
+             *       "file.fetch"
+             *     ]
+             */
+            approvedCapabilities: string[];
+            /** @example 0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e */
+            deviceId: string;
+            /** @example devtok_9f2c1e4a7b8d4c6e */
+            deviceToken: string;
+            /** @example 1 */
+            protocolVersion: number;
+        };
         PatchRequest: {
+            /** @description DND end as minutes after local midnight. */
+            dndEndMinutes?: number | null;
+            /** @description DND start as minutes after local midnight. */
+            dndStartMinutes?: number | null;
+            /** @description Enable do-not-disturb quiet hours for proactive wake. */
+            isDndEnabled?: boolean;
             /** @description Enable health-rule notifications. */
             isHealthAlertsEnabled?: boolean;
+            /** @description Enable proactive assistant follow-ups (tickets wake). */
+            isProactiveAssistantEnabled?: boolean;
             /** @description Enable local bedtime sleep reminders. */
             isSleepReminderEnabled?: boolean;
             /** @description Enable water shortfall notifications. */
@@ -7417,6 +9948,110 @@ export type components = {
             sleepBedtimeMinutes?: number | null;
             /** @description Wake time as minutes after local midnight. */
             sleepWakeTimeMinutes?: number | null;
+        };
+        PatchRunnerRequest: {
+            approvedCapabilities?: string[];
+            displayName?: string;
+            /** @enum {string} */
+            memoryMode?: "none" | "local" | "mem0" | "both";
+            /** @enum {string} */
+            permissionTier?: "full" | "ask" | "restricted";
+            /** @enum {string} */
+            workspacePack?: "openclaw" | "minimal" | "none";
+        };
+        /** @description Official plugin directory filtered for the calling app version. */
+        PluginDirectoryResponse: {
+            /** @description Blocked id/version ranges the client must refuse to enable. */
+            blocked: components["schemas"]["PluginDirectoryResponseBlocked"][];
+            items: components["schemas"]["PluginDirectoryResponseItems"][];
+        };
+        PluginDirectoryResponseBlocked: {
+            id: string;
+            reason: string;
+            versions: string;
+        };
+        /** @description One directory entry after appVersion / pluginApi filtering. */
+        PluginDirectoryResponseItems: {
+            defaultEnabled: boolean;
+            /** @description Locale → display string map. */
+            description?: {
+                [key: string]: string;
+            };
+            /** @example luminous.safety-tip */
+            id: string;
+            /** @enum {string} */
+            kind: "builtin" | "declarative" | "server";
+            /** @example 0.1.0 */
+            minAppVersion: string;
+            /** @description Locale → display string map. */
+            name: {
+                [key: string]: string;
+            };
+            /** @example plugins/luminous.safety-tip/ */
+            path: string;
+            permissions: components["schemas"]["PluginDirectoryResponseItemsPermissions"][];
+            /** @example ^1 */
+            pluginApi: string;
+            /** @example luminous */
+            publisher: string;
+            removable: boolean;
+            safetyCritical: boolean;
+            sha256?: string;
+            signature?: string;
+            /** @enum {string} */
+            tier: "official" | "community" | "private";
+            /** @example 1.0.0 */
+            version: string;
+        };
+        /** @description Permission disclosed at install time. */
+        PluginDirectoryResponseItemsPermissions: {
+            /** @example 加载用药安全提示文案 */
+            reason: string;
+            resources?: string[];
+            /** @example medicine.read */
+            scope: string;
+        };
+        /** @description All plugin install rows for the authenticated user. */
+        PluginInstallListResponse: {
+            items: components["schemas"]["PluginInstallListResponseItems"][];
+        };
+        /** @description One user plugin install/enable record. */
+        PluginInstallListResponseItems: {
+            /** @example true */
+            enabled: boolean;
+            /** @example luminous.ocr */
+            pluginId: string;
+            /**
+             * @description Optimistic-concurrency token; send back as ifVersion.
+             * @example 1
+             */
+            revision: number;
+            /**
+             * @description ISO-8601 timestamp of the last write.
+             * @example 2026-12-17T00:00:00.000Z
+             */
+            updatedAt: string;
+            /** @example 1.0.0 */
+            version: string;
+        };
+        /** @description One user plugin install/enable record. */
+        PluginInstallResponse: {
+            /** @example true */
+            enabled: boolean;
+            /** @example luminous.ocr */
+            pluginId: string;
+            /**
+             * @description Optimistic-concurrency token; send back as ifVersion.
+             * @example 1
+             */
+            revision: number;
+            /**
+             * @description ISO-8601 timestamp of the last write.
+             * @example 2026-12-17T00:00:00.000Z
+             */
+            updatedAt: string;
+            /** @example 1.0.0 */
+            version: string;
         };
         /** @default {} */
         PreviewClinicSummaryRequest: {
@@ -7469,6 +10104,12 @@ export type components = {
              * @example https://api.lumos.example/problems/resource-not-found
              */
             type: string;
+        };
+        PutModelSelectionRequest: {
+            /** Format: uuid */
+            modelId: string | null;
+            /** @enum {string|null} */
+            reasoningEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
         };
         ReactionDrugsResponse: {
             /** @description Drugs whose labels state this reaction, most-labelled first. Sorted by label count, not by importance. */
@@ -7547,6 +10188,10 @@ export type components = {
             scheduledDate: string;
             /** @description Local scheduled time in HH:mm format (24h). */
             scheduledTime: string;
+        };
+        RefreshAdminUserAnalysisRequest: {
+            /** @description Target date in YYYY-MM-DD format. Defaults to backend current day when omitted. */
+            date?: string;
         };
         RefreshResponse: {
             /**
@@ -7631,6 +10276,18 @@ export type components = {
             isEmailVerified: boolean;
             /** @description 昵称 */
             nickname: string | null;
+        };
+        ReindexAdminLightragRequest: {
+            /** @default false */
+            dryRun: boolean;
+            limit?: number;
+            /** @default false */
+            reset: boolean;
+            /**
+             * @default qa
+             * @enum {string}
+             */
+            workspace: "qa" | "leaflet";
         };
         ReminderDeliveryListResponse: {
             /** @description Delivery audit rows. */
@@ -7983,6 +10640,39 @@ export type components = {
              */
             message: string;
         };
+        ResolveChannelBindingRequest: {
+            channel: string;
+            pairingCode?: string;
+            platformConversationId?: string;
+            platformUserId: string;
+        };
+        /** @description Sidecar resolve outcome for one inbound speaker. */
+        ResolveChannelResponse: {
+            /** Format: uuid */
+            bindingId?: string;
+            bound: boolean;
+            channel?: string;
+            conversationId?: string | null;
+            platformUserId?: string;
+            /** @enum {string} */
+            reason?: "unbound" | "disabled" | "unknown_channel" | "invalid_pairing";
+            /** Format: uuid */
+            userId?: string;
+        };
+        RunAdminRetentionRequest: {
+            /** @default true */
+            dryRun: boolean;
+        };
+        RunChannelTurnRequest: {
+            /** Format: uuid */
+            bindingId?: string;
+            conversationId?: string;
+            language?: string;
+            platformConversationId?: string;
+            text: string;
+            /** Format: uuid */
+            userId: string;
+        };
         /** @description One interaction round for a generated surface. */
         RunLayoutSurfaceTurnRequest: {
             /** @description The renderer capabilities document the client advertised (A2UI v1.0). Its inline catalogs define the component vocabulary the model may use. */
@@ -8020,6 +10710,56 @@ export type components = {
                 [key: string]: unknown;
             }[];
         };
+        RunnerDeletedResponse: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+        };
+        RunnerDeviceListResponse: {
+            items: components["schemas"]["RunnerDeviceListResponseItems"][];
+        };
+        RunnerDeviceListResponseItems: {
+            approvedCapabilities: string[];
+            capabilities: string[];
+            createdAt: string;
+            displayName: string;
+            id: string;
+            lastSeenAt: string | null;
+            /** @enum {string} */
+            memoryMode: "none" | "local" | "mem0" | "both";
+            online: boolean;
+            /** @enum {string} */
+            permissionTier: "full" | "ask" | "restricted";
+            platform: string;
+            protocolVersion: number;
+            /** @enum {string} */
+            workspacePack: "openclaw" | "minimal" | "none";
+        };
+        RunnerDeviceResponse: {
+            approvedCapabilities: string[];
+            capabilities: string[];
+            createdAt: string;
+            displayName: string;
+            id: string;
+            lastSeenAt: string | null;
+            /** @enum {string} */
+            memoryMode: "none" | "local" | "mem0" | "both";
+            online: boolean;
+            /** @enum {string} */
+            permissionTier: "full" | "ask" | "restricted";
+            platform: string;
+            protocolVersion: number;
+            /** @enum {string} */
+            workspacePack: "openclaw" | "minimal" | "none";
+        };
+        RunnerPairingCodeResponse: {
+            /** @example a1b2c3d4 */
+            code: string;
+            /** @example 2026-12-18T12:00:00.000Z */
+            expiresAt: string;
+        };
         RunRiskCheckRequest: {
             /**
              * @example {
@@ -8055,6 +10795,16 @@ export type components = {
              */
             source: "drugbank" | "cn";
         };
+        SaveChannelBotRequest: {
+            clearSecrets?: boolean;
+            config?: {
+                [key: string]: unknown;
+            } | null;
+            enabled: boolean;
+            secrets?: {
+                [key: string]: string;
+            };
+        };
         /** @description Layout document to persist for one surface. */
         SaveLayoutRequest: {
             /** @description Version the client last read. Omit or send null for an unconditional write. */
@@ -8063,6 +10813,44 @@ export type components = {
             payload: unknown;
             /** @description Shape version of `payload`; must be within the server-supported range. */
             schemaVersion: number;
+        };
+        /** @description Persist install/enable state for one plugin. */
+        SavePluginInstallRequest: {
+            /**
+             * @description Whether the plugin is enabled for this user.
+             * @example true
+             */
+            enabled: boolean;
+            /** @description Revision the client last read. Omit or send null for an unconditional write. */
+            ifVersion?: number | null;
+            /**
+             * @description Installed plugin version (semver).
+             * @example 1.0.0
+             */
+            version: string;
+        };
+        SendAdminNotificationsRequest: {
+            action?: string | null;
+            actionPayload?: unknown;
+            content: string;
+            /** @default true */
+            push: boolean;
+            title: string;
+            userIds: string[];
+        };
+        SendChannelMessageRequest: {
+            /** Format: uuid */
+            bindingId: string;
+            channel: string;
+            text: string;
+        };
+        /** @description Outbound IM send accepted by the channel sidecar. */
+        SendChannelMessageResponse: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            ok: true;
         };
         SendVerificationCodeRequest: {
             /** @description 邮箱地址 */
@@ -8142,6 +10930,22 @@ export type components = {
             eventId?: string;
             /** @description Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included. */
             selectedFields?: ("event_overview" | "symptom_changes" | "medication_slots" | "water" | "sleep" | "notes")[];
+        };
+        /** @description Enabled channel bot configs for apps/channel. */
+        SidecarChannelConfigResponse: {
+            items: components["schemas"]["SidecarChannelConfigResponseItems"][];
+        };
+        /** @description One enabled channel config for the sidecar (secrets decrypted). */
+        SidecarChannelConfigResponseItems: {
+            channel: string;
+            config: {
+                [key: string]: unknown;
+            } | null;
+            secrets: {
+                [key: string]: string;
+            };
+            /** Format: uuid */
+            userId: string;
         };
         SkillDeletedResponse: {
             /**
@@ -8270,6 +11074,8 @@ export type components = {
             messages: components["schemas"]["StreamMessagesRequestMessages"][];
         };
         StreamMessagesRequestMessages: {
+            /** @description Private ready image attachment ids for a user message. */
+            attachmentIds?: string[];
             /**
              * @description Plain or Markdown-ready message content.
              * @example 我最近头痛，布洛芬一次应该吃多少？
@@ -8763,6 +11569,10 @@ export type components = {
             /** @description Display nickname. Send an empty string to clear it. */
             nickname?: string;
         };
+        UpdateAdminConnectorRequest: {
+            displayName?: string;
+            enabled?: boolean;
+        };
         UpdateAdminLegalDocumentRequest: {
             contentEn?: string;
             contentZh?: string;
@@ -8785,6 +11595,11 @@ export type components = {
             contentZh?: string;
             isActive?: boolean;
             sortOrder?: number;
+        };
+        UpdateAdminSkillRequest: {
+            description?: string;
+            enabled?: boolean;
+            name?: string;
         };
         UpdateAdminUserStatusRequest: {
             /** @enum {string} */
@@ -8852,11 +11667,44 @@ export type components = {
              */
             status?: "active" | "resolved" | "suspected";
         };
+        UpdateConfiguredModelRequest: {
+            capabilities?: components["schemas"]["UpdateConfiguredModelRequestCapabilities"];
+            contextWindow?: number | null;
+            displayName?: string;
+            maxOutputTokens?: number | null;
+            /** @enum {string} */
+            protocol?: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+            thinking?: components["schemas"]["UpdateConfiguredModelRequestThinking"];
+            wireModelId?: string;
+        };
+        UpdateConfiguredModelRequestCapabilities: {
+            input: ("text" | "image")[];
+            /** @enum {string} */
+            structuredOutput: "native" | "tools" | "none";
+            toolUse: boolean;
+        };
+        UpdateConfiguredModelRequestThinking: {
+            /** @enum {string|null} */
+            defaultEffort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | null;
+            levels: components["schemas"]["UpdateConfiguredModelRequestThinkingLevels"][];
+            supported: boolean;
+        };
+        UpdateConfiguredModelRequestThinkingLevels: {
+            /** @enum {string} */
+            effort: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            wire: string | null;
+        };
         UpdateConnectorRequest: {
             displayName?: string;
             enabled?: boolean;
             requireConfirm?: boolean;
+            timeoutMs?: number | null;
+            token?: string;
             toolAllowList?: string[] | null;
+            toolDenyList?: string[] | null;
+            /** @enum {string} */
+            transport?: "streamable-http" | "sse";
+            url?: string;
         };
         UpdateCurrentMedicineRequest: {
             /**
@@ -9055,6 +11903,88 @@ export type components = {
             scheduledMinute?: number;
             /** @description Date in YYYY-MM-DD format when the reminder starts. Use null to clear. */
             startDate?: string | null;
+        };
+        UpdateModelConnectionRequest: {
+            /** @enum {string} */
+            authMethod?: "none" | "api_key" | "oauth" | "aws_access_key" | "aws_profile" | "aws_assume_role" | "aws_web_identity" | "aws_instance_identity" | "gcp_service_account" | "gcp_adc" | "gcp_workload_identity" | "azure_api_key" | "azure_identity" | "cloudflare_token";
+            clearCredential?: boolean;
+            cloudConfig?: components["schemas"]["UpdateModelConnectionRequestCloudConfig"];
+            credential?: components["schemas"]["UpdateModelConnectionRequestCredential"];
+            displayName?: string;
+            modelAllowList?: string[] | null;
+        };
+        UpdateModelConnectionRequestCloudConfig: {
+            accountId?: string;
+            audience?: string;
+            externalId?: string;
+            gatewayId?: string;
+            issuer?: string;
+            location?: string;
+            project?: string;
+            region?: string;
+            resourceEndpoint?: string;
+            roleArn?: string;
+            sessionName?: string;
+            tenantId?: string;
+            workspaceId?: string;
+        };
+        UpdateModelConnectionRequestCredential: {
+            accessKeyId?: string;
+            accessToken?: string;
+            apiKey?: string;
+            clientAssertion?: string;
+            clientId?: string;
+            clientSecret?: string;
+            expiresAt?: number;
+            externalId?: string;
+            federationToken?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            idToken?: string;
+            profileName?: string;
+            refreshToken?: string;
+            roleArn?: string;
+            secretAccessKey?: string;
+            serviceAccountJson?: string;
+            sessionToken?: string;
+            sourceAccessKeyId?: string;
+            sourceClientId?: string;
+            sourceClientSecret?: string;
+            sourceRefreshToken?: string;
+            sourceSecretAccessKey?: string;
+            sourceSessionToken?: string;
+            subjectToken?: string;
+            tenantId?: string;
+            tokenType?: string;
+            webIdentityToken?: string;
+        };
+        UpdateModelProviderRequest: {
+            baseUrl?: string | null;
+            config?: components["schemas"]["UpdateModelProviderRequestConfig"];
+            credentialHeaderNames?: string[];
+            displayName?: string;
+            /** @enum {string|null} */
+            protocol?: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages" | null;
+        };
+        UpdateModelProviderRequestConfig: {
+            accountId?: string;
+            apiVersion?: string;
+            audience?: string;
+            deploymentMap?: {
+                [key: string]: string;
+            };
+            externalId?: string;
+            gatewayId?: string;
+            issuer?: string;
+            location?: string;
+            organization?: string;
+            profile?: string;
+            project?: string;
+            region?: string;
+            resourceEndpoint?: string;
+            roleArn?: string;
+            tenantId?: string;
         };
         UpdateSettingsRequest: {
             /**
@@ -9884,14 +12814,51 @@ export interface operations {
             };
         };
     };
+    refreshAdminUserAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshAdminUserAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Generated analysis, current read state, or a pending job. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAnalysisRefreshReadyData"];
+                };
+            };
+            /** @description User not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     listAdminAuditLogs: {
         parameters: {
             query?: {
                 action?: string;
                 actorUserId?: string;
+                from?: string;
                 limit?: number;
                 page?: number;
                 resourceType?: string;
+                to?: string;
             };
             header?: never;
             path?: never;
@@ -9906,6 +12873,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAuditLogListResponse"];
+                };
+            };
+        };
+    };
+    listAdminConnectors: {
+        parameters: {
+            query?: {
+                enabled?: "true" | "false";
+                limit?: number;
+                page?: number;
+                q?: string;
+                status?: "ready" | "unreachable" | "auth_expired" | "needs_auth";
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated connector summaries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminConnectorListResponse"];
+                };
+            };
+        };
+    };
+    getAdminConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connector summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminConnectorSummary"];
+                };
+            };
+            /** @description Connector not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteAdminConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connector deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Connector not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateAdminConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminConnectorRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated connector summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminConnectorSummary"];
+                };
+            };
+            /** @description Connector not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    probeAdminConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Probe result and updated connector. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminConnectorProbeResponse"];
+                };
+            };
+            /** @description Connector not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };
@@ -10272,13 +13392,44 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sidecar enablement flags (flags only, no endpoints or keys). */
+            /** @description Sidecar flags plus deep health indicators (no endpoints or keys). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["AdminDependencies"];
+                };
+            };
+        };
+    };
+    retryAdminExportRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Export request reset to pending. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExportRetryResponse"];
+                };
+            };
+            /** @description Export request not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };
@@ -10387,6 +13538,348 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminMetricsOverview"];
+                };
+            };
+        };
+    };
+    listAdminPushDeliveries: {
+        parameters: {
+            query?: {
+                batchId?: string;
+                limit?: number;
+                page?: number;
+                status?: "sent" | "failed" | "not_configured" | "skipped" | "pending";
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated push delivery ledger. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPushDeliveryListResponse"];
+                };
+            };
+        };
+    };
+    retryAdminPushDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Push delivery after the retry attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPushRetryResponse"];
+                };
+            };
+            /** @description The delivery is not in the failed state. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Push delivery not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    sendAdminNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendAdminNotificationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Per-recipient in-app and push outcomes. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminNotificationSendResponse"];
+                };
+            };
+            /** @description One or more recipient users were not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    getAdminKnowledgeImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Import status aggregates and recent rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminKnowledgeImportsSummary"];
+                };
+            };
+        };
+    };
+    reindexAdminLightrag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReindexAdminLightragRequest"];
+            };
+        };
+        responses: {
+            /** @description Ingest counts (does not wait for pipeline idle). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLightragReindexResponse"];
+                };
+            };
+            /** @description LightRAG disabled or unreachable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    runAdminRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunAdminRetentionRequest"];
+            };
+        };
+        responses: {
+            /** @description Per-category delete counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRetentionRunResponse"];
+                };
+            };
+        };
+    };
+    getAdminRuntimeConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Desensitized runtime-config snapshot. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRuntimeConfigSnapshot"];
+                };
+            };
+        };
+    };
+    listAdminClinicSummaryShares: {
+        parameters: {
+            query?: {
+                limit?: number;
+                page?: number;
+                status?: "active" | "revoked" | "expired" | "all";
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated share summaries (no token hash). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminShareListResponse"];
+                };
+            };
+        };
+    };
+    listAdminSkills: {
+        parameters: {
+            query?: {
+                enabled?: "true" | "false";
+                limit?: number;
+                page?: number;
+                q?: string;
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated skill summaries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSkillListResponse"];
+                };
+            };
+        };
+    };
+    getAdminSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skill summary (body omitted). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSkillSummary"];
+                };
+            };
+            /** @description Skill not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteAdminSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skill deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Skill not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateAdminSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminSkillRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated skill summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSkillSummary"];
+                };
+            };
+            /** @description Skill not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };
@@ -11752,6 +15245,260 @@ export interface operations {
             };
         };
     };
+    listChannelBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelBindingListResponse"];
+                };
+            };
+        };
+    };
+    deleteChannelBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Binding id */
+                bindingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listChannelBots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelBotListResponse"];
+                };
+            };
+        };
+    };
+    getChannelBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Official channel key */
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveChannelBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Official channel key */
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveChannelBotRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelBotResponse"];
+                };
+            };
+        };
+    };
+    deleteChannelBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Official channel key */
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listChannelDirectory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDirectoryResponse"];
+                };
+            };
+        };
+    };
+    resolveChannelBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveChannelBindingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolveChannelResponse"];
+                };
+            };
+        };
+    };
+    getChannelSidecarConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SidecarChannelConfigResponse"];
+                };
+            };
+        };
+    };
+    runChannelTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunChannelTurnRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelTurnResponse"];
+                };
+            };
+        };
+    };
+    sendChannelMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChannelMessageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendChannelMessageResponse"];
+                };
+            };
+        };
+    };
+    createChannelPairingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChannelPairingCodeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelPairingResponse"];
+                };
+            };
+        };
+    };
     listConnectors: {
         parameters: {
             query?: {
@@ -11788,6 +15535,27 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorResponse"];
+                };
+            };
+        };
+    };
+    getConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11839,6 +15607,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorResponse"];
+                };
+            };
+        };
+    };
+    probeConnector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorProbeResponse"];
                 };
             };
         };
@@ -11904,6 +15693,25 @@ export interface operations {
             };
         };
     };
+    exportConnectors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorExportResponse"];
+                };
+            };
+        };
+    };
     importConnectors: {
         parameters: {
             query?: never;
@@ -11922,7 +15730,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConnectorListResponse"];
+                    "application/json": components["schemas"]["ConnectorImportResponse"];
                 };
             };
         };
@@ -12980,6 +16788,73 @@ export interface operations {
             };
         };
     };
+    listPluginDirectory: {
+        parameters: {
+            query: {
+                /** @description Client app semver used to filter compatible plugin versions. */
+                appVersion: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginDirectoryResponse"];
+                };
+            };
+        };
+    };
+    listPluginInstalls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginInstallListResponse"];
+                };
+            };
+        };
+    };
+    savePluginInstall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Plugin id from the directory (e.g. luminous.ocr). */
+                pluginId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePluginInstallRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginInstallResponse"];
+                };
+            };
+        };
+    };
     getAppInfo: {
         parameters: {
             query?: never;
@@ -12996,6 +16871,167 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppInfoResponse"];
+                };
+            };
+        };
+    };
+    listRunners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerDeviceListResponse"];
+                };
+            };
+        };
+    };
+    revokeRunner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerDeletedResponse"];
+                };
+            };
+        };
+    };
+    patchRunner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchRunnerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerDeviceResponse"];
+                };
+            };
+        };
+    };
+    invokeRunner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvokeRunnerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvokeRunnerResponse"];
+                };
+            };
+        };
+    };
+    decideRunnerApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRunnerApprovalRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecideRunnerApprovalResponse"];
+                };
+            };
+        };
+    };
+    pairRunner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairRunnerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairRunnerResponse"];
+                };
+            };
+        };
+    };
+    createRunnerPairingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRunnerPairingCodeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerPairingCodeResponse"];
                 };
             };
         };
@@ -14182,6 +18218,119 @@ export interface operations {
             };
         };
     };
+    createAttachmentUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAttachmentUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateAttachmentUploadResponse"];
+                };
+            };
+        };
+    };
+    getAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentResponse"];
+                };
+            };
+        };
+    };
+    completeAttachmentUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentResponse"];
+                };
+            };
+        };
+    };
+    deleteFileObject: {
+        parameters: {
+            query: {
+                /** @description Object key returned by POST /files/upload. */
+                objectKey: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Object deleted (or already absent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Object key does not belong to the caller (RESOURCE_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Object storage backend is not reachable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Object storage backend timed out. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     createUpload: {
         parameters: {
             query?: never;
@@ -14480,6 +18629,498 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthEventNullableResponse"];
+                };
+            };
+        };
+    };
+    listModelCatalogTemplates: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalogListResponse"];
+                };
+            };
+        };
+    };
+    getModelCatalogTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalogTemplateResponse"];
+                };
+            };
+        };
+    };
+    listConfiguredModels: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned by the previous page. */
+                cursor?: string;
+                /** @description Page size, defaults to 50 and capped at 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguredModelListResponse"];
+                };
+            };
+        };
+    };
+    createConfiguredModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConfiguredModelRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguredModelResponse"];
+                };
+            };
+        };
+    };
+    deleteConfiguredModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResourceDeletedResponse"];
+                };
+            };
+        };
+    };
+    updateConfiguredModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConfiguredModelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguredModelResponse"];
+                };
+            };
+        };
+    };
+    testConfiguredModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguredModelTestResponse"];
+                };
+            };
+        };
+    };
+    deleteModelConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResourceDeletedResponse"];
+                };
+            };
+        };
+    };
+    updateModelConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateModelConnectionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelConnectionResponse"];
+                };
+            };
+        };
+    };
+    startModelConnectionOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOAuthUnavailableResponse"];
+                };
+            };
+        };
+    };
+    discoverModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoverModelsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDiscoveryResponse"];
+                };
+            };
+        };
+    };
+    getModelOAuthAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOAuthAttemptReservedResponse"];
+                };
+            };
+        };
+    };
+    cancelModelOAuthAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOAuthAttemptReservedResponse"];
+                };
+            };
+        };
+    };
+    listModelProviders: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned by the previous page. */
+                cursor?: string;
+                /** @description Page size, defaults to 50 and capped at 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProviderListResponse"];
+                };
+            };
+        };
+    };
+    createModelProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateModelProviderRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProviderResponse"];
+                };
+            };
+        };
+    };
+    getModelProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProviderResponse"];
+                };
+            };
+        };
+    };
+    deleteModelProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResourceDeletedResponse"];
+                };
+            };
+        };
+    };
+    updateModelProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateModelProviderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProviderResponse"];
+                };
+            };
+        };
+    };
+    createModelConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateModelConnectionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProviderResponse"];
+                };
+            };
+        };
+    };
+    testModelProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProviderTestResponse"];
+                };
+            };
+        };
+    };
+    getModelSelection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSelectionResponse"];
+                };
+            };
+        };
+    };
+    putModelSelection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutModelSelectionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSelectionResponse"];
                 };
             };
         };
