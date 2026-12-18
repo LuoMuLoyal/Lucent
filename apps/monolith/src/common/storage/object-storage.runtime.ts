@@ -69,4 +69,10 @@ export abstract class ObjectStorageRuntime {
 
   /** Reads an object's full bytes server-side (private media, verification). */
   abstract downloadBuffer(objectKey: string): Promise<Buffer>;
+
+  /**
+   * Deletes one object. Must be idempotent: deleting a missing key is not an
+   * error, because callers use it for best-effort cleanup and retries.
+   */
+  abstract deleteObject(objectKey: string): Promise<void>;
 }

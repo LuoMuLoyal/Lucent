@@ -55,6 +55,7 @@ describe('FilesService', () => {
         .fn()
         .mockResolvedValue('https://signed-download.example.com'),
       uploadBuffer: vi.fn().mockResolvedValue(undefined),
+      deleteObject: vi.fn().mockResolvedValue(undefined),
       isConfigured: vi.fn().mockReturnValue(true),
     } as unknown as ObjectStorageRuntime;
   }
@@ -308,6 +309,61 @@ describe('FilesService', () => {
       );
 
       expect(result.provider).toBe('s3');
+    });
+  });
+
+  describe('deleteOwnedObject', () => {
+    it('deletes an object under the caller files prefix', async () => {
+      const runtime = runtimeDouble(testConfig());
+      const service = new FilesService(runtime);
+
+      await unwrapResult(
+        service.deleteOwnedObject('user-1', 'files/user-1/avatar.jpg'),
+      );
+
+      expect(runtime.deleteObject).toHaveBeenCalledWith(
+        'files/user-1/avatar.jpg',
+      );
+    });
+
+    it('returns RESOURCE_NOT_FOUND for another user, foreign prefix or traversal', async () => {
+      const runtime = runtimeDouble(testConfig());
+      const service = new FilesService(runtime);
+
+      for (const key of [
+        'files/user-2/avatar.jpg',
+        'attachments/user-1/a.png',
+        'files/user-1/../user-2/a.jpg',
+        'files/user-1/',
+        'files/user-1/a/b.jpg',
+        'files/user-1/a.jpg?x=1',
+      ]) {
+        const result = await collectResult(
+          service.deleteOwnedObject('user-1', key),
+        );
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect(result.error.code).toBe('RESOURCE_NOT_FOUND');
+        }
+      }
+      expect(runtime.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('maps storage failures to dependency failures', async () => {
+      const runtime = runtimeDouble(testConfig());
+      vi.mocked(runtime.deleteObject).mockRejectedValueOnce(
+        new Error('storage down'),
+      );
+      const service = new FilesService(runtime);
+
+      const result = await collectResult(
+        service.deleteOwnedObject('user-1', 'files/user-1/avatar.jpg'),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+      }
     });
   });
 });

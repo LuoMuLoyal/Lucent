@@ -83,6 +83,47 @@ export class FilesService {
     });
   }
 
+  /**
+   * Deletes one uploaded object owned by the caller.
+   *
+   * Ownership is decided from the key itself: only `files/{userId}/<name>`
+   * (the exact namespace minted by {@link createPresignedUpload}) is
+   * deletable. A key belonging to another user, another prefix, or containing
+   * path traversal is reported as `RESOURCE_NOT_FOUND`, matching the
+   * cross-user 404 convention used by every resource endpoint.
+   */
+  deleteOwnedObject(
+    userId: string,
+    objectKey: string,
+  ): ResultAsync<void, DomainFailure> {
+    const ownedPrefix = `files/${userId}/`;
+    const ownedName = objectKey.startsWith(ownedPrefix)
+      ? objectKey.slice(ownedPrefix.length)
+      : '';
+    if (
+      ownedName.length === 0 ||
+      ownedName === '.' ||
+      ownedName === '..' ||
+      ownedName.includes('/') ||
+      ownedName.includes('\\') ||
+      ownedName.includes('\0') ||
+      ownedName.includes('?') ||
+      ownedName.includes('#')
+    ) {
+      return errAsync(this.notFound());
+    }
+    return fromPromise(this.runtime.deleteObject(objectKey), (error) =>
+      this.storageFailure(error),
+    );
+  }
+
+  private notFound(): DomainFailure {
+    return createDomainFailure({
+      kind: 'not_found',
+      code: 'RESOURCE_NOT_FOUND',
+    });
+  }
+
   private validationFailed(): DomainFailure {
     return createDomainFailure({
       kind: 'validation',

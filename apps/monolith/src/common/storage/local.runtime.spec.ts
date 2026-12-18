@@ -17,7 +17,7 @@ function buildConfigService(root: string): ConfigService {
   } as unknown as ConfigService;
 }
 
-describe('LocalStorageRuntime.downloadBuffer()', () => {
+describe('LocalStorageRuntime', () => {
   it('round-trips uploaded bytes and refuses path traversal keys', async () => {
     const root = await mkdtemp(join(tmpdir(), 'lucent-storage-'));
     try {
@@ -30,6 +30,26 @@ describe('LocalStorageRuntime.downloadBuffer()', () => {
       const bytes = await runtime.downloadBuffer('attachments/u/a.png');
       expect(bytes.toString('utf8')).toBe('local-bytes');
       await expect(runtime.downloadBuffer('../escape.png')).rejects.toThrow();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('deletes an object idempotently and refuses traversal keys', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'lucent-storage-'));
+    try {
+      const runtime = new LocalStorageRuntime(buildConfigService(root));
+      await runtime.uploadBuffer({
+        objectKey: 'files/u/a.png',
+        contentType: 'image/png',
+        body: Buffer.from('local-bytes'),
+      });
+      await runtime.deleteObject('files/u/a.png');
+      await expect(runtime.downloadBuffer('files/u/a.png')).rejects.toThrow();
+      await expect(
+        runtime.deleteObject('files/u/a.png'),
+      ).resolves.toBeUndefined();
+      await expect(runtime.deleteObject('../escape.png')).rejects.toThrow();
     } finally {
       await rm(root, { recursive: true, force: true });
     }

@@ -165,4 +165,9 @@ export class AliyunOssStorageRuntime extends ObjectStorageRuntime {
       },
     });
   }
+
+  async deleteObject(objectKey: string): Promise<void> {
+    const settings = this.settings();
+    await this.clientFor(settings).delete(objectKey);
+  }
 }

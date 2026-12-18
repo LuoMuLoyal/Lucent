@@ -21,7 +21,8 @@ common 存储基础设施面向客户端的薄封装。
 
 ## 边界
 
-- 管:`/files` 上传凭证签发(类型/大小校验、presigned PUT)。
+- 管:`/files` 上传凭证签发(类型/大小校验、presigned PUT)与
+  `DELETE /files/object` 按本人前缀删除已上传对象。
 - 不管:实际存储实现(common/storage 的 `ObjectStorageRuntime`);上传后文件的
   业务消费(record 等模块各自处理)。对象键虽由本模块调用
   `createFlatObjectKey` 生成,但键规则本身属 common。
@@ -33,10 +34,15 @@ common 存储基础设施面向客户端的薄封装。
 
 ## 内部结构
 
-- `services/files.service.ts` — `FilesService`:校验客户端上传参数并生成
-  presigned 上传结果;签名失败按错误形态归为 `DEPENDENCY_TIMEOUT` 或
-  `DEPENDENCY_UNAVAILABLE`,而非 500。原始错误只进 `cause`(日志/OTel),
-  绝不进响应体。
+- `application/use_cases/create-upload.ts` — `FilesService`:校验客户端上传
+  参数并生成 presigned 上传结果;删除对象时只接受 `files/{userId}/<name>`
+  前缀,跨用户/越界键一律 `RESOURCE_NOT_FOUND`。签名/删除失败按错误形态归为
+  `DEPENDENCY_TIMEOUT` 或 `DEPENDENCY_UNAVAILABLE`,而非 500。原始错误只进
+  `cause`(日志/OTel),绝不进响应体。
+- `adapters/http/dto/create-file-upload.dto.ts`、`delete-object.dto.ts` —
+  请求 schema 与 presign 响应 schema。响应 schema 必须由 controller 底部的
+  `registerResponseSchema` 注册进 OpenAPI,生成客户端才拿得到类型化响应体;漏注册时
+  200 无 `content`,客户端方法退化为空 body。
 - `dto/create-file-upload.dto.ts` — 请求 schema 与**响应 schema**
   (`createFileUploadResponseSchema`)。响应 schema 必须由 controller 底部的
   `registerResponseSchema` 注册进 OpenAPI,生成客户端才拿得到类型化响应体;漏注册时
@@ -52,8 +58,8 @@ common 存储基础设施面向客户端的薄封装。
 
 ## 测试承接
 
-- `files.controller.spec.ts`
-- `services/files.service.spec.ts`
+- `adapters/http/files.controller.spec.ts`
+- `application/use_cases/create-upload.spec.ts`
 
 ## 附件
 

@@ -164,4 +164,13 @@ export class TencentCosStorageRuntime extends ObjectStorageRuntime {
       ContentLength: input.body.byteLength,
     });
   }
+
+  async deleteObject(objectKey: string): Promise<void> {
+    const settings = this.settings();
+    await this.cos.deleteObject({
+      Bucket: settings.bucket,
+      Region: settings.region,
+      Key: objectKey,
+    });
+  }
 }

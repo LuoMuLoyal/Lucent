@@ -10,7 +10,9 @@ import { FileAttachmentsService } from '../../application/use_cases/attachments.
 
 describe('FilesController', () => {
   let controller: FilesController;
-  let filesService: vi.Mocked<Pick<FilesService, 'createPresignedUpload'>>;
+  let filesService: vi.Mocked<
+    Pick<FilesService, 'createPresignedUpload' | 'deleteOwnedObject'>
+  >;
 
   const mockResult = {
     provider: 'tencent-cos',
@@ -34,6 +36,7 @@ describe('FilesController', () => {
   beforeEach(async () => {
     filesService = {
       createPresignedUpload: vi.fn(),
+      deleteOwnedObject: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -110,6 +113,34 @@ describe('FilesController', () => {
     await expect(controller.createUpload(user, dto)).rejects.toMatchObject({
       name: 'DomainFailureException',
       failure: expect.objectContaining({ code: 'DEPENDENCY_UNAVAILABLE' }),
+    });
+  });
+
+  it('deletes an owned object through the service and returns void for 204', async () => {
+    filesService.deleteOwnedObject.mockReturnValue(okAsync(undefined));
+
+    await expect(
+      controller.deleteObject(user, { objectKey: 'files/user-1/a.jpg' }),
+    ).resolves.toBeUndefined();
+    expect(filesService.deleteOwnedObject).toHaveBeenCalledWith(
+      'user-1',
+      'files/user-1/a.jpg',
+    );
+  });
+
+  it('folds a delete RESOURCE_NOT_FOUND Err into a DomainFailureException', async () => {
+    const failure: DomainFailure = {
+      _tag: 'DomainFailure',
+      kind: 'not_found',
+      code: 'RESOURCE_NOT_FOUND',
+    };
+    filesService.deleteOwnedObject.mockReturnValue(errAsync(failure));
+
+    await expect(
+      controller.deleteObject(user, { objectKey: 'files/other/a.jpg' }),
+    ).rejects.toMatchObject({
+      name: 'DomainFailureException',
+      failure: expect.objectContaining({ code: 'RESOURCE_NOT_FOUND' }),
     });
   });
 });

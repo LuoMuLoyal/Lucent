@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   Post,
+  Query,
   SerializeOptions,
 } from '@nestjs/common';
 import {
@@ -26,6 +28,8 @@ import {
   createFileUploadSchema,
 } from './dto/create-file-upload.dto.js';
 import type { CreateFileUploadDto } from './dto/create-file-upload.dto.js';
+import { deleteObjectQuerySchema } from './dto/delete-object.dto.js';
+import type { DeleteObjectQueryDto } from './dto/delete-object.dto.js';
 import {
   attachmentUploadResponseSchema,
   attachmentViewSchema,
@@ -75,6 +79,42 @@ export class FilesController {
     return await unwrapResult(
       this.filesService.createPresignedUpload(user.sub, dto),
     );
+  }
+
+  @Delete('object')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'deleteFileObject',
+    summary: 'Delete one uploaded file object owned by the caller',
+  })
+  @ApiResponse({
+    status: 204,
+    description: 'Object deleted (or already absent).',
+  })
+  @ApiResponse({
+    status: 404,
+    type: ProblemDetailsDto,
+    description:
+      'Object key does not belong to the caller (RESOURCE_NOT_FOUND).',
+  })
+  @ApiResponse({
+    status: 503,
+    type: ProblemDetailsDto,
+    description: 'Object storage backend is not reachable.',
+  })
+  @ApiResponse({
+    status: 504,
+    type: ProblemDetailsDto,
+    description: 'Object storage backend timed out.',
+  })
+  async deleteObject(
+    @CurrentUser() user: UserPayload,
+    @Query({ schema: deleteObjectQuerySchema }) query: DeleteObjectQueryDto,
+  ) {
+    await unwrapResult(
+      this.filesService.deleteOwnedObject(user.sub, query.objectKey),
+    );
+    return;
   }
 
   @Post('attachments')

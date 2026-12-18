@@ -7,6 +7,7 @@ import { AliyunOssStorageRuntime } from './aliyun-oss.runtime.js';
 const mockAsyncSignatureUrl = vi.fn();
 const mockPut = vi.fn();
 const mockGet = vi.fn();
+const mockDelete = vi.fn();
 
 vi.mock('ali-oss', () => {
   // Constructor mock: OSS is instantiated with `new` — Vitest 4
@@ -19,6 +20,7 @@ vi.mock('ali-oss', () => {
         asyncSignatureUrl: mockAsyncSignatureUrl,
         put: mockPut,
         get: mockGet,
+        delete: mockDelete,
       };
     }),
   };
@@ -264,5 +266,18 @@ describe('AliyunOssStorageRuntime.downloadBuffer()', () => {
     const bytes = await runtime.downloadBuffer('attachments/u/a.png');
     expect(bytes.toString('utf8')).toBe('oss-bytes');
     expect(mockGet).toHaveBeenCalledWith('attachments/u/a.png');
+  });
+
+  describe('deleteObject()', () => {
+    it('calls client.delete with the object key', async () => {
+      mockDelete.mockResolvedValueOnce({});
+      const runtime = new AliyunOssStorageRuntime(
+        buildConfigService(buildConfig({ bucket: 'del-bucket' })),
+      );
+
+      await runtime.deleteObject('files/u/a.jpg');
+
+      expect(mockDelete).toHaveBeenCalledWith('files/u/a.jpg');
+    });
   });
 });

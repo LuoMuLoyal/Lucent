@@ -27,6 +27,10 @@ vi.mock('@aws-sdk/client-s3', () => {
       return input;
     }),
     // oxlint-disable-next-line prefer-arrow-callback
+    DeleteObjectCommand: vi.fn(function (input: unknown) {
+      return input;
+    }),
+    // oxlint-disable-next-line prefer-arrow-callback
     HeadBucketCommand: vi.fn(function (input: unknown) {
       return input;
     }),
@@ -371,5 +375,19 @@ describe('S3StorageRuntime.downloadBuffer()', () => {
     const bytes = await runtime.downloadBuffer('attachments/u/a.png');
     expect(bytes.toString('utf8')).toBe('s3-bytes');
     expect(mockS3Send).toHaveBeenCalled();
+  });
+
+  describe('deleteObject()', () => {
+    it('sends DeleteObjectCommand through the internal client', async () => {
+      mockS3Send.mockResolvedValueOnce({});
+      const runtime = new S3StorageRuntime(buildConfigService(buildS3Config()));
+
+      await runtime.deleteObject('files/user-1/avatar.jpg');
+
+      expect(mockS3Send).toHaveBeenCalledWith({
+        Bucket: 'lucent-dev',
+        Key: 'files/user-1/avatar.jpg',
+      });
+    });
   });
 });

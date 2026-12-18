@@ -6,6 +6,7 @@ const mockCos = {
   getObjectUrl: vi.fn(),
   getObject: vi.fn(),
   putObject: vi.fn(),
+  deleteObject: vi.fn(),
 };
 
 vi.mock('cos-nodejs-sdk-v5', () => ({
@@ -216,6 +217,23 @@ describe('TencentCosStorageRuntime.downloadBuffer()', () => {
       Bucket: 'test-bucket',
       Region: 'ap-guangzhou',
       Key: 'attachments/u/a.png',
+    });
+  });
+
+  it('deleteObject delegates to cos.deleteObject', async () => {
+    mockCos.deleteObject.mockResolvedValueOnce({});
+    const runtime = new TencentCosStorageRuntime(
+      buildConfigService(
+        buildConfig({ bucket: 'del-bucket', region: 'ap-sh' }),
+      ),
+    );
+
+    await runtime.deleteObject('files/u/a.jpg');
+
+    expect(mockCos.deleteObject).toHaveBeenCalledWith({
+      Bucket: 'del-bucket',
+      Region: 'ap-sh',
+      Key: 'files/u/a.jpg',
     });
   });
 });

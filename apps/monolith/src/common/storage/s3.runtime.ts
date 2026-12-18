@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
@@ -283,6 +284,17 @@ export class S3StorageRuntime extends ObjectStorageRuntime {
         Body: input.body,
         ContentType: input.contentType,
         ContentLength: input.body.byteLength,
+      }),
+    );
+  }
+
+  async deleteObject(objectKey: string): Promise<void> {
+    const settings = this.settings();
+    this.ensureRegion(settings.region);
+    await this.internalClient.send(
+      new DeleteObjectCommand({
+        Bucket: settings.bucket,
+        Key: objectKey,
       }),
     );
   }
