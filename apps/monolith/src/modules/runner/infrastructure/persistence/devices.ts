@@ -82,6 +82,7 @@ function mapPairing(row: {
   id: string;
   userId: string;
   code: string;
+  approvedCapabilities: Prisma.JsonValue | null;
   expiresAt: Date;
   usedAt: Date | null;
   createdAt: Date;
@@ -90,6 +91,10 @@ function mapPairing(row: {
     id: row.id,
     userId: row.userId,
     code: row.code,
+    approvedCapabilities:
+      row.approvedCapabilities == null
+        ? null
+        : asStringArray(row.approvedCapabilities),
     expiresAt: row.expiresAt,
     usedAt: row.usedAt,
     createdAt: row.createdAt,
@@ -106,12 +111,16 @@ export class PrismaRunners extends RunnerStore {
     userId: string;
     code: string;
     expiresAt: Date;
+    approvedCapabilities?: string[];
   }): Promise<StoredPairingCode> {
     const row = await this.prisma.runnerPairingCode.create({
       data: {
         userId: input.userId,
         code: input.code,
         expiresAt: input.expiresAt,
+        ...(input.approvedCapabilities !== undefined
+          ? { approvedCapabilities: input.approvedCapabilities }
+          : {}),
       },
     });
     return mapPairing(row);

@@ -26,6 +26,8 @@ export type StoredPairingCode = {
   id: string;
   userId: string;
   code: string;
+  /** Prefs from createPairingCode; applied on pair as ∩ declared. */
+  approvedCapabilities: string[] | null;
   expiresAt: Date;
   usedAt: Date | null;
   createdAt: Date;
@@ -36,6 +38,7 @@ export abstract class RunnerStore {
     userId: string;
     code: string;
     expiresAt: Date;
+    approvedCapabilities?: string[];
   }): Promise<StoredPairingCode>;
 
   abstract findUsablePairingCode(

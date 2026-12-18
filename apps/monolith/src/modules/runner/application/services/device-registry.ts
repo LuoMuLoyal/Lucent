@@ -30,6 +30,21 @@ const PAIRING_DEFAULT_APPROVED = new Set([
   'file.write',
 ]);
 
+/**
+ * Intersect an explicit approve list with declared caps. When the client omits
+ * a list, fall back to the safer recommended defaults.
+ */
+function resolveApprovedCapabilities(
+  declared: string[],
+  requested: string[] | undefined,
+): string[] {
+  const declaredSet = new Set(declared);
+  if (requested !== undefined) {
+    return requested.filter((id) => declaredSet.has(id));
+  }
+  return declared.filter((id) => PAIRING_DEFAULT_APPROVED.has(id));
+}
+
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
@@ -91,11 +106,21 @@ export class RunnerRegistry {
 
   createPairingCode(
     userId: string,
+    prefs?: { approvedCapabilities?: string[] },
   ): ResultAsync<{ code: string; expiresAt: string }, DomainFailure> {
     const code = randomBytes(4).toString('hex');
     const expiresAt = new Date(Date.now() + PAIRING_TTL_MS);
+    const approvedCapabilities =
+      prefs?.approvedCapabilities === undefined
+        ? undefined
+        : asStringArray(prefs.approvedCapabilities);
     return settled(
-      this.store.createPairingCode({ userId, code, expiresAt }),
+      this.store.createPairingCode({
+        userId,
+        code,
+        expiresAt,
+        ...(approvedCapabilities !== undefined ? { approvedCapabilities } : {}),
+      }),
     ).map(() => ({ code, expiresAt: expiresAt.toISOString() }));
   }
 
@@ -104,6 +129,7 @@ export class RunnerRegistry {
     displayName: string;
     platform: string;
     capabilities?: string[];
+    approvedCapabilities?: string[];
     protocolVersion?: number;
   }): ResultAsync<
     {
@@ -121,11 +147,14 @@ export class RunnerRegistry {
         }
 
         const capabilities = asStringArray(input.capabilities);
-        // Keep the runner's full declared surface. Auto-approve only file and
-        // directory caps; system.run, system.which, and mcp.tools.call wait
-        // until the user enables them in Settings.
-        const approvedCapabilities = capabilities.filter((id) =>
-          PAIRING_DEFAULT_APPROVED.has(id),
+        // Keep the runner's full declared surface. Approve only a subset:
+        // pair body wins, else pairing-code prefs from Luminous, else the
+        // safer file/dir defaults (not system.run / mcp.tools.call).
+        const approvedCapabilities = resolveApprovedCapabilities(
+          capabilities,
+          input.approvedCapabilities !== undefined
+            ? asStringArray(input.approvedCapabilities)
+            : (pairing.approvedCapabilities ?? undefined),
         );
         const protocolVersion =
           input.protocolVersion ?? RUNNER_PROTOCOL_VERSION;

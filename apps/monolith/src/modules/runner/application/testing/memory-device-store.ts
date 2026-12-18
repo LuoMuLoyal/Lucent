@@ -18,11 +18,16 @@ export class MemoryRunnerStore extends RunnerStore {
     userId: string;
     code: string;
     expiresAt: Date;
+    approvedCapabilities?: string[];
   }): Promise<StoredPairingCode> {
     const row: StoredPairingCode = {
       id: randomUUID(),
       userId: input.userId,
       code: input.code,
+      approvedCapabilities:
+        input.approvedCapabilities === undefined
+          ? null
+          : [...input.approvedCapabilities],
       expiresAt: input.expiresAt,
       usedAt: null,
       createdAt: new Date(),

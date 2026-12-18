@@ -82,6 +82,58 @@ describe('RunnerRegistry', () => {
     ]);
   });
 
+  it('honors approvedCapabilities from the pair request as a subset', async () => {
+    const store = new MemoryRunnerStore();
+    const registry = new RunnerRegistry(store);
+    const issued = await registry.createPairingCode('user-1');
+    expect(issued.isOk()).toBe(true);
+    if (issued.isErr()) return;
+
+    const declared = [
+      'system.run',
+      'file.fetch',
+      'file.write',
+      'dir.list',
+      'mcp.tools.call',
+    ];
+    const paired = await registry.pair({
+      code: issued.value.code,
+      displayName: 'desk',
+      platform: 'linux',
+      capabilities: declared,
+      approvedCapabilities: ['system.run', 'dir.list', 'not.declared'],
+    });
+    expect(paired.isOk()).toBe(true);
+    if (paired.isErr()) return;
+    expect(paired.value.approvedCapabilities).toEqual([
+      'system.run',
+      'dir.list',
+    ]);
+  });
+
+  it('applies pairing-code prefs when the pair body omits approvals', async () => {
+    const store = new MemoryRunnerStore();
+    const registry = new RunnerRegistry(store);
+    const issued = await registry.createPairingCode('user-1', {
+      approvedCapabilities: ['system.run', 'file.fetch'],
+    });
+    expect(issued.isOk()).toBe(true);
+    if (issued.isErr()) return;
+
+    const paired = await registry.pair({
+      code: issued.value.code,
+      displayName: 'desk',
+      platform: 'darwin',
+      capabilities: ['system.run', 'file.fetch', 'mcp.tools.call'],
+    });
+    expect(paired.isOk()).toBe(true);
+    if (paired.isErr()) return;
+    expect(paired.value.approvedCapabilities).toEqual([
+      'system.run',
+      'file.fetch',
+    ]);
+  });
+
   it('authenticates a device token and rejects reuse after revoke', async () => {
     const store = new MemoryRunnerStore();
     const registry = new RunnerRegistry(store);

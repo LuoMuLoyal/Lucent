@@ -13,11 +13,12 @@ import (
 
 // Request is POST /api/v1/runners/pair body.
 type Request struct {
-	Code            string   `json:"code"`
-	DisplayName     string   `json:"displayName"`
-	Platform        string   `json:"platform"`
-	Capabilities    []string `json:"capabilities,omitempty"`
-	ProtocolVersion int      `json:"protocolVersion,omitempty"`
+	Code                 string   `json:"code"`
+	DisplayName          string   `json:"displayName"`
+	Platform             string   `json:"platform"`
+	Capabilities         []string `json:"capabilities,omitempty"`
+	ApprovedCapabilities []string `json:"approvedCapabilities,omitempty"`
+	ProtocolVersion      int      `json:"protocolVersion,omitempty"`
 }
 
 // Response is the pairing success payload from Lucent.
