@@ -134,12 +134,6 @@ schema 校验又会让 v1 的 `mealAnalysis` 被判为形状不匹配并置 null
 验收：若产品要求旧记录可见，方案是**重新分析**（用户对该记录点一次「重新分析」即得 v2 数据）
 而非数据迁移；需要时把这条口径写进对用户可见的说明。
 
-### F1：ReportTrendDto.values 的 legacyValues 迁移窗口（P3，2026-08-30 审查 W-1-legacy）
-
-考虑为 `ReportTrendDto` 增加废弃的 `legacyValues` 字段（补零、与日期窗口对齐）给前端一个迁移窗口
-（`src/modules/reports/application/read_models/dashboard/report-dashboard-response.ts`，DTO 内仅留一行指针注释）。
-R-4 路线图清理完成时裁决去留：若 Luminous 已全面切换 `observedMetric` 对齐则直接放弃，不再实现。
-
 ### F2：Port 接口规范集中化（P3，2026-08-30 审查 Suggestion）
 
 4 个跨模块 port（`INotificationSender`/`IUserSettingsPort`/`IUserHealthContextReader`/
