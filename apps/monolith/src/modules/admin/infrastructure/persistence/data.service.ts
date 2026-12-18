@@ -205,7 +205,7 @@ export class AdminDataService {
     query: AdminResourceListQueryDto,
   ): ResourceRow {
     const sortable = adminResourceSortFields(resource);
-    const field = query.sort ?? 'createdAt';
+    const field = query.sort ?? resource.defaultSortField;
     if (!sortable.includes(field)) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',

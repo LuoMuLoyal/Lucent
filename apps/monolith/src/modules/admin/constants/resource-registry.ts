@@ -42,6 +42,12 @@ export interface AdminResource {
   readonly omitFields: readonly string[];
   /** Allowlist for create/update (default-deny). Empty when `readOnly`. */
   readonly writableFields: readonly string[];
+  /**
+   * Default `orderBy` column when the list query omits `sort`.
+   * Most models use `createdAt`; some (e.g. agent triggers) only have
+   * another timestamp such as `receivedAt`.
+   */
+  readonly defaultSortField: string;
 }
 
 interface AdminResourceInput {
@@ -54,6 +60,7 @@ interface AdminResourceInput {
   filterFields?: readonly string[];
   omitFields?: readonly string[];
   writableFields?: readonly string[];
+  defaultSortField?: string;
 }
 
 function defineResource(input: AdminResourceInput): AdminResource {
@@ -67,6 +74,7 @@ function defineResource(input: AdminResourceInput): AdminResource {
     filterFields: input.filterFields ?? [],
     omitFields: input.omitFields ?? [],
     writableFields: input.writableFields ?? [],
+    defaultSortField: input.defaultSortField ?? 'createdAt',
   };
 }
 
@@ -866,6 +874,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     readOnly: true,
     searchFields: ['source', 'disposition'],
     filterFields: ['userId', 'threadId', 'disposition'],
+    defaultSortField: 'receivedAt',
   }),
   defineResource({
     key: 'agent-evals',
@@ -907,7 +916,13 @@ export function getAdminResource(key: string): AdminResource | undefined {
 export function adminResourceSortFields(
   resource: AdminResource,
 ): readonly string[] {
-  return [...new Set([...resource.filterFields, 'createdAt', resource.idField])];
+  return [
+    ...new Set([
+      ...resource.filterFields,
+      resource.defaultSortField,
+      resource.idField,
+    ]),
+  ];
 }
 
 /** A tab on the user-detail page: a named bundle of user-owned resources. */
