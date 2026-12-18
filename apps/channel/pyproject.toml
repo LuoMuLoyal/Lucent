@@ -84,11 +84,10 @@ package = true
 # 丢掉上游 pyproject 里的 agentscope / playwright / textual / onnxruntime / remen 等；
 # 渠道侧车只解析我们上面显式列出的依赖。
 # version 必须与解析到的 qwenpaw 发行号一致，否则 override 不生效（会拉回上游全量 deps）。
-# 当前用仓外本地树 `Lumos/tmp/QwenPaw-main`（2.3.2b1）；恢复上游 pin 时改回
-# version = "2.3.1" + ssh://…/QwenPaw.git@v2.3.1（与 UPSTREAM_TAG 对齐）。
+# 与 UPSTREAM_TAG（v2.3.1）对齐；干净克隆 / 镜像构建走 HTTPS git，不依赖仓外本地树。
 dependency-metadata = [
-  { name = "qwenpaw", version = "2.3.2b1", requires-dist = [] },
+  { name = "qwenpaw", version = "2.3.1", requires-dist = [] },
 ]
 
 [tool.uv.sources]
-qwenpaw = { path = "../../../tmp/QwenPaw-main" }
+qwenpaw = { git = "https://github.com/agentscope-ai/QwenPaw.git", tag = "v2.3.1" }

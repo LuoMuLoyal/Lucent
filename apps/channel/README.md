@@ -28,12 +28,10 @@ uv sync
 
 Requires Python `>=3.11,<3.14` (matches QwenPaw).
 
-`[tool.uv.sources]` currently points at the local tree
-`Lumos/tmp/QwenPaw-main` (`2.3.2b1`) with matching
-`dependency-metadata.version`. Plugin sync pin remains `UPSTREAM_TAG`
-(`v2.3.1`). To use GitHub again: set source to
-`ssh://git@github.com/agentscope-ai/QwenPaw.git` tag `v2.3.1` and
-`version = "2.3.1"`.
+`[tool.uv.sources]` pins HTTPS git tag `v2.3.1` (`UPSTREAM_TAG`) with
+matching `dependency-metadata.version = "2.3.1"`. Offline/local tree
+override: point the source at a path and bump metadata version to that
+tree’s `__version__`.
 
 ## Run
 
@@ -52,14 +50,18 @@ missing `agentscope` on env persist is expected.
 `--serve` bootstraps an agentscope-free shim, seeds all synced plugins into
 QwenPaw’s registry, calls `ChannelManager.start_all`, then `start_one` for
 each Lucent-enabled bot (missing secrets soft-fail). Also: `GET /health`,
-`POST /internal/reload-config`, `POST /internal/send` (sidecar secret).
+`POST /internal/reload-config` / `POST /internal/send` (both require
+`CHANNEL_SIDECAR_SECRET` via `x-channel-sidecar-secret`).
 
 ## Compose
 
 ```bash
-# from Lucent root; needs ../tmp/QwenPaw-main for image build
+# from Lucent root; image build fetches QwenPaw @ UPSTREAM_TAG
 docker compose --profile channels up -d channel
 ```
+
+`8787` is `expose`d on the compose network only (`channel:8787`), not published
+to the host.
 
 ## Lucent ProcessHandler
 
