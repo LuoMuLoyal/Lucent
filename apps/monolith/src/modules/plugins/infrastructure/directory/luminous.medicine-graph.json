@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.medicine-graph",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药关系图",
+    "en-US": "Medication graph cards"
+  },
+  "description": {
+    "zh-CN": "在用药页组件目录中启用十张药理关系图卡片，可自行编排进布局。",
+    "en-US": "Enables ten pharmacology graph cards in the medicine catalog for custom layouts."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "medicine.read",
+      "resources": ["graph"],
+      "reason": "加载用药组合的药理关系图"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "dose.medication_overview",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.mechanism_paths",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.shared_targets",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.cascade_paths",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.enzyme_duels",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.drug_actions",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.transport_routes",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.substitutes",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.shortest_routes",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "dose.target_drugs",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

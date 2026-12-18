@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T00:00:00.000Z",
+  "generatedAt": "2026-12-18T00:00:00.000Z",
   "plugins": [
     {
       "id": "luminous.safety-tip",
@@ -132,6 +132,63 @@
           "minAppVersion": "0.1.0",
           "pluginApi": "^1",
           "path": "plugins/luminous.health-ping-tool/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.medicine-graph",
+      "name": {
+        "zh-CN": "用药关系图",
+        "en-US": "Medication graph cards"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.medicine-graph/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.medicine-focus-layout",
+      "name": {
+        "zh-CN": "用药专注布局",
+        "en-US": "Medicine focus layout"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.medicine-focus-layout/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.review-event-lite",
+      "name": {
+        "zh-CN": "回顾事件精简布局",
+        "en-US": "Review event-lite layout"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.review-event-lite/"
         }
       ]
     }

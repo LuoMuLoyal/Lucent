@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.medicine-focus-layout",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药专注布局",
+    "en-US": "Medicine focus layout"
+  },
+  "description": {
+    "zh-CN": "启用后把「用药」表面换成精简布局（药箱、今日计划、安全引擎）。关闭不会自动还原你已改过的布局。",
+    "en-US": "Enabling applies a focused Medicine layout (drug box, today's plan, safety engine). Disabling does not restore a layout you already customized."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "layout.write",
+      "resources": ["medicine"],
+      "reason": "将用药页布局替换为专注模板"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "layoutTemplates": [
+      {
+        "id": "medicine-focus",
+        "surface": "medicine",
+        "path": "layouts/medicine-focus.json"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.review-event-lite",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "回顾事件精简布局",
+    "en-US": "Review event-lite layout"
+  },
+  "description": {
+    "zh-CN": "启用后把「回顾」表面换成事件精简布局（周期开关、覆盖率、值得注意与事件四段）。关闭不会自动还原你已改过的布局。",
+    "en-US": "Enabling applies a lean Review layout (period switch, coverage, noteworthy, and event sections). Disabling does not restore a layout you already customized."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "layout.write",
+      "resources": ["review"],
+      "reason": "将回顾页布局替换为事件精简模板"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "layoutTemplates": [
+      {
+        "id": "review-event-lite",
+        "surface": "review",
+        "path": "layouts/review-event-lite.json"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
