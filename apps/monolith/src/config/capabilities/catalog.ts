@@ -86,6 +86,8 @@ export const CAPABILITY_EXEMPT_COMPOSE_PROFILES = [
   'mq',
   'orchestrator',
   'sentinel',
+  /** IM channel sidecar (apps/channel); enabled explicitly via compose profile. */
+  'channels',
   /** Graph host / Semantica dependency; not a Lucent capability slot. */
   'neo4j',
   /** LightRAG optional graph engine; selected via sidecarBackends, not a slot. */
