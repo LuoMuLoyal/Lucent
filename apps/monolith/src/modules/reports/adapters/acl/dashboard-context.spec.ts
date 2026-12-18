@@ -407,4 +407,198 @@ describe('ReportsContextService', () => {
     ]);
     expect(context.medicationSeries).toEqual([0]);
   });
+
+  it('projects mood/symptom/meal/activity and sleep dimensions with evidence ids', async () => {
+    const { userSettingsService, dailyRecordReader, doseLogReader } =
+      buildMocks();
+    dailyRecordReader.listFactsInRange = vi.fn().mockResolvedValue([
+      {
+        id: 'w1',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'water',
+        title: null,
+        value: '0',
+        unit: 'ml',
+        payload: null,
+      },
+      {
+        id: 'mo1',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'mood',
+        title: '很好',
+        value: null,
+        unit: null,
+        payload: { moodLevel: 5, moodLabel: 'great' },
+      },
+      {
+        id: 'mo2',
+        occurredAt: new Date('2026-06-07T00:00:00.000Z'),
+        kind: 'mood',
+        title: 'Good',
+        value: null,
+        unit: null,
+        payload: null,
+      },
+      {
+        id: 'mo3',
+        occurredAt: new Date('2026-06-08T00:00:00.000Z'),
+        kind: 'mood',
+        title: '???',
+        value: null,
+        unit: null,
+        payload: null,
+      },
+      {
+        id: 'sy1',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'symptom',
+        title: '头痛',
+        value: 'Moderate',
+        unit: null,
+        payload: { symptom: 'headache', severity: 'moderate' },
+      },
+      {
+        id: 'sy2',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'symptom',
+        title: '头痛',
+        value: 'Severe',
+        unit: null,
+        payload: { symptom: 'headache', severity: 'severe' },
+      },
+      {
+        id: 'sy3',
+        occurredAt: new Date('2026-06-07T00:00:00.000Z'),
+        kind: 'symptom',
+        title: '头痛',
+        value: 'Unknown',
+        unit: null,
+        payload: { symptom: 'headache', severity: 'unknown' },
+      },
+      {
+        id: 'me1',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'meal',
+        title: null,
+        value: null,
+        unit: null,
+        mealAnalysisStatus: 'analyzed',
+        payload: { mealAnalysis: mealAnalysisFixture('analyzed') },
+      },
+      {
+        id: 'me2',
+        occurredAt: new Date('2026-06-07T00:00:00.000Z'),
+        kind: 'meal',
+        title: null,
+        value: null,
+        unit: null,
+        mealAnalysisStatus: 'analyzing',
+        payload: { mealAnalysis: mealAnalysisFixture('analyzing') },
+      },
+      {
+        id: 'ac1',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'activity',
+        title: '步数',
+        value: '1000',
+        unit: 'count',
+        payload: { activityType: 'steps', value: 1000, unit: 'count' },
+      },
+      {
+        id: 'ac2',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'activity',
+        title: '运动时间',
+        value: '30',
+        unit: 'min',
+        payload: { activityType: 'exerciseTime', value: 30, unit: 'min' },
+      },
+      {
+        id: 'sl1',
+        occurredAt: new Date('2026-06-06T00:00:00.000Z'),
+        kind: 'sleep',
+        title: null,
+        value: null,
+        unit: null,
+        payload: { durationMinutes: 420 },
+      },
+      {
+        id: 'sl2',
+        occurredAt: new Date('2026-06-07T00:00:00.000Z'),
+        kind: 'sleep',
+        title: null,
+        value: null,
+        unit: null,
+        payload: { durationMinutes: 0 },
+      },
+    ]);
+    const service = new ReportsContextService(
+      userSettingsService as never,
+      dailyRecordReader as never,
+      doseLogReader as never,
+    );
+
+    const context = await service.build('u1', {
+      range: REPORT_RANGE_CUSTOM,
+      startDate: '2026-06-06',
+      endDate: '2026-06-08',
+    });
+
+    expect(context.observedMoodSeries).toMatchObject([
+      { value: 5, state: 'observed', coverage: 'sufficient', observedCount: 1 },
+      { value: 4, state: 'observed', coverage: 'sufficient', observedCount: 1 },
+      { value: null, state: 'unknown', coverage: 'none', observedCount: 0 },
+    ]);
+    expect(context.moodSeries).toEqual([5, 4, 0]);
+
+    expect(context.observedSymptomSeries).toMatchObject([
+      { value: 3, state: 'observed', coverage: 'sufficient' },
+      { value: null, state: 'unknown', coverage: 'none' },
+      { value: null, state: 'unknown', coverage: 'none' },
+    ]);
+    expect(context.symptomSeries).toEqual([3, 0, 0]);
+
+    expect(context.observedMealSeries).toMatchObject([
+      { value: 1, state: 'observed', coverage: 'sufficient' },
+      { value: 0, state: 'observed', coverage: 'sufficient' },
+      { value: null, state: 'unknown', coverage: 'none' },
+    ]);
+    expect(context.mealSeries).toEqual([1, 0, 0]);
+
+    expect(context.observedActivitySeries).toMatchObject([
+      { value: 2, state: 'observed', coverage: 'sufficient' },
+      { value: null, state: 'unknown', coverage: 'none' },
+      { value: null, state: 'unknown', coverage: 'none' },
+    ]);
+    expect(context.activitySeries).toEqual([2, 0, 0]);
+
+    expect(context.observedSleepSeries).toMatchObject([
+      { value: 7, state: 'observed', coverage: 'sufficient' },
+      { value: null, state: 'unknown', coverage: 'none' },
+      { value: null, state: 'unknown', coverage: 'none' },
+    ]);
+    expect(context.sleepSeries).toEqual([7, 0, 0]);
+
+    expect(context.recordIdsByDate).toMatchObject({
+      water: { '2026-06-06': ['w1'] },
+      sleep: {
+        '2026-06-06': ['sl1'],
+        '2026-06-07': ['sl2'],
+      },
+      mood: {
+        '2026-06-06': ['mo1'],
+        '2026-06-07': ['mo2'],
+        '2026-06-08': ['mo3'],
+      },
+      symptom: {
+        '2026-06-06': ['sy1', 'sy2'],
+        '2026-06-07': ['sy3'],
+      },
+      meal: {
+        '2026-06-06': ['me1'],
+        '2026-06-07': ['me2'],
+      },
+      activity: { '2026-06-06': ['ac1', 'ac2'] },
+    });
+  });
 });

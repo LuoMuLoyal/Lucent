@@ -7189,6 +7189,41 @@
         "tags": ["Reports"]
       }
     },
+    "/api/v1/user/reports/insights/feedback": {
+      "post": {
+        "operationId": "submitReportInsightFeedback",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReportInsightFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded report insight feedback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportInsightFeedbackResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Submit feedback for a report finding or pattern",
+        "tags": ["Reports"]
+      }
+    },
     "/api/v1/user/reports/summary/generate": {
       "post": {
         "operationId": "generateSummary",
@@ -17936,6 +17971,34 @@
         ],
         "additionalProperties": false
       },
+      "ReportInsightFeedbackResponse": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": ["finding", "pattern"]
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string",
+            "enum": ["useful", "not_applicable"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last update time in ISO 8601 format."
+          }
+        },
+        "required": ["targetType", "targetId", "feedback", "updatedAt"],
+        "additionalProperties": false,
+        "example": {
+          "targetType": "finding",
+          "targetId": "hydration_low",
+          "feedback": "useful",
+          "updatedAt": "2026-06-12T08:00:00.000Z"
+        }
+      },
       "ReportSummaryAsyncResponseData": {
         "type": "object",
         "properties": {
@@ -20644,6 +20707,29 @@
             "description": "DND end as minutes after local midnight."
           }
         },
+        "additionalProperties": false
+      },
+      "SubmitReportInsightFeedbackRequest": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": ["finding", "pattern"],
+            "description": "Whether the target insight is a finding or a pattern."
+          },
+          "targetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Stable insight identifier from the dashboard payload, e.g. \"hydration_low\" or \"hydration_trend\"."
+          },
+          "feedback": {
+            "type": "string",
+            "enum": ["useful", "not_applicable"],
+            "description": "useful when the insight is relevant, not_applicable when it does not fit this user."
+          }
+        },
+        "required": ["targetType", "targetId", "feedback"],
         "additionalProperties": false
       },
       "GenerateSummaryRequest": {
@@ -30214,7 +30300,15 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["medication", "water", "sleep"]
+            "enum": [
+              "medication",
+              "water",
+              "sleep",
+              "mood",
+              "symptom",
+              "meal",
+              "activity"
+            ]
           },
           "value": {
             "type": "string"
@@ -30308,7 +30402,15 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["medication", "water", "sleep"]
+            "enum": [
+              "medication",
+              "water",
+              "sleep",
+              "mood",
+              "symptom",
+              "meal",
+              "activity"
+            ]
           },
           "unit": {
             "type": "string"
@@ -30323,11 +30425,33 @@
             },
             "description": "Observed values only — unknown days are omitted, not zero-filled. BREAKING (since 2026-08-29): values.length no longer matches the date window length; use observedMetric.observedCount/expectedCount to align dates."
           },
+          "presence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportDashboardResponseTrendsPresence"
+            },
+            "description": "One entry per calendar day in the requested window. Use it to locate days with no observation that are omitted from values."
+          },
           "observedMetric": {
             "$ref": "#/components/schemas/ReportDashboardResponseTrendsObservedMetric"
           }
         },
-        "required": ["kind", "unit", "currentValue", "values"],
+        "required": ["kind", "unit", "currentValue", "values", "presence"],
+        "additionalProperties": false
+      },
+      "ReportDashboardResponseTrendsPresence": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Calendar date of the day in YYYY-MM-DD format."
+          },
+          "recorded": {
+            "type": "boolean",
+            "description": "Whether that day has an observation backing values. False means no record; true with value 0 is a real observed zero."
+          }
+        },
+        "required": ["date", "recorded"],
         "additionalProperties": false
       },
       "ReportDashboardResponseTrendsObservedMetric": {
@@ -30396,14 +30520,61 @@
           },
           "body": {
             "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportDashboardResponseFindingsEvidence"
+            },
+            "description": "Auditable references behind this finding, expandable by the client."
+          },
+          "feedback": {
+            "nullable": true,
+            "description": "Latest feedback the user left for this finding, or null.",
+            "type": "string",
+            "enum": ["useful", "not_applicable"]
           }
         },
-        "required": ["id", "kind", "title", "body"],
+        "required": ["id", "kind", "title", "body", "evidence", "feedback"],
+        "additionalProperties": false
+      },
+      "ReportDashboardResponseFindingsEvidence": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "water",
+              "sleep",
+              "mood",
+              "symptom",
+              "meal",
+              "activity"
+            ],
+            "description": "Tracked dimension the evidence belongs to."
+          },
+          "date": {
+            "type": "string",
+            "description": "Calendar date of the observation in YYYY-MM-DD format."
+          },
+          "recordId": {
+            "nullable": true,
+            "description": "Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots.",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "date", "recordId"],
         "additionalProperties": false
       },
       "ReportDashboardResponsePatterns": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable identifier of this pattern, e.g. \"hydration_trend\".",
+            "example": "hydration_trend"
+          },
           "kind": {
             "type": "string",
             "enum": ["medication", "hydration", "sleep", "general"]
@@ -30423,9 +30594,60 @@
             "items": {
               "type": "number"
             }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportDashboardResponsePatternsEvidence"
+            },
+            "description": "Auditable references behind this pattern, expandable by the client."
+          },
+          "feedback": {
+            "nullable": true,
+            "description": "Latest feedback the user left for this pattern, or null.",
+            "type": "string",
+            "enum": ["useful", "not_applicable"]
           }
         },
-        "required": ["kind", "title", "status", "body", "sparkline"],
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "body",
+          "sparkline",
+          "evidence",
+          "feedback"
+        ],
+        "additionalProperties": false
+      },
+      "ReportDashboardResponsePatternsEvidence": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "water",
+              "sleep",
+              "mood",
+              "symptom",
+              "meal",
+              "activity"
+            ],
+            "description": "Tracked dimension the evidence belongs to."
+          },
+          "date": {
+            "type": "string",
+            "description": "Calendar date of the observation in YYYY-MM-DD format."
+          },
+          "recordId": {
+            "nullable": true,
+            "description": "Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots.",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "date", "recordId"],
         "additionalProperties": false
       },
       "ReportSummaryResponseCoverage": {

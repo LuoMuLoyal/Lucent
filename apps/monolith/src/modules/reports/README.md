@@ -22,6 +22,10 @@ x-lucent-owner: backend
 - `GET dashboard` — 报告仪表盘（含 medication adherence `observedMetric`：
   taken 为分子，skipped/overdueUnconfirmed 独立计数，无计划槽位返回
   `unknown` 而非 0%；水质标量来自共享毫升规范观测，缺测 ≠ 0）。
+  metrics/trends 覆盖 medication/water/sleep/mood/symptom/meal/activity；
+  每条 trend 的 `presence` 逐日标明 `recorded`（区分无记录与观测到的 0），
+  findings/patterns 带稳定 `id`、可审计 `evidence`（daily record id + 日期）
+  与当前用户 `feedback`（`useful` / `not_applicable`，无则 null）。
 - `POST insights/feedback` — 记录对 finding/pattern 的反馈（targetType +
   targetId + feedback，按用户与目标 upsert；未知 targetId 返回
   `VALIDATION_FAILED`）。
@@ -51,7 +55,8 @@ clinic-summary/shares/:shareId`（撤销，204）/ `POST clinic-summary/export/a
   「形状归属」。
 - `acl/dashboard-context.ts` — 仪表盘跨上下文读：经 `IUserSettingsPort` /
   `MedicineDoseLogReaderPort` / `DailyRecordReaderPort` 三个 **reader port**
-  取数，**不直连上游表**。
+  取数，**不直连上游表**；同时把逐日记录 id 索引投影进 facts，供 evidence
+  引用生成。
 - `queue/` — `cache-invalidation`（ADR-0025，`report-cache-invalidation`）、
   `summary`、`clinic-summary-pdf`。
 
@@ -74,6 +79,7 @@ clinic-summary/shares/:shareId`（撤销，204）/ `POST clinic-summary/export/a
 - `clinic-summary/share-access.ts` — 分享可达性谓词（未撤销且未过期）。
 - `clinic-summary/share-scope.ts` — 分享范围校验。
 - `dashboard/query-reasons.ts` — 「为什么这个指标缺测」的原因码。
+- `dashboard/dimension-values.ts` — mood/symptom 记录形状到维度值的纯解析投影。
 - `dashboard/insight-feedback.ts` — 反馈目标类型/取值词表与稳定 insight id
   校验。
 

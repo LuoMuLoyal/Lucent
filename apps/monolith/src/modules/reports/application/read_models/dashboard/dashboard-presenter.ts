@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { I18nService } from 'nestjs-i18n';
 import type {
+  ReportEvidenceRefDto,
   ReportFindingDto,
   ReportPatternDto,
 } from '../../../application/read_models/dashboard/report-dashboard-response.js';
 
 import type { ReportRange } from './report-range.js';
-import type { MetricStatus } from './metrics.types.js';
+import type { MetricStatus, ReportInsightDay } from './metrics.types.js';
+import {
+  REPORT_FINDING_IDS,
+  REPORT_PATTERN_IDS,
+} from '../../../domain/dashboard/insight-feedback.js';
 
 /**
  * 稳定标识：findings 由固定规则生成，每条规则一个 id。
@@ -18,11 +23,10 @@ import type { MetricStatus } from './metrics.types.js';
  *
  * 不能拿 `kind` 当 id：多条规则共用同一个 kind，kind 无法唯一标识一条 finding。
  */
-const FINDING_IDS = {
-  hydrationLow: 'hydration_low',
-  medicationStable: 'medication_stable',
-  sleepInsufficient: 'sleep_insufficient',
-} as const;
+const FINDING_IDS = REPORT_FINDING_IDS;
+const PATTERN_IDS = REPORT_PATTERN_IDS;
+
+const MAX_EVIDENCE_REFERENCES = 20;
 
 @Injectable()
 export class ReportsPresenterService {
@@ -59,6 +63,9 @@ export class ReportsPresenterService {
       medicationSeries: number[];
       waterSeries: number[];
       sleepStatus: MetricStatus;
+      medicationDays?: ReportInsightDay[] | undefined;
+      waterDays?: ReportInsightDay[] | undefined;
+      sleepDays?: ReportInsightDay[] | undefined;
     },
     locale: string,
   ): ReportFindingDto[] {
@@ -85,6 +92,13 @@ export class ReportsPresenterService {
             dayCount: String(waterRecords.length),
           },
         }),
+        evidence: this.collectEvidence(
+          input.waterDays,
+          (day) =>
+            day.value != null &&
+            day.value < ReportsPresenterService.LOW_WATER_THRESHOLD_LITERS,
+        ),
+        feedback: null,
       });
     }
 
@@ -114,6 +128,14 @@ export class ReportsPresenterService {
             dayCount: String(medicationRecords.length),
           },
         }),
+        evidence: this.collectEvidence(
+          input.medicationDays,
+          (day) =>
+            day.value != null &&
+            day.value >=
+              ReportsPresenterService.MEDICATION_STRONG_ADHERENCE_PERCENT,
+        ),
+        feedback: null,
       });
     }
 
@@ -129,6 +151,8 @@ export class ReportsPresenterService {
           'reports-dashboard.findings.sleep_insufficient_body',
           { lang: locale },
         ),
+        evidence: this.collectEvidence(input.sleepDays),
+        feedback: null,
       });
     }
 
@@ -141,6 +165,9 @@ export class ReportsPresenterService {
       medicationSeries: number[];
       waterSeries: number[];
       sleepSeries: number[];
+      medicationDays?: ReportInsightDay[] | undefined;
+      waterDays?: ReportInsightDay[] | undefined;
+      sleepDays?: ReportInsightDay[] | undefined;
     },
     locale: string,
   ): ReportPatternDto[] {
@@ -159,6 +186,7 @@ export class ReportsPresenterService {
 
     return [
       {
+        id: PATTERN_IDS.medicationAdherence,
         kind: 'medication',
         title: this.i18n.t('reports-dashboard.patterns.medication_title', {
           lang: locale,
@@ -173,8 +201,14 @@ export class ReportsPresenterService {
               { lang: locale },
             ),
         sparkline: input.medicationSeries,
+        evidence: this.collectEvidence(
+          input.medicationDays,
+          (day) => day.value != null,
+        ),
+        feedback: null,
       },
       {
+        id: PATTERN_IDS.hydrationTrend,
         kind: 'hydration',
         title: this.i18n.t('reports-dashboard.patterns.hydration_title', {
           lang: locale,
@@ -206,8 +240,14 @@ export class ReportsPresenterService {
                   },
                 ),
         sparkline: input.waterSeries,
+        evidence: this.collectEvidence(
+          input.waterDays,
+          (day) => day.value != null,
+        ),
+        feedback: null,
       },
       {
+        id: PATTERN_IDS.sleepTrend,
         kind: 'sleep',
         title: this.i18n.t('reports-dashboard.patterns.sleep_title', {
           lang: locale,
@@ -219,8 +259,32 @@ export class ReportsPresenterService {
           locale,
         ),
         sparkline: input.sleepSeries,
+        evidence: this.collectEvidence(input.sleepDays),
+        feedback: null,
       },
     ];
+  }
+
+  private collectEvidence(
+    days: ReportInsightDay[] | undefined,
+    predicate?: (day: ReportInsightDay) => boolean,
+  ): ReportEvidenceRefDto[] {
+    if (days == null) return [];
+    const seen = new Set<string>();
+    const evidence: ReportEvidenceRefDto[] = [];
+    for (const day of days) {
+      if (predicate != null && !predicate(day)) continue;
+      for (const ref of day.evidence) {
+        const key = `${ref.kind}|${ref.date}|${ref.recordId ?? ''}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        evidence.push(ref);
+        if (evidence.length >= MAX_EVIDENCE_REFERENCES) {
+          return evidence;
+        }
+      }
+    }
+    return evidence;
   }
 
   private sleepPatternStatus(sleepSeries: number[]): MetricStatus {

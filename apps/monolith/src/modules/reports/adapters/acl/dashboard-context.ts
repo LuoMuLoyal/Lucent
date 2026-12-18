@@ -13,16 +13,18 @@ import {
 } from '../../../../common/index.js';
 import type {
   ObservedMetric,
+  ObservedMetricSource,
   WaterMetricInput,
 } from '../../../../common/index.js';
-import { DoseLogStatus, RecordKind } from '#generated/prisma/client.js';
+import {
+  DoseLogStatus,
+  MealAnalysisStatus,
+  RecordKind,
+} from '#generated/prisma/client.js';
 import { DailyRecordReaderPort } from '../../../record/index.js';
 import { DoseLogEntryReaderPort } from '../../../dose/index.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
-import {
-  MealAnalysisStatus,
-  parseMealRecordPayload,
-} from '../../../record/index.js';
+import { parseMealRecordPayload } from '../../../record/index.js';
 import {
   REPORT_RANGE_CUSTOM,
   REPORT_RANGE_LAST_30_DAYS,
@@ -40,6 +42,32 @@ import {
   REPORT_QUERY_REASON,
   type ReportQueryReason,
 } from '../../domain/dashboard/query-reasons.js';
+import {
+  parseMoodScore,
+  parseSymptomSeverityScore,
+} from '../../domain/dashboard/dimension-values.js';
+
+const DAY_MS = 86_400_000;
+
+/** Minimal daily-record fact shape consumed by the dashboard projections. */
+interface DashboardRecordFact {
+  id?: string | undefined;
+  occurredAt: Date;
+  kind: RecordKind;
+  title?: string | null | undefined;
+  value: string | null;
+  unit: string | null;
+  payload: unknown;
+  mealAnalysisStatus?: string | null | undefined;
+}
+
+interface DoseLogFactLike {
+  currentMedicineId: string | null;
+  reminderId: string | null;
+  scheduledFor: Date;
+  scheduledTime: string | null;
+  status: DoseLogStatus;
+}
 
 @Injectable()
 export class ReportsContextService implements DashboardContextPort {
@@ -75,9 +103,29 @@ export class ReportsContextService implements DashboardContextPort {
       startDate,
       endDate,
     );
-
     const observedMedicationSeries = this.buildObservedMedicationSeries(
       doseLogs,
+      startDate,
+      endDate,
+    );
+    const sleepFacts = this.buildSleepFacts(records, startDate, endDate);
+    const observedMoodSeries = this.buildObservedMoodSeries(
+      records,
+      startDate,
+      endDate,
+    );
+    const observedSymptomSeries = this.buildObservedSymptomSeries(
+      records,
+      startDate,
+      endDate,
+    );
+    const observedMealSeries = this.buildObservedMealSeries(
+      records,
+      startDate,
+      endDate,
+    );
+    const observedActivitySeries = this.buildObservedActivitySeries(
+      records,
       startDate,
       endDate,
     );
@@ -102,7 +150,24 @@ export class ReportsContextService implements DashboardContextPort {
         metric.value == null ? 0 : Number((metric.value / 1000).toFixed(2)),
       ),
       observedWaterSeries,
-      sleepSeries: this.buildSleepSeries(records, startDate, endDate),
+      sleepSeries: sleepFacts.scalar,
+      observedSleepSeries: sleepFacts.observed,
+      moodSeries: observedMoodSeries.map((metric) => metric.value ?? 0),
+      observedMoodSeries,
+      symptomSeries: observedSymptomSeries.map((metric) => metric.value ?? 0),
+      observedSymptomSeries,
+      mealSeries: observedMealSeries.map((metric) => metric.value ?? 0),
+      observedMealSeries,
+      activitySeries: observedActivitySeries.map((metric) => metric.value ?? 0),
+      observedActivitySeries,
+      recordIdsByDate: {
+        water: this.buildRecordIdIndex(records, RecordKind.water),
+        sleep: this.buildRecordIdIndex(records, RecordKind.sleep),
+        mood: this.buildRecordIdIndex(records, RecordKind.mood),
+        symptom: this.buildRecordIdIndex(records, RecordKind.symptom),
+        meal: this.buildRecordIdIndex(records, RecordKind.meal),
+        activity: this.buildRecordIdIndex(records, RecordKind.activity),
+      },
       mealEstimateSeries: mealEstimateFacts.series,
       mealEstimateTrackedDays: mealEstimateFacts.series.filter(
         (value) => value > 0,
@@ -112,13 +177,7 @@ export class ReportsContextService implements DashboardContextPort {
   }
 
   private buildObservedMedicationSeries(
-    doseLogs: Array<{
-      currentMedicineId: string | null;
-      reminderId: string | null;
-      scheduledFor: Date;
-      scheduledTime: string | null;
-      status: DoseLogStatus;
-    }>,
+    doseLogs: DoseLogFactLike[],
     startDate: Date,
     endDate: Date,
   ): ObservedMedicationMetric[] {
@@ -177,25 +236,13 @@ export class ReportsContextService implements DashboardContextPort {
         unconfirmedCount,
         overdueUnconfirmedCount,
         windowStart: date.toISOString(),
-        windowEnd: new Date(date.getTime() + 86_400_000).toISOString(),
+        windowEnd: new Date(date.getTime() + DAY_MS).toISOString(),
       } satisfies ObservedMedicationMetric;
     });
   }
 
-  private medicationStatusPriority(status: DoseLogStatus): number {
-    if (status === DoseLogStatus.taken) return 4;
-    if (status === DoseLogStatus.skipped) return 3;
-    if (status === DoseLogStatus.missed) return 2;
-    return 1;
-  }
-
   private buildObservedWaterSeries(
-    records: Array<{
-      occurredAt: Date;
-      kind: RecordKind;
-      value: string | null;
-      unit: string | null;
-    }>,
+    records: DashboardRecordFact[],
     startDate: Date,
     endDate: Date,
   ): ObservedMetric<number>[] {
@@ -207,9 +254,9 @@ export class ReportsContextService implements DashboardContextPort {
       }
 
       const day = this.toDateString(record.occurredAt);
-      const records = recordsByDay.get(day) ?? [];
-      records.push({ value: record.value, unit: record.unit });
-      recordsByDay.set(day, records);
+      const dayRecords = recordsByDay.get(day) ?? [];
+      dayRecords.push({ value: record.value, unit: record.unit });
+      recordsByDay.set(day, dayRecords);
     }
 
     return this.eachDay(startDate, endDate).map((date) => {
@@ -221,15 +268,11 @@ export class ReportsContextService implements DashboardContextPort {
 
   // Sleep date convention: `occurredAt` is the wake date. Each data point
   // in the sleep series represents the sleep the user woke up on that day.
-  private buildSleepSeries(
-    records: Array<{
-      occurredAt: Date;
-      kind: RecordKind;
-      payload: unknown;
-    }>,
+  private buildSleepFacts(
+    records: DashboardRecordFact[],
     startDate: Date,
     endDate: Date,
-  ): number[] {
+  ): { observed: ObservedMetric<number>[]; scalar: number[] } {
     const durationByDay = new Map<string, number>();
 
     for (const record of records) {
@@ -237,7 +280,7 @@ export class ReportsContextService implements DashboardContextPort {
         continue;
       }
 
-      const payload = record.payload as Record<string, unknown> | null;
+      const payload = this.asPlainRecord(record.payload);
       if (payload == null || typeof payload['durationMinutes'] !== 'number') {
         continue;
       }
@@ -251,17 +294,199 @@ export class ReportsContextService implements DashboardContextPort {
       durationByDay.set(day, hours);
     }
 
+    const observed = this.eachDay(startDate, endDate).map((date) => {
+      const day = this.toDateString(date);
+      const hours = durationByDay.get(day);
+      return this.toDailyObservedMetric(
+        date,
+        hours ?? null,
+        hours == null ? 0 : 1,
+        ['manual'],
+      );
+    });
+
+    return {
+      observed,
+      scalar: observed.map((metric) => metric.value ?? 0),
+    };
+  }
+
+  private buildObservedMoodSeries(
+    records: DashboardRecordFact[],
+    startDate: Date,
+    endDate: Date,
+  ): ObservedMetric<number>[] {
+    const scoresByDay = new Map<string, number[]>();
+    for (const record of records) {
+      if (record.kind !== RecordKind.mood) continue;
+      const score = parseMoodScore({
+        value: record.value,
+        title: record.title ?? null,
+        payload: record.payload,
+      });
+      if (score == null) continue;
+      const day = this.toDateString(record.occurredAt);
+      const scores = scoresByDay.get(day) ?? [];
+      scores.push(score);
+      scoresByDay.set(day, scores);
+    }
+
     return this.eachDay(startDate, endDate).map((date) => {
-      return durationByDay.get(this.toDateString(date)) ?? 0;
+      const scores = scoresByDay.get(this.toDateString(date)) ?? [];
+      const value =
+        scores.length === 0
+          ? null
+          : Number(
+              (
+                scores.reduce((sum, score) => sum + score, 0) / scores.length
+              ).toFixed(2),
+            );
+      return this.toDailyObservedMetric(date, value, scores.length, ['manual']);
     });
   }
 
+  private buildObservedSymptomSeries(
+    records: DashboardRecordFact[],
+    startDate: Date,
+    endDate: Date,
+  ): ObservedMetric<number>[] {
+    const severitiesByDay = new Map<string, number[]>();
+    for (const record of records) {
+      if (record.kind !== RecordKind.symptom) continue;
+      const score = parseSymptomSeverityScore(record.payload);
+      if (score == null) continue;
+      const day = this.toDateString(record.occurredAt);
+      const scores = severitiesByDay.get(day) ?? [];
+      scores.push(score);
+      severitiesByDay.set(day, scores);
+    }
+
+    return this.eachDay(startDate, endDate).map((date) => {
+      const scores = severitiesByDay.get(this.toDateString(date)) ?? [];
+      const value = scores.length === 0 ? null : Math.max(...scores);
+      return this.toDailyObservedMetric(date, value, scores.length, ['manual']);
+    });
+  }
+
+  private buildObservedMealSeries(
+    records: DashboardRecordFact[],
+    startDate: Date,
+    endDate: Date,
+  ): ObservedMetric<number>[] {
+    const mealDays = new Map<
+      string,
+      { recordCount: number; analyzedCount: number }
+    >();
+    for (const record of records) {
+      if (record.kind !== RecordKind.meal) continue;
+      const day = this.toDateString(record.occurredAt);
+      const entry = mealDays.get(day) ?? {
+        recordCount: 0,
+        analyzedCount: 0,
+      };
+      entry.recordCount += 1;
+      if (this.isMealAnalyzed(record)) {
+        entry.analyzedCount += 1;
+      }
+      mealDays.set(day, entry);
+    }
+
+    return this.eachDay(startDate, endDate).map((date) => {
+      const entry = mealDays.get(this.toDateString(date));
+      if (entry == null) {
+        return this.toDailyObservedMetric(date, null, 0, ['manual']);
+      }
+      // A recorded-but-not-yet-analyzed meal is an observed zero, distinct
+      // from a day with no meal record (state unknown / recorded: false).
+      return this.toDailyObservedMetric(
+        date,
+        entry.analyzedCount,
+        entry.recordCount,
+        ['manual'],
+      );
+    });
+  }
+
+  private isMealAnalyzed(record: DashboardRecordFact): boolean {
+    if (record.mealAnalysisStatus != null) {
+      return record.mealAnalysisStatus === MealAnalysisStatus.analyzed;
+    }
+    return (
+      parseMealRecordPayload(record.payload).mealAnalysis?.analysisStatus ===
+      MealAnalysisStatus.analyzed
+    );
+  }
+
+  private buildObservedActivitySeries(
+    records: DashboardRecordFact[],
+    startDate: Date,
+    endDate: Date,
+  ): ObservedMetric<number>[] {
+    const countsByDay = new Map<string, number>();
+    for (const record of records) {
+      if (record.kind !== RecordKind.activity) continue;
+      const day = this.toDateString(record.occurredAt);
+      countsByDay.set(day, (countsByDay.get(day) ?? 0) + 1);
+    }
+
+    return this.eachDay(startDate, endDate).map((date) => {
+      const count = countsByDay.get(this.toDateString(date));
+      return this.toDailyObservedMetric(date, count ?? null, count ?? 0, [
+        'manual',
+      ]);
+    });
+  }
+
+  private buildRecordIdIndex(
+    records: DashboardRecordFact[],
+    kind: RecordKind,
+  ): Record<string, string[]> {
+    const index: Record<string, string[]> = {};
+    for (const record of records) {
+      if (record.kind !== kind) continue;
+      if (typeof record.id !== 'string' || record.id.length === 0) continue;
+      const day = this.toDateString(record.occurredAt);
+      const ids = index[day] ?? [];
+      ids.push(record.id);
+      index[day] = ids;
+    }
+    return index;
+  }
+
+  private toDailyObservedMetric(
+    date: Date,
+    value: number | null,
+    observedCount: number,
+    sources: ObservedMetricSource[],
+  ): ObservedMetric<number> {
+    const observed = value != null;
+    return {
+      value,
+      state: observed ? 'observed' : 'unknown',
+      coverage: observed ? 'sufficient' : 'none',
+      sources: observed ? sources : [],
+      observedCount: observed ? observedCount : 0,
+      expectedCount: null,
+      windowStart: date.toISOString(),
+      windowEnd: new Date(date.getTime() + DAY_MS).toISOString(),
+    };
+  }
+
+  private asPlainRecord(raw: unknown): Record<string, unknown> | null {
+    return raw != null && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : null;
+  }
+
+  private medicationStatusPriority(status: DoseLogStatus): number {
+    if (status === DoseLogStatus.taken) return 4;
+    if (status === DoseLogStatus.skipped) return 3;
+    if (status === DoseLogStatus.missed) return 2;
+    return 1;
+  }
+
   private buildMealEstimateFacts(
-    records: Array<{
-      occurredAt: Date;
-      kind: RecordKind;
-      payload: unknown;
-    }>,
+    records: DashboardRecordFact[],
     startDate: Date,
     endDate: Date,
   ): {
@@ -329,7 +554,7 @@ export class ReportsContextService implements DashboardContextPort {
     for (
       let cursor = startDate.getTime();
       cursor <= endTime;
-      cursor += 86_400_000
+      cursor += DAY_MS
     ) {
       days.push(new Date(cursor));
     }

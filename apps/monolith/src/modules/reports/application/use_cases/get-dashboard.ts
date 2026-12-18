@@ -1,5 +1,5 @@
 import { formatDateOnly } from '../../../../common/index.js';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { getActiveTraceIds } from '../../../../common/logger/trace-context.utils.js';
@@ -10,6 +10,10 @@ import type {
   DashboardContextPort,
   ReportDashboardQuery,
 } from '../ports/dashboard.js';
+import {
+  ReportInsightFeedbackStore,
+  type StoredReportInsightFeedback,
+} from '../ports/insight-feedback.js';
 import { ReportsComputationService } from '../read_models/dashboard/dashboard-computation.js';
 
 @Injectable()
@@ -36,6 +40,9 @@ export class ReportsService {
     private readonly contextService: DashboardContextPort,
     private readonly computationService: ReportsComputationService,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    @Optional()
+    @Inject(ReportInsightFeedbackStore)
+    private readonly insightFeedback?: ReportInsightFeedbackStore,
   ) {}
 
   async getDashboard(
@@ -62,7 +69,7 @@ export class ReportsService {
       cached = undefined;
     }
     if (cached != null) {
-      return cached;
+      return await this.withInsightFeedback(userId, cached);
     }
 
     const facts = await this.contextService.build(userId, query);
@@ -92,7 +99,55 @@ export class ReportsService {
     this.logger.debug(
       `Cache set: dashboard (userId=${userId}, key=${cacheKey})`,
     );
-    return result;
+    return await this.withInsightFeedback(userId, result);
+  }
+
+  /**
+   * Overlays the user's latest insight feedback on a dashboard payload.
+   *
+   * Feedback is deliberately not baked into the cached dashboard: it changes
+   * independently of the computed data and may be cleared or switched without
+   * busting the dashboard cache. A feedback read failure is non-critical and
+   * degrades to the computed payload (feedback null).
+   */
+  private async withInsightFeedback(
+    userId: string,
+    dashboard: ReportDashboardDataDto,
+  ): Promise<ReportDashboardDataDto> {
+    if (this.insightFeedback == null) {
+      return dashboard;
+    }
+    let entries: StoredReportInsightFeedback[];
+    try {
+      entries = await this.insightFeedback.listFeedback(userId);
+    } catch (error) {
+      const { traceId, spanId } = getActiveTraceIds();
+      this.logger.warn(
+        { error, userId, traceId, spanId },
+        'Report insight feedback read failed — serving dashboard without feedback',
+      );
+      return dashboard;
+    }
+    if (entries.length === 0) {
+      return dashboard;
+    }
+    const byTarget = new Map(
+      entries.map((entry) => [
+        `${entry.targetType}:${entry.targetId}`,
+        entry.feedback,
+      ]),
+    );
+    return {
+      ...dashboard,
+      findings: dashboard.findings.map((finding) => ({
+        ...finding,
+        feedback: byTarget.get(`finding:${finding.id}`) ?? null,
+      })),
+      patterns: dashboard.patterns.map((pattern) => ({
+        ...pattern,
+        feedback: byTarget.get(`pattern:${pattern.id}`) ?? null,
+      })),
+    };
   }
 
   /**

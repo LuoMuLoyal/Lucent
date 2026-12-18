@@ -3775,6 +3775,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/reports/insights/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit feedback for a report finding or pattern */
+        post: operations["submitReportInsightFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/reports/reviews": {
         parameters: {
             query?: never;
@@ -10466,6 +10483,13 @@ export type components = {
         };
         ReportDashboardResponseFindings: {
             body: string;
+            /** @description Auditable references behind this finding, expandable by the client. */
+            evidence: components["schemas"]["ReportDashboardResponseFindingsEvidence"][];
+            /**
+             * @description Latest feedback the user left for this finding, or null.
+             * @enum {string|null}
+             */
+            feedback: "useful" | "not_applicable" | null;
             /**
              * @description Stable rule identifier of this finding, e.g. "hydration_low". Stable across requests and languages; safe to reference.
              * @example hydration_low
@@ -10475,12 +10499,23 @@ export type components = {
             kind: "medication" | "hydration" | "sleep" | "general";
             title: string;
         };
+        ReportDashboardResponseFindingsEvidence: {
+            /** @description Calendar date of the observation in YYYY-MM-DD format. */
+            date: string;
+            /**
+             * @description Tracked dimension the evidence belongs to.
+             * @enum {string}
+             */
+            kind: "medication" | "water" | "sleep" | "mood" | "symptom" | "meal" | "activity";
+            /** @description Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots. */
+            recordId: string | null;
+        };
         ReportDashboardResponseMetrics: {
             delta: string;
             /** @enum {string} */
             direction: "up" | "down" | "flat";
             /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
+            kind: "medication" | "water" | "sleep" | "mood" | "symptom" | "meal" | "activity";
             observedMetric?: components["schemas"]["ReportDashboardResponseMetricsObservedMetric"];
             sparkline: number[];
             /** @enum {string} */
@@ -10505,6 +10540,18 @@ export type components = {
         };
         ReportDashboardResponsePatterns: {
             body: string;
+            /** @description Auditable references behind this pattern, expandable by the client. */
+            evidence: components["schemas"]["ReportDashboardResponsePatternsEvidence"][];
+            /**
+             * @description Latest feedback the user left for this pattern, or null.
+             * @enum {string|null}
+             */
+            feedback: "useful" | "not_applicable" | null;
+            /**
+             * @description Stable identifier of this pattern, e.g. "hydration_trend".
+             * @example hydration_trend
+             */
+            id: string;
             /** @enum {string} */
             kind: "medication" | "hydration" | "sleep" | "general";
             sparkline: number[];
@@ -10512,11 +10559,24 @@ export type components = {
             status: "good" | "stable" | "needs_attention" | "insufficient_data";
             title: string;
         };
+        ReportDashboardResponsePatternsEvidence: {
+            /** @description Calendar date of the observation in YYYY-MM-DD format. */
+            date: string;
+            /**
+             * @description Tracked dimension the evidence belongs to.
+             * @enum {string}
+             */
+            kind: "medication" | "water" | "sleep" | "mood" | "symptom" | "meal" | "activity";
+            /** @description Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots. */
+            recordId: string | null;
+        };
         ReportDashboardResponseTrends: {
             currentValue: string;
             /** @enum {string} */
-            kind: "medication" | "water" | "sleep";
+            kind: "medication" | "water" | "sleep" | "mood" | "symptom" | "meal" | "activity";
             observedMetric?: components["schemas"]["ReportDashboardResponseTrendsObservedMetric"];
+            /** @description One entry per calendar day in the requested window. Use it to locate days with no observation that are omitted from values. */
+            presence: components["schemas"]["ReportDashboardResponseTrendsPresence"][];
             unit: string;
             /** @description Observed values only — unknown days are omitted, not zero-filled. BREAKING (since 2026-08-29): values.length no longer matches the date window length; use observedMetric.observedCount/expectedCount to align dates. */
             values: number[];
@@ -10535,6 +10595,29 @@ export type components = {
             value: number | null;
             windowEnd: string;
             windowStart: string;
+        };
+        ReportDashboardResponseTrendsPresence: {
+            /** @description Calendar date of the day in YYYY-MM-DD format. */
+            date: string;
+            /** @description Whether that day has an observation backing values. False means no record; true with value 0 is a real observed zero. */
+            recorded: boolean;
+        };
+        /**
+         * @example {
+         *       "targetType": "finding",
+         *       "targetId": "hydration_low",
+         *       "feedback": "useful",
+         *       "updatedAt": "2026-06-12T08:00:00.000Z"
+         *     }
+         */
+        ReportInsightFeedbackResponse: {
+            /** @enum {string} */
+            feedback: "useful" | "not_applicable";
+            targetId: string;
+            /** @enum {string} */
+            targetType: "finding" | "pattern";
+            /** @description Last update time in ISO 8601 format. */
+            updatedAt: string;
         };
         ReportLocalCapabilityRequest: {
             /**
@@ -11146,6 +11229,20 @@ export type components = {
              * @enum {string}
              */
             feedback: "accepted" | "later" | "not_applicable" | "suppress";
+        };
+        SubmitReportInsightFeedbackRequest: {
+            /**
+             * @description useful when the insight is relevant, not_applicable when it does not fit this user.
+             * @enum {string}
+             */
+            feedback: "useful" | "not_applicable";
+            /** @description Stable insight identifier from the dashboard payload, e.g. "hydration_low" or "hydration_trend". */
+            targetId: string;
+            /**
+             * @description Whether the target insight is a finding or a pattern.
+             * @enum {string}
+             */
+            targetType: "finding" | "pattern";
         };
         SuggestionExplanationJobResponse: {
             /**
@@ -20780,6 +20877,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportDashboardResponse"];
+                };
+            };
+        };
+    };
+    submitReportInsightFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitReportInsightFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded report insight feedback. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInsightFeedbackResponse"];
                 };
             };
         };

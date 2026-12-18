@@ -34,11 +34,31 @@ export type ReportMetricStatus =
   'good' | 'stable' | 'needs_attention' | 'insufficient_data';
 
 /** Which tracked dimension an item describes. */
-export type ReportMetricKind = 'medication' | 'water' | 'sleep';
+export type ReportMetricKind =
+  'medication' | 'water' | 'sleep' | 'mood' | 'symptom' | 'meal' | 'activity';
 
 /** Which advice family a finding or pattern belongs to. */
 export type ReportFindingKind =
   'medication' | 'hydration' | 'sleep' | 'general';
+
+/** Dimension an evidence reference belongs to. */
+export type ReportEvidenceKind = ReportMetricKind;
+
+/** One auditable reference behind a finding or pattern. */
+export interface ReportEvidenceRef {
+  kind: ReportEvidenceKind;
+  date: string;
+  recordId: string | null;
+}
+
+/** Feedback a user may leave on a finding or pattern. */
+export type ReportInsightFeedback = 'useful' | 'not_applicable';
+
+/** One day in a trend window; `recorded: false` means no observation. */
+export interface ReportTrendPresence {
+  date: string;
+  recorded: boolean;
+}
 
 /** The source-backed observation block — the primary read model. */
 export interface ReportObservedMetric {
@@ -71,23 +91,31 @@ export interface ReportTrend {
   currentValue: string;
   /** Observed values only — unknown days are omitted, not zero-filled. */
   values: number[];
+  /** Per-day window presence so omitted unknown days remain locatable. */
+  presence: ReportTrendPresence[];
   observedMetric?: ReportObservedMetric | undefined;
 }
 
 /** One localized finding. */
 export interface ReportFinding {
+  id: string;
   kind: ReportFindingKind;
   title: string;
   body: string;
+  evidence: ReportEvidenceRef[];
+  feedback: ReportInsightFeedback | null;
 }
 
 /** One localized pattern. */
 export interface ReportPattern {
+  id: string;
   kind: ReportFindingKind;
   title: string;
   status: ReportMetricStatus;
   body: string;
   sparkline: number[];
+  evidence: ReportEvidenceRef[];
+  feedback: ReportInsightFeedback | null;
 }
 
 /** The dashboard payload. */

@@ -42,13 +42,19 @@ describe('ReportsComputationService', () => {
       const facts = makeFacts();
       const result = service.compute(facts, 'zh-CN');
 
-      expect(result.metrics).toHaveLength(3);
+      expect(result.metrics).toHaveLength(7);
       expect(result.metrics[0]!.kind).toBe('medication');
       expect(result.metrics[1]!.kind).toBe('water');
       expect(result.metrics[2]!.kind).toBe('sleep');
+      expect(result.metrics.slice(3).map((metric) => metric.kind)).toEqual([
+        'mood',
+        'symptom',
+        'meal',
+        'activity',
+      ]);
 
       // Without observed series, trends fall back to scalar values.
-      expect(result.trends).toHaveLength(3);
+      expect(result.trends).toHaveLength(7);
       expect(result.trends[0]!).toEqual(
         expect.objectContaining({
           kind: 'medication',
@@ -75,6 +81,11 @@ describe('ReportsComputationService', () => {
       );
       // No observed series → no observedMetric on trends.
       expect(result.trends[0]?.observedMetric).toBeUndefined();
+      expect(result.trends[0]?.presence).toHaveLength(7);
+      expect(result.trends[0]?.presence[0]).toEqual({
+        date: '2026-07-04',
+        recorded: true,
+      });
 
       expect(presenter.buildFindings).toHaveBeenCalledWith(
         expect.objectContaining({ range: 'last_7_days' }),
@@ -97,6 +108,15 @@ describe('ReportsComputationService', () => {
       expect(sleepTrend).toBeDefined();
       expect(sleepTrend?.observedMetric).toBeUndefined();
       expect(sleepTrend?.values).toEqual(facts.sleepSeries);
+      expect(sleepTrend?.presence).toEqual([
+        { date: '2026-07-04', recorded: true },
+        { date: '2026-07-05', recorded: true },
+        { date: '2026-07-06', recorded: true },
+        { date: '2026-07-07', recorded: true },
+        { date: '2026-07-08', recorded: true },
+        { date: '2026-07-09', recorded: true },
+        { date: '2026-07-10', recorded: true },
+      ]);
     });
 
     it('uses observed water values for every user-visible water series', () => {
@@ -147,6 +167,25 @@ describe('ReportsComputationService', () => {
       // Trend values should be observed-only (unknown days omitted).
       const waterTrend = result.trends.find((trend) => trend.kind === 'water');
       expect(waterTrend?.values).toEqual([0, 2]);
+      // Presence keeps all days so callers can distinguish a real zero from
+      // a day with no record at all.
+      expect(waterTrend?.presence).toEqual([
+        { date: '2026-07-04', recorded: true },
+        { date: '2026-07-05', recorded: false },
+        { date: '2026-07-06', recorded: true },
+      ]);
+      expect(
+        result.metrics.find((metric) => metric.kind === 'water')
+          ?.observedMetric,
+      ).toEqual(
+        expect.objectContaining({
+          value: 1,
+          state: 'observed',
+          coverage: 'partial',
+          observedCount: 2,
+          expectedCount: 3,
+        }),
+      );
       // Trend should carry an observedMetric summary.
       expect(waterTrend?.observedMetric).toEqual(
         expect.objectContaining({
