@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -23,7 +24,7 @@ func TestFileStatAndWrite(t *testing.T) {
 		CreateParents: true,
 		Workspace:     root,
 	})
-	if !wrote.OK {
+	if !wrote.OK || wrote.BackupPath != "" {
 		t.Fatalf("%+v", wrote)
 	}
 
@@ -54,6 +55,45 @@ func TestFileStatAndWrite(t *testing.T) {
 
 	body, err := os.ReadFile(path)
 	if err != nil || string(body) != "hello" {
+		t.Fatalf("body=%q err=%v", body, err)
+	}
+}
+
+func TestFileWriteOverwriteKeepsHistory(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "nested", "note.md")
+	oldPayload := base64.StdEncoding.EncodeToString([]byte("old-body"))
+	created := FileWrite(FileWriteParams{
+		Path:          path,
+		ContentBase64: oldPayload,
+		CreateParents: true,
+		Workspace:     root,
+	})
+	if !created.OK {
+		t.Fatalf("%+v", created)
+	}
+
+	next := base64.StdEncoding.EncodeToString([]byte("new-body"))
+	wrote := FileWrite(FileWriteParams{
+		Path:          path,
+		ContentBase64: next,
+		Overwrite:     true,
+		Workspace:     root,
+	})
+	if !wrote.OK {
+		t.Fatalf("%+v", wrote)
+	}
+	if !strings.HasPrefix(wrote.BackupPath, ".lucent-history/") ||
+		!strings.HasSuffix(wrote.BackupPath, "_note.md") {
+		t.Fatalf("backup path: %q", wrote.BackupPath)
+	}
+	backupAbs := filepath.Join(root, filepath.FromSlash(wrote.BackupPath))
+	saved, err := os.ReadFile(backupAbs)
+	if err != nil || string(saved) != "old-body" {
+		t.Fatalf("history=%q err=%v", saved, err)
+	}
+	body, err := os.ReadFile(path)
+	if err != nil || string(body) != "new-body" {
 		t.Fatalf("body=%q err=%v", body, err)
 	}
 }
