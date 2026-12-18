@@ -1,16 +1,12 @@
 services:
   # ── IM channel sidecar（QwenPaw plugins → Lucent ProcessHandler）────────
-  # 对齐计划 compose --profile channels。长驻入口目前是 health + sidecar-config
-  # 轮询 + 插件 discover/import 门禁；ChannelManager.start_all 仍待上游
-  # Console/agentscope 脱钩。
+  # compose --profile channels。health + sidecar-config 轮询 + ChannelManager
+  # start_all / start_one；镜像构建经 uv 拉 UPSTREAM_TAG。
   channel:
     profiles: ['channels']
     build:
       context: .
       dockerfile: apps/channel/Dockerfile
-      additional_contexts:
-        # Lumos/tmp/QwenPaw-main（相对 Lucent 根）
-        qwenpaw: ../tmp/QwenPaw-main
     image: ${CHANNEL_IMAGE:-lucent-channel:local}
     restart: unless-stopped
     environment:
@@ -19,11 +15,10 @@ services:
       CHANNEL_CONFIG_POLL_SECONDS: ${CHANNEL_CONFIG_POLL_SECONDS:-60}
       QWENPAW_WORKING_DIR: /app
       QWENPAW_DEPENDENCY_STATE_DIR: /var/lib/lucent-channel/dependency-environments
+    # 仅 compose 网络内可达（app → channel:8787）；不发布到宿主机。
+    # 本地排障需要时临时加：ports: ['127.0.0.1:8787:8787']
     expose:
       - '8787'
-    ports:
-      # 运维排障；安全组收口。app 走 compose 服务名 channel:8787。
-      - '8787:8787'
     volumes:
       - channel-state:/var/lib/lucent-channel
     depends_on:
