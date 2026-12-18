@@ -123,18 +123,6 @@ Luminous 移动端新增「应用内 WebView 授权」后，两条路都能走�
 且 `/login/oauth/*` 路径约束仍然生效（防开放重定向）。对侧登记见 Luminous
 `docs/TODO.md`。
 
-### health-events ownership shim 的移除
-
-`HealthEventsOwnershipService` 为模块外消费方（reports / dose /
-record）保留 legacy `Promise<T>` 契约，内部用 `unwrapResult` 折叠模块自身的
-`ResultAsync`，抛出的 `DomainFailureException` 由全局过滤器转成 Problem Details。
-三个消费方各自把 Promise 折回 Result（record 的 `requireActiveHealthEvent`）
-或直接 rethrow（dose 的 `fromPromise`），属过渡形态。
-
-验收：消费方改为直接消费 events 的 `Result` 后，删除该 shim 与三处 `TODO(error)`
-折叠代码（`services/ownership.service.ts`、`record/services/records.service.ts`、
-`dose/services/dose-logs.service.ts`）。
-
 ### B7：餐食分析 v1 历史记录的展示回填（P3，2026-09-15 五日审查 P3）
 
 餐食分析 v2 重构后，迁移前已分析的餐食记录在客户端不再显示分析结果：v1→v2 新增的热列
@@ -187,14 +175,6 @@ v2.0.0 水平扩展时需验证多实例限流计数器在 Redis 中的正确性
 六条轨道合并后 `typecheck` / `lint` / `arch:check` / 单测 / e2e 全绿，以下是这轮
 刻意未做的项，按需处理：
 
-### `domain-events-outbox.service.ts` 的 `tx` 参数
-
-`append(input, tx?: Prisma.TransactionClient)` 仍把 Prisma 事务客户端暴露在
-`src/common/**` 的公开签名上。E0（2026-11-16）已通过 `transaction-scope.ts` 的
-ambient scope 让调用方**不必**传它——正常路径下 `tx` 参数已无人使用，只剩下
-向后兼容的位置。收掉它需要确认没有外部调用点后再删参数；不急着做，因为当前
-签名不造成正确性问题。
-
 ### `product` 的 `FunnelData` 形状镜像
 
 `application/commands/` 与 `adapters/http/dto/` 各有一份形状定义（`application → adapters`
@@ -209,13 +189,6 @@ ambient scope 让调用方**不必**传它——正常路径下 `tx` 参数已�
 它测的是「adapter 的校验/映射 + infrastructure 的响应解析」两层互相印证，
 拆成两个 spec 会丢失这个验证点。策略逻辑已由 `knowledge-policy.spec.ts` 覆盖，
 传输逻辑由 `lightrag-client.service.spec.ts` 覆盖，**这条留作端到端接线**。
-
-### `SummaryWrite` 接受两种形状
-
-`domain/summary/summaries.ts` 的 `SummaryWrite` 同时接受 `scope`（域形态）和扁平的
-`kind`/`date`/`rangeKey`/`scopeKey`，因为 `reports` 与 `analysis` 两个消费方
-仍在传扁平形态。版本栅栏已在领域里判，双形态不造成正确性问题；收干净要改那两个
-模块的 4 处调用。
 
 ## RabbitMQ 跨服务事件通道（2026-11-16，通道已建、未接入）
 
