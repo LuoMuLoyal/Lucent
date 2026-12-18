@@ -12,7 +12,7 @@
  * Layer purity: only `domain/` types (ADR-0024 rule D1).
  */
 
-import type { ReportRange, SummaryKind, SummaryScope } from './summary.js';
+import type { ReportRange, SummaryScope } from './summary.js';
 
 /** DI token — string so Nest resolution errors name the port readably. */
 export const ASSISTANT_SUMMARIES = 'ASSISTANT_SUMMARIES';
@@ -71,15 +71,7 @@ export interface SummaryWrite {
    * What the summary covers. Persistence derives the storage key from it
    * (`scopeKeyOf`), so the key cannot disagree with the scope it names.
    */
-  scope?: SummaryScope;
-  /** Legacy flat form of `scope`; accepted because callers still pass it. */
-  kind?: SummaryKind;
-  date?: string | null;
-  rangeKey?: ReportRange | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  /** Legacy explicit storage key; persistence derives it from `scope`. */
-  scopeKey?: string;
+  scope: SummaryScope;
   generatedAt: string;
   summary: string;
   briefingGenerated?: boolean;

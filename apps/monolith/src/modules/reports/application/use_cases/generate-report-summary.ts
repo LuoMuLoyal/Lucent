@@ -109,11 +109,12 @@ export class ReportsAiSummaryService extends BaseLlmSummaryService<
   ): Promise<void> {
     await this.digestHistoryService.save({
       userId,
-      kind: 'report',
-      scopeKey: `report:${data.range}:${data.startDate}:${data.endDate}`,
-      rangeKey: data.range,
-      startDate: data.startDate,
-      endDate: data.endDate,
+      scope: {
+        kind: 'report',
+        rangeKey: data.range,
+        startDate: data.startDate,
+        endDate: data.endDate,
+      },
       generatedAt: data.generatedAt,
       summary: data.summary,
       coverage: data.coverage,

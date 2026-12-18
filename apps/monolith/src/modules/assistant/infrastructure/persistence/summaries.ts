@@ -71,7 +71,7 @@ export class PrismaSummaries implements SummaryRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
   async save(write: SummaryWrite): Promise<{ written: boolean }> {
-    const scope = this.scopeOf(write);
+    const scope = write.scope;
     const scopeKey = scopeKeyOf(scope);
     if (scopeKey == null) {
       // An unaddressable scope has no row to own; storing it would collide with
@@ -181,26 +181,6 @@ export class PrismaSummaries implements SummaryRepositoryPort {
       orderBy: [{ generatedAt: 'desc' }],
     });
     return row == null ? null : this.toReportRecord(row);
-  }
-
-  /**
-   * Normalises a write into a scope.
-   *
-   * Callers still send the legacy flat shape (`kind`/`date`/`rangeKey` at the
-   * top level); `scope` is the domain form. Both are accepted and the domain one
-   * wins, so the storage key can never disagree with the fields it names.
-   */
-  private scopeOf(write: SummaryWrite): SummaryScope {
-    if (write.scope != null) {
-      return write.scope;
-    }
-    return {
-      kind: write.kind ?? 'today',
-      date: write.date ?? null,
-      rangeKey: write.rangeKey ?? null,
-      startDate: write.startDate ?? null,
-      endDate: write.endDate ?? null,
-    };
   }
 
   private toUpsertData(

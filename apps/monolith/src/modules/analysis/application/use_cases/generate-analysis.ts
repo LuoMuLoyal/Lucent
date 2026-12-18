@@ -396,9 +396,7 @@ export class AnalysisService extends BaseLlmSummaryService<
   ): Promise<void> {
     await this.digestHistoryService.save({
       userId,
-      kind: 'today',
-      scopeKey: `today:${data.date}`,
-      date: data.date,
+      scope: { kind: 'today', date: data.date },
       generatedAt: data.generatedAt,
       summary: data.summary,
       bullets: data.bullets,

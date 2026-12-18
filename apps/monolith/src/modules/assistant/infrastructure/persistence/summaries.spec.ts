@@ -16,8 +16,7 @@ const T0 = new Date('2026-10-25T08:00:00.000Z');
 function todayWrite(overrides: Record<string, unknown> = {}) {
   return {
     userId: 'user-1',
-    kind: 'today' as const,
-    date: '2026-10-25',
+    scope: { kind: 'today' as const, date: '2026-10-25' },
     generatedAt: T0.toISOString(),
     summary: 'text',
     bullets: [{ kind: 'water', text: '300ml' }],
@@ -100,8 +99,7 @@ describe('PrismaSummaries', () => {
   it('returns no row for an unaddressable scope', async () => {
     const result = await repository.save({
       userId: 'user-1',
-      kind: 'today',
-      date: null,
+      scope: { kind: 'today', date: null },
       generatedAt: T0.toISOString(),
       summary: 'x',
     });

@@ -50,12 +50,7 @@ describe('HistoricalAiSummaryService', () => {
     it('delegates to repository.save', async () => {
       const input: SummaryWrite = {
         userId: 'user-1',
-        kind: 'today',
-        scopeKey: 'today:2026-07-10',
-        date: '2026-07-10',
-        rangeKey: null,
-        startDate: null,
-        endDate: null,
+        scope: { kind: 'today', date: '2026-07-10' },
         generatedAt: '2026-07-10T08:00:00.000Z',
         summary: 'Summary',
         bullets: [],
