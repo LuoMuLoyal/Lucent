@@ -16,6 +16,7 @@ import {
 } from './application/ports/candidate-generator.js';
 import { MealAnalysisJobs } from './application/ports/meal-analysis-jobs.js';
 import { MealVisionModel } from './application/ports/meal-vision.js';
+import { DailyRecordExportReaderPort } from './application/ports/records-export.js';
 import { DailyRecordReaderPort } from './application/ports/records-query.js';
 import { DailyRecordCandidatesCopyService } from './application/services/candidate-copy.js';
 import { HealthEventLink } from './application/services/health-event-link.js';
@@ -59,6 +60,7 @@ import { PrismaRecords } from './infrastructure/persistence/records.js';
     { provide: Records, useExisting: PrismaRecords },
     PrismaRecordQueries,
     { provide: DailyRecordReaderPort, useExisting: PrismaRecordQueries },
+    { provide: DailyRecordExportReaderPort, useExisting: PrismaRecordQueries },
     { provide: MealAnalyses, useExisting: PrismaRecordQueries },
     StorageAttachmentUrls,
     { provide: AttachmentUrls, useExisting: StorageAttachmentUrls },
@@ -105,6 +107,7 @@ import { PrismaRecords } from './infrastructure/persistence/records.js';
   ],
   exports: [
     DailyRecordReaderPort,
+    DailyRecordExportReaderPort,
     MealAnalysisSweeper,
     RecordsService,
     DailyRecordCandidatesService,

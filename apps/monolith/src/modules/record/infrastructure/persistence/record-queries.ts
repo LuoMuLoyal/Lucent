@@ -11,17 +11,20 @@
 import { Injectable } from '@nestjs/common';
 import { nonDeleted, toInputJsonValue } from '../../../../common/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import { DailyRecordExportReaderPort } from '../../application/ports/records-export.js';
 import {
   DailyRecordReaderPort,
   MAX_READER_FACTS,
   type DailyRecordFact,
   type DailyRecordSummaryFact,
 } from '../../application/ports/records-query.js';
+import { toRecordItem } from '../../application/read_models/record-item.js';
 import {
   toDailyRecordFact,
   toDailyRecordFactFromColumns,
   toDailyRecordSummaryFact,
 } from '../../application/read_models/record-fact.js';
+import type { RecordItem } from '../../application/read_models/record-list.js';
 import {
   parseMealRecordPayload,
   toMealAnalysisColumns,
@@ -68,10 +71,26 @@ const factSelect = {
 @Injectable()
 export class PrismaRecordQueries
   extends DailyRecordReaderPort
-  implements MealAnalyses
+  implements MealAnalyses, DailyRecordExportReaderPort
 {
   constructor(private readonly prisma: PrismaService) {
     super();
+  }
+
+  async listAllForExport(userId: string): Promise<RecordItem[]> {
+    const rows = await this.prisma.userRecord.findMany({
+      where: { userId, ...nonDeleted },
+      include: recordWithAttachments,
+      orderBy: [
+        { occurredAt: 'asc' },
+        { occurredTime: 'asc' },
+        { createdAt: 'asc' },
+        { id: 'asc' },
+      ],
+    });
+    return rows.map((row) =>
+      toRecordItem(toRecordRow(row), { includeMealPayload: true }),
+    );
   }
 
   /**

@@ -7527,6 +7527,28 @@ paths:
       summary: Get the latest data export request
       tags:
         - Data Export
+  /api/v1/user/portability:
+    get:
+      operationId: exportUserData
+      parameters: []
+      responses:
+        "200":
+          description: Complete portable JSON document of the authenticated user health data.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDataExportResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Export raw user health data as portable JSON
+      tags:
+        - Data Portability
   /api/v1/layouts:
     get:
       operationId: listLayouts
@@ -13130,6 +13152,55 @@ components:
         - latestVersion
         - downloadUrl
       additionalProperties: false
+    UserDataExportResponse:
+      type: object
+      properties:
+        schemaVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Version of this portability document shape; currently 1.
+        exportedAt:
+          type: string
+          description: Generation time (ISO 8601).
+        account:
+          $ref: "#/components/schemas/UserDataExportResponseAccount"
+        healthContext:
+          $ref: "#/components/schemas/UserDataExportResponseHealthContext"
+        dailyRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseDailyRecords"
+          description: All non-deleted daily records.
+        reminders:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseReminders"
+          description: All non-deleted medicine reminders.
+        doseLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseDoseLogs"
+          description: All non-deleted medication dose logs.
+        healthEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseHealthEvents"
+          description: All non-deleted health events with check-ins.
+        settings:
+          $ref: "#/components/schemas/UserDataExportResponseSettings"
+      required:
+        - schemaVersion
+        - exportedAt
+        - account
+        - healthContext
+        - dailyRecords
+        - reminders
+        - doseLogs
+        - healthEvents
+        - settings
+      additionalProperties: false
+      description: Complete portable export of the authenticated user health data.
     ExportRequestResponse:
       type: object
       properties:
@@ -25712,6 +25783,876 @@ components:
       required:
         - percent
       additionalProperties: false
+    UserDataExportResponseAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          description: User id.
+        email:
+          nullable: true
+          description: Account email.
+          type: string
+        nickname:
+          nullable: true
+          description: Display nickname.
+          type: string
+        avatar:
+          nullable: true
+          description: Avatar URL.
+          type: string
+        status:
+          type: string
+          description: Account status.
+        emailVerifiedAt:
+          nullable: true
+          description: Email verification time.
+          type: string
+        lastLoginAt:
+          nullable: true
+          description: Last login time.
+          type: string
+        createdAt:
+          type: string
+          description: Account creation time (ISO 8601).
+        updatedAt:
+          type: string
+          description: Last account update time (ISO 8601).
+      required:
+        - id
+        - email
+        - nickname
+        - avatar
+        - status
+        - emailVerifiedAt
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: Account identity and profile fields.
+    UserDataExportResponseHealthContext:
+      type: object
+      properties:
+        summary:
+          $ref: "#/components/schemas/UserDataExportResponseHealthContextSummary"
+        profile:
+          $ref: "#/components/schemas/UserDataExportResponseHealthContextProfile"
+        allergies:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseHealthContextAllergies"
+        conditions:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseHealthContextConditions"
+        currentMedicines:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseHealthContextCurrentMedicines"
+        archivedMedicines:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseHealthContextArchivedMedicines"
+          description: Stopped/archived medicines kept for history, newest first.
+      required:
+        - summary
+        - profile
+        - allergies
+        - conditions
+        - currentMedicines
+        - archivedMedicines
+      additionalProperties: false
+      description: Health profile, allergies, conditions, and active/archived medicines.
+    UserDataExportResponseHealthContextSummary:
+      type: object
+      properties:
+        age:
+          nullable: true
+          description: Age derived from birth date. Null when birth date is missing.
+          type: number
+        onboardingCompleted:
+          type: boolean
+          description: Whether the onboarding flow has been completed.
+        activeAllergyCount:
+          type: number
+          description: Number of active allergy records returned in this payload.
+        conditionCount:
+          type: number
+          description: Number of condition records returned in this payload.
+        currentMedicineCount:
+          type: number
+          description: Number of current medicine records returned in this payload.
+        missingCoreProfileFields:
+          type: array
+          items:
+            type: string
+          description: Missing core profile fields that the frontend can use for onboarding nudges.
+      required:
+        - age
+        - onboardingCompleted
+        - activeAllergyCount
+        - conditionCount
+        - currentMedicineCount
+        - missingCoreProfileFields
+      additionalProperties: false
+    UserDataExportResponseHealthContextProfile:
+      type: object
+      properties:
+        birthDate:
+          nullable: true
+          description: Birth date in YYYY-MM-DD format.
+          type: string
+        sexAtBirth:
+          nullable: true
+          description: Sex assigned at birth.
+          type: string
+          enum:
+            - female
+            - male
+            - intersex
+            - unknown
+        heightCm:
+          nullable: true
+          description: Height in centimeters.
+          type: number
+        weightKg:
+          nullable: true
+          description: Weight in kilograms. Extracted from extras JSONB.
+          type: number
+        activityLevel:
+          description: Self-reported activity level. Absent/null on older payloads and caches.
+          nullable: true
+          type: string
+          enum:
+            - sedentary
+            - lightlyActive
+            - moderatelyActive
+            - veryActive
+            - extremelyActive
+        dietaryPreferences:
+          description: Dietary preferences extracted from extras JSONB. Absent/null on older payloads and caches.
+          nullable: true
+          type: array
+          items:
+            type: string
+        locale:
+          nullable: true
+          description: Preferred locale.
+          type: string
+        timezone:
+          nullable: true
+          description: Preferred timezone.
+          type: string
+        unitSystem:
+          nullable: true
+          description: Preferred unit system.
+          type: string
+          enum:
+            - metric
+            - imperial
+        onboardingCompletedAt:
+          nullable: true
+          description: When the onboarding flow was completed.
+          type: string
+        extras:
+          description: Sparse profile extensions stored in jsonb.
+      required:
+        - birthDate
+        - sexAtBirth
+        - heightCm
+        - weightKg
+        - locale
+        - timezone
+        - unitSystem
+        - onboardingCompletedAt
+        - extras
+      additionalProperties: false
+    UserDataExportResponseHealthContextAllergies:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Allergy id.
+        kind:
+          type: string
+          enum:
+            - drug
+            - food
+            - environment
+            - other
+          description: Allergy kind.
+        label:
+          type: string
+          description: User-visible allergy label.
+        reaction:
+          nullable: true
+          description: Recorded reaction.
+          type: string
+        severity:
+          nullable: true
+          description: Severity level.
+          type: string
+          enum:
+            - mild
+            - moderate
+            - severe
+            - unknown
+        isActive:
+          type: boolean
+          description: Whether the allergy is currently active.
+        note:
+          nullable: true
+          description: User note for the allergy.
+          type: string
+        extras:
+          description: Sparse allergy extensions stored in jsonb.
+        recordedAt:
+          nullable: true
+          description: When this allergy was recorded.
+          type: string
+        createdAt:
+          type: string
+          description: Created time in ISO 8601 format.
+        updatedAt:
+          type: string
+          description: Updated time in ISO 8601 format.
+      required:
+        - id
+        - kind
+        - label
+        - reaction
+        - severity
+        - isActive
+        - note
+        - extras
+        - recordedAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseHealthContextConditions:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Condition id.
+        label:
+          type: string
+          description: Condition label.
+        status:
+          type: string
+          enum:
+            - active
+            - resolved
+            - suspected
+          description: Condition status.
+        diagnosedAt:
+          nullable: true
+          description: Diagnosis date in YYYY-MM-DD format.
+          type: string
+        resolvedAt:
+          nullable: true
+          description: Resolved date in YYYY-MM-DD format.
+          type: string
+        note:
+          nullable: true
+          description: User note for the condition.
+          type: string
+        extras:
+          description: Sparse condition extensions stored in jsonb.
+        createdAt:
+          type: string
+          description: Created time in ISO 8601 format.
+        updatedAt:
+          type: string
+          description: Updated time in ISO 8601 format.
+      required:
+        - id
+        - label
+        - status
+        - diagnosedAt
+        - resolvedAt
+        - note
+        - extras
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseHealthContextCurrentMedicines:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Current medicine id.
+        source:
+          type: string
+          enum:
+            - drugbank
+            - cn
+            - manual
+          description: Upstream source used to anchor this medicine.
+        sourceRefId:
+          nullable: true
+          description: Source-specific reference id.
+          type: string
+        displayName:
+          type: string
+          description: Display name shown to the user.
+        strengthText:
+          nullable: true
+          description: Strength text.
+          type: string
+        doseText:
+          nullable: true
+          description: Dose text.
+          type: string
+        route:
+          nullable: true
+          description: Administration route.
+          type: string
+        startedAt:
+          nullable: true
+          description: Start date in YYYY-MM-DD format.
+          type: string
+        endedAt:
+          nullable: true
+          description: End date in YYYY-MM-DD format.
+          type: string
+        isCurrent:
+          type: boolean
+          description: Whether the medicine is currently active.
+        note:
+          nullable: true
+          description: User note for the medicine.
+          type: string
+        sourcePayload:
+          description: Original source payload stored in jsonb.
+        createdAt:
+          type: string
+          description: Created time in ISO 8601 format.
+        updatedAt:
+          type: string
+          description: Updated time in ISO 8601 format.
+      required:
+        - id
+        - source
+        - sourceRefId
+        - displayName
+        - strengthText
+        - doseText
+        - route
+        - startedAt
+        - endedAt
+        - isCurrent
+        - note
+        - sourcePayload
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseHealthContextArchivedMedicines:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Current medicine id.
+        source:
+          type: string
+          enum:
+            - drugbank
+            - cn
+            - manual
+          description: Upstream source used to anchor this medicine.
+        sourceRefId:
+          nullable: true
+          description: Source-specific reference id.
+          type: string
+        displayName:
+          type: string
+          description: Display name shown to the user.
+        strengthText:
+          nullable: true
+          description: Strength text.
+          type: string
+        doseText:
+          nullable: true
+          description: Dose text.
+          type: string
+        route:
+          nullable: true
+          description: Administration route.
+          type: string
+        startedAt:
+          nullable: true
+          description: Start date in YYYY-MM-DD format.
+          type: string
+        endedAt:
+          nullable: true
+          description: End date in YYYY-MM-DD format.
+          type: string
+        isCurrent:
+          type: boolean
+          description: Whether the medicine is currently active.
+        note:
+          nullable: true
+          description: User note for the medicine.
+          type: string
+        sourcePayload:
+          description: Original source payload stored in jsonb.
+        createdAt:
+          type: string
+          description: Created time in ISO 8601 format.
+        updatedAt:
+          type: string
+          description: Updated time in ISO 8601 format.
+      required:
+        - id
+        - source
+        - sourceRefId
+        - displayName
+        - strengthText
+        - doseText
+        - route
+        - startedAt
+        - endedAt
+        - isCurrent
+        - note
+        - sourcePayload
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseDailyRecords:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Record id.
+        kind:
+          type: string
+          description: Record kind.
+        healthEventId:
+          nullable: true
+          description: Linked health event id.
+          type: string
+        occurredAt:
+          type: string
+          description: Occurred date (YYYY-MM-DD).
+        occurredTime:
+          nullable: true
+          description: Occurred time (HH:mm).
+          type: string
+        title:
+          nullable: true
+          description: Record title.
+          type: string
+        value:
+          nullable: true
+          description: Record value.
+          type: string
+        unit:
+          nullable: true
+          description: Value unit.
+          type: string
+        note:
+          nullable: true
+          description: Free-text note.
+          type: string
+        source:
+          nullable: true
+          description: Record source.
+          type: string
+        payload:
+          nullable: true
+          description: Structured kind-specific payload.
+          type: object
+          additionalProperties: {}
+        mealAnalysisStatus:
+          nullable: true
+          description: Meal analysis status.
+          type: string
+        mealAnalysisUpdatedAt:
+          nullable: true
+          description: Meal analysis update time (ISO 8601).
+          type: string
+        mealAnalysisFailureReason:
+          nullable: true
+          description: Meal analysis failure reason.
+          type: string
+        mealHeadline:
+          nullable: true
+          description: Meal summary headline.
+          type: string
+        mealCalorieMin:
+          nullable: true
+          description: Meal energy estimate lower bound (kcal).
+          type: number
+        mealCalorieMax:
+          nullable: true
+          description: Meal energy estimate upper bound (kcal).
+          type: number
+        mealCalorieBucket:
+          nullable: true
+          description: Meal energy bucket.
+          type: string
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseDailyRecordsAttachments"
+          description: Record attachments.
+        createdAt:
+          type: string
+          description: Creation time (ISO 8601).
+        updatedAt:
+          type: string
+          description: Update time (ISO 8601).
+      required:
+        - id
+        - kind
+        - healthEventId
+        - occurredAt
+        - occurredTime
+        - title
+        - value
+        - unit
+        - note
+        - source
+        - payload
+        - mealAnalysisStatus
+        - mealAnalysisUpdatedAt
+        - mealAnalysisFailureReason
+        - mealHeadline
+        - mealCalorieMin
+        - mealCalorieMax
+        - mealCalorieBucket
+        - attachments
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseDailyRecordsAttachments:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Attachment id.
+        kind:
+          type: string
+          description: Attachment kind.
+        objectKey:
+          type: string
+          description: Object storage key.
+        bucket:
+          nullable: true
+          description: Object storage bucket.
+          type: string
+        provider:
+          nullable: true
+          description: Object storage provider.
+          type: string
+        fileName:
+          nullable: true
+          description: Original file name.
+          type: string
+        contentType:
+          nullable: true
+          description: Media type.
+          type: string
+        sizeBytes:
+          nullable: true
+          description: File size in bytes.
+          type: number
+        width:
+          nullable: true
+          description: Image width in pixels.
+          type: number
+        height:
+          nullable: true
+          description: Image height in pixels.
+          type: number
+        publicUrl:
+          nullable: true
+          description: Public URL when available.
+          type: string
+        createdAt:
+          type: string
+          description: Upload time (ISO 8601).
+      required:
+        - id
+        - kind
+        - objectKey
+        - bucket
+        - provider
+        - fileName
+        - contentType
+        - sizeBytes
+        - width
+        - height
+        - publicUrl
+        - createdAt
+      additionalProperties: false
+    UserDataExportResponseReminders:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Reminder id.
+        currentMedicineId:
+          nullable: true
+          description: Linked current medicine id.
+          type: string
+        label:
+          nullable: true
+          description: Reminder label.
+          type: string
+        scheduledHour:
+          type: number
+          description: Local hour (0-23).
+        scheduledMinute:
+          type: number
+          description: Local minute (0-59).
+        daysOfWeek:
+          nullable: true
+          description: Weekday numbers, or null for every day.
+          type: array
+          items:
+            type: number
+        startDate:
+          nullable: true
+          description: Start date (YYYY-MM-DD).
+          type: string
+        endDate:
+          nullable: true
+          description: End date (YYYY-MM-DD).
+          type: string
+        isActive:
+          type: boolean
+          description: Whether the reminder is active.
+        note:
+          nullable: true
+          description: Free-text note.
+          type: string
+        createdAt:
+          type: string
+          description: Creation time (ISO 8601).
+        updatedAt:
+          type: string
+          description: Update time (ISO 8601).
+      required:
+        - id
+        - currentMedicineId
+        - label
+        - scheduledHour
+        - scheduledMinute
+        - daysOfWeek
+        - startDate
+        - endDate
+        - isActive
+        - note
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseDoseLogs:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Dose log id.
+        healthEventId:
+          nullable: true
+          description: Linked health event id.
+          type: string
+        currentMedicineId:
+          nullable: true
+          description: Linked current medicine id.
+          type: string
+        reminderId:
+          nullable: true
+          description: Linked reminder id.
+          type: string
+        status:
+          type: string
+          description: Dose log status.
+        scheduledFor:
+          type: string
+          description: Scheduled date (YYYY-MM-DD).
+        scheduledTime:
+          nullable: true
+          description: Scheduled time (HH:mm).
+          type: string
+        doseText:
+          nullable: true
+          description: Dose text.
+          type: string
+        note:
+          nullable: true
+          description: Free-text note.
+          type: string
+        source:
+          nullable: true
+          description: Dose log source.
+          type: string
+        takenAt:
+          nullable: true
+          description: Taken time (ISO 8601).
+          type: string
+        createdAt:
+          type: string
+          description: Creation time (ISO 8601).
+        updatedAt:
+          type: string
+          description: Update time (ISO 8601).
+      required:
+        - id
+        - healthEventId
+        - currentMedicineId
+        - reminderId
+        - status
+        - scheduledFor
+        - scheduledTime
+        - doseText
+        - note
+        - source
+        - takenAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseHealthEvents:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Health event id.
+        title:
+          type: string
+          description: Event title.
+        kind:
+          type: string
+          description: Event kind.
+        status:
+          type: string
+          description: Event status.
+        startedAt:
+          type: string
+          description: Start time (ISO 8601).
+        endedAt:
+          nullable: true
+          description: End time (ISO 8601).
+          type: string
+        outcome:
+          nullable: true
+          description: Final outcome.
+          type: string
+        reasonRecordId:
+          nullable: true
+          description: Reason record id when linked.
+          type: string
+        currentMedicineIds:
+          type: array
+          items:
+            type: string
+          description: Linked current medicine ids.
+        checkIns:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserDataExportResponseHealthEventsCheckIns"
+          description: Daily check-in history.
+      required:
+        - id
+        - title
+        - kind
+        - status
+        - startedAt
+        - endedAt
+        - outcome
+        - reasonRecordId
+        - currentMedicineIds
+        - checkIns
+      additionalProperties: false
+    UserDataExportResponseHealthEventsCheckIns:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Check-in id.
+        date:
+          type: string
+          description: Calendar day (YYYY-MM-DD).
+        outcome:
+          type: string
+          description: Outcome reported that day.
+        createdAt:
+          type: string
+          description: Creation time (ISO 8601).
+        updatedAt:
+          type: string
+          description: Update time (ISO 8601).
+      required:
+        - id
+        - date
+        - outcome
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDataExportResponseSettings:
+      type: object
+      properties:
+        digestEnabled:
+          type: boolean
+          description: Whether AI summaries are enabled.
+        dataSharingConsent:
+          type: boolean
+          description: Consent to anonymized data sharing.
+        assistantEnabled:
+          type: boolean
+          description: Whether the assistant is enabled.
+        assistantMemoryEnabled:
+          type: boolean
+          description: Whether assistant memory is enabled.
+        assistantAgentMode:
+          type: string
+          enum:
+            - default
+            - graph
+            - deepagents
+          description: Selected assistant agent mode.
+        waterTargetCount:
+          type: number
+          description: Daily water target in glasses.
+        assistantContext:
+          $ref: "#/components/schemas/UserDataExportResponseSettingsAssistantContext"
+        updatedAt:
+          nullable: true
+          description: Last update time (ISO 8601).
+          type: string
+        passwordReauthenticationRequired:
+          type: boolean
+          description: Whether sensitive actions require password re-entry.
+      required:
+        - digestEnabled
+        - dataSharingConsent
+        - assistantEnabled
+        - assistantMemoryEnabled
+        - assistantAgentMode
+        - waterTargetCount
+        - assistantContext
+        - updatedAt
+        - passwordReauthenticationRequired
+      additionalProperties: false
+      description: User settings and assistant preferences.
+    UserDataExportResponseSettingsAssistantContext:
+      type: object
+      properties:
+        healthProfile:
+          type: boolean
+        records:
+          type: boolean
+        sleepRecords:
+          type: boolean
+        currentMedicines:
+          type: boolean
+      required:
+        - healthProfile
+        - records
+        - sleepRecords
+        - currentMedicines
+      additionalProperties: false
+      description: Assistant health-context permissions.
     ChannelBindingListResponseItems:
       type: object
       properties:

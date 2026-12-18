@@ -11,9 +11,9 @@
  * - `monthly` — monthly summary report (forces 30-day range)
  * - `print` — print-friendly report
  *
- * If GDPR-style raw data export is needed in the future, it should be a
- * separate module that exports individual records, logs, and profile data —
- * not this report-generation pipeline.
+ * GDPR/PIPL-style raw data portability export lives in the separate
+ * `portability` module (individual records, dose logs, reminders, events,
+ * profile and settings), not in this report-generation pipeline.
  *
  * (Architecture review #14 — naming boundary documented.)
  */

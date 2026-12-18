@@ -39,8 +39,8 @@ const MONTHLY_EXPORT_RANGE = 'last_30_days';
  * ## 名字的边界
  *
  * 尽管模块叫 `export`，这里**不导出原始用户数据**：它生成的是聚合报表
- * PDF（经 `ProcessExport` → reports 的 dashboard）。如果将来真要 GDPR 式的
- * 原始数据导出，那应该是一个独立模块，不是这条报表流水线。
+ * PDF（经 `ProcessExport` → reports 的 dashboard）。原始健康数据的可移植性
+ * JSON 导出由独立的 `portability` 模块负责，不走这条报表流水线。
  *
  * ## 两条降级路径（原行为，保留）
  *

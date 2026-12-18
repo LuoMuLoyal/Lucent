@@ -3,7 +3,9 @@ export type { DailyRecordFact } from './application/ports/records-query.js';
 export type { DailyRecordItemDto } from './adapters/http/dto/record-item.js';
 export type { GenerateDailyRecordCandidatesDto } from './adapters/http/dto/candidates/generate-record-candidates.js';
 export { DailyRecordCandidatesService } from './application/use_cases/generate-candidates.js';
+export { DailyRecordExportReaderPort } from './application/ports/records-export.js';
 export { DailyRecordReaderPort } from './application/ports/records-query.js';
+export type { RecordItem } from './application/read_models/record-list.js';
 export { RecordsService } from './application/services/records-facade.service.js';
 export { MealAnalysisSweeper as MealAnalysisSweeperService } from './adapters/queue/meal-analysis-sweeper.js';
 export {

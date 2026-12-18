@@ -13,6 +13,7 @@ import { DeleteDoseLog } from './application/use_cases/delete-dose-log.js';
 import { DoseTargetResolver } from './application/use_cases/dose-target-resolver.js';
 import { MarkDoseLog } from './application/use_cases/mark-dose-log.js';
 import { UpdateDoseLog } from './application/use_cases/update-dose-log.js';
+import { DoseLogExportReaderPort } from './application/ports/dose-log-export.js';
 import { DoseLogEntryReaderPort } from './domain/dose-log/dose-log-facts.js';
 import { DoseLogs } from './domain/dose-log/dose-logs.js';
 import { PrismaDoseLogs } from './infrastructure/persistence/dose-logs.js';
@@ -31,6 +32,7 @@ import { PrismaDoseLogs } from './infrastructure/persistence/dose-logs.js';
     PrismaDoseLogs,
     { provide: DoseLogs, useExisting: PrismaDoseLogs },
     { provide: DoseLogEntryReaderPort, useExisting: PrismaDoseLogs },
+    { provide: DoseLogExportReaderPort, useExisting: PrismaDoseLogs },
     PublishedDoseLogEvents,
     { provide: DoseLogEvents, useExisting: PublishedDoseLogEvents },
     HealthEventsGuardAdapter,
@@ -43,6 +45,6 @@ import { PrismaDoseLogs } from './infrastructure/persistence/dose-logs.js';
     DoseLogsForDate,
     DoseLogService,
   ],
-  exports: [DoseLogEntryReaderPort],
+  exports: [DoseLogEntryReaderPort, DoseLogExportReaderPort],
 })
 export class DoseModule {}

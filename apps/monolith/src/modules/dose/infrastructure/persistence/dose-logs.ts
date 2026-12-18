@@ -31,6 +31,7 @@ import {
   createDomainFailure,
   DomainFailureException,
 } from '../../../../common/result/index.js';
+import { DoseLogExportReaderPort } from '../../application/ports/dose-log-export.js';
 import type { DoseLogFact } from '../../domain/dose-log/dose-log-facts.js';
 import { DoseLogEntryReaderPort } from '../../domain/dose-log/dose-log-facts.js';
 import type {
@@ -112,9 +113,25 @@ const doseLogFactSelect = {
 } satisfies Prisma.UserDoseLogSelect;
 
 @Injectable()
-export class PrismaDoseLogs extends DoseLogs implements DoseLogEntryReaderPort {
+export class PrismaDoseLogs
+  extends DoseLogs
+  implements DoseLogEntryReaderPort, DoseLogExportReaderPort
+{
   constructor(private readonly prisma: PrismaService) {
     super();
+  }
+
+  async listAllForExport(userId: string): Promise<DoseLogRecord[]> {
+    const rows = await this.prisma.userDoseLog.findMany({
+      where: { userId, ...nonDeleted },
+      orderBy: [
+        { scheduledFor: 'asc' },
+        { scheduledTime: 'asc' },
+        { createdAt: 'asc' },
+        { id: 'asc' },
+      ],
+    });
+    return rows.map(toRecord);
   }
 
   private readonly logger = new Logger(PrismaDoseLogs.name);

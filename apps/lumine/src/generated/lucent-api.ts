@@ -3339,6 +3339,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/portability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export raw user health data as portable JSON */
+        get: operations["exportUserData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/product": {
         parameters: {
             query?: never;
@@ -12148,6 +12165,411 @@ export type components = {
             /** @description Scheduled local minute, 0-59. */
             scheduledMinute: number;
         };
+        /** @description Complete portable export of the authenticated user health data. */
+        UserDataExportResponse: {
+            account: components["schemas"]["UserDataExportResponseAccount"];
+            /** @description All non-deleted daily records. */
+            dailyRecords: components["schemas"]["UserDataExportResponseDailyRecords"][];
+            /** @description All non-deleted medication dose logs. */
+            doseLogs: components["schemas"]["UserDataExportResponseDoseLogs"][];
+            /** @description Generation time (ISO 8601). */
+            exportedAt: string;
+            healthContext: components["schemas"]["UserDataExportResponseHealthContext"];
+            /** @description All non-deleted health events with check-ins. */
+            healthEvents: components["schemas"]["UserDataExportResponseHealthEvents"][];
+            /** @description All non-deleted medicine reminders. */
+            reminders: components["schemas"]["UserDataExportResponseReminders"][];
+            /** @description Version of this portability document shape; currently 1. */
+            schemaVersion: number;
+            settings: components["schemas"]["UserDataExportResponseSettings"];
+        };
+        /** @description Account identity and profile fields. */
+        UserDataExportResponseAccount: {
+            /** @description Avatar URL. */
+            avatar: string | null;
+            /** @description Account creation time (ISO 8601). */
+            createdAt: string;
+            /** @description Account email. */
+            email: string | null;
+            /** @description Email verification time. */
+            emailVerifiedAt: string | null;
+            /** @description User id. */
+            id: string;
+            /** @description Last login time. */
+            lastLoginAt: string | null;
+            /** @description Display nickname. */
+            nickname: string | null;
+            /** @description Account status. */
+            status: string;
+            /** @description Last account update time (ISO 8601). */
+            updatedAt: string;
+        };
+        UserDataExportResponseDailyRecords: {
+            /** @description Record attachments. */
+            attachments: components["schemas"]["UserDataExportResponseDailyRecordsAttachments"][];
+            /** @description Creation time (ISO 8601). */
+            createdAt: string;
+            /** @description Linked health event id. */
+            healthEventId: string | null;
+            /** @description Record id. */
+            id: string;
+            /** @description Record kind. */
+            kind: string;
+            /** @description Meal analysis failure reason. */
+            mealAnalysisFailureReason: string | null;
+            /** @description Meal analysis status. */
+            mealAnalysisStatus: string | null;
+            /** @description Meal analysis update time (ISO 8601). */
+            mealAnalysisUpdatedAt: string | null;
+            /** @description Meal energy bucket. */
+            mealCalorieBucket: string | null;
+            /** @description Meal energy estimate upper bound (kcal). */
+            mealCalorieMax: number | null;
+            /** @description Meal energy estimate lower bound (kcal). */
+            mealCalorieMin: number | null;
+            /** @description Meal summary headline. */
+            mealHeadline: string | null;
+            /** @description Free-text note. */
+            note: string | null;
+            /** @description Occurred date (YYYY-MM-DD). */
+            occurredAt: string;
+            /** @description Occurred time (HH:mm). */
+            occurredTime: string | null;
+            /** @description Structured kind-specific payload. */
+            payload: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Record source. */
+            source: string | null;
+            /** @description Record title. */
+            title: string | null;
+            /** @description Value unit. */
+            unit: string | null;
+            /** @description Update time (ISO 8601). */
+            updatedAt: string;
+            /** @description Record value. */
+            value: string | null;
+        };
+        UserDataExportResponseDailyRecordsAttachments: {
+            /** @description Object storage bucket. */
+            bucket: string | null;
+            /** @description Media type. */
+            contentType: string | null;
+            /** @description Upload time (ISO 8601). */
+            createdAt: string;
+            /** @description Original file name. */
+            fileName: string | null;
+            /** @description Image height in pixels. */
+            height: number | null;
+            /** @description Attachment id. */
+            id: string;
+            /** @description Attachment kind. */
+            kind: string;
+            /** @description Object storage key. */
+            objectKey: string;
+            /** @description Object storage provider. */
+            provider: string | null;
+            /** @description Public URL when available. */
+            publicUrl: string | null;
+            /** @description File size in bytes. */
+            sizeBytes: number | null;
+            /** @description Image width in pixels. */
+            width: number | null;
+        };
+        UserDataExportResponseDoseLogs: {
+            /** @description Creation time (ISO 8601). */
+            createdAt: string;
+            /** @description Linked current medicine id. */
+            currentMedicineId: string | null;
+            /** @description Dose text. */
+            doseText: string | null;
+            /** @description Linked health event id. */
+            healthEventId: string | null;
+            /** @description Dose log id. */
+            id: string;
+            /** @description Free-text note. */
+            note: string | null;
+            /** @description Linked reminder id. */
+            reminderId: string | null;
+            /** @description Scheduled date (YYYY-MM-DD). */
+            scheduledFor: string;
+            /** @description Scheduled time (HH:mm). */
+            scheduledTime: string | null;
+            /** @description Dose log source. */
+            source: string | null;
+            /** @description Dose log status. */
+            status: string;
+            /** @description Taken time (ISO 8601). */
+            takenAt: string | null;
+            /** @description Update time (ISO 8601). */
+            updatedAt: string;
+        };
+        /** @description Health profile, allergies, conditions, and active/archived medicines. */
+        UserDataExportResponseHealthContext: {
+            allergies: components["schemas"]["UserDataExportResponseHealthContextAllergies"][];
+            /** @description Stopped/archived medicines kept for history, newest first. */
+            archivedMedicines: components["schemas"]["UserDataExportResponseHealthContextArchivedMedicines"][];
+            conditions: components["schemas"]["UserDataExportResponseHealthContextConditions"][];
+            currentMedicines: components["schemas"]["UserDataExportResponseHealthContextCurrentMedicines"][];
+            profile: components["schemas"]["UserDataExportResponseHealthContextProfile"];
+            summary: components["schemas"]["UserDataExportResponseHealthContextSummary"];
+        };
+        UserDataExportResponseHealthContextAllergies: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Sparse allergy extensions stored in jsonb. */
+            extras: unknown;
+            /** @description Allergy id. */
+            id: string;
+            /** @description Whether the allergy is currently active. */
+            isActive: boolean;
+            /**
+             * @description Allergy kind.
+             * @enum {string}
+             */
+            kind: "drug" | "food" | "environment" | "other";
+            /** @description User-visible allergy label. */
+            label: string;
+            /** @description User note for the allergy. */
+            note: string | null;
+            /** @description Recorded reaction. */
+            reaction: string | null;
+            /** @description When this allergy was recorded. */
+            recordedAt: string | null;
+            /**
+             * @description Severity level.
+             * @enum {string|null}
+             */
+            severity: "mild" | "moderate" | "severe" | "unknown" | null;
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        UserDataExportResponseHealthContextArchivedMedicines: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Display name shown to the user. */
+            displayName: string;
+            /** @description Dose text. */
+            doseText: string | null;
+            /** @description End date in YYYY-MM-DD format. */
+            endedAt: string | null;
+            /** @description Current medicine id. */
+            id: string;
+            /** @description Whether the medicine is currently active. */
+            isCurrent: boolean;
+            /** @description User note for the medicine. */
+            note: string | null;
+            /** @description Administration route. */
+            route: string | null;
+            /**
+             * @description Upstream source used to anchor this medicine.
+             * @enum {string}
+             */
+            source: "drugbank" | "cn" | "manual";
+            /** @description Original source payload stored in jsonb. */
+            sourcePayload: unknown;
+            /** @description Source-specific reference id. */
+            sourceRefId: string | null;
+            /** @description Start date in YYYY-MM-DD format. */
+            startedAt: string | null;
+            /** @description Strength text. */
+            strengthText: string | null;
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        UserDataExportResponseHealthContextConditions: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Diagnosis date in YYYY-MM-DD format. */
+            diagnosedAt: string | null;
+            /** @description Sparse condition extensions stored in jsonb. */
+            extras: unknown;
+            /** @description Condition id. */
+            id: string;
+            /** @description Condition label. */
+            label: string;
+            /** @description User note for the condition. */
+            note: string | null;
+            /** @description Resolved date in YYYY-MM-DD format. */
+            resolvedAt: string | null;
+            /**
+             * @description Condition status.
+             * @enum {string}
+             */
+            status: "active" | "resolved" | "suspected";
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        UserDataExportResponseHealthContextCurrentMedicines: {
+            /** @description Created time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Display name shown to the user. */
+            displayName: string;
+            /** @description Dose text. */
+            doseText: string | null;
+            /** @description End date in YYYY-MM-DD format. */
+            endedAt: string | null;
+            /** @description Current medicine id. */
+            id: string;
+            /** @description Whether the medicine is currently active. */
+            isCurrent: boolean;
+            /** @description User note for the medicine. */
+            note: string | null;
+            /** @description Administration route. */
+            route: string | null;
+            /**
+             * @description Upstream source used to anchor this medicine.
+             * @enum {string}
+             */
+            source: "drugbank" | "cn" | "manual";
+            /** @description Original source payload stored in jsonb. */
+            sourcePayload: unknown;
+            /** @description Source-specific reference id. */
+            sourceRefId: string | null;
+            /** @description Start date in YYYY-MM-DD format. */
+            startedAt: string | null;
+            /** @description Strength text. */
+            strengthText: string | null;
+            /** @description Updated time in ISO 8601 format. */
+            updatedAt: string;
+        };
+        UserDataExportResponseHealthContextProfile: {
+            /**
+             * @description Self-reported activity level. Absent/null on older payloads and caches.
+             * @enum {string|null}
+             */
+            activityLevel?: "sedentary" | "lightlyActive" | "moderatelyActive" | "veryActive" | "extremelyActive" | null;
+            /** @description Birth date in YYYY-MM-DD format. */
+            birthDate: string | null;
+            /** @description Dietary preferences extracted from extras JSONB. Absent/null on older payloads and caches. */
+            dietaryPreferences?: string[] | null;
+            /** @description Sparse profile extensions stored in jsonb. */
+            extras: unknown;
+            /** @description Height in centimeters. */
+            heightCm: number | null;
+            /** @description Preferred locale. */
+            locale: string | null;
+            /** @description When the onboarding flow was completed. */
+            onboardingCompletedAt: string | null;
+            /**
+             * @description Sex assigned at birth.
+             * @enum {string|null}
+             */
+            sexAtBirth: "female" | "male" | "intersex" | "unknown" | null;
+            /** @description Preferred timezone. */
+            timezone: string | null;
+            /**
+             * @description Preferred unit system.
+             * @enum {string|null}
+             */
+            unitSystem: "metric" | "imperial" | null;
+            /** @description Weight in kilograms. Extracted from extras JSONB. */
+            weightKg: number | null;
+        };
+        UserDataExportResponseHealthContextSummary: {
+            /** @description Number of active allergy records returned in this payload. */
+            activeAllergyCount: number;
+            /** @description Age derived from birth date. Null when birth date is missing. */
+            age: number | null;
+            /** @description Number of condition records returned in this payload. */
+            conditionCount: number;
+            /** @description Number of current medicine records returned in this payload. */
+            currentMedicineCount: number;
+            /** @description Missing core profile fields that the frontend can use for onboarding nudges. */
+            missingCoreProfileFields: string[];
+            /** @description Whether the onboarding flow has been completed. */
+            onboardingCompleted: boolean;
+        };
+        UserDataExportResponseHealthEvents: {
+            /** @description Daily check-in history. */
+            checkIns: components["schemas"]["UserDataExportResponseHealthEventsCheckIns"][];
+            /** @description Linked current medicine ids. */
+            currentMedicineIds: string[];
+            /** @description End time (ISO 8601). */
+            endedAt: string | null;
+            /** @description Health event id. */
+            id: string;
+            /** @description Event kind. */
+            kind: string;
+            /** @description Final outcome. */
+            outcome: string | null;
+            /** @description Reason record id when linked. */
+            reasonRecordId: string | null;
+            /** @description Start time (ISO 8601). */
+            startedAt: string;
+            /** @description Event status. */
+            status: string;
+            /** @description Event title. */
+            title: string;
+        };
+        UserDataExportResponseHealthEventsCheckIns: {
+            /** @description Creation time (ISO 8601). */
+            createdAt: string;
+            /** @description Calendar day (YYYY-MM-DD). */
+            date: string;
+            /** @description Check-in id. */
+            id: string;
+            /** @description Outcome reported that day. */
+            outcome: string;
+            /** @description Update time (ISO 8601). */
+            updatedAt: string;
+        };
+        UserDataExportResponseReminders: {
+            /** @description Creation time (ISO 8601). */
+            createdAt: string;
+            /** @description Linked current medicine id. */
+            currentMedicineId: string | null;
+            /** @description Weekday numbers, or null for every day. */
+            daysOfWeek: number[] | null;
+            /** @description End date (YYYY-MM-DD). */
+            endDate: string | null;
+            /** @description Reminder id. */
+            id: string;
+            /** @description Whether the reminder is active. */
+            isActive: boolean;
+            /** @description Reminder label. */
+            label: string | null;
+            /** @description Free-text note. */
+            note: string | null;
+            /** @description Local hour (0-23). */
+            scheduledHour: number;
+            /** @description Local minute (0-59). */
+            scheduledMinute: number;
+            /** @description Start date (YYYY-MM-DD). */
+            startDate: string | null;
+            /** @description Update time (ISO 8601). */
+            updatedAt: string;
+        };
+        /** @description User settings and assistant preferences. */
+        UserDataExportResponseSettings: {
+            /**
+             * @description Selected assistant agent mode.
+             * @enum {string}
+             */
+            assistantAgentMode: "default" | "graph" | "deepagents";
+            assistantContext: components["schemas"]["UserDataExportResponseSettingsAssistantContext"];
+            /** @description Whether the assistant is enabled. */
+            assistantEnabled: boolean;
+            /** @description Whether assistant memory is enabled. */
+            assistantMemoryEnabled: boolean;
+            /** @description Consent to anonymized data sharing. */
+            dataSharingConsent: boolean;
+            /** @description Whether AI summaries are enabled. */
+            digestEnabled: boolean;
+            /** @description Whether sensitive actions require password re-entry. */
+            passwordReauthenticationRequired: boolean;
+            /** @description Last update time (ISO 8601). */
+            updatedAt: string | null;
+            /** @description Daily water target in glasses. */
+            waterTargetCount: number;
+        };
+        /** @description Assistant health-context permissions. */
+        UserDataExportResponseSettingsAssistantContext: {
+            currentMedicines: boolean;
+            healthProfile: boolean;
+            records: boolean;
+            sleepRecords: boolean;
+        };
         /** @description Authenticated user settings. */
         UserSettingsResponse: {
             /**
@@ -19425,6 +19847,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+        };
+    };
+    exportUserData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Complete portable JSON document of the authenticated user health data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDataExportResponse"];
+                };
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };

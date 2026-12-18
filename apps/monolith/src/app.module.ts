@@ -51,6 +51,7 @@ import { ReportsModule } from './modules/reports/reports.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { AppInfoModule } from './modules/app-info/app-info.module.js';
 import { LegalModule } from './modules/legal/legal.module.js';
+import { PortabilityModule } from './modules/portability/portability.module.js';
 import { ExportModule } from './modules/export/export.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
@@ -176,6 +177,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     AppInfoModule,
     LegalModule,
     ExportModule,
+    PortabilityModule,
     FilesModule,
     NotificationsModule,
     ProductModule,
@@ -201,6 +203,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
           ModelsModule,
           RecordModule,
           ExportModule,
+          PortabilityModule,
           FilesModule,
           ContextModule,
           DoseModule,
