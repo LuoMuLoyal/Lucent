@@ -27,21 +27,17 @@ const HISTORY_CACHE_KEY_PREFIX = 'suggestion:history';
  * Manages suggestion card lifecycle: persisting new suggestions,
  * expiring stale ones, and querying active/dismissed state.
  *
- * ## Migration status — two paths coexist (temporarily)
+ * ## Boundaries
  *
- * **Write side is migrating to domain judgement.** The state ladder and its
- * thresholds now live in `domain/suggestion/daily-suggestion.ts`
- * (`fadingThreshold`, `fadeExpiryThreshold`, `lifecycleRank`), and this class
- * calls them instead of restating 8h/12h inline. The batch transitions stay as
- * `updateMany` on purpose: it is idempotent and safe to run concurrently, which
- * a load-modify-save loop would have to re-earn.
- *
- * **Read side still queries Prisma directly** (`getActiveSuggestions`,
- * `getHistory`). Those are read models and move in D3 step 5.
- *
- * The two must not coexist long-term: "write through the domain rule, read
- * straight from the table" is exactly the kind of intermediate state that keeps
- * working. Tracked in `docs/TODO.md`「suggestion 读路径仍直查 Prisma」.
+ * The state ladder and its thresholds live in
+ * `domain/suggestion/daily-suggestion.ts` (`fadingThreshold`,
+ * `fadeExpiryThreshold`, `lifecycleRank`), and this class calls them instead of
+ * restating 8h/12h inline. Persistence goes through `SuggestionLifecycleStore`;
+ * the batch transitions stay as `updateMany` on purpose: it is idempotent and
+ * safe to run concurrently, which a load-modify-save loop would have to
+ * re-earn. Reads delegate to `ActiveSuggestionsReadModel` /
+ * `SuggestionHistoryReadModel`, which reach the database through
+ * `SuggestionQueryPort`.
  */
 @Injectable()
 export class LifecycleService {

@@ -253,8 +253,3 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 
 `analysis-context.ts` 的 `MEAL_*` 字符串面向模型、故意未做 i18n（facts JSON 与英文
 prompt 耦合）。用户可见文案已走 i18n；改模型面语言需连带评估提示与评测。
-
-### suggestion 读路径仍直查 Prisma / 写路径 updateMany 分页批处理
-
-`LifecycleService` 写走域规则，读模型部分已拆；`getActiveSuggestions` /
-`getHistory` 与若干 `updateMany` 批处理仍是中间态。见 `modules/suggestion/README.md`。
