@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const pairingCodeResponseSchema = z.object({
-  code: z.string(),
-  expiresAt: z.string(),
+  code: z.string().meta({ example: 'a1b2c3d4' }),
+  expiresAt: z.string().meta({ example: '2026-12-18T12:00:00.000Z' }),
 });
 
 export const pairRunnerSchema = z.object({
@@ -15,10 +15,14 @@ export const pairRunnerSchema = z.object({
 export type PairRunnerDto = z.infer<typeof pairRunnerSchema>;
 
 export const pairRunnerResponseSchema = z.object({
-  deviceId: z.string(),
-  deviceToken: z.string(),
-  protocolVersion: z.number().int(),
-  approvedCapabilities: z.array(z.string()),
+  deviceId: z
+    .string()
+    .meta({ example: '0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e' }),
+  deviceToken: z.string().meta({ example: 'devtok_9f2c1e4a7b8d4c6e' }),
+  protocolVersion: z.number().int().meta({ example: 1 }),
+  approvedCapabilities: z
+    .array(z.string())
+    .meta({ example: ['dir.list', 'file.fetch'] }),
 });
 
 export const runnerDeviceSchema = z.object({
@@ -49,7 +53,9 @@ export const patchRunnerSchema = z.object({
 });
 export type PatchRunnerDto = z.infer<typeof patchRunnerSchema>;
 
-export const deletedSchema = z.object({ deleted: z.literal(true) });
+export const deletedSchema = z.object({
+  deleted: z.literal(true).meta({ example: true }),
+});
 
 export const invokeRunnerSchema = z.object({
   command: z.string().min(1).max(128),
@@ -59,13 +65,16 @@ export const invokeRunnerSchema = z.object({
 export type InvokeRunnerDto = z.infer<typeof invokeRunnerSchema>;
 
 export const invokeRunnerResponseSchema = z.object({
-  id: z.string(),
-  ok: z.boolean(),
-  result: z.unknown().optional(),
+  id: z.string().meta({ example: 'inv_9f2c1e4a7b8d4c6e' }),
+  ok: z.boolean().meta({ example: true }),
+  result: z
+    .unknown()
+    .optional()
+    .meta({ example: { entries: [] } }),
   error: z
     .object({
-      code: z.string(),
-      message: z.string(),
+      code: z.string().meta({ example: 'OFFLINE' }),
+      message: z.string().meta({ example: 'runner offline' }),
     })
     .optional(),
 });

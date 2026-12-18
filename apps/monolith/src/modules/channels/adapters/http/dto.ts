@@ -52,9 +52,9 @@ export type CreateChannelPairingDto = z.infer<
 
 export const channelPairingResponseSchema = z
   .object({
-    code: z.string(),
-    expiresAt: z.string(),
-    channel: z.string(),
+    code: z.string().meta({ example: 'abcd1234' }),
+    expiresAt: z.string().meta({ example: '2026-12-18T12:00:00.000Z' }),
+    channel: z.string().meta({ example: 'feishu' }),
   })
   .describe('Short-lived pairing code for IM bind.');
 
@@ -102,8 +102,10 @@ export type ChannelTurnDto = z.infer<typeof channelTurnSchema>;
 
 export const channelTurnResponseSchema = z
   .object({
-    conversationId: z.string(),
-    content: z.string(),
+    conversationId: z
+      .string()
+      .meta({ example: '0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e' }),
+    content: z.string().meta({ example: '你好，我是 Lucent 助手。' }),
   })
   .describe('Assistant turn result for the channel sidecar.');
 
@@ -166,6 +168,6 @@ export type SendChannelMessageDto = z.infer<typeof sendChannelMessageSchema>;
 
 export const sendChannelMessageResponseSchema = z
   .object({
-    ok: z.literal(true),
+    ok: z.literal(true).meta({ example: true }),
   })
   .describe('Outbound IM send accepted by the channel sidecar.');
