@@ -53,11 +53,10 @@ func PreparePlan(params Params) policy.ExecPlan {
 }
 
 func priorDecision(params Params) policy.Decision {
+	// Only honor Lucent-injected approvalDecision (after server-side grant).
+	// Model-supplied `approved=true` must never unlock ask-tier runs.
 	if params.ApprovalDecision != "" {
 		return policy.Decision(params.ApprovalDecision)
-	}
-	if params.Approved != nil && *params.Approved {
-		return policy.DecisionAllowOnce
 	}
 	return ""
 }

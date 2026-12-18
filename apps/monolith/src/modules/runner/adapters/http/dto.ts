@@ -5,11 +5,21 @@ export const pairingCodeResponseSchema = z.object({
   expiresAt: z.string().meta({ example: '2026-12-18T12:00:00.000Z' }),
 });
 
+/** Optional prefs from Luminous; applied on pair as a subset of declared caps. */
+export const createRunnerPairingCodeSchema = z.object({
+  approvedCapabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+});
+export type CreateRunnerPairingCodeDto = z.infer<
+  typeof createRunnerPairingCodeSchema
+>;
+
 export const pairRunnerSchema = z.object({
   code: z.string().min(4).max(64),
   displayName: z.string().min(1).max(120),
   platform: z.string().min(1).max(64),
   capabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+  /** Explicit approve set (subset of capabilities). Omits → safer defaults. */
+  approvedCapabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
   protocolVersion: z.number().int().positive().optional(),
 });
 export type PairRunnerDto = z.infer<typeof pairRunnerSchema>;
@@ -77,4 +87,24 @@ export const invokeRunnerResponseSchema = z.object({
       message: z.string().meta({ example: 'runner offline' }),
     })
     .optional(),
+});
+
+export const decideRunnerApprovalSchema = z.object({
+  decision: z
+    .enum(['allow-once', 'allow-always', 'deny'])
+    .meta({ example: 'allow-once' }),
+});
+export type DecideRunnerApprovalDto = z.infer<
+  typeof decideRunnerApprovalSchema
+>;
+
+export const decideRunnerApprovalResponseSchema = z.object({
+  id: z.string().meta({ example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' }),
+  decision: z
+    .enum(['allow-once', 'allow-always', 'deny'])
+    .meta({ example: 'allow-once' }),
+  kind: z.enum(['runner', 'connector']).meta({ example: 'runner' }),
+  toolName: z.string().meta({ example: 'system_run' }),
+  summary: z.string().meta({ example: 'ls -la' }),
+  fingerprint: z.string().meta({ example: 'sha256hex…' }),
 });

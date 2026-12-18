@@ -31,7 +31,14 @@ export interface ResolvedServer {
 /** Discriminated outcome for a remote call. */
 export type RemoteToolCallResult =
   | { readonly ok: true; readonly content: unknown }
-  | { readonly ok: false; readonly reason: string };
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      /** Server-issued pending approval id when reason is confirmation_required. */
+      readonly approvalId?: string;
+      readonly fingerprint?: string;
+      readonly summary?: string;
+    };
 
 /** DI token; a string so a Nest resolution error names the port readably. */
 export const ASSISTANT_EXTERNAL_MCP = 'ASSISTANT_EXTERNAL_MCP';

@@ -126,6 +126,20 @@ export const assistantMessageDataSchema = z.object({
     .describe(
       'Optional proposal-only write intents that still require explicit client confirmation.',
     ),
+  toolApprovals: z
+    .array(
+      z.object({
+        approvalId: z.string(),
+        toolName: z.string(),
+        summary: z.string(),
+        fingerprint: z.string().optional(),
+        kind: z.enum(['runner', 'connector']).optional(),
+      }),
+    )
+    .optional()
+    .describe(
+      'Optional runner/connector tool approvals that need an in-app allow/deny card.',
+    ),
   toolDetails: z.array(assistantToolDetailSchema).optional(),
 });
 

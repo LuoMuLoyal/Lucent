@@ -22,6 +22,7 @@ import {
   type ResultAsync,
 } from '../../../common/result/index.js';
 import { AuthOAuthStateService } from '../../auth/index.js';
+import { RunnerApprovals } from '../../runner/application/services/approvals.js';
 import {
   ConnectorRepository,
   ConnectorSlugConflict,
@@ -171,6 +172,7 @@ export class ConnectorService {
     @Optional()
     @Inject(RuntimeConfigService)
     private readonly runtimeConfig?: RuntimeConfigPort,
+    @Optional() private readonly approvals?: RunnerApprovals,
   ) {}
 
   list(
@@ -518,7 +520,16 @@ export class ConnectorService {
     connectorId: string,
     remoteName: string,
     args: Record<string, unknown>,
-  ): Promise<{ ok: true; content: unknown } | { ok: false; reason: string }> {
+  ): Promise<
+    | { ok: true; content: unknown }
+    | {
+        ok: false;
+        reason: string;
+        approvalId?: string;
+        fingerprint?: string;
+        summary?: string;
+      }
+  > {
     if (connectorId === BUILTIN_AMAP_ID) {
       return this.callBuiltin(remoteName, args);
     }
@@ -526,9 +537,46 @@ export class ConnectorService {
     if (row == null || !row.enabled) {
       return { ok: false, reason: 'unknown_connector' };
     }
-    const approved = args['approved'] === true;
-    if (row.requireConfirm && !approved) {
-      return { ok: false, reason: 'confirmation_required' };
+    // Model-supplied `approved` is never trusted — only server grants unlock.
+    const remoteArgs: Record<string, unknown> = { ...args };
+    delete remoteArgs['approved'];
+    delete remoteArgs['approvalDecision'];
+    delete remoteArgs['approvalId'];
+
+    if (row.requireConfirm) {
+      const fingerprint = RunnerApprovals.fingerprintArgs(
+        remoteName,
+        remoteArgs,
+      );
+      const grant = this.approvals
+        ? await this.approvals.takeGrant({
+            userId,
+            targetId: connectorId,
+            toolName: remoteName,
+            fingerprint,
+          })
+        : null;
+      if (!grant) {
+        if (this.approvals) {
+          const pending = await this.approvals.createPending({
+            userId,
+            kind: 'connector',
+            targetId: connectorId,
+            toolName: remoteName,
+            fingerprint,
+            summary: `${row.displayName}:${remoteName}`,
+            args: remoteArgs,
+          });
+          return {
+            ok: false,
+            reason: 'confirmation_required',
+            approvalId: pending.id,
+            fingerprint,
+            summary: pending.summary,
+          };
+        }
+        return { ok: false, reason: 'confirmation_required' };
+      }
     }
     if (this.breakerOpen(connectorId)) {
       return { ok: false, reason: 'circuit_open' };
@@ -537,9 +585,6 @@ export class ConnectorService {
     if (target == null) {
       return { ok: false, reason: 'auth_expired' };
     }
-    // `approved` is a Lucent HITL gate only — never forward to the remote MCP.
-    const remoteArgs: Record<string, unknown> = { ...args };
-    delete remoteArgs['approved'];
     const outcome = await this.sessions.callTool(
       target,
       remoteName,

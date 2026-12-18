@@ -133,7 +133,7 @@ export function createValidateNode(options: {
     if (hasConfirmationRequired(state.toolResults)) {
       messages.push(
         new SystemMessage(
-          'A runner or connector tool needs user approval (confirmation_required). Ask the user to approve the pending action in plain language; after they agree, retry the same tool with approved=true and the same arguments. Do not claim the action already succeeded.',
+          'A runner or connector tool needs user approval (confirmation_required). Tell the user to use the in-app confirmation card (allow once / always / deny). Do not set approved=true yourself. After they decide, retry the same tool with identical arguments. Do not claim the action already succeeded.',
         ),
       );
     }

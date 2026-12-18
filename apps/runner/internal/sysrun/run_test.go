@@ -30,10 +30,19 @@ func TestRunAskRequiresApproval(t *testing.T) {
 	if res.OK || res.Reason != "approval-required" {
 		t.Fatalf("%+v", res)
 	}
-	approved := true
-	res = Run(policy.TierAsk, Params{Command: argv, Approved: &approved, TimeoutMs: 5000})
+	res = Run(policy.TierAsk, Params{
+		Command:          argv,
+		ApprovalDecision: string(policy.DecisionAllowOnce),
+		TimeoutMs:        5000,
+	})
 	if !res.OK || !res.Success {
 		t.Fatalf("%+v", res)
+	}
+	// Model-style approved=true must not unlock ask-tier runs.
+	approved := true
+	res = Run(policy.TierAsk, Params{Command: argv, Approved: &approved, TimeoutMs: 5000})
+	if res.OK || res.Reason != "approval-required" {
+		t.Fatalf("approved bool must be ignored: %+v", res)
 	}
 }
 

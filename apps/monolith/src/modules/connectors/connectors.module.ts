@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { RunnerModule } from '../runner/runner.module.js';
 import { ConnectorsController } from './adapters/http/connectors.controller.js';
 import { SkillsController } from './adapters/http/skills.controller.js';
 import { ConnectorService } from './application/connector.service.js';
@@ -14,7 +15,7 @@ import { PrismaConnectors } from './infrastructure/persistence/connectors.reposi
 import { PrismaSkills } from './infrastructure/persistence/skills.repository.js';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, RunnerModule],
   controllers: [ConnectorsController, SkillsController],
   providers: [
     PrismaConnectors,

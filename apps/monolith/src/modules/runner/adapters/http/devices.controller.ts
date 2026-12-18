@@ -15,11 +15,21 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { UserPayload } from '../../../auth/index.js';
 import { CurrentUser, JwtAuthGuard, Public } from '../../../auth/index.js';
 import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
-import { unwrapResult } from '../../../../common/result/index.js';
+import {
+  createDomainFailure,
+  errAsync,
+  okAsync,
+  unwrapResult,
+} from '../../../../common/result/index.js';
+import { RunnerApprovals } from '../../application/services/approvals.js';
 import { RunnerRegistry } from '../../application/services/device-registry.js';
 import { InvokeForwarder } from '../../application/services/invoke-forwarder.js';
 import { RunnerSessions } from '../../application/services/sessions.js';
+import { RunnerStickyRouting } from '../../application/services/sticky-routing.js';
 import {
+  createRunnerPairingCodeSchema,
+  decideRunnerApprovalResponseSchema,
+  decideRunnerApprovalSchema,
   deletedSchema,
   invokeRunnerResponseSchema,
   invokeRunnerSchema,
@@ -29,6 +39,8 @@ import {
   patchRunnerSchema,
   runnerDeviceListSchema,
   runnerDeviceSchema,
+  type CreateRunnerPairingCodeDto,
+  type DecideRunnerApprovalDto,
   type InvokeRunnerDto,
   type PairRunnerDto,
   type PatchRunnerDto,
@@ -43,6 +55,8 @@ export class RunnerController {
     private readonly registry: RunnerRegistry,
     private readonly invokeForwarder: InvokeForwarder,
     private readonly sessions: RunnerSessions,
+    private readonly sticky: RunnerStickyRouting,
+    private readonly approvals: RunnerApprovals,
   ) {}
 
   @Post('pairing-codes')
@@ -52,8 +66,18 @@ export class RunnerController {
     summary: 'Create a short-lived runner pairing code',
   })
   @SerializeOptions({ schema: pairingCodeResponseSchema })
-  async createPairingCode(@CurrentUser() user: UserPayload) {
-    return unwrapResult(this.registry.createPairingCode(user.sub));
+  async createPairingCode(
+    @CurrentUser() user: UserPayload,
+    @Body({ schema: createRunnerPairingCodeSchema })
+    body: CreateRunnerPairingCodeDto,
+  ) {
+    return unwrapResult(
+      this.registry.createPairingCode(user.sub, {
+        ...(body.approvedCapabilities !== undefined
+          ? { approvedCapabilities: body.approvedCapabilities }
+          : {}),
+      }),
+    );
   }
 
   @Public()
@@ -73,6 +97,9 @@ export class RunnerController {
         ...(body.capabilities !== undefined
           ? { capabilities: body.capabilities }
           : {}),
+        ...(body.approvedCapabilities !== undefined
+          ? { approvedCapabilities: body.approvedCapabilities }
+          : {}),
         ...(body.protocolVersion !== undefined
           ? { protocolVersion: body.protocolVersion }
           : {}),
@@ -88,15 +115,55 @@ export class RunnerController {
   @SerializeOptions({ schema: runnerDeviceListSchema })
   async list(@CurrentUser() user: UserPayload) {
     const items = await unwrapResult(this.registry.listDevices(user.sub));
-    const onlineIds = new Set(
-      this.sessions.listForUser(user.sub).map((session) => session.deviceId),
-    );
+    const online = await this.sticky.listOnlineForUser(user.sub);
+    const onlineIds = new Set(online.map((row) => row.deviceId));
     return {
       items: items.map((item) => ({
         ...item,
         online: onlineIds.has(item.id),
       })),
     };
+  }
+
+  @Post('approvals/:approvalId/decide')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'decideRunnerApproval',
+    summary:
+      'Decide a pending runner/connector tool approval (allow once / always / deny)',
+  })
+  @SerializeOptions({ schema: decideRunnerApprovalResponseSchema })
+  async decideApproval(
+    @CurrentUser() user: UserPayload,
+    @Param('approvalId') approvalId: string,
+    @Body({ schema: decideRunnerApprovalSchema }) body: DecideRunnerApprovalDto,
+  ) {
+    const pending = await this.approvals.decide({
+      userId: user.sub,
+      approvalId,
+      decision: body.decision,
+    });
+    if (!pending) {
+      return unwrapResult(
+        errAsync(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+            detail: 'approval not found or expired',
+          }),
+        ),
+      );
+    }
+    return unwrapResult(
+      okAsync({
+        id: pending.id,
+        decision: body.decision,
+        kind: pending.kind,
+        toolName: pending.toolName,
+        summary: pending.summary,
+        fingerprint: pending.fingerprint,
+      }),
+    );
   }
 
   @Delete(':id')
@@ -149,9 +216,18 @@ export class RunnerController {
     if (live != null && body.permissionTier !== undefined) {
       live.permissionTier = item.permissionTier;
     }
+    // Refresh Redis presence meta when this pod holds the socket.
+    if (live != null) {
+      void this.sticky.markOnline(id, {
+        userId: live.userId,
+        permissionTier: live.permissionTier,
+        approvedCapabilities: live.approvedCapabilities,
+        memoryMode: live.memoryMode,
+      });
+    }
     return {
       ...item,
-      online: live != null,
+      online: await this.sticky.isOnline(id),
     };
   }
 
@@ -225,4 +301,12 @@ registerResponseSchema({
   componentName: 'InvokeRunnerResponse',
   schema: invokeRunnerResponseSchema,
   description: 'Invoke result from lucent-runner.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/runners/approvals/{approvalId}/decide',
+  method: 'post',
+  componentName: 'DecideRunnerApprovalResponse',
+  schema: decideRunnerApprovalResponseSchema,
+  description: 'Decision recorded for a pending tool approval.',
 });

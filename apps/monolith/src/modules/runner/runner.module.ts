@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { RunnerController } from './adapters/http/devices.controller.js';
 import { RunnerWsGateway } from './adapters/ws/session.gateway.js';
 import { RedisModule } from '../../common/redis/redis.module.js';
+import { RunnerApprovals } from './application/services/approvals.js';
 import { RunnerRegistry } from './application/services/device-registry.js';
 import { InvokeForwarder } from './application/services/invoke-forwarder.js';
 import { RunnerSessions } from './application/services/sessions.js';
@@ -19,6 +20,7 @@ import { PrismaRunners } from './infrastructure/persistence/devices.js';
     RunnerRegistry,
     RunnerSessions,
     RunnerStickyRouting,
+    RunnerApprovals,
     InvokeForwarder,
     RunnerWsGateway,
   ],
@@ -27,6 +29,7 @@ import { PrismaRunners } from './infrastructure/persistence/devices.js';
     RunnerSessions,
     InvokeForwarder,
     RunnerStickyRouting,
+    RunnerApprovals,
   ],
 })
 export class RunnerModule {}

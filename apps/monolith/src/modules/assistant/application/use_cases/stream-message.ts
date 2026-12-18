@@ -10,6 +10,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type {
   AssistantMessageDataView,
   AssistantToolDetailView,
+  ToolApprovalView,
 } from '../ports/views.js';
 import type { StreamAssistantMessagesView } from '../ports/views.js';
 import type { AssistantRuntimeCapabilities } from '../ports/assistant.js';
@@ -389,6 +390,7 @@ export class AssistantStreamOrchestratorService {
       proposedActions: conversationResult.toolResults.flatMap(
         (toolResult) => toolResult.proposedActions ?? [],
       ),
+      toolApprovals: collectToolApprovals(conversationResult.toolResults),
       toolDetails: this.buildToolDetails(conversationResult.toolResults),
     };
   }
@@ -719,4 +721,35 @@ export class AssistantStreamOrchestratorService {
       detail,
     });
   }
+}
+
+/** Collect pending runner/connector approvals from tool envelopes. */
+function collectToolApprovals(
+  toolResults: readonly AssistantToolExecutionResult[],
+): ToolApprovalView[] {
+  const out: ToolApprovalView[] = [];
+  for (const result of toolResults) {
+    const data = result.data;
+    if (
+      data['reason'] !== 'confirmation_required' &&
+      data['confirmationRequired'] !== true
+    ) {
+      continue;
+    }
+    const approvalId = data['approvalId'];
+    if (typeof approvalId !== 'string' || approvalId.length === 0) continue;
+    const summary =
+      typeof data['summary'] === 'string' && data['summary'].length > 0
+        ? data['summary']
+        : result.name;
+    const fingerprint =
+      typeof data['fingerprint'] === 'string' ? data['fingerprint'] : undefined;
+    out.push({
+      approvalId,
+      toolName: result.name,
+      summary,
+      ...(fingerprint !== undefined ? { fingerprint } : {}),
+    });
+  }
+  return out;
 }

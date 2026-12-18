@@ -184,6 +184,15 @@ export interface AssistantToolDetailView {
   executedQuery?: string;
 }
 
+/** Pending runner/connector tool approval shown as an in-app confirmation card. */
+export interface ToolApprovalView {
+  approvalId: string;
+  toolName: string;
+  summary: string;
+  fingerprint?: string;
+  kind?: 'runner' | 'connector';
+}
+
 /** `result` event of the SSE stream. */
 export interface AssistantMessageDataView {
   conversationId: string;
@@ -193,6 +202,7 @@ export interface AssistantMessageDataView {
   usedTools: ToolName[];
   generatedBy: MessageGeneratedBy | null;
   proposedActions?: ProposedAction[];
+  toolApprovals?: ToolApprovalView[];
   toolDetails?: AssistantToolDetailView[];
 }
 

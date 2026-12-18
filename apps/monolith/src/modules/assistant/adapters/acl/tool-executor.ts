@@ -381,9 +381,17 @@ export class AssistantToolService {
             source: slug,
             reason: 'confirmation_required',
             confirmationRequired: true,
-            retryWith: { approved: true },
-            pendingArgs: call.args,
-            hint: 'User approval is required. Ask the user clearly what will run, then retry the same tool call with approved=true (keep argv/arguments unchanged).',
+            ...(outcome.approvalId !== undefined
+              ? { approvalId: outcome.approvalId }
+              : {}),
+            ...(outcome.fingerprint !== undefined
+              ? { fingerprint: outcome.fingerprint }
+              : {}),
+            ...(outcome.summary !== undefined
+              ? { summary: outcome.summary }
+              : {}),
+            pendingArgs: stripClientApproval(call.args),
+            hint: 'User approval is required via the in-app confirmation card. Do not set approved=true yourself; wait for the user to decide, then retry the same tool with identical arguments.',
           },
         };
       }
@@ -795,6 +803,17 @@ function unavailable(
 /** Official `contributes.tools` names use the `plugin_` prefix (schema). */
 function isPluginToolName(name: string): boolean {
   return name.startsWith('plugin_');
+}
+
+/** Drop model-supplied approval flags before echoing pending args. */
+function stripClientApproval(
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  const next = { ...args };
+  delete next['approved'];
+  delete next['approvalDecision'];
+  delete next['approvalId'];
+  return next;
 }
 
 /**

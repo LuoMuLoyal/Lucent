@@ -109,8 +109,12 @@ func (d *Dispatcher) Handle(req Request) ResultFrame {
 
 func resultFromFS(id string, ok bool, result any, code, message string) ResultFrame {
 	frame := ResultFrame{Type: "invoke.result", ID: id, OK: ok}
-	if ok {
+	// Always attach result so denial payloads (e.g. system.run planHash) reach
+	// Lucent for fingerprint-bound approvals — Error alone used to drop them.
+	if result != nil {
 		frame.Result = result
+	}
+	if ok {
 		return frame
 	}
 	frame.Error = &struct {
