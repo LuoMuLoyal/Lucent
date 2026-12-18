@@ -231,3 +231,14 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 
 `analysis-context.ts` 的 `MEAL_*` 字符串面向模型、故意未做 i18n（facts JSON 与英文
 prompt 耦合）。用户可见文案已走 i18n；改模型面语言需连带评估提示与评测。
+
+## 2026-12-18 情绪评分解析收口
+
+- **情绪评分改为结构化解析，去掉标题关键词猜测**：`reports/domain/dashboard/dimension-values.ts`、
+  `analysis/domain/analysis/trigger-gate.ts` 与 `suggestion/adapters/acl/collectors/record.ts`
+  三处各写了一份按标题子串猜 1–5 分的逻辑（`好`、`ok`、`good` 等；`不好`、`broken`、
+  `define` 都会误判）。应收敛为 `record` 模块导出的唯一 `parseMoodScore`，只认结构化
+  `payload.moodLevel` / `payload.moodLabel`（great/good/okay/bad/terrible）与数字 `value`，
+  不读 `title`，无效返回 `null` 视为未知。同步补 `record` 单测并调整依赖标题猜分的
+  reports ACL fixture；若线上存在仅标题无 payload/value 的旧记录，需先核对后一次性回填，
+  不在读取路径猜分。
