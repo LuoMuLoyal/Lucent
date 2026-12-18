@@ -1,7 +1,7 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Records } from '../../domain/record/records.js';
 import type { RecordRow } from '../../domain/record/record-row.js';
-import { DomainFailureException } from '../../../../common/result/unwrap-result.js';
+import { errAsync, okAsync } from '../../../../common/result/index.js';
 import { CreateRecord } from './create-record.js';
 import { DeleteRecord } from './delete-record.js';
 import { UpdateRecord } from './update-record.js';
@@ -131,7 +131,7 @@ describe('record write use cases', () => {
     records = memoryRecords();
     jobs = { enqueue: vi.fn(() => Promise.resolve(undefined)) };
     events = { publish: vi.fn(() => Promise.resolve(undefined)) };
-    healthEvents = { ensureActive: vi.fn(() => Promise.resolve(undefined)) };
+    healthEvents = { ensureActive: vi.fn(() => okAsync(undefined)) };
 
     testingModule = await Test.createTestingModule({
       providers: [
@@ -217,8 +217,8 @@ describe('record write use cases', () => {
     });
 
     it('propagates a health-event ownership failure as a domain failure', async () => {
-      healthEvents.ensureActive.mockRejectedValueOnce(
-        new DomainFailureException({
+      healthEvents.ensureActive.mockReturnValueOnce(
+        errAsync({
           _tag: 'DomainFailure',
           kind: 'not_found',
           code: 'RESOURCE_NOT_FOUND',
@@ -232,6 +232,7 @@ describe('record write use cases', () => {
       });
 
       expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr().code).toBe('RESOURCE_NOT_FOUND');
       expect(records.insert).not.toHaveBeenCalled();
     });
   });

@@ -1,4 +1,9 @@
 import { DoseLogStatus } from '#generated/prisma/client.js';
+import {
+  errAsync,
+  okAsync,
+  type DomainFailure,
+} from '../../../../common/result/index.js';
 
 import type {
   DoseLogs,
@@ -79,21 +84,17 @@ function setup() {
   const events: Array<{ userId: string; date: string; doseLogId?: string }> =
     [];
   const healthEventCalls: Array<[string, string]> = [];
-  let healthEventError: Error | null = null;
+  let healthEventFailure: DomainFailure | null = null;
 
   const repositoryPort = repository as unknown as DoseLogs;
   const guard: HealthEventGuard = {
     ensureActiveOwnedByUser: (userId: string, eventId: string) => {
       healthEventCalls.push([userId, eventId]);
-      if (healthEventError !== null) {
-        return Promise.reject(healthEventError) as never;
-      }
-      return {
-        map: () => undefined,
-        andThen: () => undefined,
-      } as never;
+      return healthEventFailure !== null
+        ? errAsync(healthEventFailure)
+        : okAsync(undefined);
     },
-  } as never;
+  };
 
   const resolver = new DoseTargetResolver(repositoryPort, guard);
   const publisher = {
@@ -115,8 +116,8 @@ function setup() {
     events,
     healthEventCalls,
     publisher,
-    setHealthEventError: (error: Error) => {
-      healthEventError = error;
+    setHealthEventFailure: (failure: DomainFailure) => {
+      healthEventFailure = failure;
     },
   };
 }
@@ -231,9 +232,13 @@ describe('DoseTargetResolver', () => {
   });
 
   it('propagates the health-events failure untouched', async () => {
-    const { resolver, setHealthEventError } = setup();
-    const original = new Error('health-events.not_found');
-    setHealthEventError(original);
+    const { resolver, setHealthEventFailure } = setup();
+    const failure = {
+      _tag: 'DomainFailure',
+      kind: 'not_found',
+      code: 'RESOURCE_NOT_FOUND',
+    } as const;
+    setHealthEventFailure(failure);
 
     await expect(
       resolver.resolve(
@@ -246,6 +251,6 @@ describe('DoseTargetResolver', () => {
         },
         'event-1',
       ),
-    ).rejects.toBe(original);
+    ).rejects.toMatchObject({ failure });
   });
 });

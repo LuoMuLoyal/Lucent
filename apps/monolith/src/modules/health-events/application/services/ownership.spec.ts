@@ -8,7 +8,6 @@ import {
   formatDateOnlyInTimezone,
 } from '../../../../common/index.js';
 import { okAsync, errAsync } from '../../../../common/result/index.js';
-import { DomainFailureException } from '../../../../common/result/unwrap-result.js';
 import type { EventsService } from '../use_cases/events.js';
 import type { HealthEventRepositoryPort } from '../ports/health-events.js';
 import { HealthEventsOwnershipService } from './ownership.js';
@@ -72,16 +71,17 @@ describe('HealthEventsOwnershipService', () => {
       const { service, eventsService } = buildService();
       const owned = eventFixture();
 
-      await expect(
-        service.ensureOwnedByUser(USER_ID, EVENT_ID),
-      ).resolves.toEqual(owned);
+      const result = await service.ensureOwnedByUser(USER_ID, EVENT_ID);
+
+      expect(result.isOk()).toBe(true);
+      expect(result._unsafeUnwrap()).toEqual(owned);
       expect(eventsService.ensureOwnedByUser).toHaveBeenCalledWith(
         USER_ID,
         EVENT_ID,
       );
     });
 
-    it('rethrows a DomainFailureException for a foreign or missing event', async () => {
+    it('returns the events failure for a foreign or missing event', async () => {
       const { service, eventsService } = buildService();
       const failure = {
         _tag: 'DomainFailure',
@@ -90,12 +90,10 @@ describe('HealthEventsOwnershipService', () => {
       } as const;
       eventsService.ensureOwnedByUser.mockReturnValue(errAsync(failure));
 
-      await expect(
-        service.ensureOwnedByUser(USER_ID, EVENT_ID),
-      ).rejects.toBeInstanceOf(DomainFailureException);
-      await expect(
-        service.ensureOwnedByUser(USER_ID, EVENT_ID),
-      ).rejects.toMatchObject({ failure });
+      const result = await service.ensureOwnedByUser(USER_ID, EVENT_ID);
+
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr()).toEqual(failure);
     });
   });
 
@@ -103,16 +101,17 @@ describe('HealthEventsOwnershipService', () => {
     it('delegates to the events service and returns the active event', async () => {
       const { service, eventsService } = buildService();
 
-      await expect(
-        service.ensureActiveOwnedByUser(USER_ID, EVENT_ID),
-      ).resolves.toEqual(eventFixture());
+      const result = await service.ensureActiveOwnedByUser(USER_ID, EVENT_ID);
+
+      expect(result.isOk()).toBe(true);
+      expect(result._unsafeUnwrap()).toEqual(eventFixture());
       expect(eventsService.ensureActiveOwnedByUser).toHaveBeenCalledWith(
         USER_ID,
         EVENT_ID,
       );
     });
 
-    it('rethrows a DomainFailureException for an inactive event', async () => {
+    it('returns the events failure for an inactive event', async () => {
       const { service, eventsService } = buildService();
       const failure = {
         _tag: 'DomainFailure',
@@ -121,9 +120,10 @@ describe('HealthEventsOwnershipService', () => {
       } as const;
       eventsService.ensureActiveOwnedByUser.mockReturnValue(errAsync(failure));
 
-      await expect(
-        service.ensureActiveOwnedByUser(USER_ID, EVENT_ID),
-      ).rejects.toMatchObject({ failure });
+      const result = await service.ensureActiveOwnedByUser(USER_ID, EVENT_ID);
+
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr()).toEqual(failure);
     });
   });
 

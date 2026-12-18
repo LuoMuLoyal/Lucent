@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { DomainFailureException } from '../../../../common/result/index.js';
 
 /**
  * Shared orchestration for the two create-shaped use cases (`create`, `mark`).
@@ -55,7 +56,13 @@ export class DoseTargetResolver {
     healthEventId: string | null | undefined,
   ): Promise<DoseTarget> {
     if (healthEventId != null) {
-      await this.healthEvents.ensureActiveOwnedByUser(userId, healthEventId);
+      const ownership = await this.healthEvents.ensureActiveOwnedByUser(
+        userId,
+        healthEventId,
+      );
+      if (ownership.isErr()) {
+        throw new DomainFailureException(ownership.error);
+      }
     }
 
     const reminder = await this.loadReminder(userId, input.reminderId);

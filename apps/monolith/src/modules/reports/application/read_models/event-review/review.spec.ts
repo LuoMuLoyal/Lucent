@@ -1,5 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
 import { DomainFailureException } from '../../../../../common/result/domain-failure.exception.js';
+import { err, ok } from '../../../../../common/result/index.js';
 import {
   RecordKind,
   DoseLogStatus,
@@ -152,7 +152,7 @@ describe('EventReviewService', () => {
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, dailyRecordReader, doseLogReader } =
         buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue(activeEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(activeEventFixture()));
       ownership.findTodayCheckIn.mockResolvedValue({
         id: 'ci-1',
         eventId: 'evt-active',
@@ -340,7 +340,7 @@ describe('EventReviewService', () => {
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, dailyRecordReader, doseLogReader } =
         buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue(endedEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(endedEventFixture()));
       ownership.findCheckInCoverage.mockResolvedValue({
         checkInCount: 2,
         firstCheckInDate: new Date('2026-08-08T00:00:00.000Z'),
@@ -430,7 +430,7 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue(activeEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(activeEventFixture()));
 
       const review = await service.buildForEvent(USER_ID, 'evt-active');
 
@@ -496,7 +496,7 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, riskCheck } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue(activeEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(activeEventFixture()));
       riskCheck.getRecords.mockResolvedValue({
         static: {
           isStale: false,
@@ -542,7 +542,7 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, riskCheck } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue(activeEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(activeEventFixture()));
       riskCheck.getRecords.mockRejectedValue(new Error('cache unavailable'));
 
       const review = await service.buildForEvent(USER_ID, 'evt-active');
@@ -560,7 +560,7 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, riskCheck } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue(activeEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(activeEventFixture()));
       riskCheck.getRecords.mockResolvedValue({
         static: {
           isStale: true,
@@ -592,11 +592,13 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, dailyRecordReader } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue({
-        ...activeEventFixture(),
-        // 2026-08-01T05:00Z is still 2026-07-31 in America/Los_Angeles.
-        startedAt: new Date('2026-08-01T05:00:00.000Z'),
-      });
+      ownership.ensureOwnedByUser.mockResolvedValue(
+        ok({
+          ...activeEventFixture(),
+          // 2026-08-01T05:00Z is still 2026-07-31 in America/Los_Angeles.
+          startedAt: new Date('2026-08-01T05:00:00.000Z'),
+        }),
+      );
       ownership.findUserTimezone.mockResolvedValue('America/Los_Angeles');
 
       await service.buildForEvent(USER_ID, 'evt-active');
@@ -618,10 +620,12 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, dailyRecordReader } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue({
-        ...activeEventFixture(),
-        reasonRecordId: 'rec-reason',
-      });
+      ownership.ensureOwnedByUser.mockResolvedValue(
+        ok({
+          ...activeEventFixture(),
+          reasonRecordId: 'rec-reason',
+        }),
+      );
       dailyRecordReader.findByIdWithAttachments.mockResolvedValue({
         id: 'rec-reason',
         title: '头晕',
@@ -642,10 +646,12 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, dailyRecordReader } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue({
-        ...activeEventFixture(),
-        reasonRecordId: 'rec-gone',
-      });
+      ownership.ensureOwnedByUser.mockResolvedValue(
+        ok({
+          ...activeEventFixture(),
+          reasonRecordId: 'rec-gone',
+        }),
+      );
       dailyRecordReader.findByIdWithAttachments.mockResolvedValue(null);
 
       const review = await service.buildForEvent(USER_ID, 'evt-active');
@@ -661,10 +667,12 @@ describe('EventReviewService', () => {
       vi.useFakeTimers();
       vi.setSystemTime(TODAY_INSTANT);
       const { service, ownership, dailyRecordReader } = buildService();
-      ownership.ensureOwnedByUser.mockResolvedValue({
-        ...activeEventFixture(),
-        reasonRecordId: 'rec-failing',
-      });
+      ownership.ensureOwnedByUser.mockResolvedValue(
+        ok({
+          ...activeEventFixture(),
+          reasonRecordId: 'rec-failing',
+        }),
+      );
       dailyRecordReader.findByIdWithAttachments.mockRejectedValue(
         new Error('db unavailable'),
       );
@@ -694,15 +702,16 @@ describe('EventReviewService', () => {
         doseLogReader,
         riskCheck,
       } = buildService();
-      const notFoundError = new NotFoundException({
-        code: 404,
-        message: 'health-events.not_found',
-      });
-      ownership.ensureOwnedByUser.mockRejectedValue(notFoundError);
+      const failure = {
+        _tag: 'DomainFailure',
+        kind: 'not_found',
+        code: 'RESOURCE_NOT_FOUND',
+      } as const;
+      ownership.ensureOwnedByUser.mockResolvedValue(err(failure));
 
-      await expect(service.buildForEvent(USER_ID, 'evt-foreign')).rejects.toBe(
-        notFoundError,
-      );
+      await expect(
+        service.buildForEvent(USER_ID, 'evt-foreign'),
+      ).rejects.toMatchObject({ failure });
       expect(dailyRecordReader.listFactsInRange).not.toHaveBeenCalled();
       expect(dailyRecordReader.countFactsInRange).not.toHaveBeenCalled();
       expect(doseLogReader.listFactsInRange).not.toHaveBeenCalled();
@@ -717,7 +726,7 @@ describe('EventReviewService', () => {
         ...activeEventFixture(),
       };
       missingKindEvent['kind'] = undefined;
-      ownership.ensureOwnedByUser.mockResolvedValue(missingKindEvent);
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(missingKindEvent));
 
       await expect(
         service.buildForEvent(USER_ID, 'evt-active'),
@@ -741,7 +750,7 @@ describe('EventReviewService', () => {
       const { service, ownership } = buildService();
       ownership.findActive.mockResolvedValue(null);
       ownership.findMostRecentEnded.mockResolvedValue(endedEventFixture());
-      ownership.ensureOwnedByUser.mockResolvedValue(endedEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(endedEventFixture()));
 
       const review = await service.buildCurrent(USER_ID);
 
@@ -768,7 +777,7 @@ describe('EventReviewService', () => {
       const buildForEventSpy = vi.spyOn(service, 'buildForEvent');
       ownership.findActive.mockResolvedValue(activeEventFixture());
       ownership.findMostRecentEnded.mockResolvedValue(endedEventFixture());
-      ownership.ensureOwnedByUser.mockResolvedValue(activeEventFixture());
+      ownership.ensureOwnedByUser.mockResolvedValue(ok(activeEventFixture()));
 
       const review = await service.buildCurrent(USER_ID);
 

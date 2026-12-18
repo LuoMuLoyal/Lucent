@@ -11,9 +11,9 @@
  *
  * ## Failure shape
  *
- * The owning service throws (its `DomainFailure` surfaces as an exception through
- * the global filter). The adapter preserves that: a rejection is passed through
- * untouched, so the 404/403 the events context decided is not rewritten here.
+ * The owning context returns its `DomainFailure` in the Result channel. The
+ * adapter preserves that failure verbatim, so the 404/403 the events context
+ * decided is not rewritten here.
  */
 
 import type {

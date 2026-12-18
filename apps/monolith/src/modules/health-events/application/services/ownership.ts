@@ -4,7 +4,10 @@ import {
   formatDateOnlyInTimezone,
   now,
 } from '../../../../common/index.js';
-import { unwrapResult } from '../../../../common/result/index.js';
+import type {
+  DomainFailure,
+  ResultAsync,
+} from '../../../../common/result/index.js';
 import { EventsService } from '../use_cases/events.js';
 import {
   HealthEventRepositoryPort,
@@ -21,13 +24,10 @@ import {
  * reach the repository reads (already filtered by `userId` and
  * `deletedAt: null`) through the exported read-only methods below.
  *
- * `ensureOwnedByUser` / `ensureActiveOwnedByUser` keep the legacy
- * `Promise<T>` contract for out-of-scope consumers (reports, medicine-dose-
- * logs) and fold the module's `ResultAsync` with `unwrapResult`; the thrown
- * `DomainFailureException` is turned into the same Problem Details by the
- * global filter. TODO(error): remove this shim when those consumers migrate
- * (see docs/TODO.md, "health-events ownership shim 的移除") and let them
- * consume the Result directly.
+ * `ensureOwnedByUser` / `ensureActiveOwnedByUser` expose the events service's
+ * `ResultAsync` directly so out-of-scope consumers (reports, medicine-dose-
+ * logs, record) keep the owning context's failure values without a throwing
+ * shim. Consumers decide how their own boundary folds a failure.
  */
 @Injectable()
 export class HealthEventsOwnershipService {
@@ -39,17 +39,15 @@ export class HealthEventsOwnershipService {
   ensureOwnedByUser(
     userId: string,
     eventId: string,
-  ): Promise<HealthEventRecord> {
-    return unwrapResult(this.eventsService.ensureOwnedByUser(userId, eventId));
+  ): ResultAsync<HealthEventRecord, DomainFailure> {
+    return this.eventsService.ensureOwnedByUser(userId, eventId);
   }
 
   ensureActiveOwnedByUser(
     userId: string,
     eventId: string,
-  ): Promise<HealthEventRecord> {
-    return unwrapResult(
-      this.eventsService.ensureActiveOwnedByUser(userId, eventId),
-    );
+  ): ResultAsync<HealthEventRecord, DomainFailure> {
+    return this.eventsService.ensureActiveOwnedByUser(userId, eventId);
   }
 
   /** Read-only: the user's active event, or null when none exists. */

@@ -111,7 +111,14 @@ export class EventReviewService {
     userId: string,
     eventId: string,
   ): Promise<EventReviewData> {
-    const event = await this.healthEvents.ensureOwnedByUser(userId, eventId);
+    const ownership = await this.healthEvents.ensureOwnedByUser(
+      userId,
+      eventId,
+    );
+    if (ownership.isErr()) {
+      throw new DomainFailureException(ownership.error);
+    }
+    const event = ownership.value;
     const eventDto = this.toEventDto(event);
     const windowEnd = event.endedAt ?? now();
     // Window lower bound: the event start day at 00:00 in the user's

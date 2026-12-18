@@ -1,15 +1,13 @@
 /**
  * ACL adapter: `HealthEventGuard` over the health-events context.
  *
- * The owning service keeps a throwing Promise-style contract, so this adapter
- * mirrors it: a rejection is passed through untouched, which preserves the
- * 404/403 the events context already decided. Re-deriving a failure here would
- * either duplicate or contradict that decision.
+ * The owning service returns the events context's `ResultAsync` directly, so
+ * this adapter only narrows the value to `void`; the 404/403 failure the events
+ * context decided is preserved verbatim.
  */
 
 import { Injectable } from '@nestjs/common';
 
-import { fromPromise } from '../../../../common/result/index.js';
 import type {
   DomainFailure,
   ResultAsync,
@@ -27,12 +25,8 @@ export class HealthEventsGuardAdapter extends HealthEventGuard {
     userId: string,
     healthEventId: string,
   ): ResultAsync<void, DomainFailure> {
-    return fromPromise(
-      this.ownership.ensureActiveOwnedByUser(userId, healthEventId),
-      (error) => {
-        // Preserve the events context's failure verbatim.
-        throw error;
-      },
-    ).map(() => undefined);
+    return this.ownership
+      .ensureActiveOwnedByUser(userId, healthEventId)
+      .map(() => undefined);
   }
 }

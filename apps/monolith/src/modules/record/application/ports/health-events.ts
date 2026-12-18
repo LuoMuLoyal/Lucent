@@ -1,3 +1,8 @@
+import type {
+  DomainFailure,
+  ResultAsync,
+} from '../../../../common/result/index.js';
+
 /**
  * 健康事件归属校验端口（跨上下文读，ADR-0009）。
  *
@@ -9,8 +14,10 @@ export abstract class HealthEventOwnership {
    * 确认事件存在、属于该用户且处于活跃状态。
    *
    * 失败语义：不存在 → `RESOURCE_NOT_FOUND`；属于别人 → `FORBIDDEN`；
-   * 非活跃 → `VALIDATION_FAILED`。实现直接抛 `DomainFailureException`（上游
-   * façade 的既有契约），应用层在边界处折回 Result。
+   * 非活跃 → `VALIDATION_FAILED`。失败走上游的 `ResultAsync` 通道。
    */
-  abstract ensureActive(userId: string, eventId: string): Promise<void>;
+  abstract ensureActive(
+    userId: string,
+    eventId: string,
+  ): ResultAsync<undefined, DomainFailure>;
 }
