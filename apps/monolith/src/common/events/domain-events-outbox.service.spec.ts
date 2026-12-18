@@ -4,6 +4,7 @@ import {
   DomainEventOutboxService,
   OUTBOX_BATCH_SIZE,
 } from './domain-events-outbox.service.js';
+import { runInTransaction } from './transaction-scope.js';
 import type { PrismaService } from '../../prisma/index.js';
 import {
   OUTBOX_MAX_ATTEMPTS,
@@ -83,19 +84,18 @@ describe('DomainEventOutboxService', () => {
   };
 
   describe('append', () => {
-    it('creates a row on the caller-provided transaction', async () => {
+    it('joins the ambient transaction when one is active', async () => {
       const tx = {
         domainEvent: { create: vi.fn().mockResolvedValue({ id: 'row-1' }) },
       };
-      const id = await service.append(
-        {
+      const id = await runInTransaction(tx as never, () =>
+        service.append({
           context: 'auth',
           aggregateType: 'account',
           aggregateId: 'user-1',
           eventName: 'user_registered',
           payload: { userId: 'user-1' },
-        },
-        tx as never,
+        }),
       );
       expect(id).toBe('row-1');
       const call: { data: Record<string, unknown> } = tx.domainEvent.create.mock

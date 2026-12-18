@@ -120,7 +120,7 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
    * `Prisma.TransactionClient` is picked up from the ambient scope
    * (`transaction-scope.ts`), so the outbox row commits or rolls back with the
    * aggregate write. Callers outside a transaction keep the standalone
-   * behaviour. An explicit `tx` still wins when passed.
+   * behaviour.
    *
    * This buys *local* atomicity only: delivery to consumers stays
    * at-least-once and asynchronous, so the system as a whole remains
@@ -130,11 +130,8 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
    * unique index makes the check atomic across instances (a concurrent insert
    * loses the race with P2002 and falls back to the winner's row).
    */
-  async append(
-    input: DomainEventAppendInput,
-    tx?: Prisma.TransactionClient,
-  ): Promise<string> {
-    const client = tx ?? activeTransaction() ?? this.prisma;
+  async append(input: DomainEventAppendInput): Promise<string> {
+    const client = activeTransaction() ?? this.prisma;
     const create = async (): Promise<string> => {
       const row = await client.domainEvent.create({
         data: {
