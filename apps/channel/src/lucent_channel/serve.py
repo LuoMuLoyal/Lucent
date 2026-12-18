@@ -23,6 +23,24 @@ from lucent_channel.runtime import (
 logger = logging.getLogger("lucent_channel.serve")
 
 
+def _require_sidecar_secret(provided: str | None) -> None:
+    """Reject when CHANNEL_SIDECAR_SECRET is unset or the header mismatches.
+
+    Matches monolith `ChannelSidecarSecretGuard`: missing secret is not an
+    open door.
+    """
+    from fastapi import HTTPException
+
+    expected = (os.environ.get("CHANNEL_SIDECAR_SECRET") or "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=403,
+            detail="channel sidecar secret is not configured",
+        )
+    if (provided or "").strip() != expected:
+        raise HTTPException(status_code=401, detail="invalid sidecar secret")
+
+
 def _write_runtime_snapshot(
     *,
     home: Path,
@@ -142,7 +160,10 @@ async def run_serve(*, host: str = "0.0.0.0", port: int = 8787) -> None:
         }
 
     @app.post("/internal/reload-config")
-    async def reload_config() -> dict[str, Any]:
+    async def reload_config(
+        x_channel_sidecar_secret: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _require_sidecar_secret(x_channel_sidecar_secret)
         refreshed = await _poll_sidecar(client)
         state["sidecar"] = refreshed
         # Restart runtime against new config (stop old first).
@@ -173,9 +194,7 @@ async def run_serve(*, host: str = "0.0.0.0", port: int = 8787) -> None:
         body: SendBody,
         x_channel_sidecar_secret: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        expected = (os.environ.get("CHANNEL_SIDECAR_SECRET") or "").strip()
-        if expected and (x_channel_sidecar_secret or "").strip() != expected:
-            raise HTTPException(status_code=401, detail="invalid sidecar secret")
+        _require_sidecar_secret(x_channel_sidecar_secret)
 
         rt: ChannelRuntime | None = state.get("runtime")
         if rt is None:
