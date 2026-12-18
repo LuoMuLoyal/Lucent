@@ -57,6 +57,7 @@ describe('AdminUserRelatedService', () => {
       'events',
       'suggestions',
       'assistant',
+      'agent',
       'notifications',
       'privacy',
       'telemetry',
