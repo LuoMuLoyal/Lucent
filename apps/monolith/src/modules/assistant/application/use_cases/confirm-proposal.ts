@@ -25,6 +25,7 @@ import {
 } from '../ports/agent-runtime.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
+import { ConversationThreadLock } from '../services/conversation-thread-lock.js';
 import { toDomainFailure } from '../services/provider-failures.js';
 import type { AssistantProposedAction } from '../ports/assistant.js';
 
@@ -50,6 +51,7 @@ export class AssistantProposalConfirmService {
     private readonly userSettingsService: IUserSettingsPort,
     private readonly recordsService: RecordsService,
     private readonly auditLogService: AuditLogService,
+    private readonly threadLock: ConversationThreadLock,
   ) {}
 
   confirmProposal(
@@ -62,7 +64,9 @@ export class AssistantProposalConfirmService {
     ) => Promise<{ id: string } | null>,
   ): ResultAsync<AssistantConfirmResultView, DomainFailure> {
     return fromPromise(
-      this.doConfirmProposal(userId, conversationId, dto, getConversation),
+      this.threadLock.run(userId, conversationId, () =>
+        this.doConfirmProposal(userId, conversationId, dto, getConversation),
+      ),
       (error) => toDomainFailure(error),
     )
       .map((result) => {

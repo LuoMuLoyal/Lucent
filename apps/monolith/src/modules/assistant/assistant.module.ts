@@ -48,6 +48,7 @@ import { CompositeExternalMcp } from './infrastructure/mcp/composite-registry.js
 import { ASSISTANT_EXTERNAL_MCP } from './application/ports/external-mcp.js';
 import { PrismaSummaries } from './infrastructure/persistence/summaries.js';
 import { AssistantContextService } from './application/services/tool-context.js';
+import { ConversationThreadLock } from './application/services/conversation-thread-lock.js';
 
 import { AssistantToolDrugbankEntityResolveService } from './adapters/acl/tools/drugbank/entity-resolve.service.js';
 
@@ -124,6 +125,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     Conversations,
     AssistantMemoryService,
     AssistantPolicyService,
+    ConversationThreadLock,
     HistoricalAiSummaryService,
     AssistantContextService,
     AssistantToolRecordQueryService,

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AssistantStreamOrchestratorService } from './stream-message.js';
 import type { ModelExecutionService } from '../../../models/index.js';
 import type { ModelExecutionBinding } from '../../../models/index.js';
+import { ConversationThreadLock } from '../services/conversation-thread-lock.js';
 
 const binding: ModelExecutionBinding = {
   source: 'user',
@@ -131,6 +132,7 @@ function makeService(options: {
     { executeMany: vi.fn().mockResolvedValue([]) } as never,
     { persistTurn } as never,
     { recordLlmCall: vi.fn(), recordCacheAccess: vi.fn() } as never,
+    new ConversationThreadLock(),
     modelExecution,
     options.attachments as never,
   );

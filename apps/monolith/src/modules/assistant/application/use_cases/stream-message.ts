@@ -27,6 +27,7 @@ import type {
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { FileAttachmentsService } from '../../../files/index.js';
 import { AssistantPolicyService } from '../services/policy.js';
+import { ConversationThreadLock } from '../services/conversation-thread-lock.js';
 
 /**
  * How many trailing turns are handed to the tool router.
@@ -76,6 +77,7 @@ export class AssistantStreamOrchestratorService {
     private readonly assistantToolExecutor: ToolExecutorPort,
     private readonly assistantConversationService: Conversations,
     private readonly metricsService: MetricsService,
+    private readonly threadLock: ConversationThreadLock,
     @Optional()
     private readonly modelExecution?: ModelExecutionService,
     @Optional()
@@ -412,11 +414,13 @@ export class AssistantStreamOrchestratorService {
     ) => Promise<{ id: string } | null>,
   ): ResultAsync<AssistantMessageDataView, DomainFailure> {
     return fromPromise(
-      this.doRegenerateConversation(
-        userId,
-        conversationId,
-        onChunk,
-        getConversation,
+      this.threadLock.run(userId, conversationId, () =>
+        this.doRegenerateConversation(
+          userId,
+          conversationId,
+          onChunk,
+          getConversation,
+        ),
       ),
       (error) => this.toDomainFailure(error),
     );
