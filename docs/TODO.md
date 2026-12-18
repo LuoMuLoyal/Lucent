@@ -227,13 +227,6 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 
 以下工作仍未完成，但曾从本文件消失、只剩模块 README / 代码注释引用：
 
-### 半衰期感知的漏服提示接入
-
-领域函数与 `half_life` 解析已就绪；`suggestion` 的 `missed_dose_pending` 仍按固定时长。
-接入需「每药每日已提示」持久化，以及 `UserCurrentMedicine → half_life` 关联。
-前提：dev 库仅约 78 条药有 `half_life`，不先补数据则多数落到 `noData`。
-详见 `modules/medicines/README.md`。
-
 ### 环境快照接入真实天气 API
 
 当前 `environment` 为静态快照（`dataSource: 'static'`）。外部数据源接入时保持同一契约，

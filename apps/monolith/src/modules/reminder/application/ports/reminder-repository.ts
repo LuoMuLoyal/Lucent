@@ -30,7 +30,7 @@ export interface ReminderEntryFact {
 
 /**
  * A current-medicine entry as seen from outside the Medication Tracking
- * context: identity plus the display label, nothing else.
+ * context: identity, display label, and resolved half-life text.
  *
  * Exists so `suggestion`'s medication collector can build reminder slots
  * from the owning context instead of querying `user_current_medicines` directly
@@ -65,7 +65,7 @@ export abstract class ReminderEntryReaderPort {
   abstract listActiveFacts(userId: string): Promise<ReminderEntryFact[]>;
 
   /**
-   * Lists the user's current medicines (identity + label only).
+   * Lists the user's current medicines (identity, label, and half-life).
    *
    * Ordered oldest-first so a consumer's slot numbering is stable across calls.
    */

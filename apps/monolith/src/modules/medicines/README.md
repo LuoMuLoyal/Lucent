@@ -233,7 +233,7 @@ CN 源查不到详情）计入前者、不计入后者，**不让整体失败**�
 `unattributed` 的那些往往是自己加购或长期服用的，反而更值得关注——没有任何一个医生
 在统筹它们。
 
-## 半衰期解析与漏服判定（领域逻辑，**尚未接进提示链路**）
+## 半衰期解析与漏服判定
 
 `domain/services/half-life.ts` 把 DrugBank 的 `half_life` **叙述文本**解析成小时区间，
 `half-life-gap.ts` 基于该区间判断「漏服缺口是否值得提示」。
@@ -256,11 +256,11 @@ CN 源查不到详情）计入前者、不计入后者，**不让整体失败**�
 - 每日上限按**自然日**而非滚动 24 小时（与日历一致，避免同一天弹两次、跨零点又放行）。
 - 已确认、尚未到时的记录一律不提示；无可用半衰期时返回 `noData`，调用方应保持原逻辑。
 
-**未接入**：`suggestion` 的 `missed_dose_pending` 仍按固定时长运行。接入需要
-「每药每日已提示」的持久化（领域函数接受 `lastNotifiedAt`，但没有地方存它）与
-`UserCurrentMedicine → half_life` 的关联。见 `docs/TODO.md`「半衰期感知的漏服提示接入」。
-⚠️ 该 TODO 还记着一个前提：dev 库只有 78 条药有 `half_life`，不先补数据则接入后
-绝大多数药会落到 `noData`。
+**提示链路接线**：`suggestion` 的 `missed_dose_pending` 已接入本判定——`reminder`
+读端口在自有查询里关联 DrugBank `half_life`，`suggestion` 用 `NotifyLedgerPort`
+（`PrismaNotifyLedger`）持久化「每药每日已提示」并用原子 `claimMark` 抢占当日名额；
+无可用半衰期返回 `noData` 时保持原固定时长行为。dev 库仅约 78 条药有 `half_life`，
+未补数据的药仍走 `noData` 兜底。
 
 ## 持久表清单
 
