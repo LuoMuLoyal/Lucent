@@ -101,6 +101,6 @@ pnpm --filter @luminary/lumine contract
 
 ## 参考
 
-- [Luminous/docs/reference/openapi-client.md](../../../Luminous/docs/reference/openapi-client.md) —
-  生成物边界与使用规则（跨仓）
+- Luminous 仓 docs/reference 下的 openapi-client 说明 —
+  生成物边界与使用规则（跨仓；勿用相对路径链出本仓）
 - `docs/reference/generated/openapi.json` / `openapi.yaml` — 合同唯一事实源的双格式产物（生成物，禁手改）
