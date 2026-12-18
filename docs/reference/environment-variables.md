@@ -179,9 +179,10 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `ASSISTANT_MODEL_ENCRYPTION_KEY`          | 否   | —                           | 助手模型凭据加密密钥（base64，32 字节）                                                                                                 |
 | `ASSISTANT_MODEL_OAUTH_APPS`              | 否   | —                           | 助手模型 OAuth 应用 client id/secret 的 JSON 配置                                                                                       |
 | `ASSISTANT_MODEL_OAUTH_CALLBACK_URL`      | 否   | —                           | 助手模型 OAuth 服务端回调地址                                                                                                           |
+| `CHANNEL_ENCRYPTION_KEY`                  | 否   | —                           | IM 渠道 bot 凭证 AES-256-GCM 密钥（base64 32 字节）；未设时回退 CONNECTOR_ENCRYPTION_KEY                                                |
+| `CHANNEL_SIDECAR_BASE_URL`                | 否   | —                           | Lucent → apps/channel 出站基址（如 http://127.0.0.1:8787）；主动推送时需要                                                              |
+| `CHANNEL_SIDECAR_SECRET`                  | 否   | —                           | apps/channel 侧车调用内部渠道 API 的共享密钥；未部署侧车时可留空                                                                        |
 | `CHROMA_URL`                              | 否   | —                           | Chroma HTTP 基址（VECTOR_PROVIDER=chroma），如 http://localhost:8000                                                                    |
-| `CHANNEL_ENCRYPTION_KEY`                  | 否   | —                           | 渠道 bot 凭证 AES-GCM 密钥（base64，32 字节）；缺省回退 `CONNECTOR_ENCRYPTION_KEY`                                                      |
-| `CHANNEL_SIDECAR_SECRET`                  | 否   | —                           | `apps/channel` 侧车调用内部 resolve/turn/sidecar-config 的共享密钥（请求头 `x-channel-sidecar-secret`）                                 |
 | `CONNECTOR_ENCRYPTION_KEY`                | 否   | —                           | 连接器凭据加密密钥（base64，32 字节）                                                                                                   |
 | `CORS_ORIGIN`                             | 否   | 空串                        | 允许的跨域来源，逗号分隔；留空表示不启用 CORS 例外                                                                                      |
 | `DATABASE_CONNECT_TIMEOUT_MS`             | 否   | `5000`                      | 新建 PostgreSQL 连接的 TCP 超时（毫秒）                                                                                                 |
