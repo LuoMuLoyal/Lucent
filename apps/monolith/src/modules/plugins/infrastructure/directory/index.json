@@ -191,6 +191,25 @@
           "path": "plugins/luminous.review-event-lite/"
         }
       ]
+    },
+    {
+      "id": "luminous.health-kit",
+      "name": {
+        "zh-CN": "健康扩展组件包",
+        "en-US": "Health widgets kit"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.health-kit/"
+        }
+      ]
     }
   ],
   "blocked": []

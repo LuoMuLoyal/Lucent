@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.health-kit",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "健康扩展组件包",
+    "en-US": "Health widgets kit"
+  },
+  "description": {
+    "zh-CN": "在记录页组件目录中提供月历热力图、肌群图、动作库与餐食摘要组件，可自行编排进布局。",
+    "en-US": "Adds an activity heatmap, muscle map, exercise library, and meal summary to the Record catalog."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": ["daily_records"],
+      "reason": "读取当日记录展示热力图与餐食摘要"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "calendar.heatmap",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "body.anatomy_map",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "workout.exercise_library",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "meal.nutrition_card",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
