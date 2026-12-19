@@ -22,9 +22,10 @@ x-lucent-owner: backend
 ## 边界
 
 - 管:日报 CRUD 与 `daily-record.changed` 事件、候选生成、餐食分析队列与
-  分析结果落库、记录图片直传凭证、症状目录(静态参考数据)。
+  分析结果落库、记录图片直传凭证、症状目录(静态参考数据)、睡眠分期结构校验。
 - 不管:健康事件数据(经 `HealthEventsOwnershipService` 只读,health-events
-  模块);对象存储与 LLM 基础设施(common);建议/分析的下游逻辑。
+  模块);活动记录的 GPS 轨迹(trail 模块,经 `DailyRecordReaderPort` 校验活动记录);
+  对象存储与 LLM 基础设施(common);建议/分析的下游逻辑。
 
 ## 餐食分析(v2:一次多模态分析直出)
 
@@ -62,6 +63,21 @@ x-lucent-owner: backend
   (`items` 全量 + `dishes`)。跨模块范围读同样拿得到这些列:`DailyRecordFact`
   携带全部投影字段(assistant 餐食 digest 靠它一条查询判 `analyzed` 并取
   headline/区间,只为 `items`/`dishes` 回读 payload)。
+- **宏量营养**:分析 payload 增加 `macros: { carbsG, proteinG, fatG, fiberG } | null`
+  (克,单值 0–1000,保留 1 位小数)。模型对无法判断的营养素必须给 `null`,
+  归一化时非数值/负数/超上限一律落 `null`(不 clamp、不从热量反推、不伪造);
+  四项全空时整体为 `null`。旧记录没有 `macros` 键仍合法,`parseMealRecordPayload`
+  与详情读统一补成 `null`;投影列不新增字段(`DailyRecordFact.payload` 携带)。
+
+## 睡眠分期(`payload.sleepStages`)
+
+睡眠记录的 payload 可选携带 `sleepStages: [{ stage, startAt, endAt }]`:
+`stage` 词表为 `awake | rem | light | deep`,`startAt`/`endAt` 为合法时间且
+结束晚于开始;数组必须按时间升序、互不重叠,最多 `SLEEP_STAGES_MAX_COUNT`
+(200) 段;记录带 `startedAt`/`endedAt` 时每段必须落在整段睡眠区间内。
+旧记录没有该键保持合法(`parseSleepStages` 返回 `null`,视为未知,不生成假分期);
+库内坏分期数据读取时同样降级为 `null`。payload 随详情读与 `DailyRecordFact`
+原样暴露,解析函数经 barrel 导出。
 
 ## 依赖方向
 
@@ -70,7 +86,8 @@ x-lucent-owner: backend
 - 被引用:exports `DailyRecordsService`、`DailyRecordCandidatesService`、
   `DailyRecordReaderPort`、`MealAnalysisSweeperService`、餐食回收常量
   (`MEAL_ANALYSIS_REAP_CRON` / `MEAL_ANALYSIS_REAP_JOB_NAME`)、
-  `parseMealRecordPayload` 与 `parseMoodScore` / `moodLabelForScore`；barrel 消费方
+  `parseMealRecordPayload` 与 `parseMoodScore` / `moodLabelForScore` /
+  `parseSleepStages` / 睡眠分期常量；barrel 消费方
   `assistant`、`reports`、`analysis`、`suggestion`、`common/queue`(cron-jobs 调 sweeper)。
 - 队列名不写死:本模块只从 `common/queue/queue-names.ts` 的 `QUEUE_NAMES`
   派生出 `MEAL_ANALYSIS_QUEUE_NAME`(`constants/meal-analysis.constants.ts`),
@@ -82,7 +99,8 @@ x-lucent-owner: backend
   `record-kind.ts`（领域 kind 词表，与 Prisma enum 逐字一致）、`occurred-at.ts`
   （日期值对象）、`record-row.ts`（行投影）、`records.ts`（写侧仓储端口）、
   `mood-score.ts`（情绪 1–5 分唯一解析：只读结构化 `payload.moodLevel` /
-  `payload.moodLabel` 与数字 `value`，不读 `title`）。
+  `payload.moodLabel` 与数字 `value`，不读 `title`）、`sleep-stages.ts`
+  （分期词表、校验与 `parseSleepStages`）。
 - `domain/meal/` — 餐食分析值对象与规范化规则（`meal-analysis.ts`）、
   封闭维度词表（`meal-facets.ts`）、分析管线载入端口（`meal-analyses.ts`）。
   **无外部依赖**：契约校验是手写判定（zod 版本留在 adapters 供 OpenAPI 使用）。
@@ -126,8 +144,10 @@ x-lucent-owner: backend
 ## 测试承接
 
 `adapters/http/record.controller.spec.ts`、
-`domain/meal/meal-analysis.spec.ts`（payload 读写与热列）、
+`domain/meal/meal-analysis.spec.ts`（payload 读写、宏量归一与热列）、
+`domain/record/sleep-stages.spec.ts`（分期校验、上限与坏数据降级）、
 `infrastructure/persistence/legacy-repository.spec.ts`、
 `infrastructure/llm/*.spec.ts`（含 vision 失败路径与模型输出契约）、
 `application/use_cases/record-use-cases.spec.ts`（创建/更新/删除的归属、校验、
-附件替换与跨日失效）、`application/services/*.spec.ts`。
+附件替换与跨日失效）、`application/services/*.spec.ts`、
+`test/e2e/record/record.e2e-spec.ts`。
