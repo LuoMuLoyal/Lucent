@@ -203,6 +203,7 @@ export class MealAnalysisVisionService {
 
     return {
       calorieRange: draft.calorieRange ?? null,
+      macros: draft.macros ?? null,
       dishes,
       items,
       facets: draft.facets ?? {},

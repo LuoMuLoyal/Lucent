@@ -49,6 +49,35 @@ describe('meal record payload', () => {
 
       expect(parsed.mealAnalysis?.analysisStatus).toBe('analyzed');
       expect(parsed.mealAnalysis?.dishes).toHaveLength(2);
+      // 旧记录没有宏量字段：读取时补 null，不伪造数值。
+      expect(parsed.mealAnalysis?.macros).toBeNull();
+    });
+
+    it('reads structured macros when present', () => {
+      const parsed = parseMealRecordPayload({
+        mealAnalysis: {
+          ...analyzedPayload.mealAnalysis,
+          macros: { carbsG: 60, proteinG: 28, fatG: 18, fiberG: 4 },
+        },
+      });
+
+      expect(parsed.mealAnalysis?.macros).toEqual({
+        carbsG: 60,
+        proteinG: 28,
+        fatG: 18,
+        fiberG: 4,
+      });
+    });
+
+    it('rejects malformed macros values instead of trusting them', () => {
+      expect(
+        parseMealRecordPayload({
+          mealAnalysis: {
+            ...analyzedPayload.mealAnalysis,
+            macros: { carbsG: -1, proteinG: 20, fatG: 10, fiberG: 2 },
+          },
+        }).mealAnalysis,
+      ).toBeNull();
     });
   });
 

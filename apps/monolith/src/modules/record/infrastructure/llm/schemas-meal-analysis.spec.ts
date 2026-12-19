@@ -15,6 +15,7 @@ import {
   normalizeMealAnalysisDishes,
   normalizeMealAnalysisFacets,
   normalizeMealAnalysisItems,
+  normalizeMealAnalysisMacros,
   toMealAnalysisDraft,
 } from './schemas-meal-analysis.js';
 
@@ -175,6 +176,76 @@ describe('meal analysis v2 contract', () => {
     });
   });
 
+  describe('macros normalization', () => {
+    it('keeps valid gram estimates and rounds to one decimal', () => {
+      expect(
+        normalizeMealAnalysisMacros({
+          carbsG: 62.34,
+          proteinG: 28,
+          fatG: 18.06,
+          fiberG: 4.5,
+        }),
+      ).toEqual({
+        carbsG: 62.3,
+        proteinG: 28,
+        fatG: 18.1,
+        fiberG: 4.5,
+      });
+    });
+
+    it('maps missing or invalid values to null without fabricating data', () => {
+      expect(
+        normalizeMealAnalysisMacros({
+          carbsG: -5,
+          proteinG: '30',
+          fatG: 1001,
+          fiberG: undefined,
+        }),
+      ).toBeNull();
+      expect(
+        normalizeMealAnalysisMacros({
+          carbsG: 40,
+          proteinG: null,
+          fatG: Number.NaN,
+          fiberG: -1,
+        }),
+      ).toEqual({
+        carbsG: 40,
+        proteinG: null,
+        fatG: null,
+        fiberG: null,
+      });
+      expect(normalizeMealAnalysisMacros(null)).toBeNull();
+    });
+
+    it('normalizes macros through the model draft getter', () => {
+      const payload = normalizeMealAnalysis(
+        {
+          macros: { carbsG: 55, proteinG: 20, fatG: 12 },
+          dishes: [{ name: '米饭' }],
+        },
+        envelope,
+      );
+
+      expect(payload.macros).toEqual({
+        carbsG: 55,
+        proteinG: 20,
+        fatG: 12,
+        fiberG: null,
+      });
+      expect(mealAnalysisPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+
+    it('accepts a legacy payload without macros and defaults to null', () => {
+      const base = buildAnalyzingMealAnalysis({ sourceRevision: 1 });
+      const legacy = { ...base } as Record<string, unknown>;
+      delete legacy['macros'];
+
+      const parsed = mealAnalysisPayloadSchema.parse(legacy);
+      expect(parsed.macros).toBeNull();
+    });
+  });
+
   describe('dishes and facets normalization', () => {
     it('trims, dedupes case-insensitively and marks user edits', () => {
       expect(
@@ -225,6 +296,12 @@ describe('meal analysis v2 contract', () => {
     it('converts the structured output into a draft (facets array → record)', () => {
       const output = mealAnalysisModelOutputSchema.parse({
         calorieRange: { min: 520, max: 780 },
+        macros: {
+          carbsG: 60,
+          proteinG: 28,
+          fatG: 18,
+          fiberG: 4,
+        },
         dishes: ['红烧肉', '青菜'],
         items: [
           {
@@ -244,6 +321,12 @@ describe('meal analysis v2 contract', () => {
       const draft = toMealAnalysisDraft(output);
 
       expect(draft.facets).toEqual({ fried: 'high', vegetable: 'high' });
+      expect(draft.macros).toEqual({
+        carbsG: 60,
+        proteinG: 28,
+        fatG: 18,
+        fiberG: 4,
+      });
       expect(draft.dishes).toEqual([
         { name: '红烧肉', source: 'model' },
         { name: '青菜', source: 'model' },
@@ -251,11 +334,23 @@ describe('meal analysis v2 contract', () => {
       expect(normalizeMealAnalysis(draft, envelope).items[0]?.headline).toBe(
         '油炸偏多',
       );
+      expect(normalizeMealAnalysis(draft, envelope).macros).toEqual({
+        carbsG: 60,
+        proteinG: 28,
+        fatG: 18,
+        fiberG: 4,
+      });
     });
 
     it('rejects an output that violates the closed vocabularies', () => {
       const base = {
         calorieRange: null,
+        macros: {
+          carbsG: null,
+          proteinG: null,
+          fatG: null,
+          fiberG: null,
+        },
         dishes: [],
         items: [],
         facets: [],

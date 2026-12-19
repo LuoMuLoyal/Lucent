@@ -11,6 +11,7 @@
  *   `null`——列表靠投影列，不必解析 JSONB。
  * - 每条记录都**输出全部键**（null 也显式给），与 response schema 的 required 对齐。
  */
+import { parseMealRecordPayload } from '../../domain/meal/meal-analysis.js';
 import { formatOccurredAt } from '../../domain/record/occurred-at.js';
 import type { RecordRow } from '../../domain/record/record-row.js';
 import type { RecordItem, RecordSummary } from './record-list.js';
@@ -26,6 +27,19 @@ function asObjectPayload(raw: unknown): PlainPayload {
   return raw != null && typeof raw === 'object' && !Array.isArray(raw)
     ? (raw as Record<string, unknown>)
     : null;
+}
+
+/**
+ * 餐食详情读把旧记录补齐成当前 payload 形状（例如缺少 `macros` 时补 null），
+ * 非餐食或无法解析的 payload 保持原样，避免改动无关读路径。
+ */
+function readableMealPayload(raw: unknown): PlainPayload {
+  const payload = asObjectPayload(raw);
+  if (payload == null) {
+    return null;
+  }
+  const analysis = parseMealRecordPayload(payload).mealAnalysis;
+  return analysis == null ? payload : { ...payload, mealAnalysis: analysis };
 }
 
 export function toRecordItem(
@@ -46,7 +60,11 @@ export function toRecordItem(
     unit: row.unit,
     note: row.note,
     source: row.source,
-    payload: hidden ? null : asObjectPayload(row.payload),
+    payload: hidden
+      ? null
+      : isMeal
+        ? readableMealPayload(row.payload)
+        : asObjectPayload(row.payload),
     mealAnalysisStatus: row.mealAnalysisStatus,
     mealAnalysisUpdatedAt: row.mealAnalysisUpdatedAt?.toISOString() ?? null,
     mealAnalysisFailureReason: row.mealAnalysisFailureReason,

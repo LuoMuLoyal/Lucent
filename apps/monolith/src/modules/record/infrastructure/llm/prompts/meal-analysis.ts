@@ -5,6 +5,7 @@ import {
   MEAL_ANALYSIS_ITEM_KINDS,
   MEAL_ANALYSIS_MAX_DISHES,
   MEAL_ANALYSIS_MAX_ITEMS,
+  MEAL_ANALYSIS_MACRO_MAX_G,
   MEAL_ANALYSIS_POLARITIES,
 } from '../schemas-meal-analysis.js';
 
@@ -35,6 +36,7 @@ export function buildMealAnalysisUserPrompt(languageLabel: string): string {
   return [
     'Analyze the attached meal photo and return the structured result.',
     `calorieRange: the whole meal's plausible energy interval in kcal (min <= max). Use null only when the photo shows no food at all.`,
+    `macros: rough estimates in grams for carbsG, proteinG, fatG and fiberG (each 0-${String(MEAL_ANALYSIS_MACRO_MAX_G)}). Only estimate from what is visible; use null for any nutrient you cannot reasonably estimate and never invent precise values.`,
     `dishes: up to ${String(MEAL_ANALYSIS_MAX_DISHES)} visible dish or drink names, at most ${String(MEAL_ANALYSIS_DISH_MAX_LENGTH)} characters each. Put the staple food and the main dish first.`,
     `items: at most ${String(MEAL_ANALYSIS_MAX_ITEMS)} findings, ordered by importance. rank starts at 1 and increases by 1.`,
     `kind must be one of: ${kinds}.`,

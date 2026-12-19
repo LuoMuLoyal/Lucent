@@ -69,6 +69,9 @@ export const MEAL_ANALYSIS_HEADLINE_MAX_LENGTH = 18;
 export const MEAL_ANALYSIS_DETAIL_MAX_LENGTH = 60;
 export const MEAL_ANALYSIS_DISH_MAX_LENGTH = 40;
 export const MEAL_ANALYSIS_CALORIE_MAX_KCAL = 5000;
+/** 宏量营养单值上限（克）：超过视为不可信输入，归一为 null。 */
+export const MEAL_ANALYSIS_MACRO_MAX_G = 1000;
+const MEAL_ANALYSIS_MACRO_GRAM_SCALE = 10;
 
 /** 档位阈值（kcal）：低于 low 记 low，低于 medium 记 medium，其余 high。 */
 export const MEAL_ANALYSIS_CALORIE_BUCKET_THRESHOLDS = {
@@ -100,6 +103,13 @@ export const mealAnalysisDishSchema = z.object({
   source: z.enum(MEAL_ANALYSIS_DISH_SOURCES),
 });
 
+export const mealAnalysisMacrosSchema = z.object({
+  carbsG: z.number().min(0).max(MEAL_ANALYSIS_MACRO_MAX_G).nullable(),
+  proteinG: z.number().min(0).max(MEAL_ANALYSIS_MACRO_MAX_G).nullable(),
+  fatG: z.number().min(0).max(MEAL_ANALYSIS_MACRO_MAX_G).nullable(),
+  fiberG: z.number().min(0).max(MEAL_ANALYSIS_MACRO_MAX_G).nullable(),
+});
+
 export const mealAnalysisPayloadSchema = z.object({
   version: z.literal(MEAL_ANALYSIS_VERSION),
   analysisStatus: z.enum(MEAL_ANALYSIS_STATUSES),
@@ -110,6 +120,8 @@ export const mealAnalysisPayloadSchema = z.object({
   locale: z.string().nullable(),
   failureReason: z.enum(MEAL_ANALYSIS_FAILURE_REASONS).nullable(),
   calorieRange: mealAnalysisCalorieRangeSchema.nullable(),
+  // `.default(null)`：旧记录没有 macros 键仍可解析；读路径统一补 null。
+  macros: mealAnalysisMacrosSchema.nullable().default(null),
   dishes: z.array(mealAnalysisDishSchema),
   items: z.array(mealAnalysisItemSchema),
   facets: z.partialRecord(itemKindSchema, facetLevelSchema),
@@ -127,6 +139,7 @@ export type MealAnalysisCalorieBucket =
 export type MealAnalysisCalorieRange = z.infer<
   typeof mealAnalysisCalorieRangeSchema
 >;
+export type MealAnalysisMacros = z.infer<typeof mealAnalysisMacrosSchema>;
 export type MealAnalysisItem = z.infer<typeof mealAnalysisItemSchema>;
 export type MealAnalysisDish = z.infer<typeof mealAnalysisDishSchema>;
 export type MealAnalysisPayload = z.infer<typeof mealAnalysisPayloadSchema>;
@@ -134,6 +147,12 @@ export type MealAnalysisPayload = z.infer<typeof mealAnalysisPayloadSchema>;
 /** 模型侧（或客户端）给出的原始结论，字段可信度低，必须过 [normalizeMealAnalysis]。 */
 export interface MealAnalysisDraft {
   calorieRange?: { min?: unknown; max?: unknown } | null;
+  macros?: {
+    carbsG?: unknown;
+    proteinG?: unknown;
+    fatG?: unknown;
+    fiberG?: unknown;
+  } | null;
   dishes?: ReadonlyArray<{ name?: unknown; source?: unknown }> | null;
   items?: ReadonlyArray<{
     rank?: unknown;
@@ -169,6 +188,28 @@ export const mealAnalysisModelOutputSchema = z.object({
     })
     .nullable()
     .describe('Whole-meal energy estimate. Null when the photo is unusable.'),
+  macros: z
+    .object({
+      carbsG: z
+        .number()
+        .nullable()
+        .describe('Estimated carbohydrate grams, or null when unknown.'),
+      proteinG: z
+        .number()
+        .nullable()
+        .describe('Estimated protein grams, or null when unknown.'),
+      fatG: z
+        .number()
+        .nullable()
+        .describe('Estimated fat grams, or null when unknown.'),
+      fiberG: z
+        .number()
+        .nullable()
+        .describe('Estimated fiber grams, or null when unknown.'),
+    })
+    .describe(
+      'Estimated macronutrient grams for the visible meal. Use null for values you cannot reasonably estimate; never invent numbers.',
+    ),
   dishes: z.array(z.string()).describe('Visible dish/drink names.'),
   items: z
     .array(
@@ -196,6 +237,7 @@ export function toMealAnalysisDraft(
 ): MealAnalysisDraft {
   return {
     calorieRange: output.calorieRange,
+    macros: output.macros,
     dishes: output.dishes.map((name) => ({ name, source: 'model' })),
     items: output.items,
     facets: Object.fromEntries(
@@ -240,6 +282,47 @@ export function normalizeCalorieRange(
   const min = clamp(Math.min(rawMin, rawMax));
   const max = clamp(Math.max(rawMin, rawMax));
   return { min, max, unit: 'kcal', bucket: calorieBucketFor(min, max) };
+}
+
+/**
+ * 规范化宏量营养（克）：非数值/非有限/负数/超上限一律 null（不 clamp、不反推），
+ * 合法值保留 1 位小数；四项全无效时整体为 null。
+ */
+export function normalizeMealAnalysisMacros(
+  macros: MealAnalysisDraft['macros'],
+): MealAnalysisMacros | null {
+  if (macros == null || typeof macros !== 'object' || Array.isArray(macros)) {
+    return null;
+  }
+  const normalizeGram = (raw: unknown): number | null => {
+    if (
+      typeof raw !== 'number' ||
+      !Number.isFinite(raw) ||
+      raw < 0 ||
+      raw > MEAL_ANALYSIS_MACRO_MAX_G
+    ) {
+      return null;
+    }
+    return (
+      Math.round(raw * MEAL_ANALYSIS_MACRO_GRAM_SCALE) /
+      MEAL_ANALYSIS_MACRO_GRAM_SCALE
+    );
+  };
+  const value: MealAnalysisMacros = {
+    carbsG: normalizeGram(macros.carbsG),
+    proteinG: normalizeGram(macros.proteinG),
+    fatG: normalizeGram(macros.fatG),
+    fiberG: normalizeGram(macros.fiberG),
+  };
+  if (
+    value.carbsG == null &&
+    value.proteinG == null &&
+    value.fatG == null &&
+    value.fiberG == null
+  ) {
+    return null;
+  }
+  return value;
 }
 
 /** 规范化结论：丢空、非法枚举回落、按 rank 重排重编号、条数封顶。 */
@@ -334,6 +417,7 @@ export function normalizeMealAnalysis(
     locale: envelope.locale,
     failureReason: null,
     calorieRange: normalizeCalorieRange(draft.calorieRange),
+    macros: normalizeMealAnalysisMacros(draft.macros),
     dishes: normalizeMealAnalysisDishes(draft.dishes),
     items: normalizeMealAnalysisItems(draft.items),
     facets: normalizeMealAnalysisFacets(draft.facets),
@@ -354,6 +438,7 @@ export function buildAnalyzingMealAnalysis(
     locale: null,
     failureReason: null,
     calorieRange: null,
+    macros: null,
     dishes: [],
     items: [],
     facets: {},
@@ -375,6 +460,7 @@ export function buildFailedMealAnalysis(
     locale: envelope.locale,
     failureReason: reason,
     calorieRange: null,
+    macros: null,
     dishes: [],
     items: [],
     facets: {},

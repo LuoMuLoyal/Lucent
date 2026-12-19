@@ -66,6 +66,9 @@ export const MEAL_ANALYSIS_HEADLINE_MAX_LENGTH = 18;
 export const MEAL_ANALYSIS_DETAIL_MAX_LENGTH = 60;
 export const MEAL_ANALYSIS_DISH_MAX_LENGTH = 40;
 export const MEAL_ANALYSIS_CALORIE_MAX_KCAL = 5000;
+/** 宏量营养单值上限（克）：超过视为不可信输入，归一为 null。 */
+export const MEAL_ANALYSIS_MACRO_MAX_G = 1000;
+const MEAL_ANALYSIS_MACRO_GRAM_SCALE = 10;
 
 /** 档位阈值（kcal）：中位值低于 low 记 low，低于 medium 记 medium，其余 high。 */
 export const MEAL_ANALYSIS_CALORIE_BUCKET_THRESHOLDS = {
@@ -106,6 +109,17 @@ export interface MealAnalysisDish {
 
 export type MealAnalysisFacets = Record<string, MealAnalysisFacetLevel>;
 
+/**
+ * 宏量营养（克）。每个字段独立可空：模型只对能判断的营养素给数，
+ * 缺失或异常一律 null，不从热量反推、不伪造。
+ */
+export interface MealAnalysisMacros {
+  carbsG: number | null;
+  proteinG: number | null;
+  fatG: number | null;
+  fiberG: number | null;
+}
+
 /** 落库形状（v2 完整对象）。 */
 export interface MealAnalysisPayload {
   version: typeof MEAL_ANALYSIS_VERSION;
@@ -117,6 +131,7 @@ export interface MealAnalysisPayload {
   locale: string | null;
   failureReason: MealAnalysisFailureReason | null;
   calorieRange: MealAnalysisCalorieRange | null;
+  macros: MealAnalysisMacros | null;
   dishes: MealAnalysisDish[];
   items: MealAnalysisItem[];
   facets: MealAnalysisFacets;
@@ -125,6 +140,12 @@ export interface MealAnalysisPayload {
 /** 模型侧（或客户端）给出的原始结论，字段可信度低，必须过 [normalizeMealAnalysis]。 */
 export interface MealAnalysisDraft {
   calorieRange?: { min?: unknown; max?: unknown } | null;
+  macros?: {
+    carbsG?: unknown;
+    proteinG?: unknown;
+    fatG?: unknown;
+    fiberG?: unknown;
+  } | null;
   dishes?: ReadonlyArray<{ name?: unknown; source?: unknown }> | null;
   items?: ReadonlyArray<{
     rank?: unknown;
@@ -217,6 +238,22 @@ export function isValidMealAnalysisPayload(
     if (!isOneOf(record['bucket'], MEAL_ANALYSIS_CALORIE_BUCKETS)) return false;
   }
 
+  // `macros` 是追加字段：旧记录没有该键也保持合法，读取时归一成 null。
+  const macros = payload['macros'];
+  if (macros !== undefined && macros !== null) {
+    const record = asPlainRecord(macros);
+    if (record == null) return false;
+    for (const key of ['carbsG', 'proteinG', 'fatG', 'fiberG'] as const) {
+      const value = record[key];
+      if (
+        value !== null &&
+        !isBoundedNumber(value, 0, MEAL_ANALYSIS_MACRO_MAX_G)
+      ) {
+        return false;
+      }
+    }
+  }
+
   const dishes = payload['dishes'];
   if (!Array.isArray(dishes)) return false;
   for (const dish of dishes) {
@@ -285,6 +322,16 @@ function isBoundedString(
   );
 }
 
+function isBoundedNumber(
+  raw: unknown,
+  min: number,
+  max: number,
+): raw is number {
+  return (
+    typeof raw === 'number' && Number.isFinite(raw) && raw >= min && raw <= max
+  );
+}
+
 /**
  * 解析记录的 payload。形状不匹配时返回 `{ mealAnalysis: null }`——**不抛错**：
  * 历史记录（v1）与部分写入在库里真实存在，读路径必须能继续工作。
@@ -295,10 +342,14 @@ export function parseMealRecordPayload(raw: unknown): MealRecordPayload {
     return {};
   }
 
+  const analysis = root['mealAnalysis'];
+  if (!isValidMealAnalysisPayload(analysis)) {
+    return { mealAnalysis: null };
+  }
+
+  // 旧记录没有 `macros` 键：读侧统一补成 null，不伪造数值。
   return {
-    mealAnalysis: isValidMealAnalysisPayload(root['mealAnalysis'])
-      ? root['mealAnalysis']
-      : null,
+    mealAnalysis: { ...analysis, macros: analysis.macros ?? null },
   };
 }
 
@@ -390,6 +441,47 @@ function truncated(value: string, maxLength: number): string {
   return value.length > maxLength ? value.slice(0, maxLength).trim() : value;
 }
 
+/**
+ * 规范化宏量营养（克）：非数值/非有限/负数/超上限一律 null（不 clamp、不反推），
+ * 合法值保留 1 位小数；四项全无效时整体为 null。
+ */
+export function normalizeMealAnalysisMacros(
+  macros: MealAnalysisDraft['macros'],
+): MealAnalysisMacros | null {
+  if (macros == null || typeof macros !== 'object' || Array.isArray(macros)) {
+    return null;
+  }
+  const normalizeGram = (raw: unknown): number | null => {
+    if (
+      typeof raw !== 'number' ||
+      !Number.isFinite(raw) ||
+      raw < 0 ||
+      raw > MEAL_ANALYSIS_MACRO_MAX_G
+    ) {
+      return null;
+    }
+    return (
+      Math.round(raw * MEAL_ANALYSIS_MACRO_GRAM_SCALE) /
+      MEAL_ANALYSIS_MACRO_GRAM_SCALE
+    );
+  };
+  const value: MealAnalysisMacros = {
+    carbsG: normalizeGram(macros.carbsG),
+    proteinG: normalizeGram(macros.proteinG),
+    fatG: normalizeGram(macros.fatG),
+    fiberG: normalizeGram(macros.fiberG),
+  };
+  if (
+    value.carbsG == null &&
+    value.proteinG == null &&
+    value.fatG == null &&
+    value.fiberG == null
+  ) {
+    return null;
+  }
+  return value;
+}
+
 /** 规范化结论：丢空、非法枚举回落、按 rank 重排重编号、条数封顶。 */
 export function normalizeMealAnalysisItems(
   drafts: MealAnalysisDraft['items'],
@@ -478,6 +570,7 @@ export function normalizeMealAnalysis(
     locale: envelope.locale,
     failureReason: null,
     calorieRange: normalizeCalorieRange(draft.calorieRange),
+    macros: normalizeMealAnalysisMacros(draft.macros),
     dishes: normalizeMealAnalysisDishes(draft.dishes),
     items: normalizeMealAnalysisItems(draft.items),
     facets: normalizeMealAnalysisFacets(draft.facets),
@@ -498,6 +591,7 @@ export function buildAnalyzingMealAnalysis(
     locale: null,
     failureReason: null,
     calorieRange: null,
+    macros: null,
     dishes: [],
     items: [],
     facets: {},
@@ -519,6 +613,7 @@ export function buildFailedMealAnalysis(
     locale: envelope.locale,
     failureReason: reason,
     calorieRange: null,
+    macros: null,
     dishes: [],
     items: [],
     facets: {},

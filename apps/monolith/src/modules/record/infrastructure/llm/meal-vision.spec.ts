@@ -11,6 +11,12 @@ const HEADER = ['RNACOS_SCHEMA_VERSION=3', 'RNACOS_REVISION=test.1', ''].join(
 
 const modelOutput = {
   calorieRange: { min: 520, max: 780 },
+  macros: {
+    carbsG: 60,
+    proteinG: 28,
+    fatG: 18,
+    fiberG: 4,
+  },
   dishes: ['红烧肉', '青菜'],
   items: [
     {
@@ -128,6 +134,12 @@ describe('MealAnalysisVisionService', () => {
       model: 'vision-model',
       draft: {
         calorieRange: { min: 520, max: 780 },
+        macros: {
+          carbsG: 60,
+          proteinG: 28,
+          fatG: 18,
+          fiberG: 4,
+        },
         dishes: [
           { name: '红烧肉', source: 'model' },
           { name: '青菜', source: 'model' },
@@ -168,6 +180,7 @@ describe('MealAnalysisVisionService', () => {
   it('fails with a bad-gateway dependency failure when nothing usable survives', async () => {
     const invoke = vi.fn().mockResolvedValue({
       calorieRange: null,
+      macros: { carbsG: null, proteinG: null, fatG: null, fiberG: null },
       dishes: [],
       items: [],
       facets: [],
@@ -211,6 +224,12 @@ describe('MealAnalysisVisionService', () => {
       model: 'vision-model',
       draft: {
         calorieRange: { min: 520, max: 780 },
+        macros: {
+          carbsG: 60,
+          proteinG: 28,
+          fatG: 18,
+          fiberG: 4,
+        },
         dishes: [],
         items: [],
         facets: { fried: 'high' },
