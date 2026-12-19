@@ -44,6 +44,7 @@ import { RecordModule } from './modules/record/record.module.js';
 import { TrailModule } from './modules/trail/trail.module.js';
 import { PlanModule } from './modules/plan/plan.module.js';
 import { LabsModule } from './modules/labs/labs.module.js';
+import { MedsModule } from './modules/meds/meds.module.js';
 import { DoseModule } from './modules/dose/dose.module.js';
 import { HealthEventsModule } from './modules/health-events/health-events.module.js';
 import { ReminderModule } from './modules/reminder/reminder.module.js';
@@ -194,6 +195,8 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     PlanModule,
     // `/api/v1/labs` 独立资源线。
     LabsModule,
+    // `/api/v1/meds` 独立资源线。
+    MedsModule,
     PluginsModule,
     ChannelsModule,
     ConnectorsModule,
