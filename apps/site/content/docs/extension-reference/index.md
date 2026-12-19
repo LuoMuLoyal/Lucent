@@ -1,11 +1,21 @@
 ---
-title: 'MCP 与 skill 的接口'
+title: '插件、MCP 与 skill 的接口'
 slug: extension-reference
-description: '连接器与 skill 的端点，请求和响应以 API 参考为准'
+description: '官方插件、连接器与 skill 的端点，请求和响应以 API 参考为准'
 order: 20
 ---
 
-下面每条都链到 [API 参考](/api-reference/) 里的对应页，行为上的边界在 [连接器模块](/docs/lucent/modules/connectors)，怎么用这两类能力在 [MCP 与 skill](/docs/build-an-extension/)
+下面每条都链到 [API 参考](/api-reference/) 里的对应页，行为上的边界在 [插件模块](/docs/lucent/modules/plugins)与[连接器模块](/docs/lucent/modules/connectors)，怎么用这些能力在 [插件、MCP 与 skill](/docs/build-an-extension/)
+
+## 插件
+
+路径前缀 `/api/v1/plugins`
+
+| 操作                               | API 参考                                                          |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| 按 `appVersion` 列出兼容的官方插件 | [listPluginDirectory](/api-reference/plugins/listPluginDirectory) |
+| 列出当前用户的安装与启用状态       | [listPluginInstalls](/api-reference/plugins/listPluginInstalls)   |
+| 保存某个插件的安装与启用状态       | [savePluginInstall](/api-reference/plugins/savePluginInstall)     |
 
 ## 连接器
 

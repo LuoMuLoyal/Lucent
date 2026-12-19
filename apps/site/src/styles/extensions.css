@@ -1,8 +1,9 @@
 /* ══ EXTENSIONS — the /extensions/ page (SPEC.md "Extensions page") ══ */
 
-/* A static introduction, not a catalog: MCP connectors and skills are installed
- * inside the app, and there is no public registry to list. The copy stays at the
- * level of what a visitor gets; endpoints, auth and storage belong to the docs. */
+/* A static introduction, not a catalog: official plugins, MCP connectors and
+ * skills are managed inside the app, and there is no public registry to list.
+ * The copy stays at the level of what a visitor gets; endpoints, auth and
+ * storage belong to the docs. */
 
 .ext-lede {
 	margin: 0 0 var(--space-2xl);

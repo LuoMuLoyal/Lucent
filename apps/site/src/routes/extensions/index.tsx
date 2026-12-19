@@ -8,7 +8,7 @@ const files = [{ href: withBase('/extensions/'), label: 'README.md' }]
 
 const title = pageTitle('title.extensions')
 const description =
-  'Connect MCP servers you already use, or add a skill to teach Luminous a workflow.'
+  'Install official plugins, connect MCP servers you already use, or add a skill to teach Luminous a workflow.'
 
 export const Route = createFileRoute('/extensions/')({
   head: () => ({
@@ -36,18 +36,31 @@ function ExtensionsPage() {
         <header className="blog-index-header">
           <h1 className="blog-index-title">Extend Luminous</h1>
           <p className="blog-index-subtitle">
-            Connect the tools you already use, or teach it a workflow of your own.
+            Add official plugins, connect the tools you already use, or teach it a workflow
+            of your own.
           </p>
         </header>
 
         <p className="ext-lede">
-          Luminous is a composable personal agent. Its built-in abilities are limited on purpose.
-          When you need something it does not cover, you add a connector to an MCP server you
-          already run, or a skill that describes how a task should be done. Neither needs a
-          rebuild, and neither is installed until you add it.
+          Luminous is a composable personal agent. Its built-in abilities are limited on
+          purpose. When you need something it does not cover, you can enable an official
+          plugin in Settings, connect to an MCP server you already run, or add a skill that
+          describes how a task should be done. Each one stays inactive until you choose it.
         </p>
 
         <div className="ext-pillars">
+          <article className="ext-pillar">
+            <h2 className="ext-pillar-title">Plugins</h2>
+            <p className="ext-pillar-text">
+              Settings shows the official plugins that fit your app version. A plugin can add
+              widgets to the Record catalog, apply a layout template, bring a rule pack, preset
+              a connector or skill, or register a server-side tool for the assistant. Enabling
+              one shows the permissions it needs first; turning it off hides what it added,
+              and you can enable it again later.
+            </p>
+            <p className="ext-pillar-meta">Official directory, permissions before enable</p>
+          </article>
+
           <article className="ext-pillar">
             <h2 className="ext-pillar-title">Connectors</h2>
             <p className="ext-pillar-text">
@@ -70,7 +83,8 @@ function ExtensionsPage() {
         </div>
 
         <p className="ext-close">
-          Both remain outside the app until you install them.
+          Plugins, connectors and skills are managed inside Luminous; nothing takes effect until
+          you enable or add it.
         </p>
 
         <div className="ext-actions">

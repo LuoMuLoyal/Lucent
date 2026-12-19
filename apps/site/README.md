@@ -80,11 +80,11 @@ prerender, which ships an empty page instead of failing the build.
 
 ### Extensions
 
-`/extensions/` is a static introduction to the two ways Luminous is extended: MCP
-connectors and skills. Both are installed inside the app against the Lucent API,
-so the page has nothing to list and no build step: it links to
-`/docs/build-an-extension/` and `/docs/extension-reference/`, which carry the
-actual contract.
+`/extensions/` is a static introduction to the three ways Luminous is
+extended: official plugins, MCP connectors and skills. They are enabled or
+added inside the app against the Lucent API, so there is no public catalog to
+list and no build step: the page links to `/docs/build-an-extension/` and
+`/docs/extension-reference/`, which carry the actual contract.
 
 ## Deployment prefix
 

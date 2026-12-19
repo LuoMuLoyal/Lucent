@@ -122,18 +122,19 @@ There are no posts in the repository today — that guide is the whole blog.
 
 ## Extensions
 
-`/extensions/` is a static page, not a catalog. It introduces the two extension
-points — MCP connectors and skills — at the level a visitor cares about: what
-they let you do, and that both stay out of the app until installed. It has no
-loader, no data source and no build step; the two buttons link to
-`/docs/build-an-extension/` and `/docs/extension-reference/`, which own the
-contract.
+`/extensions/` is a static page, not a catalog. It introduces the three
+extension points — official plugins, MCP connectors and skills — at the level
+a visitor cares about: what they let you do, and that each stays inactive until
+you enable or add it. It has no loader, no data source and no build step; the
+two buttons link to `/docs/build-an-extension/` and
+`/docs/extension-reference/`, which own the contract.
 
-There is deliberately no public registry. Connectors and skills are installed
-inside the app against the Lucent API, which requires a signed-in user, so a
-static build cannot list them and must not imply that it can. The copy on this
-page therefore never states endpoints, auth schemes or storage — those live in
-the docs and the generated API reference.
+There is deliberately no public registry. Plugins come from the official
+directory bundled with the app and Lucent, and connectors and skills are
+installed inside the app against the Lucent API, which requires a signed-in
+user, so a static build cannot list them and must not imply that it can. The
+copy on this page therefore never states endpoints, auth schemes or storage —
+those live in the docs and the generated API reference.
 
 ## Removed
 
