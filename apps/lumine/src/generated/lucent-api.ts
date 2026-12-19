@@ -1512,6 +1512,43 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List cycle events in a date range */
+        get: operations["listCycle"];
+        put?: never;
+        /** Create a cycle event */
+        post: operations["createCycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cycle/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a cycle event */
+        get: operations["getCycle"];
+        put?: never;
+        post?: never;
+        /** Delete a cycle event */
+        delete: operations["deleteCycle"];
+        options?: never;
+        head?: never;
+        /** Update a cycle event */
+        patch: operations["updateCycle"];
+        trace?: never;
+    };
     "/api/v1/environment/snapshot": {
         parameters: {
             query?: never;
@@ -1572,6 +1609,60 @@ export type paths = {
         };
         /** Readiness probe for critical runtime dependencies */
         get: operations["getReadyHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List lab reports */
+        get: operations["listLabs"];
+        put?: never;
+        /** Create a lab report */
+        post: operations["createLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a lab report */
+        get: operations["getLab"];
+        put?: never;
+        post?: never;
+        /** Delete a lab report */
+        delete: operations["deleteLab"];
+        options?: never;
+        head?: never;
+        /** Update a lab report or replace its results */
+        patch: operations["updateLab"];
+        trace?: never;
+    };
+    "/api/v1/labs/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List biomarker trends across reports */
+        get: operations["listLabTrends"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2059,6 +2150,114 @@ export type paths = {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meds/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly dose-log history grouped by day */
+        get: operations["getDoseHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meds/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List current medicine stock */
+        get: operations["listStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meds/stock/{medId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save medicine stock */
+        put: operations["saveStock"];
+        post?: never;
+        /** Clear medicine stock */
+        delete: operations["deleteStock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meds/taper/{medId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a medicine taper plan */
+        get: operations["getTaper"];
+        /** Save a medicine taper plan */
+        put: operations["saveTaper"];
+        post?: never;
+        /** Delete a medicine taper plan */
+        delete: operations["deleteTaper"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List meal plans */
+        get: operations["listPlans"];
+        put?: never;
+        /** Create a meal plan */
+        post: operations["createPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a meal plan */
+        get: operations["getPlan"];
+        put?: never;
+        post?: never;
+        /** Delete a meal plan */
+        delete: operations["deletePlan"];
+        options?: never;
+        head?: never;
+        /** Update a meal plan */
+        patch: operations["updatePlan"];
         trace?: never;
     };
     "/api/v1/plugins/directory": {
@@ -6626,6 +6825,16 @@ export type components = {
              */
             strengthText?: string;
         };
+        CreateCycleRequest: {
+            date: string;
+            /** @enum {string|null} */
+            flow?: "none" | "light" | "medium" | "heavy" | null;
+            predicted?: boolean;
+            symptoms?: string[];
+            /** @enum {string} */
+            type: "period" | "symptoms" | "intimacy" | "fertile";
+            uncertain?: boolean;
+        };
         CreateDailyRecordRequest: {
             /**
              * @description Attachment metadata. File upload itself is handled separately.
@@ -6822,6 +7031,27 @@ export type components = {
              * @example 245760
              */
             sizeBytes: number;
+        };
+        CreateLabRequest: {
+            lab?: string | null;
+            note?: string | null;
+            occurredAt: string;
+            results?: components["schemas"]["CreateLabRequestResults"][];
+            source?: string | null;
+            title: string;
+            type?: string | null;
+        };
+        CreateLabRequestResults: {
+            /** @enum {string} */
+            flag?: "low" | "normal" | "high" | "unknown";
+            high?: number | null;
+            low?: number | null;
+            name: string;
+            position?: number;
+            rangeText?: string | null;
+            text?: string | null;
+            unit?: string | null;
+            value?: number | null;
         };
         CreateMedicineReminderRequest: {
             /** @description Linked current medicine id. */
@@ -7024,6 +7254,27 @@ export type components = {
              */
             type: "ai_today_summary" | "ai_weekly_insight" | "ai_proactive_suggestion" | "medicine_missed_dose" | "password_changed" | "report_generated" | "medicine_reminder";
         };
+        CreatePlanRequest: {
+            active?: boolean;
+            /** @description Daily calorie target. */
+            calories: number;
+            carbsG?: number | null;
+            day?: number;
+            /** @description Plan duration in days. */
+            days: number;
+            difficulty?: string | null;
+            fatG?: number | null;
+            /** @description Plan goal label. */
+            goal?: string | null;
+            /** @description Meals per day. */
+            mealsPerDay: number;
+            proteinG?: number | null;
+            /** @description Optional subtitle. */
+            subtitle?: string | null;
+            tags?: string[] | null;
+            /** @description Plan title. */
+            title: string;
+        };
         CreateQqAuthorizeUrlRequest: {
             /** @description QQ 授权完成后的客户端回跳地址 */
             callbackUri?: string;
@@ -7074,6 +7325,34 @@ export type components = {
         CreateWechatWebIdentityLinkAuthorizeUrlRequest: {
             /** @description 授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。 */
             callbackUri?: string;
+        };
+        CycleListResponse: {
+            items: components["schemas"]["CycleListResponseItems"][];
+            total: number;
+        };
+        CycleListResponseItems: {
+            createdAt: string;
+            date: string;
+            flow: string | null;
+            id: string;
+            predicted: boolean;
+            symptoms: string[];
+            /** @enum {string} */
+            type: "period" | "symptoms" | "intimacy" | "fertile";
+            uncertain: boolean;
+            updatedAt: string;
+        };
+        CycleResponse: {
+            createdAt: string;
+            date: string;
+            flow: string | null;
+            id: string;
+            predicted: boolean;
+            symptoms: string[];
+            /** @enum {string} */
+            type: "period" | "symptoms" | "intimacy" | "fertile";
+            uncertain: boolean;
+            updatedAt: string;
         };
         DailyRecordCandidateResponse: {
             /** @description Short UI hint telling the client that these are candidates, not saved records. */
@@ -7401,6 +7680,25 @@ export type components = {
             };
             /** @enum {string} */
             protocol: "openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "google-generative-ai" | "google-interactions" | "google-vertex" | "bedrock-converse-stream" | "mistral-conversations" | "pi-messages";
+        };
+        DoseHistoryResponse: {
+            adherence: number | null;
+            days: components["schemas"]["DoseHistoryResponseDays"][];
+            month: string;
+            totals: components["schemas"]["DoseHistoryResponseTotals"];
+        };
+        DoseHistoryResponseDays: {
+            date: string;
+            missed: number;
+            planned: number;
+            skipped: number;
+            taken: number;
+        };
+        DoseHistoryResponseTotals: {
+            missed: number;
+            planned: number;
+            skipped: number;
+            taken: number;
         };
         DoseLogListResponse: {
             /** @description Dose logs for the date. */
@@ -8456,6 +8754,67 @@ export type components = {
             code: string;
             /** @example runner offline */
             message: string;
+        };
+        LabListResponse: {
+            items: components["schemas"]["LabListResponseItems"][];
+            total: number;
+        };
+        LabListResponseItems: {
+            createdAt: string;
+            id: string;
+            lab: string | null;
+            occurredAt: string;
+            resultCount: number;
+            source: string | null;
+            title: string;
+            type: string | null;
+            updatedAt: string;
+        };
+        LabReportResponse: {
+            createdAt: string;
+            id: string;
+            lab: string | null;
+            note: string | null;
+            occurredAt: string;
+            results: components["schemas"]["LabReportResponseResults"][];
+            source: string | null;
+            title: string;
+            type: string | null;
+            updatedAt: string;
+        };
+        LabReportResponseResults: {
+            /** @enum {string} */
+            flag: "low" | "normal" | "high" | "unknown";
+            high: number | null;
+            id: string;
+            low: number | null;
+            name: string;
+            position: number;
+            rangeText: string | null;
+            text: string | null;
+            unit: string | null;
+            value: number | null;
+        };
+        LabTrendResponse: {
+            series: components["schemas"]["LabTrendResponseSeries"][];
+            total: number;
+        };
+        LabTrendResponseSeries: {
+            name: string;
+            points: components["schemas"]["LabTrendResponseSeriesPoints"][];
+            unit: string | null;
+        };
+        LabTrendResponseSeriesPoints: {
+            delta: number | null;
+            deltaPct: number | null;
+            /** @enum {string} */
+            flag: "low" | "normal" | "high" | "unknown";
+            high: number | null;
+            low: number | null;
+            occurredAt: string;
+            rangeText: string | null;
+            reportId: string;
+            value: number;
         };
         /** @description All stored layouts of the authenticated user. */
         LayoutListResponse: {
@@ -10064,6 +10423,46 @@ export type components = {
             /** @enum {string} */
             workspacePack?: "openclaw" | "minimal" | "none";
         };
+        PlanListResponse: {
+            items: components["schemas"]["PlanListResponseItems"][];
+            total: number;
+        };
+        PlanListResponseItems: {
+            active: boolean;
+            calories: number;
+            carbsG: number | null;
+            createdAt: string;
+            day: number;
+            days: number;
+            difficulty: string | null;
+            fatG: number | null;
+            goal: string | null;
+            id: string;
+            mealsPerDay: number;
+            proteinG: number | null;
+            subtitle: string | null;
+            tags: string[];
+            title: string;
+            updatedAt: string;
+        };
+        PlanResponse: {
+            active: boolean;
+            calories: number;
+            carbsG: number | null;
+            createdAt: string;
+            day: number;
+            days: number;
+            difficulty: string | null;
+            fatG: number | null;
+            goal: string | null;
+            id: string;
+            mealsPerDay: number;
+            proteinG: number | null;
+            subtitle: string | null;
+            tags: string[];
+            title: string;
+            updatedAt: string;
+        };
         /** @description Official plugin directory filtered for the calling app version. */
         PluginDirectoryResponse: {
             /** @description Blocked id/version ranges the client must refuse to enable. */
@@ -11000,6 +11399,21 @@ export type components = {
              */
             version: string;
         };
+        SaveStockRequest: {
+            refillAt?: string | null;
+            stock: number;
+            total?: number | null;
+        };
+        SaveTaperRequest: {
+            phases: components["schemas"]["SaveTaperRequestPhases"][];
+            startDate: string;
+        };
+        SaveTaperRequestPhases: {
+            /** @description Duration in days; null/omitted means ongoing. */
+            days?: number | null;
+            dose: number;
+            unit: string;
+        };
         SaveTrailRequest: {
             /** @description Ordered trail points (1-5000), non-decreasing timestamps. */
             points: components["schemas"]["SaveTrailRequestPoints"][];
@@ -11258,6 +11672,27 @@ export type components = {
             /** Format: uuid */
             connectorId: string;
         };
+        StockItem: {
+            medId: string;
+            name: string;
+            refillAt: string | null;
+            stock: number | null;
+            strength: string | null;
+            total: number | null;
+            updatedAt: string | null;
+        };
+        StockListResponse: {
+            items: components["schemas"]["StockListResponseItems"][];
+        };
+        StockListResponseItems: {
+            medId: string;
+            name: string;
+            refillAt: string | null;
+            stock: number | null;
+            strength: string | null;
+            total: number | null;
+            updatedAt: string | null;
+        };
         StreamMessagesRequest: {
             /**
              * @description Optional persisted conversation id used as the LangGraph thread id. When absent the conversation runs statelessly (no checkpoint / no in-graph review).
@@ -11431,6 +11866,18 @@ export type components = {
             code: string;
             /** @description Localized display label. */
             label: string;
+        };
+        TaperResponse: {
+            medId: string;
+            phases: components["schemas"]["TaperResponsePhases"][];
+            startDate: string | null;
+        };
+        TaperResponsePhases: {
+            days: number | null;
+            dose: number;
+            endDate: string | null;
+            startDate: string | null;
+            unit: string;
         };
         TodayRecommendationItem: {
             /** @description Recommendation category */
@@ -12027,6 +12474,16 @@ export type components = {
              */
             strengthText?: string | null;
         };
+        UpdateCycleRequest: {
+            date?: string;
+            /** @enum {string|null} */
+            flow?: "none" | "light" | "medium" | "heavy" | null;
+            predicted?: boolean;
+            symptoms?: string[];
+            /** @enum {string} */
+            type?: "period" | "symptoms" | "intimacy" | "fertile";
+            uncertain?: boolean;
+        };
         UpdateDailyRecordRequest: {
             /**
              * @description Replacement attachment metadata list. Omit to keep existing attachments; send [] to clear.
@@ -12152,6 +12609,27 @@ export type components = {
             /** @enum {string} */
             status?: "taken" | "skipped" | "missed" | "planned";
         };
+        UpdateLabRequest: {
+            lab?: string | null;
+            note?: string | null;
+            occurredAt?: string;
+            results?: components["schemas"]["UpdateLabRequestResults"][];
+            source?: string | null;
+            title?: string;
+            type?: string | null;
+        };
+        UpdateLabRequestResults: {
+            /** @enum {string} */
+            flag?: "low" | "normal" | "high" | "unknown";
+            high?: number | null;
+            low?: number | null;
+            name: string;
+            position?: number;
+            rangeText?: string | null;
+            text?: string | null;
+            unit?: string | null;
+            value?: number | null;
+        };
         UpdateMedicineReminderRequest: {
             /** @description Linked current medicine id. */
             currentMedicineId?: string | null;
@@ -12253,6 +12731,27 @@ export type components = {
             resourceEndpoint?: string;
             roleArn?: string;
             tenantId?: string;
+        };
+        UpdatePlanRequest: {
+            active?: boolean;
+            /** @description Daily calorie target. */
+            calories?: number;
+            carbsG?: number | null;
+            day?: number;
+            /** @description Plan duration in days. */
+            days?: number;
+            difficulty?: string | null;
+            fatG?: number | null;
+            /** @description Plan goal label. */
+            goal?: string | null;
+            /** @description Meals per day. */
+            mealsPerDay?: number;
+            proteinG?: number | null;
+            /** @description Optional subtitle. */
+            subtitle?: string | null;
+            tags?: string[] | null;
+            /** @description Plan title. */
+            title?: string;
         };
         UpdateSettingsRequest: {
             /**
@@ -16476,6 +16975,149 @@ export interface operations {
             };
         };
     };
+    listCycle: {
+        parameters: {
+            query: {
+                from: string;
+                limit?: number;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller cycle events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleListResponse"];
+                };
+            };
+        };
+    };
+    createCycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCycleRequest"];
+            };
+        };
+        responses: {
+            /** @description The created cycle event. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleResponse"];
+                };
+            };
+        };
+    };
+    getCycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cycle event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleResponse"];
+                };
+            };
+            /** @description Cycle event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteCycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cycle event deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cycle event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateCycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCycleRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated cycle event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleResponse"];
+                };
+            };
+            /** @description Cycle event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     getSnapshot: {
         parameters: {
             query?: {
@@ -16575,6 +17217,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    listLabs: {
+        parameters: {
+            query?: {
+                from?: string;
+                /** @description Maximum reports to return (1-50). */
+                limit?: number;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller lab reports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabListResponse"];
+                };
+            };
+        };
+    };
+    createLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLabRequest"];
+            };
+        };
+        responses: {
+            /** @description The created lab report. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReportResponse"];
+                };
+            };
+        };
+    };
+    getLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lab report with results. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReportResponse"];
+                };
+            };
+            /** @description Report not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Report not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updateLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLabRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated lab report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReportResponse"];
+                };
+            };
+            /** @description Report not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    listLabTrends: {
+        parameters: {
+            query?: {
+                from?: string;
+                /** @description Maximum series to return (1-50). */
+                limit?: number;
+                name?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grouped biomarker series. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTrendResponse"];
                 };
             };
         };
@@ -17457,6 +18269,324 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicineSafetyTipResponse"];
+                };
+            };
+        };
+    };
+    getDoseHistory: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dose history for the month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoseHistoryResponse"];
+                };
+            };
+        };
+    };
+    listStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current medicines with stock data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockListResponse"];
+                };
+            };
+        };
+    };
+    saveStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStockRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved stock row. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockItem"];
+                };
+            };
+            /** @description Medicine not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stock cleared. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The taper plan (empty when absent). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaperResponse"];
+                };
+            };
+        };
+    };
+    saveTaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTaperRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved taper plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaperResponse"];
+                };
+            };
+            /** @description Medicine not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteTaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taper plan deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPlans: {
+        parameters: {
+            query?: {
+                /** @description Filter by active state. */
+                active?: "true" | "false";
+                /** @description Maximum plans to return (1-50). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller meal plans. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanListResponse"];
+                };
+            };
+        };
+    };
+    createPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The created meal plan. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+        };
+    };
+    getPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The meal plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Plan not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deletePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plan deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    updatePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated meal plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Plan not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };
