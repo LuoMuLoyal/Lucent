@@ -1,0 +1,38 @@
+export {
+  LAB_DEFAULT_LIMIT,
+  LAB_FLAGS,
+  LAB_MAX_LAB,
+  LAB_MAX_LIMIT,
+  LAB_MAX_NAME,
+  LAB_MAX_NOTE,
+  LAB_MAX_POSITION,
+  LAB_MAX_RANGE_TEXT,
+  LAB_MAX_RESULTS,
+  LAB_MAX_TEXT,
+  LAB_MAX_TITLE,
+  LAB_MAX_TRENDS,
+  LAB_MAX_TREND_POINTS,
+  LAB_MAX_TYPE,
+  LAB_MAX_UNIT,
+  LAB_MAX_VALUE,
+  buildLabTrends,
+  resolveLabFlag,
+} from './domain/labs/labs.js';
+export type {
+  LabFlag,
+  LabReportData,
+  LabReportSummary,
+  LabResultData,
+  LabResultFact,
+  LabTrendPoint,
+  LabTrendSeries,
+} from './domain/labs/labs.js';
+export type {
+  CreateLabDto,
+  LabListResponseDto,
+  LabReportResponseDto,
+  LabTrendResponseDto,
+  QueryLabTrendsDto,
+  QueryLabsDto,
+  UpdateLabDto,
+} from './adapters/http/dto/lab.js';
