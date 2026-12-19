@@ -102,6 +102,7 @@ export async function cleanupDatabase(prisma: PrismaService): Promise<void> {
   await prisma.userSuggestion.deleteMany();
   await prisma.userSuggestionBaseline.deleteMany();
   await prisma.userRecordAttachment.deleteMany();
+  await prisma.trail.deleteMany();
   await prisma.assistantMessage.deleteMany();
   await prisma.userReminderDelivery.deleteMany();
 

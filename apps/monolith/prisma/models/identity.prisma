@@ -62,6 +62,7 @@ model User {
   reminderDeliveries             UserReminderDelivery[]
   dailyRecords                   UserRecord[]
   dailyRecordAttachments         UserRecordAttachment[]
+  trails                         Trail[]
   doseLogs                       UserDoseLog[]
   settings                       UserSetting[]
   dataExportRequests             ExportRequest[]

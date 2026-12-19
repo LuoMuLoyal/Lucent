@@ -41,6 +41,7 @@ import { CronJobsModule } from './common/queue/cron-jobs.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { MedicinesModule } from './modules/medicines/medicines.module.js';
 import { RecordModule } from './modules/record/record.module.js';
+import { TrailModule } from './modules/trail/trail.module.js';
 import { DoseModule } from './modules/dose/dose.module.js';
 import { HealthEventsModule } from './modules/health-events/health-events.module.js';
 import { ReminderModule } from './modules/reminder/reminder.module.js';
@@ -185,6 +186,8 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     // own resource line, and `:surface` is already a path segment. See
     // `src/modules/layouts/README.md` for why this is not `/user/layouts`.
     LayoutsModule,
+    // 运动轨迹是独立资源线：`/api/v1/trails`（按 record id 定位隶属轨迹）。
+    TrailModule,
     PluginsModule,
     ChannelsModule,
     ConnectorsModule,

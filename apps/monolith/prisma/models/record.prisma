@@ -60,6 +60,7 @@ model UserRecord {
   healthEvent               HealthEvent?           @relation("HealthEventDailyRecords", fields: [healthEventId], references: [id], onDelete: SetNull)
   reasonForHealthEvents     HealthEvent[]          @relation("HealthEventReasonRecord")
   attachments               UserRecordAttachment[]
+  trail                     Trail?
 
   // userId+occurredAt index removed — redundant prefix of (userId, occurredAt, occurredTime)
   @@index([userId, occurredAt, occurredTime])
@@ -95,4 +96,26 @@ model UserRecordAttachment {
 
   @@index([userId, recordId])
   @@map("record_attachments")
+}
+
+/**
+ * 运动轨迹：一条活动记录最多一条轨迹，点数组以紧凑 JSONB 保存，
+ * 不塞进通用 `records.payload`（避免记录行与列表读被大数组拖累）。
+ * 随记录或用户硬删除级联清理；记录软删除或改为非 activity 后经 API 不可见。
+ */
+model Trail {
+  id         String     @id @default(uuid())
+  userId     String     @map("user_id")
+  recordId   String     @unique @map("record_id")
+  points     Json       @db.JsonB
+  pointCount Int        @map("point_count")
+  startedAt  DateTime?  @map("started_at") @db.Timestamptz(3)
+  endedAt    DateTime?  @map("ended_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  record     UserRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("trails")
 }
