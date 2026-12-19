@@ -107,6 +107,8 @@ export async function cleanupDatabase(prisma: PrismaService): Promise<void> {
   await prisma.userReminderDelivery.deleteMany();
 
   // 2. Tables that depend on other user-tables
+  await prisma.medStock.deleteMany();
+  await prisma.medTaper.deleteMany();
   await prisma.labResult.deleteMany();
   await prisma.labReport.deleteMany();
   await prisma.plan.deleteMany();
