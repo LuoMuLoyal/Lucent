@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.meal-kit",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "饮食营养组件包",
+    "en-US": "Nutrition widgets kit"
+  },
+  "description": {
+    "zh-CN": "在记录页组件目录中提供餐食摘要、宏量营养环与三大营养素目标条，可自行编排进布局。",
+    "en-US": "Adds meal nutrition summary, macro breakdown, and nutrient target bars to the Record catalog."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": ["daily_records"],
+      "reason": "读取当日餐食记录展示营养摘要与宏量目标"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "meal.nutrition_card",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "meal.macro_breakdown",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "meal.nutrient_target_bars",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

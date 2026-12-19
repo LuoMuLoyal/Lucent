@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.workout-kit",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "运动组件包",
+    "en-US": "Workout widgets kit"
+  },
+  "description": {
+    "zh-CN": "在记录页组件目录中提供肌群图、动作库与运动轨迹预览，可自行编排进布局。",
+    "en-US": "Adds a muscle map, exercise library, and activity route preview to the Record catalog."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": ["daily_records"],
+      "reason": "读取活动记录与轨迹、展示肌群图与动作库"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "body.anatomy_map",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "workout.exercise_library",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "workout.route_preview",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
