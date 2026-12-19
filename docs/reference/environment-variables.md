@@ -173,6 +173,9 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `ALIYUN_OSS_PUBLIC_BASE_URL`              | 否   | —                           | OSS 对外访问的基础地址                                                                                                                  |
 | `ALIYUN_OSS_REGION`                       | 否   | `oss-cn-hangzhou`           | 阿里云 OSS 地域                                                                                                                         |
 | `ALIYUN_OSS_UPLOAD_EXPIRES_SECONDS`       | 否   | `600`                       | OSS 上传签名有效期（秒）                                                                                                                |
+| `AMAP_WEATHER_ENABLED`                    | 否   | `false`                     | 环境快照是否使用高德天气 API 的实况温度与湿度                                                                                           |
+| `AMAP_WEATHER_KEY`                        | 否   | —                           | 高德 Web 服务 Key（天气查询与逆地理编码）；开启实况天气时必填                                                                           |
+| `AMAP_WEATHER_TIMEOUT_MS`                 | 否   | `4000`                      | 高德天气 API 单次请求超时（毫秒）                                                                                                       |
 | `APPLE_APP_ID`                            | 否   | —                           | Sign in with Apple 的 Service ID                                                                                                        |
 | `APPLE_CLIENT_SECRET`                     | 否   | —                           | Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）                                                                                 |
 | `ASSISTANT_MODEL_ALLOW_PRIVATE_ENDPOINTS` | 否   | —                           | 是否允许用户模型端点指向私网/回环地址（true/false）                                                                                     |

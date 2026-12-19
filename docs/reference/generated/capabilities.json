@@ -1706,6 +1706,26 @@
         "minimum": 500,
         "maximum": 60000
       },
+      "AMAP_WEATHER_ENABLED": {
+        "default": "false",
+        "description": "环境快照是否使用高德天气 API 的实况温度与湿度",
+        "type": "string",
+        "enum": [
+          "true",
+          "false"
+        ]
+      },
+      "AMAP_WEATHER_KEY": {
+        "description": "高德 Web 服务 Key（天气查询与逆地理编码）；开启实况天气时必填",
+        "type": "string"
+      },
+      "AMAP_WEATHER_TIMEOUT_MS": {
+        "default": 4000,
+        "description": "高德天气 API 单次请求超时（毫秒）",
+        "type": "integer",
+        "minimum": 500,
+        "maximum": 15000
+      },
       "METRICS_USER": {
         "description": "指标端点的 Basic Auth 用户名；留空则不启用鉴权",
         "type": "string"
@@ -1937,6 +1957,8 @@
       "MEM0_ENABLED",
       "MEM0_BASE_URL",
       "MEM0_TIMEOUT_MS",
+      "AMAP_WEATHER_ENABLED",
+      "AMAP_WEATHER_TIMEOUT_MS",
       "RNACOS_ENABLED",
       "RNACOS_GROUP",
       "RNACOS_DATA_ID",
