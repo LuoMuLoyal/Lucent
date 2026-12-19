@@ -22,6 +22,7 @@
  * `DomainFailure`。
  */
 import { isMeal, type RecordKind } from './record-kind.js';
+import { isValidSleepStages } from './sleep-stages.js';
 
 /** 记录的一次加载快照（写侧需要的字段）。 */
 export interface DailyRecordState {
@@ -44,6 +45,7 @@ export type RecordPayloadProblem =
   | 'sleep-duration-invalid'
   | 'sleep-type-invalid'
   | 'sleep-quality-invalid'
+  | 'sleep-stages-invalid'
   | 'symptom-code-invalid'
   | 'symptom-severity-invalid'
   | 'symptom-custom-label-invalid'
@@ -188,6 +190,7 @@ function validateSleepPayload(
 
   const startedAt = payload['startedAt'];
   const endedAt = payload['endedAt'];
+  let bounds: { startedAt: Date; endedAt: Date } | undefined;
   if ((startedAt == null) !== (endedAt == null)) {
     return 'sleep-pair-incomplete';
   }
@@ -204,6 +207,7 @@ function validateSleepPayload(
     ) {
       return 'sleep-interval-invalid';
     }
+    bounds = { startedAt: started, endedAt: ended };
   }
 
   const durationMinutes = payload['durationMinutes'];
@@ -213,6 +217,13 @@ function validateSleepPayload(
     durationMinutes <= 0
   ) {
     return 'sleep-duration-invalid';
+  }
+
+  // 可选分期：旧记录没有该键保持合法；给定时校验词表、顺序、不重叠、上限，
+  // 有整段起止时还要求落在区间内。
+  const sleepStages = payload['sleepStages'];
+  if (sleepStages !== undefined && !isValidSleepStages(sleepStages, bounds)) {
+    return 'sleep-stages-invalid';
   }
 
   return null;

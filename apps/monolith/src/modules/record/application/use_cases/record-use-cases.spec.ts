@@ -176,6 +176,49 @@ describe('record write use cases', () => {
       expect(records.insert).not.toHaveBeenCalled();
     });
 
+    it('accepts sleep stages and rejects malformed stage intervals', async () => {
+      const valid = await testingModule.get(CreateRecord).execute(userId, {
+        kind: 'sleep',
+        occurredAt: '2026-07-01',
+        payload: {
+          startedAt: '2026-07-01T23:00:00.000Z',
+          endedAt: '2026-07-02T06:00:00.000Z',
+          durationMinutes: 420,
+          sleepStages: [
+            {
+              stage: 'light',
+              startAt: '2026-07-01T23:00:00.000Z',
+              endAt: '2026-07-01T23:45:00.000Z',
+            },
+          ],
+        },
+      });
+      expect(valid.isOk()).toBe(true);
+
+      records.insert.mockClear();
+      const invalid = await testingModule.get(CreateRecord).execute(userId, {
+        kind: 'sleep',
+        occurredAt: '2026-07-01',
+        payload: {
+          durationMinutes: 420,
+          sleepStages: [
+            {
+              stage: 'light',
+              startAt: '2026-07-01T23:00:00.000Z',
+              endAt: '2026-07-01T23:45:00.000Z',
+            },
+            {
+              stage: 'deep',
+              startAt: '2026-07-01T23:30:00.000Z',
+              endAt: '2026-07-02T00:15:00.000Z',
+            },
+          ],
+        },
+      });
+      expect(invalid.isErr()).toBe(true);
+      expect(records.insert).not.toHaveBeenCalled();
+    });
+
     it('enqueues the analysis when a meal record gets exactly one image', async () => {
       records.setRow(
         mealRow({

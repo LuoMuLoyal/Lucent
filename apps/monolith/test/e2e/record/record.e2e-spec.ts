@@ -400,6 +400,77 @@ describe('Daily Records API (e2e)', () => {
       .expect(404);
   });
 
+  it('should create a sleep record with stage intervals and reject invalid stages', async () => {
+    const email = uniqueEmail();
+    const user = await prisma.user.create({
+      data: {
+        email,
+        status: UserStatus.active,
+      },
+    });
+    const token = await createAccessToken(
+      user.id,
+      expectDefined(user.email, 'Expected user email'),
+    );
+
+    const sleepStages = [
+      {
+        stage: 'light',
+        startAt: '2026-06-03T23:00:00.000Z',
+        endAt: '2026-06-03T23:45:00.000Z',
+      },
+      {
+        stage: 'deep',
+        startAt: '2026-06-03T23:45:00.000Z',
+        endAt: '2026-06-04T00:30:00.000Z',
+      },
+    ];
+    const createRes = await request(app.getHttpServer())
+      .post(BASE_PATH)
+      .set(AUTH_HEADER, bearer(token))
+      .send({
+        kind: RecordKind.sleep,
+        occurredAt: '2026-06-04',
+        payload: {
+          sleepType: 'nightSleep',
+          startedAt: '2026-06-03T23:00:00.000Z',
+          endedAt: '2026-06-04T06:30:00.000Z',
+          durationMinutes: 450,
+          sleepStages,
+        },
+      })
+      .expect(201);
+
+    const created = expectData(createRes.body as { id: string });
+    const detailRes = await request(app.getHttpServer())
+      .get(`${BASE_PATH}/${created.id}`)
+      .set(AUTH_HEADER, bearer(token))
+      .expect(200);
+    const detail = expectData(
+      detailRes.body as {
+        payload: { sleepStages: Array<{ stage: string }> };
+      },
+    );
+    expect(detail.payload.sleepStages).toHaveLength(2);
+    expect(detail.payload.sleepStages[0]?.stage).toBe('light');
+
+    await request(app.getHttpServer())
+      .post(BASE_PATH)
+      .set(AUTH_HEADER, bearer(token))
+      .send({
+        kind: RecordKind.sleep,
+        occurredAt: '2026-06-04',
+        payload: {
+          durationMinutes: 450,
+          sleepStages: [
+            sleepStages[0],
+            { ...sleepStages[1], startAt: '2026-06-03T23:30:00.000Z' },
+          ],
+        },
+      })
+      .expect(400);
+  });
+
   it('should require auth', async () => {
     await request(app.getHttpServer())
       .get(`${BASE_PATH}?date=2026-06-04`)
