@@ -7,8 +7,8 @@
     "en-US": "Health trends kit"
   },
   "description": {
-    "zh-CN": "在记录页组件目录中提供健康热力图、指标进度、饮水组件、目标环、趋势图、柱状图与睡眠分期图，可自行编排进布局。",
-    "en-US": "Adds health heatmap, measurement progress, hydration widgets, goal ring, trend and bar charts, and sleep stages to the Record catalog."
+    "zh-CN": "在记录页组件目录中提供健康热力图、指标进度、饮水组件、目标环、趋势图、柱状图、体重趋势、睡眠摘要与睡眠分期图，可自行编排进布局。",
+    "en-US": "Adds health heatmap, measurement progress, hydration widgets, goal ring, trend and bar charts, weight trend, sleep summary, and sleep stages to the Record catalog."
   },
   "publisher": { "id": "luminous", "tier": "official" },
   "kind": "builtin",
@@ -69,6 +69,16 @@
       },
       {
         "id": "health.sleep_chart",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "vitals.weight_trend",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "sleep.summary_card",
         "surfaces": ["record"],
         "sizes": ["compact", "regular", "wide"]
       }
