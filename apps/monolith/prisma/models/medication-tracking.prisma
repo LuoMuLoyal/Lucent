@@ -35,6 +35,8 @@ model UserCurrentMedicine {
   reminders            UserReminder[]
   healthEventMedicines HealthEventMedicine[]
   notifyMarks          UserMedicineNotifyMark[]
+  stock                MedStock?
+  taper                MedTaper?
 
   // isCurrent index replaced by partial index in migration (WHERE is_current = true)
   @@index([userId, source])
