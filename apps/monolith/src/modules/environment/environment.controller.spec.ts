@@ -24,29 +24,31 @@ describe('EnvironmentController', () => {
     service = module.get(EnvironmentService);
   });
 
-  it('should return an environment snapshot resource for the default request', () => {
+  it('should return an environment snapshot resource for the default request', async () => {
     const snapshot = makeSnapshot({
       regionHint: 'Global reference baseline',
     });
-    service.getSnapshot.mockReturnValue(snapshot);
+    service.getSnapshot.mockResolvedValue(snapshot);
 
-    expect(controller.getSnapshot({})).toEqual(snapshot);
+    await expect(controller.getSnapshot({})).resolves.toEqual(snapshot);
     expect(service.getSnapshot).toHaveBeenCalledWith({});
   });
 
-  it('should pass lat/lon query values to the snapshot service', () => {
+  it('should pass lat/lon query values to the snapshot service', async () => {
     const query = {
       lat: 31.2304,
       lon: 121.4737,
     };
     const snapshot = makeSnapshot({
-      regionHint: 'China temperate latitude band',
+      dataSource: 'live',
+      regionHint: 'Shanghai',
     });
-    service.getSnapshot.mockReturnValue(snapshot);
+    service.getSnapshot.mockResolvedValue(snapshot);
 
-    expect(controller.getSnapshot(query).regionHint).toBe(
-      'China temperate latitude band',
-    );
+    await expect(controller.getSnapshot(query)).resolves.toMatchObject({
+      dataSource: 'live',
+      regionHint: 'Shanghai',
+    });
     expect(service.getSnapshot).toHaveBeenCalledWith(query);
   });
 });

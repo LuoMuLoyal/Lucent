@@ -396,6 +396,13 @@ export enum EnvKey {
   AMAP_MCP_URL = 'AMAP_MCP_URL',
   AMAP_MCP_TIMEOUT_MS = 'AMAP_MCP_TIMEOUT_MS',
   AMAP_MCP_KEY = 'AMAP_MCP_KEY',
+  // ── Amap weather (environment snapshot live source) ────────────
+  // Public environment snapshot can read live temperature/humidity from
+  // Amap's REST weather API (reverse geocode + weather). The key is a secret
+  // and stays in `.env`; ENABLED / TIMEOUT are validated by envSchema.
+  AMAP_WEATHER_ENABLED = 'AMAP_WEATHER_ENABLED',
+  AMAP_WEATHER_KEY = 'AMAP_WEATHER_KEY',
+  AMAP_WEATHER_TIMEOUT_MS = 'AMAP_WEATHER_TIMEOUT_MS',
   /**
    * AES-256-GCM key for per-user connector credentials (base64, 32 bytes).
    * A secret: it never enters the runtime-config snapshot. Production refuses

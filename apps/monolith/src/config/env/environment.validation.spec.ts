@@ -193,6 +193,40 @@ describe('validateEnvironment', () => {
     ).not.toThrow();
   });
 
+  it('defaults Amap live weather to disabled with a bounded timeout', () => {
+    const config = validateEnvironment({ ...baseValidEnv });
+
+    expect(config[EnvKey.AMAP_WEATHER_ENABLED]).toBe('false');
+    expect(config[EnvKey.AMAP_WEATHER_TIMEOUT_MS]).toBe(4000);
+  });
+
+  it('requires an Amap weather key only when live weather is enabled', () => {
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.AMAP_WEATHER_ENABLED]: 'true',
+      }),
+    ).toThrow(`AMAP_WEATHER_ENABLED is true but ${EnvKey.AMAP_WEATHER_KEY}`);
+
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.AMAP_WEATHER_ENABLED]: 'true',
+        [EnvKey.AMAP_WEATHER_KEY]: 'amap-web-key',
+      }),
+    ).not.toThrow();
+  });
+
+  it('tolerates leftover Amap weather keys while live weather stays disabled', () => {
+    expect(() =>
+      validateEnvironment({
+        ...baseValidEnv,
+        [EnvKey.AMAP_WEATHER_ENABLED]: 'false',
+        [EnvKey.AMAP_WEATHER_KEY]: '',
+      }),
+    ).not.toThrow();
+  });
+
   it('tolerates leftover LightRAG values while the sidecar stays disabled', () => {
     expect(() =>
       validateEnvironment({

@@ -17,11 +17,12 @@ export class EnvironmentController {
   @Get('snapshot')
   @ApiOperation({
     operationId: 'getSnapshot',
-    summary: 'Get static environment snapshot reference data',
+    summary: 'Get environment snapshot reference or live weather data',
   })
   @ApiResponse({
     status: 200,
-    description: 'Static environment snapshot reference data.',
+    description:
+      'Environment snapshot data; dataSource is live when Amap weather succeeded, otherwise static reference data.',
   })
   @SerializeOptions({ schema: environmentSnapshotResponseSchema })
   getSnapshot(
@@ -37,5 +38,6 @@ registerResponseSchema({
   method: 'get',
   componentName: 'EnvironmentSnapshotResponse',
   schema: environmentSnapshotResponseSchema,
-  description: 'Static environment snapshot reference data.',
+  description:
+    'Environment snapshot data; dataSource is live when live weather succeeded, otherwise static reference data.',
 });

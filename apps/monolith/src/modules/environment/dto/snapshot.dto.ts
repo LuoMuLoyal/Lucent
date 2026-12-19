@@ -3,9 +3,11 @@ import { z } from 'zod';
 /**
  * Environment snapshot response schemas.
  *
- * The static reference snapshot is keyed by latitude band. All indicator
- * blocks are always present; unobserved optional readings surface as explicit
- * `null` values rather than omitted keys.
+ * The static reference snapshot is keyed by latitude band; when live weather
+ * succeeds, temperature and humidity carry live readings while the remaining
+ * indicator blocks keep the static reference values. All indicator blocks are
+ * always present; unobserved optional readings surface as explicit `null`
+ * values rather than omitted keys.
  *
  * Each schema replaces the former `@ApiProperty` response class of the same
  * name (minus the `Schema` suffix). The enum constant arrays and their union
@@ -93,7 +95,9 @@ export const environmentSnapshotSchema = z.object({
   dataSource: z.enum(ENVIRONMENT_DATA_SOURCES),
   updatedAt: z
     .string()
-    .describe('ISO-8601 timestamp for the static reference data refresh.'),
+    .describe(
+      'ISO-8601 timestamp of the snapshot data (provider report time when live).',
+    ),
   regionHint: z.string().nullable(),
   pollen: pollenIndicatorSchema,
   uv: uvIndicatorSchema,

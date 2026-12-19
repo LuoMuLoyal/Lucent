@@ -26,6 +26,7 @@ import {
   OPERATOR_AI_PROVIDER_CHOICES,
   resolveOperatorProtocol,
 } from '../services/operator-ai-protocol.js';
+import { AMAP_WEATHER_DEFAULT_TIMEOUT_MS } from './weather-defaults.js';
 
 /**
  * Supported runtime environments.
@@ -1029,6 +1030,26 @@ const envSchema = z.object({
       '图查询事务级超时（毫秒）；驱动层超时不被服务端执行，必须设在事务层',
     ),
 
+  // ── Amap weather (environment snapshot live source) ──────────────
+  // Default off so the public snapshot stays on bundled static reference
+  // values until an operator provides an Amap Web Service key. When enabled,
+  // the snapshot endpoint uses live temperature/humidity for complete
+  // coordinates and falls back to the static reference on upstream failure.
+  [EnvKey.AMAP_WEATHER_ENABLED]: z
+    .enum(['true', 'false'])
+    .default('false')
+    .describe('环境快照是否使用高德天气 API 的实况温度与湿度'),
+  [EnvKey.AMAP_WEATHER_KEY]: optionalString.describe(
+    '高德 Web 服务 Key（天气查询与逆地理编码）；开启实况天气时必填',
+  ),
+  [EnvKey.AMAP_WEATHER_TIMEOUT_MS]: z.coerce
+    .number()
+    .int()
+    .min(500)
+    .max(15000)
+    .default(AMAP_WEATHER_DEFAULT_TIMEOUT_MS)
+    .describe('高德天气 API 单次请求超时（毫秒）'),
+
   // ── Metrics auth (sensitive, in .env) ────────────────────────────
   [EnvKey.METRICS_USER]: optionalString.describe(
     '指标端点的 Basic Auth 用户名；留空则不启用鉴权',
@@ -1168,6 +1189,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   assertLightragEnvironment(config, report);
   assertSemanticaEnvironment(config, report);
   assertMem0Environment(config, report);
+  assertAmapWeatherEnvironment(config, report);
   assertAiEnvironment(config, report);
   assertRnacosEnvironment(config, report);
   assertReverseProxyEnvironment(config, report);
@@ -1488,6 +1510,26 @@ function assertMem0Environment(
 
   if (!(config[EnvKey.MEM0_API_KEY] ?? '').trim()) {
     report(`MEM0_ENABLED is true but ${EnvKey.MEM0_API_KEY} is missing`);
+  }
+}
+
+/**
+ * Amap weather is an external public data source: disabled by default, and
+ * enabling it without a key would silently keep serving static reference data
+ * while the operator believes live weather is on. Fail fast instead.
+ */
+function assertAmapWeatherEnvironment(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  if (config[EnvKey.AMAP_WEATHER_ENABLED] !== 'true') {
+    return;
+  }
+
+  if (!(config[EnvKey.AMAP_WEATHER_KEY] ?? '').trim()) {
+    report(
+      `AMAP_WEATHER_ENABLED is true but ${EnvKey.AMAP_WEATHER_KEY} is missing`,
+    );
   }
 }
 
