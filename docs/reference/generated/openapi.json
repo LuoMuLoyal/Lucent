@@ -12141,6 +12141,238 @@
         "tags": ["Layouts"]
       }
     },
+    "/api/v1/trails": {
+      "get": {
+        "operationId": "listTrails",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "Inclusive start date (YYYY-MM-DD) of activity records.",
+            "schema": {
+              "type": "string",
+              "description": "Inclusive start date (YYYY-MM-DD) of activity records.",
+              "example": "2026-06-01"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Inclusive end date (YYYY-MM-DD) of activity records.",
+            "schema": {
+              "type": "string",
+              "description": "Inclusive end date (YYYY-MM-DD) of activity records.",
+              "example": "2026-06-30"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum trails to return (1-50).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Maximum trails to return (1-50).",
+              "example": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trail summaries for the caller activity records in the date range (no point arrays).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date range or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List activity GPS trails for a date range",
+        "tags": ["Trails"]
+      }
+    },
+    "/api/v1/trails/{recordId}": {
+      "get": {
+        "operationId": "getTrail",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The activity trail.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Record is not an activity record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or trail not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get the GPS trail of an activity record",
+        "tags": ["Trails"]
+      },
+      "put": {
+        "operationId": "saveTrail",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTrailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved activity trail.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid trail points or record is not an activity record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Save or replace the GPS trail of an activity record",
+        "tags": ["Trails"]
+      },
+      "delete": {
+        "operationId": "deleteTrail",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Trail deleted (or already absent)."
+          },
+          "400": {
+            "description": "Record is not an activity record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete the GPS trail of an activity record",
+        "tags": ["Trails"]
+      }
+    },
     "/api/v1/channels/directory": {
       "get": {
         "operationId": "listChannelDirectory",
@@ -15823,7 +16055,7 @@
             "nullable": true,
             "type": "object",
             "additionalProperties": {},
-            "description": "Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, dishes, items, facets } }."
+            "description": "Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: \"awake\"|\"rem\"|\"light\"|\"deep\", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }."
           },
           "mealAnalysisStatus": {
             "nullable": true,
@@ -18518,6 +18750,74 @@
         },
         "additionalProperties": false
       },
+      "TrailListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailListResponseItems"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Total matching trails before the limit is applied."
+          }
+        },
+        "required": ["items", "total"],
+        "additionalProperties": false
+      },
+      "TrailResponse": {
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "description": "Owning activity record id."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailResponsePoints"
+            }
+          },
+          "pointCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of points in the trail."
+          },
+          "startedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "First point timestamp (ISO 8601)."
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "Last point timestamp (ISO 8601)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created at (ISO 8601)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Updated at (ISO 8601)."
+          }
+        },
+        "required": [
+          "recordId",
+          "points",
+          "pointCount",
+          "startedAt",
+          "endedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "AccountResponse": {
         "type": "object",
         "properties": {
@@ -19264,7 +19564,7 @@
           "payload": {
             "type": "object",
             "additionalProperties": {},
-            "description": "Structured payload for kind-specific data. For sleep: { sleepType?: \"nightSleep\"|\"nap\", startedAt?: string, endedAt?: string, durationMinutes, quality? }. endedAt must be later than startedAt; cross-midnight intervals are valid. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string } — symptom is a catalog code and severity is the only structured severity source (title/value are display text). For vital: { vitalType: \"heartRate\"|\"bloodPressure\"|\"bloodOxygen\"|\"bloodGlucose\"|\"bodyTemperature\"|\"weight\"|\"respiratoryRate\", value: number, unit: string, secondaryValue?: number, secondaryUnit?: string }. For activity: { activityType: \"steps\"|\"flightsClimbed\"|\"distance\"|\"exerciseTime\", value: number, unit: string }. For meal: the analysis is server-owned — the only accepted field is the dish list { mealAnalysis: { dishes: [{ name: string }] } }. Vital and activity payloads are optional for manual entry.",
+            "description": "Structured payload for kind-specific data. For sleep: { sleepType?: \"nightSleep\"|\"nap\", startedAt?: string, endedAt?: string, durationMinutes, quality?, sleepStages?: [{ stage: \"awake\"|\"rem\"|\"light\"|\"deep\", startAt: string, endAt: string }] }. endedAt must be later than startedAt; cross-midnight intervals are valid. sleepStages is optional, ordered, non-overlapping and at most 200 intervals; when startedAt/endedAt are present each stage must lie inside that interval. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string } — symptom is a catalog code and severity is the only structured severity source (title/value are display text). For vital: { vitalType: \"heartRate\"|\"bloodPressure\"|\"bloodOxygen\"|\"bloodGlucose\"|\"bodyTemperature\"|\"weight\"|\"respiratoryRate\", value: number, unit: string, secondaryValue?: number, secondaryUnit?: string }. For activity: { activityType: \"steps\"|\"flightsClimbed\"|\"distance\"|\"exerciseTime\", value: number, unit: string }. For meal: the analysis is server-owned — the only accepted field is the dish list { mealAnalysis: { dishes: [{ name: string }] } }. Vital and activity payloads are optional for manual entry.",
             "example": {
               "vitalType": "bloodPressure",
               "value": 120,
@@ -19406,7 +19706,7 @@
             "nullable": true,
             "type": "object",
             "additionalProperties": {},
-            "description": "Structured payload for kind-specific data. Sleep accepts sleepType (nightSleep|nap), startedAt, endedAt, durationMinutes and optional quality. endedAt must be later than startedAt. Meal accepts only the dish list { mealAnalysis: { dishes: [{ name: string }] } }: the analysis itself is server-owned, and sending attachments with exactly one image re-runs the analysis.",
+            "description": "Structured payload for kind-specific data. Sleep accepts sleepType (nightSleep|nap), startedAt, endedAt, durationMinutes, optional quality and optional ordered non-overlapping sleepStages [{ stage: \"awake\"|\"rem\"|\"light\"|\"deep\", startAt, endAt }] (at most 200 intervals, within startedAt/endedAt when present). endedAt must be later than startedAt. Meal accepts only the dish list { mealAnalysis: { dishes: [{ name: string }] } }: the analysis itself is server-owned, and sending attachments with exactly one image re-runs the analysis.",
             "example": {
               "sleepType": "nightSleep",
               "startedAt": "2026-06-03T23:15:00.000Z",
@@ -22543,6 +22843,22 @@
         },
         "required": ["messages", "document"],
         "description": "One interaction round for a generated surface."
+      },
+      "SaveTrailRequest": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "minItems": 1,
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaveTrailRequestPoints"
+            },
+            "description": "Ordered trail points (1-5000), non-decreasing timestamps."
+          }
+        },
+        "required": ["points"],
+        "additionalProperties": false
       },
       "CreateChannelPairingCodeRequest": {
         "type": "object",
@@ -26585,7 +26901,7 @@
             "nullable": true,
             "type": "object",
             "additionalProperties": {},
-            "description": "Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, dishes, items, facets } }."
+            "description": "Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: \"awake\"|\"rem\"|\"light\"|\"deep\", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }."
           },
           "mealAnalysisStatus": {
             "nullable": true,
@@ -26839,7 +27155,7 @@
             "nullable": true,
             "type": "object",
             "additionalProperties": {},
-            "description": "Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, dishes, items, facets } }."
+            "description": "Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: \"awake\"|\"rem\"|\"light\"|\"deep\", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: \"mild\"|\"moderate\"|\"severe\"|\"unknown\", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }."
           },
           "mealAnalysisStatus": {
             "nullable": true,
@@ -33206,6 +33522,79 @@
         "required": ["suggestionId", "reason", "boundary", "briefingGenerated"],
         "additionalProperties": false
       },
+      "TrailListResponseItems": {
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "description": "Owning activity record id."
+          },
+          "occurredAt": {
+            "type": "string",
+            "description": "Activity record date in YYYY-MM-DD format."
+          },
+          "pointCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of points in the trail."
+          },
+          "startedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "First point timestamp (ISO 8601)."
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "Last point timestamp (ISO 8601)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Updated at (ISO 8601)."
+          }
+        },
+        "required": [
+          "recordId",
+          "occurredAt",
+          "pointCount",
+          "startedAt",
+          "endedAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "TrailResponsePoints": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "Latitude in decimal degrees.",
+            "example": 39.9042
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude in decimal degrees.",
+            "example": 116.4074
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Point timestamp (ISO 8601)."
+          },
+          "altitudeM": {
+            "nullable": true,
+            "type": "number",
+            "description": "Altitude in meters."
+          },
+          "speedMps": {
+            "nullable": true,
+            "type": "number",
+            "description": "Speed in meters per second."
+          }
+        },
+        "required": ["lat", "lng", "timestamp", "altitudeM", "speedMps"],
+        "additionalProperties": false
+      },
       "AccountResponseLinkedIdentities": {
         "type": "object",
         "properties": {
@@ -36001,6 +36390,48 @@
         },
         "required": ["messages"],
         "description": "The A2UI document the interaction happened on."
+      },
+      "SaveTrailRequestPoints": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "Latitude in decimal degrees (-90 to 90).",
+            "example": 39.9042
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "Longitude in decimal degrees (-180 to 180).",
+            "example": 116.4074
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Point timestamp (ISO 8601 with UTC offset).",
+            "example": "2026-06-04T08:00:00.000Z"
+          },
+          "altitudeM": {
+            "nullable": true,
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 10000,
+            "description": "Optional altitude in meters.",
+            "example": 45.2
+          },
+          "speedMps": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "Optional speed in meters per second.",
+            "example": 2.8
+          }
+        },
+        "required": ["lat", "lng", "timestamp"],
+        "additionalProperties": false
       },
       "SessionListItemEntry": {
         "type": "object",

@@ -2268,6 +2268,42 @@ export type paths = {
         patch: operations["updateSkill"];
         trace?: never;
     };
+    "/api/v1/trails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List activity GPS trails for a date range */
+        get: operations["listTrails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trails/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the GPS trail of an activity record */
+        get: operations["getTrail"];
+        /** Save or replace the GPS trail of an activity record */
+        put: operations["saveTrail"];
+        post?: never;
+        /** Delete the GPS trail of an activity record */
+        delete: operations["deleteTrail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/analysis": {
         parameters: {
             query?: never;
@@ -6629,7 +6665,7 @@ export type components = {
              */
             occurredTime?: string;
             /**
-             * @description Structured payload for kind-specific data. For sleep: { sleepType?: "nightSleep"|"nap", startedAt?: string, endedAt?: string, durationMinutes, quality? }. endedAt must be later than startedAt; cross-midnight intervals are valid. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string } — symptom is a catalog code and severity is the only structured severity source (title/value are display text). For vital: { vitalType: "heartRate"|"bloodPressure"|"bloodOxygen"|"bloodGlucose"|"bodyTemperature"|"weight"|"respiratoryRate", value: number, unit: string, secondaryValue?: number, secondaryUnit?: string }. For activity: { activityType: "steps"|"flightsClimbed"|"distance"|"exerciseTime", value: number, unit: string }. For meal: the analysis is server-owned — the only accepted field is the dish list { mealAnalysis: { dishes: [{ name: string }] } }. Vital and activity payloads are optional for manual entry.
+             * @description Structured payload for kind-specific data. For sleep: { sleepType?: "nightSleep"|"nap", startedAt?: string, endedAt?: string, durationMinutes, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt: string, endAt: string }] }. endedAt must be later than startedAt; cross-midnight intervals are valid. sleepStages is optional, ordered, non-overlapping and at most 200 intervals; when startedAt/endedAt are present each stage must lie inside that interval. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string } — symptom is a catalog code and severity is the only structured severity source (title/value are display text). For vital: { vitalType: "heartRate"|"bloodPressure"|"bloodOxygen"|"bloodGlucose"|"bodyTemperature"|"weight"|"respiratoryRate", value: number, unit: string, secondaryValue?: number, secondaryUnit?: string }. For activity: { activityType: "steps"|"flightsClimbed"|"distance"|"exerciseTime", value: number, unit: string }. For meal: the analysis is server-owned — the only accepted field is the dish list { mealAnalysis: { dishes: [{ name: string }] } }. Vital and activity payloads are optional for manual entry.
              * @example {
              *       "vitalType": "bloodPressure",
              *       "value": 120,
@@ -7123,7 +7159,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7197,7 +7233,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7282,7 +7318,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -10964,6 +11000,37 @@ export type components = {
              */
             version: string;
         };
+        SaveTrailRequest: {
+            /** @description Ordered trail points (1-5000), non-decreasing timestamps. */
+            points: components["schemas"]["SaveTrailRequestPoints"][];
+        };
+        SaveTrailRequestPoints: {
+            /**
+             * @description Optional altitude in meters.
+             * @example 45.2
+             */
+            altitudeM?: number | null;
+            /**
+             * @description Latitude in decimal degrees (-90 to 90).
+             * @example 39.9042
+             */
+            lat: number;
+            /**
+             * @description Longitude in decimal degrees (-180 to 180).
+             * @example 116.4074
+             */
+            lng: number;
+            /**
+             * @description Optional speed in meters per second.
+             * @example 2.8
+             */
+            speedMps?: number | null;
+            /**
+             * @description Point timestamp (ISO 8601 with UTC offset).
+             * @example 2026-06-04T08:00:00.000Z
+             */
+            timestamp: string;
+        };
         SendAdminNotificationsRequest: {
             action?: string | null;
             actionPayload?: unknown;
@@ -11701,6 +11768,58 @@ export type components = {
             /** @description Deep-link route for navigation */
             route: string;
         };
+        TrailListResponse: {
+            items: components["schemas"]["TrailListResponseItems"][];
+            /** @description Total matching trails before the limit is applied. */
+            total: number;
+        };
+        TrailListResponseItems: {
+            /** @description Last point timestamp (ISO 8601). */
+            endedAt: string | null;
+            /** @description Activity record date in YYYY-MM-DD format. */
+            occurredAt: string;
+            /** @description Number of points in the trail. */
+            pointCount: number;
+            /** @description Owning activity record id. */
+            recordId: string;
+            /** @description First point timestamp (ISO 8601). */
+            startedAt: string | null;
+            /** @description Updated at (ISO 8601). */
+            updatedAt: string;
+        };
+        TrailResponse: {
+            /** @description Created at (ISO 8601). */
+            createdAt: string;
+            /** @description Last point timestamp (ISO 8601). */
+            endedAt: string | null;
+            /** @description Number of points in the trail. */
+            pointCount: number;
+            points: components["schemas"]["TrailResponsePoints"][];
+            /** @description Owning activity record id. */
+            recordId: string;
+            /** @description First point timestamp (ISO 8601). */
+            startedAt: string | null;
+            /** @description Updated at (ISO 8601). */
+            updatedAt: string;
+        };
+        TrailResponsePoints: {
+            /** @description Altitude in meters. */
+            altitudeM: number | null;
+            /**
+             * @description Latitude in decimal degrees.
+             * @example 39.9042
+             */
+            lat: number;
+            /**
+             * @description Longitude in decimal degrees.
+             * @example 116.4074
+             */
+            lng: number;
+            /** @description Speed in meters per second. */
+            speedMps: number | null;
+            /** @description Point timestamp (ISO 8601). */
+            timestamp: string;
+        };
         UnlinkIdentityRequest: {
             /** @description 当前密码(敏感操作再认证用) */
             password: string;
@@ -11947,7 +12066,7 @@ export type components = {
              */
             occurredTime?: string | null;
             /**
-             * @description Structured payload for kind-specific data. Sleep accepts sleepType (nightSleep|nap), startedAt, endedAt, durationMinutes and optional quality. endedAt must be later than startedAt. Meal accepts only the dish list { mealAnalysis: { dishes: [{ name: string }] } }: the analysis itself is server-owned, and sending attachments with exactly one image re-runs the analysis.
+             * @description Structured payload for kind-specific data. Sleep accepts sleepType (nightSleep|nap), startedAt, endedAt, durationMinutes, optional quality and optional ordered non-overlapping sleepStages [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }] (at most 200 intervals, within startedAt/endedAt when present). endedAt must be later than startedAt. Meal accepts only the dish list { mealAnalysis: { dishes: [{ name: string }] } }: the analysis itself is server-owned, and sending attachments with exactly one image re-runs the analysis.
              * @example {
              *       "sleepType": "nightSleep",
              *       "startedAt": "2026-06-03T23:15:00.000Z",
@@ -17677,6 +17796,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkillResponse"];
+                };
+            };
+        };
+    };
+    listTrails: {
+        parameters: {
+            query: {
+                /** @description Inclusive start date (YYYY-MM-DD) of activity records. */
+                from: string;
+                /** @description Maximum trails to return (1-50). */
+                limit?: number;
+                /** @description Inclusive end date (YYYY-MM-DD) of activity records. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trail summaries for the caller activity records in the date range (no point arrays). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrailListResponse"];
+                };
+            };
+            /** @description Invalid date range or limit */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    getTrail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity trail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrailResponse"];
+                };
+            };
+            /** @description Record is not an activity record */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Record or trail not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    saveTrail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTrailRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved activity trail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrailResponse"];
+                };
+            };
+            /** @description Invalid trail points or record is not an activity record */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteTrail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trail deleted (or already absent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Record is not an activity record */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };
