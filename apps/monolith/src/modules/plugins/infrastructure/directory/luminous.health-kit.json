@@ -51,6 +51,26 @@
         "id": "meal.nutrition_card",
         "surfaces": ["record"],
         "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "trend.measurement_progress",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "water.hydration_tile",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "health.goal_ring",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "health.trend_chart",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       }
     ]
   },
