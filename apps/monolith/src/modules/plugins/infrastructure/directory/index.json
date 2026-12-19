@@ -231,6 +231,63 @@
       ]
     },
     {
+      "id": "luminous.labs-kit",
+      "name": {
+        "zh-CN": "化验报告组件包",
+        "en-US": "Lab reports kit"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.labs-kit/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.meds-kit",
+      "name": {
+        "zh-CN": "用药扩展组件包",
+        "en-US": "Medication widgets kit"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.meds-kit/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.cycle-kit",
+      "name": {
+        "zh-CN": "周期记录组件包",
+        "en-US": "Cycle tracking kit"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.cycle-kit/"
+        }
+      ]
+    },
+    {
       "id": "luminous.workout-kit",
       "name": {
         "zh-CN": "运动组件包",

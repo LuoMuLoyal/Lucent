@@ -26,8 +26,10 @@ x-lucent-parent: /explanation/architecture.md
 - 不因 `safetyCritical` / `removable` 拒绝启用或禁用
 - 不镜像 GitHub 外仓；目录源是 Luminous 仓内官方集的 bundled 副本
 - 不执行插件代码；声明式/服务端 tools 在后续切片
-- bundled 目录随 Luminous `plugins/` 同步；含 builtin（如 `luminous.health-kit` /
-  `luminous.meal-kit` / `luminous.workout-kit` 三个导入组件包闸）、declarative 与 server 官方包
+- bundled 目录随 Luminous `plugins/` 同步；含 builtin（`luminous.health-kit` /
+  `luminous.meal-kit` / `luminous.workout-kit` / `luminous.labs-kit` /
+  `luminous.meds-kit` / `luminous.cycle-kit` 六个导入组件包闸）、declarative 与
+  server 官方包
 
 ## 契约
 

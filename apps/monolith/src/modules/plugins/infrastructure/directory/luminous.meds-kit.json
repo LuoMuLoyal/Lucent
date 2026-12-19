@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.meds-kit",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药扩展组件包",
+    "en-US": "Medication widgets kit"
+  },
+  "description": {
+    "zh-CN": "在记录页组件目录中提供药品泡罩板、减量计划时间线与月度服药历史日历。",
+    "en-US": "Adds a blister strip, taper timeline, and monthly dose history calendar to the Record catalog."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": [
+      "android",
+      "ios",
+      "ohos",
+      "windows",
+      "macos",
+      "linux",
+      "web"
+    ]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": [
+        "meds"
+      ],
+      "reason": "读取用药库存、减量计划与剂量历史展示组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "drug.blister_strip",
+        "surfaces": [
+          "record",
+          "medicine",
+          "today"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "dose.taper_timeline",
+        "surfaces": [
+          "record",
+          "medicine"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "dose.history_calendar",
+        "surfaces": [
+          "record",
+          "medicine",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.labs-kit",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "化验报告组件包",
+    "en-US": "Lab reports kit"
+  },
+  "description": {
+    "zh-CN": "在记录页组件目录中提供化验趋势带、结果行、文档行、报告时间线、指标卡、生命体征趋势图与跨报告对比表。",
+    "en-US": "Adds lab trends, result rows, document row, report timeline, biomarker cards, vital trend charts, and cross-report comparison tables to the Record catalog."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": [
+      "android",
+      "ios",
+      "ohos",
+      "windows",
+      "macos",
+      "linux",
+      "web"
+    ]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": [
+        "labs"
+      ],
+      "reason": "读取化验报告与指标趋势展示组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "lab.trend_band",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "lab.result_rows",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "records.document_row",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "timeline.documents",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "lab.biomarker_card",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "lab.comparison_table",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      },
+      {
+        "id": "vitals.trend_chart",
+        "surfaces": [
+          "record",
+          "review"
+        ],
+        "sizes": [
+          "compact",
+          "regular",
+          "wide"
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

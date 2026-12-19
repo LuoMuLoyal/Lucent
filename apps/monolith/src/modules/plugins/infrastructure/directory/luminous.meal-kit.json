@@ -7,8 +7,8 @@
     "en-US": "Nutrition widgets kit"
   },
   "description": {
-    "zh-CN": "在记录页组件目录中提供餐食摘要、宏量营养环与三大营养素目标条，可自行编排进布局。",
-    "en-US": "Adds meal nutrition summary, macro breakdown, and nutrient target bars to the Record catalog."
+    "zh-CN": "在记录页组件目录中提供餐单计划摘要、餐食摘要、宏量营养环与三大营养素目标条，可自行编排进布局。",
+    "en-US": "Adds meal-plan summary, meal nutrition summary, macro breakdown, and nutrient target bars to the Record catalog."
   },
   "publisher": { "id": "luminous", "tier": "official" },
   "kind": "builtin",
@@ -34,6 +34,11 @@
     "components": [
       {
         "id": "meal.nutrition_card",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "meal.plan_summary",
         "surfaces": ["record"],
         "sizes": ["compact", "regular", "wide"]
       },

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.cycle-kit",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "周期记录组件包",
+    "en-US": "Cycle tracking kit"
+  },
+  "description": {
+    "zh-CN": "在记录页组件目录中提供周期日历、症状标签与经期流量选择器。",
+    "en-US": "Adds a cycle calendar, symptom chips, and period flow picker to the Record catalog."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": ["cycle"],
+      "reason": "读取周期事件展示日历、症状标签与流量"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "cycle.calendar",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "cycle.symptom_chips",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "cycle.flow_picker",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
