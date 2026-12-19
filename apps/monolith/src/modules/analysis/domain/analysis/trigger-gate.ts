@@ -43,18 +43,6 @@ export const MIN_RECENT_RECORDS_FOR_TRIGGER = 3;
 /** Relative deviation from the prior baseline that counts as a shift. */
 export const BASELINE_SHIFT_THRESHOLD = 0.5;
 
-/** The mood scale floor. */
-const MOOD_SCORE_MIN = 1;
-
-/** The mood scale ceiling. */
-const MOOD_SCORE_MAX = 5;
-
-/** The "good" tier on the 1-5 mood scale. */
-const MOOD_SCORE_GOOD = 4;
-
-/** The "neutral" tier on the 1-5 mood scale. */
-const MOOD_SCORE_NEUTRAL = 3;
-
 /** One record as the gate sees it. */
 export interface TriggerRecord {
   /** `YYYY-MM-DD` in the user's calendar, resolved by the caller. */
@@ -143,58 +131,6 @@ export function shouldTriggerDimension(
     Math.abs(todayValue - priorBaseline) / priorBaseline >=
     BASELINE_SHIFT_THRESHOLD
   );
-}
-
-/**
- * Mood score from a record's value or its free-text title.
- *
- * Exported because mood is the one dimension whose value is derived from text,
- * and the caller needs it while mapping records.
- */
-export function parseMoodScore(
-  value: string | null,
-  title: string | null,
-): number | null {
-  if (value != null) {
-    const num = Number(value);
-    if (
-      Number.isFinite(num) &&
-      num >= MOOD_SCORE_MIN &&
-      num <= MOOD_SCORE_MAX
-    ) {
-      return num;
-    }
-  }
-  const text = (title ?? '').toLowerCase();
-  if (
-    text.includes('great') ||
-    text.includes('很好') ||
-    text.includes('开心')
-  ) {
-    return MOOD_SCORE_MAX;
-  }
-  if (text.includes('good') || text.includes('好') || text.includes('happy')) {
-    return MOOD_SCORE_GOOD;
-  }
-  if (
-    text.includes('ok') ||
-    text.includes('fine') ||
-    text.includes('还好') ||
-    text.includes('一般')
-  ) {
-    return MOOD_SCORE_NEUTRAL;
-  }
-  if (text.includes('bad') || text.includes('不好') || text.includes('难过')) {
-    return 2;
-  }
-  if (
-    text.includes('awful') ||
-    text.includes('很糟') ||
-    text.includes('很差')
-  ) {
-    return MOOD_SCORE_MIN;
-  }
-  return null;
 }
 
 /** True when `value` is a dimension the gate understands. */

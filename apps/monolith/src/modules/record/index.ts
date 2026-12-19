@@ -16,5 +16,12 @@ export type { MealAnalysisStatus } from './domain/meal/meal-analysis.js';
 export type { MealAnalysisFacetLevel } from './domain/meal/meal-analysis.js';
 export type { MealAnalysisItemKind } from './domain/meal/meal-facets.js';
 export { parseMealRecordPayload } from './domain/meal/meal-analysis.js';
+export {
+  MOOD_SCORE_MAX,
+  MOOD_SCORE_MIN,
+  moodLabelForScore,
+  parseMoodScore,
+  type MoodLabel,
+} from './domain/record/mood-score.js';
 export type { CreateDailyRecordDto } from './adapters/http/dto/create-record.js';
 export type { UpdateDailyRecordDto } from './adapters/http/dto/update-record.js';

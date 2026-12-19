@@ -437,7 +437,7 @@ describe('ReportsContextService', () => {
         title: 'Good',
         value: null,
         unit: null,
-        payload: null,
+        payload: { moodLevel: 4, moodLabel: 'good' },
       },
       {
         id: 'mo3',

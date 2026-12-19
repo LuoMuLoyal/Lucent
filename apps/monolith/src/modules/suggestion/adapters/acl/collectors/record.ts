@@ -11,6 +11,7 @@ import { RecordKind, MealAnalysisStatus } from '#generated/prisma/client.js';
 import {
   DailyRecordReaderPort,
   parseMealRecordPayload,
+  parseMoodScore,
 } from '../../../../record/index.js';
 
 import type { DailyRecordFact } from '../../../../record/index.js';
@@ -55,15 +56,6 @@ const MORNING_START_HOUR = 5;
 const AFTERNOON_START_HOUR = 12;
 const EVENING_START_HOUR = 17;
 const NIGHT_START_HOUR = 22;
-
-/** The mood scale the app records on: integer 1–5. */
-const MIN_MOOD_SCORE = 1;
-const MAX_MOOD_SCORE = 5;
-
-/** Keyword-derived mood scores, on that same 1–5 scale. */
-const MOOD_SCORE_GREAT = 5;
-const MOOD_SCORE_GOOD = 4;
-const MOOD_SCORE_NEUTRAL = 3;
 
 /**
  * Collects daily-record signals: water count, sleep data,
@@ -308,10 +300,13 @@ export class RecordCollectorService {
             (r) =>
               r.occurredAt.toISOString().slice(0, DATE_ONLY_LENGTH) === date,
           );
-        const moodObservedValue = this.parseKnownMoodScore(
-          todayMood?.value ?? null,
-          todayMood?.title ?? null,
-        );
+        const moodObservedValue =
+          todayMood == null
+            ? null
+            : parseMoodScore({
+                value: todayMood.value,
+                payload: todayMood.payload,
+              });
         signals.push({
           signalId: `rec_mood_trend_${date}`,
           source: 'record',
@@ -461,7 +456,10 @@ export class RecordCollectorService {
   }> {
     const byDate = new Map<string, { moodScore: number; label: string }>();
     for (const record of records) {
-      const moodScore = this.parseMoodScore(record.value, record.title);
+      const moodScore = parseMoodScore({
+        value: record.value,
+        payload: record.payload,
+      });
       if (moodScore == null) continue;
       const dateKey = record.occurredAt
         .toISOString()
@@ -475,52 +473,5 @@ export class RecordCollectorService {
       moodScore: entry.moodScore,
       label: entry.label,
     }));
-  }
-
-  /** Parses a mood score from value/title fields. Returns 1–5 scale or null. */
-  private parseMoodScore(
-    value: string | null,
-    title: string | null,
-  ): number | null {
-    return this.parseKnownMoodScore(value, title);
-  }
-
-  private parseKnownMoodScore(
-    value: string | null,
-    title: string | null,
-  ): number | null {
-    if (value != null) {
-      const num = parseInt(value, 10);
-      if (!isNaN(num) && num >= MIN_MOOD_SCORE && num <= MAX_MOOD_SCORE)
-        return num;
-    }
-
-    // Try keyword mapping from title
-    const text = (title ?? '').toLowerCase();
-    if (
-      text.includes('great') ||
-      text.includes('很好') ||
-      text.includes('开心')
-    )
-      return MOOD_SCORE_GREAT;
-    if (text.includes('good') || text.includes('好') || text.includes('happy'))
-      return MOOD_SCORE_GOOD;
-    if (text.includes('ok') || text.includes('一般') || text.includes('normal'))
-      return MOOD_SCORE_NEUTRAL;
-    if (
-      text.includes('bad') ||
-      text.includes('差') ||
-      text.includes('sad') ||
-      text.includes('低落')
-    )
-      return 2;
-    if (
-      text.includes('terrible') ||
-      text.includes('很差') ||
-      text.includes('awful')
-    )
-      return 1;
-
-    return null;
   }
 }

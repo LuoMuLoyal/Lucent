@@ -549,6 +549,53 @@ describe('RecordCollectorService', () => {
       });
     });
 
+    it('reads structured mood payload and ignores title-only scores', async () => {
+      (dailyRecordReader.listFactsInRange as vi.Mock)
+        // todayRecords
+        .mockResolvedValueOnce([
+          makeRecord({
+            id: 'm2',
+            kind: RecordKind.mood,
+            title: '今天很好',
+            value: null,
+            payload: { moodLevel: 5, moodLabel: 'great' },
+            occurredAt: new Date('2026-07-09T00:00:00.000Z'),
+          }),
+        ])
+        // multiDayRecords
+        .mockResolvedValueOnce([
+          makeRecord({
+            id: 'm1',
+            kind: RecordKind.mood,
+            title: '开心',
+            value: null,
+            payload: null,
+            occurredAt: new Date('2026-07-08T00:00:00.000Z'),
+          }),
+          makeRecord({
+            id: 'm2',
+            kind: RecordKind.mood,
+            title: '今天很好',
+            value: null,
+            payload: { moodLevel: 5, moodLabel: 'great' },
+            occurredAt: new Date('2026-07-09T00:00:00.000Z'),
+          }),
+        ]);
+      mockSettings(8);
+
+      const signals = await service.collect('user-1', '2026-07-09');
+
+      const mood = signals.find((s) => s.kind === 'mood_trend');
+      expect(mood).toBeDefined();
+      expect(mood!.payload).toMatchObject({
+        consecutiveDays: 1,
+        observedValue: 5,
+      });
+      expect(mood!.payload['dailyMoods']).toEqual([
+        { date: '2026-07-09', moodScore: 5, label: '今天很好' },
+      ]);
+    });
+
     it('does not include unparseable mood records in mood_trend', async () => {
       (dailyRecordReader.listFactsInRange as vi.Mock)
         // todayRecords

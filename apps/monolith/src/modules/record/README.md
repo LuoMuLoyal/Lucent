@@ -69,9 +69,9 @@ x-lucent-owner: backend
   `LlmCommonModule`(common barrel)、`HealthEventsModule`。
 - 被引用:exports `DailyRecordsService`、`DailyRecordCandidatesService`、
   `DailyRecordReaderPort`、`MealAnalysisSweeperService`、餐食回收常量
-  (`MEAL_ANALYSIS_REAP_CRON` / `MEAL_ANALYSIS_REAP_JOB_NAME`) 与
-  `parseMealRecordPayload`;barrel 消费方 `assistant`、`reports`、
-  `analysis`、`suggestion`、`common/queue`(cron-jobs 调 sweeper)。
+  (`MEAL_ANALYSIS_REAP_CRON` / `MEAL_ANALYSIS_REAP_JOB_NAME`)、
+  `parseMealRecordPayload` 与 `parseMoodScore` / `moodLabelForScore`；barrel 消费方
+  `assistant`、`reports`、`analysis`、`suggestion`、`common/queue`(cron-jobs 调 sweeper)。
 - 队列名不写死:本模块只从 `common/queue/queue-names.ts` 的 `QUEUE_NAMES`
   派生出 `MEAL_ANALYSIS_QUEUE_NAME`(`constants/meal-analysis.constants.ts`),
   新增/改名队列必须先登记进 `QUEUE_NAMES`。
@@ -80,7 +80,9 @@ x-lucent-owner: backend
 
 - `domain/record/` — `DailyRecord` 聚合根（归属判定、payload 形状不变量）、
   `record-kind.ts`（领域 kind 词表，与 Prisma enum 逐字一致）、`occurred-at.ts`
-  （日期值对象）、`record-row.ts`（行投影）、`records.ts`（写侧仓储端口）。
+  （日期值对象）、`record-row.ts`（行投影）、`records.ts`（写侧仓储端口）、
+  `mood-score.ts`（情绪 1–5 分唯一解析：只读结构化 `payload.moodLevel` /
+  `payload.moodLabel` 与数字 `value`，不读 `title`）。
 - `domain/meal/` — 餐食分析值对象与规范化规则（`meal-analysis.ts`）、
   封闭维度词表（`meal-facets.ts`）、分析管线载入端口（`meal-analyses.ts`）。
   **无外部依赖**：契约校验是手写判定（zod 版本留在 adapters 供 OpenAPI 使用）。

@@ -79,7 +79,8 @@ clinic-summary/shares/:shareId`（撤销，204）/ `POST clinic-summary/export/a
 - `clinic-summary/share-access.ts` — 分享可达性谓词（未撤销且未过期）。
 - `clinic-summary/share-scope.ts` — 分享范围校验。
 - `dashboard/query-reasons.ts` — 「为什么这个指标缺测」的原因码。
-- `dashboard/dimension-values.ts` — mood/symptom 记录形状到维度值的纯解析投影。
+- `dashboard/dimension-values.ts` — symptom 记录形状到维度值的纯解析投影；
+  mood 评分经 `record` 的 `parseMoodScore` 读取。
 - `dashboard/insight-feedback.ts` — 反馈目标类型/取值词表与稳定 insight id
   校验。
 

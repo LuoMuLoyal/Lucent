@@ -3,14 +3,14 @@ import { RecordKind } from '#generated/prisma/client.js';
 import {
   DailyRecordReaderPort,
   parseMealRecordPayload,
-  type DailyRecordFact,
+  parseMoodScore,
 } from '../../../record/index.js';
+import type { DailyRecordFact } from '../../../record/index.js';
 import {
   FETCH_WINDOW_DAYS,
   RECENT_WINDOW_DAYS,
   aggregateDimension,
   isTriggerDimension,
-  parseMoodScore,
   shouldTriggerDimension,
   type TriggerDimension,
   type TriggerRecord,
@@ -123,7 +123,7 @@ function dimensionValue(
       return typeof minutes === 'number' && minutes > 0 ? minutes : null;
     }
     case 'mood':
-      return parseMoodScore(fact.value, fact.title);
+      return parseMoodScore({ value: fact.value, payload: fact.payload });
     case 'meal': {
       const payload = parseMealRecordPayload(fact.payload);
       return payload.mealAnalysis?.analysisStatus === 'analyzed' ? 1 : null;

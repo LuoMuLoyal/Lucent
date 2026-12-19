@@ -146,6 +146,8 @@ facet kind 在上游仍存在」。它与规则侧的行为测试**缺一不可*
 - `services/collectors/` — 4 个信号采集器(用药/日报/档案/健康事件)。日报采集器
   产出的饮食信号 `diet_facets` 只读餐食分析的 `facets` 与投影列(见
   [record README](../record/README.md))：**不从 title/note 文本猜语义**。
+  `mood_trend` 的逐条评分同样只经 `record` 的 `parseMoodScore` 读结构化
+  `payload.moodLevel` / `moodLabel` 或数字 `value`，不按标题关键词猜分。
 - 规则中的 `diet_imbalance`(lifestyle)消费 `diet_facets`：同一饮食维度在窗口内至少
   两天值得留意才给候选，`high` 侧看 fried/sugar/sodium/fat/portion/carb，
   `low` 侧看 vegetable/fruit/protein。

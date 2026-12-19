@@ -24,7 +24,10 @@ import {
 import { DailyRecordReaderPort } from '../../../record/index.js';
 import { DoseLogEntryReaderPort } from '../../../dose/index.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
-import { parseMealRecordPayload } from '../../../record/index.js';
+import {
+  parseMealRecordPayload,
+  parseMoodScore,
+} from '../../../record/index.js';
 import {
   REPORT_RANGE_CUSTOM,
   REPORT_RANGE_LAST_30_DAYS,
@@ -42,10 +45,7 @@ import {
   REPORT_QUERY_REASON,
   type ReportQueryReason,
 } from '../../domain/dashboard/query-reasons.js';
-import {
-  parseMoodScore,
-  parseSymptomSeverityScore,
-} from '../../domain/dashboard/dimension-values.js';
+import { parseSymptomSeverityScore } from '../../domain/dashboard/dimension-values.js';
 
 const DAY_MS = 86_400_000;
 
@@ -321,7 +321,6 @@ export class ReportsContextService implements DashboardContextPort {
       if (record.kind !== RecordKind.mood) continue;
       const score = parseMoodScore({
         value: record.value,
-        title: record.title ?? null,
         payload: record.payload,
       });
       if (score == null) continue;
