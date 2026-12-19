@@ -222,11 +222,6 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 
 以下工作仍未完成，但曾从本文件消失、只剩模块 README / 代码注释引用：
 
-### 环境快照接入真实天气 API
-
-当前 `environment` 为静态快照（`dataSource: 'static'`）。外部数据源接入时保持同一契约，
-切 `dataSource: 'live'`。见 `modules/environment/README.md`。
-
 ### 餐食分析模型面中文标签
 
 `analysis-context.ts` 的 `MEAL_*` 字符串面向模型、故意未做 i18n（facts JSON 与英文
