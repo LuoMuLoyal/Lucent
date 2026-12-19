@@ -1519,7 +1519,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** Get static environment snapshot reference data */
+        /** Get environment snapshot reference or live weather data */
         get: operations["getSnapshot"];
         put?: never;
         post?: never;
@@ -7491,7 +7491,7 @@ export type components = {
             pollen: components["schemas"]["EnvironmentSnapshotResponsePollen"];
             regionHint: string | null;
             temperature: components["schemas"]["EnvironmentSnapshotResponseTemperature"];
-            /** @description ISO-8601 timestamp for the static reference data refresh. */
+            /** @description ISO-8601 timestamp of the snapshot data (provider report time when live). */
             updatedAt: string;
             uv: components["schemas"]["EnvironmentSnapshotResponseUv"];
         };
@@ -16371,7 +16371,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Static environment snapshot reference data. */
+            /** @description Environment snapshot data; dataSource is live when Amap weather succeeded, otherwise static reference data. */
             200: {
                 headers: {
                     [name: string]: unknown;
