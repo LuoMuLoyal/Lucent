@@ -106,6 +106,8 @@ model User {
   runnerDevices                  RunnerDevice[]
   runnerPairingCodes             RunnerPairingCode[]
   plans                          Plan[]
+  labReports                     LabReport[]
+  labResults                     LabResult[]
 
   // status index removed — no runtime query filters by status; PK serves all lookups
   @@map("users")
