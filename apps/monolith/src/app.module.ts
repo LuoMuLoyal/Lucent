@@ -42,6 +42,7 @@ import { RedisModule } from './common/redis/redis.module.js';
 import { MedicinesModule } from './modules/medicines/medicines.module.js';
 import { RecordModule } from './modules/record/record.module.js';
 import { TrailModule } from './modules/trail/trail.module.js';
+import { PlanModule } from './modules/plan/plan.module.js';
 import { DoseModule } from './modules/dose/dose.module.js';
 import { HealthEventsModule } from './modules/health-events/health-events.module.js';
 import { ReminderModule } from './modules/reminder/reminder.module.js';
@@ -188,6 +189,8 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     LayoutsModule,
     // 运动轨迹是独立资源线：`/api/v1/trails`（按 record id 定位隶属轨迹）。
     TrailModule,
+    // `/api/v1/plans` 独立资源线。
+    PlanModule,
     PluginsModule,
     ChannelsModule,
     ConnectorsModule,
