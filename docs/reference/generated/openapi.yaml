@@ -7939,6 +7939,613 @@ paths:
       summary: Delete the GPS trail of an activity record
       tags:
         - Trails
+  /api/v1/plans:
+    get:
+      operationId: listPlans
+      parameters:
+        - name: active
+          required: false
+          in: query
+          description: Filter by active state.
+          schema:
+            description: Filter by active state.
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: limit
+          required: false
+          in: query
+          description: Maximum plans to return (1-50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            description: Maximum plans to return (1-50).
+      responses:
+        "200":
+          description: The caller meal plans.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanListResponse"
+      security:
+        - access-token: []
+      summary: List meal plans
+      tags:
+        - Plans
+    post:
+      operationId: createPlan
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlanRequest"
+      responses:
+        "201":
+          description: The created meal plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanResponse"
+      security:
+        - access-token: []
+      summary: Create a meal plan
+      tags:
+        - Plans
+  /api/v1/plans/{id}:
+    get:
+      operationId: getPlan
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The meal plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanResponse"
+        "404":
+          description: Plan not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Get a meal plan
+      tags:
+        - Plans
+    patch:
+      operationId: updatePlan
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePlanRequest"
+      responses:
+        "200":
+          description: The updated meal plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanResponse"
+        "404":
+          description: Plan not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Update a meal plan
+      tags:
+        - Plans
+    delete:
+      operationId: deletePlan
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Plan deleted.
+        "404":
+          description: Plan not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Delete a meal plan
+      tags:
+        - Plans
+  /api/v1/labs:
+    get:
+      operationId: listLabs
+      parameters:
+        - name: from
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: Maximum reports to return (1-50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            description: Maximum reports to return (1-50).
+      responses:
+        "200":
+          description: The caller lab reports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabListResponse"
+      security:
+        - access-token: []
+      summary: List lab reports
+      tags:
+        - Labs
+    post:
+      operationId: createLab
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLabRequest"
+      responses:
+        "201":
+          description: The created lab report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabReportResponse"
+      security:
+        - access-token: []
+      summary: Create a lab report
+      tags:
+        - Labs
+  /api/v1/labs/trends:
+    get:
+      operationId: listLabTrends
+      parameters:
+        - name: from
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: name
+          required: false
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+        - name: limit
+          required: false
+          in: query
+          description: Maximum series to return (1-50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            description: Maximum series to return (1-50).
+      responses:
+        "200":
+          description: Grouped biomarker series.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabTrendResponse"
+      security:
+        - access-token: []
+      summary: List biomarker trends across reports
+      tags:
+        - Labs
+  /api/v1/labs/{id}:
+    get:
+      operationId: getLab
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The lab report with results.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabReportResponse"
+        "404":
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Get a lab report
+      tags:
+        - Labs
+    patch:
+      operationId: updateLab
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLabRequest"
+      responses:
+        "200":
+          description: The updated lab report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabReportResponse"
+        "404":
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Update a lab report or replace its results
+      tags:
+        - Labs
+    delete:
+      operationId: deleteLab
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Report deleted.
+        "404":
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Delete a lab report
+      tags:
+        - Labs
+  /api/v1/meds/stock:
+    get:
+      operationId: listStock
+      parameters: []
+      responses:
+        "200":
+          description: Current medicines with stock data.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockListResponse"
+      security:
+        - access-token: []
+      summary: List current medicine stock
+      tags:
+        - Meds
+  /api/v1/meds/stock/{medId}:
+    put:
+      operationId: saveStock
+      parameters:
+        - name: medId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveStockRequest"
+      responses:
+        "200":
+          description: The saved stock row.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItem"
+        "404":
+          description: Medicine not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Save medicine stock
+      tags:
+        - Meds
+    delete:
+      operationId: deleteStock
+      parameters:
+        - name: medId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Stock cleared.
+      security:
+        - access-token: []
+      summary: Clear medicine stock
+      tags:
+        - Meds
+  /api/v1/meds/taper/{medId}:
+    get:
+      operationId: getTaper
+      parameters:
+        - name: medId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The taper plan (empty when absent).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaperResponse"
+      security:
+        - access-token: []
+      summary: Get a medicine taper plan
+      tags:
+        - Meds
+    put:
+      operationId: saveTaper
+      parameters:
+        - name: medId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveTaperRequest"
+      responses:
+        "200":
+          description: The saved taper plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaperResponse"
+        "404":
+          description: Medicine not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Save a medicine taper plan
+      tags:
+        - Meds
+    delete:
+      operationId: deleteTaper
+      parameters:
+        - name: medId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Taper plan deleted.
+      security:
+        - access-token: []
+      summary: Delete a medicine taper plan
+      tags:
+        - Meds
+  /api/v1/meds/history:
+    get:
+      operationId: getDoseHistory
+      parameters:
+        - name: month
+          required: true
+          in: query
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        "200":
+          description: Dose history for the month.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoseHistoryResponse"
+      security:
+        - access-token: []
+      summary: Monthly dose-log history grouped by day
+      tags:
+        - Meds
+  /api/v1/cycle:
+    get:
+      operationId: listCycle
+      parameters:
+        - name: from
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: The caller cycle events.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleListResponse"
+      security:
+        - access-token: []
+      summary: List cycle events in a date range
+      tags:
+        - Cycle
+    post:
+      operationId: createCycle
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCycleRequest"
+      responses:
+        "201":
+          description: The created cycle event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+      security:
+        - access-token: []
+      summary: Create a cycle event
+      tags:
+        - Cycle
+  /api/v1/cycle/{id}:
+    get:
+      operationId: getCycle
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The cycle event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+        "404":
+          description: Cycle event not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Get a cycle event
+      tags:
+        - Cycle
+    patch:
+      operationId: updateCycle
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCycleRequest"
+      responses:
+        "200":
+          description: The updated cycle event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+        "404":
+          description: Cycle event not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Update a cycle event
+      tags:
+        - Cycle
+    delete:
+      operationId: deleteCycle
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Cycle event deleted.
+        "404":
+          description: Cycle event not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetailsDto"
+      security:
+        - access-token: []
+      summary: Delete a cycle event
+      tags:
+        - Cycle
   /api/v1/channels/directory:
     get:
       operationId: listChannelDirectory
@@ -13283,6 +13890,304 @@ components:
         - createdAt
         - updatedAt
       additionalProperties: false
+    PlanListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanListResponseItems"
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - items
+        - total
+      additionalProperties: false
+    PlanResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        goal:
+          nullable: true
+          type: string
+        subtitle:
+          nullable: true
+          type: string
+        calories:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        days:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        mealsPerDay:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        proteinG:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        carbsG:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fatG:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        tags:
+          type: array
+          items:
+            type: string
+        difficulty:
+          nullable: true
+          type: string
+        active:
+          type: boolean
+        day:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - goal
+        - subtitle
+        - calories
+        - days
+        - mealsPerDay
+        - proteinG
+        - carbsG
+        - fatG
+        - tags
+        - difficulty
+        - active
+        - day
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    LabListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabListResponseItems"
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - items
+        - total
+      additionalProperties: false
+    LabTrendResponse:
+      type: object
+      properties:
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabTrendResponseSeries"
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - series
+        - total
+      additionalProperties: false
+    LabReportResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          nullable: true
+          type: string
+        lab:
+          nullable: true
+          type: string
+        occurredAt:
+          type: string
+        note:
+          nullable: true
+          type: string
+        source:
+          nullable: true
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabReportResponseResults"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - type
+        - lab
+        - occurredAt
+        - note
+        - source
+        - results
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    StockListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockListResponseItems"
+      required:
+        - items
+      additionalProperties: false
+    StockItem:
+      type: object
+      properties:
+        medId:
+          type: string
+        name:
+          type: string
+        strength:
+          nullable: true
+          type: string
+        stock:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        refillAt:
+          nullable: true
+          type: string
+        updatedAt:
+          nullable: true
+          type: string
+      required:
+        - medId
+        - name
+        - strength
+        - stock
+        - total
+        - refillAt
+        - updatedAt
+      additionalProperties: false
+    TaperResponse:
+      type: object
+      properties:
+        medId:
+          type: string
+        startDate:
+          nullable: true
+          type: string
+        phases:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaperResponsePhases"
+      required:
+        - medId
+        - startDate
+        - phases
+      additionalProperties: false
+    DoseHistoryResponse:
+      type: object
+      properties:
+        month:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DoseHistoryResponseDays"
+        totals:
+          $ref: "#/components/schemas/DoseHistoryResponseTotals"
+        adherence:
+          nullable: true
+          type: number
+      required:
+        - month
+        - days
+        - totals
+        - adherence
+      additionalProperties: false
+    CycleListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CycleListResponseItems"
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - items
+        - total
+      additionalProperties: false
+    CycleResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+        type:
+          type: string
+          enum:
+            - period
+            - symptoms
+            - intimacy
+            - fertile
+        flow:
+          nullable: true
+          type: string
+        symptoms:
+          type: array
+          items:
+            type: string
+        predicted:
+          type: boolean
+        uncertain:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - date
+        - type
+        - flow
+        - symptoms
+        - predicted
+        - uncertain
+        - createdAt
+        - updatedAt
+      additionalProperties: false
     AccountResponse:
       type: object
       properties:
@@ -16703,6 +17608,326 @@ components:
           description: Ordered trail points (1-5000), non-decreasing timestamps.
       required:
         - points
+      additionalProperties: false
+    CreatePlanRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Plan title.
+        goal:
+          nullable: true
+          description: Plan goal label.
+          type: string
+          minLength: 1
+          maxLength: 40
+        subtitle:
+          nullable: true
+          description: Optional subtitle.
+          type: string
+          minLength: 1
+          maxLength: 120
+        calories:
+          type: integer
+          minimum: 1
+          maximum: 20000
+          description: Daily calorie target.
+        days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Plan duration in days.
+        mealsPerDay:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Meals per day.
+        proteinG:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 2000
+        carbsG:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 2000
+        fatG:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 2000
+        tags:
+          nullable: true
+          maxItems: 10
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+            description: Plan tag.
+        difficulty:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 24
+        active:
+          type: boolean
+        day:
+          type: integer
+          minimum: 1
+          maximum: 365
+      required:
+        - title
+        - calories
+        - days
+        - mealsPerDay
+      additionalProperties: false
+    UpdatePlanRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Plan title.
+        goal:
+          nullable: true
+          description: Plan goal label.
+          type: string
+          minLength: 1
+          maxLength: 40
+        subtitle:
+          nullable: true
+          description: Optional subtitle.
+          type: string
+          minLength: 1
+          maxLength: 120
+        calories:
+          type: integer
+          minimum: 1
+          maximum: 20000
+          description: Daily calorie target.
+        days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Plan duration in days.
+        mealsPerDay:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Meals per day.
+        proteinG:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 2000
+        carbsG:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 2000
+        fatG:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 2000
+        tags:
+          nullable: true
+          maxItems: 10
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+            description: Plan tag.
+        difficulty:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 24
+        active:
+          type: boolean
+        day:
+          type: integer
+          minimum: 1
+          maximum: 365
+      additionalProperties: false
+    CreateLabRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        type:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 32
+        lab:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        occurredAt:
+          type: string
+        note:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 500
+        source:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 32
+        results:
+          maxItems: 200
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateLabRequestResults"
+      required:
+        - title
+        - occurredAt
+      additionalProperties: false
+    UpdateLabRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        type:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 32
+        lab:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        occurredAt:
+          type: string
+        note:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 500
+        source:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 32
+        results:
+          maxItems: 200
+          type: array
+          items:
+            $ref: "#/components/schemas/UpdateLabRequestResults"
+      additionalProperties: false
+    SaveStockRequest:
+      type: object
+      properties:
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        total:
+          nullable: true
+          type: integer
+          minimum: 0
+          maximum: 100000
+        refillAt:
+          nullable: true
+          type: string
+      required:
+        - stock
+      additionalProperties: false
+    SaveTaperRequest:
+      type: object
+      properties:
+        startDate:
+          type: string
+        phases:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            $ref: "#/components/schemas/SaveTaperRequestPhases"
+      required:
+        - startDate
+        - phases
+      additionalProperties: false
+    CreateCycleRequest:
+      type: object
+      properties:
+        date:
+          type: string
+        type:
+          type: string
+          enum:
+            - period
+            - symptoms
+            - intimacy
+            - fertile
+        flow:
+          nullable: true
+          type: string
+          enum:
+            - none
+            - light
+            - medium
+            - heavy
+        symptoms:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        predicted:
+          type: boolean
+        uncertain:
+          type: boolean
+      required:
+        - date
+        - type
+      additionalProperties: false
+    UpdateCycleRequest:
+      type: object
+      properties:
+        date:
+          type: string
+        type:
+          type: string
+          enum:
+            - period
+            - symptoms
+            - intimacy
+            - fertile
+        flow:
+          nullable: true
+          type: string
+          enum:
+            - none
+            - light
+            - medium
+            - heavy
+        symptoms:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        predicted:
+          type: boolean
+        uncertain:
+          type: boolean
       additionalProperties: false
     CreateChannelPairingCodeRequest:
       type: object
@@ -26138,6 +27363,378 @@ components:
         - altitudeM
         - speedMps
       additionalProperties: false
+    PlanListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        goal:
+          nullable: true
+          type: string
+        subtitle:
+          nullable: true
+          type: string
+        calories:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        days:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        mealsPerDay:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        proteinG:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        carbsG:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fatG:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        tags:
+          type: array
+          items:
+            type: string
+        difficulty:
+          nullable: true
+          type: string
+        active:
+          type: boolean
+        day:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - goal
+        - subtitle
+        - calories
+        - days
+        - mealsPerDay
+        - proteinG
+        - carbsG
+        - fatG
+        - tags
+        - difficulty
+        - active
+        - day
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    LabListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          nullable: true
+          type: string
+        lab:
+          nullable: true
+          type: string
+        occurredAt:
+          type: string
+        source:
+          nullable: true
+          type: string
+        resultCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - type
+        - lab
+        - occurredAt
+        - source
+        - resultCount
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    LabTrendResponseSeries:
+      type: object
+      properties:
+        name:
+          type: string
+        unit:
+          nullable: true
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabTrendResponseSeriesPoints"
+      required:
+        - name
+        - unit
+        - points
+      additionalProperties: false
+    LabTrendResponseSeriesPoints:
+      type: object
+      properties:
+        reportId:
+          type: string
+        occurredAt:
+          type: string
+        value:
+          type: number
+        flag:
+          type: string
+          enum:
+            - low
+            - normal
+            - high
+            - unknown
+        low:
+          nullable: true
+          type: number
+        high:
+          nullable: true
+          type: number
+        rangeText:
+          nullable: true
+          type: string
+        delta:
+          nullable: true
+          type: number
+        deltaPct:
+          nullable: true
+          type: number
+      required:
+        - reportId
+        - occurredAt
+        - value
+        - flag
+        - low
+        - high
+        - rangeText
+        - delta
+        - deltaPct
+      additionalProperties: false
+    LabReportResponseResults:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        value:
+          nullable: true
+          type: number
+        text:
+          nullable: true
+          type: string
+        unit:
+          nullable: true
+          type: string
+        low:
+          nullable: true
+          type: number
+        high:
+          nullable: true
+          type: number
+        rangeText:
+          nullable: true
+          type: string
+        flag:
+          type: string
+          enum:
+            - low
+            - normal
+            - high
+            - unknown
+        position:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - id
+        - name
+        - value
+        - text
+        - unit
+        - low
+        - high
+        - rangeText
+        - flag
+        - position
+      additionalProperties: false
+    StockListResponseItems:
+      type: object
+      properties:
+        medId:
+          type: string
+        name:
+          type: string
+        strength:
+          nullable: true
+          type: string
+        stock:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        refillAt:
+          nullable: true
+          type: string
+        updatedAt:
+          nullable: true
+          type: string
+      required:
+        - medId
+        - name
+        - strength
+        - stock
+        - total
+        - refillAt
+        - updatedAt
+      additionalProperties: false
+    TaperResponsePhases:
+      type: object
+      properties:
+        dose:
+          type: number
+        unit:
+          type: string
+        days:
+          nullable: true
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        startDate:
+          nullable: true
+          type: string
+        endDate:
+          nullable: true
+          type: string
+      required:
+        - dose
+        - unit
+        - days
+        - startDate
+        - endDate
+      additionalProperties: false
+    DoseHistoryResponseDays:
+      type: object
+      properties:
+        date:
+          type: string
+        taken:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        skipped:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        missed:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        planned:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - date
+        - taken
+        - skipped
+        - missed
+        - planned
+      additionalProperties: false
+    DoseHistoryResponseTotals:
+      type: object
+      properties:
+        taken:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        skipped:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        missed:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        planned:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - taken
+        - skipped
+        - missed
+        - planned
+      additionalProperties: false
+    CycleListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+        type:
+          type: string
+          enum:
+            - period
+            - symptoms
+            - intimacy
+            - fertile
+        flow:
+          nullable: true
+          type: string
+        symptoms:
+          type: array
+          items:
+            type: string
+        predicted:
+          type: boolean
+        uncertain:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - date
+        - type
+        - flow
+        - symptoms
+        - predicted
+        - uncertain
+        - createdAt
+        - updatedAt
+      additionalProperties: false
     AccountResponseLinkedIdentities:
       type: object
       properties:
@@ -28540,6 +30137,129 @@ components:
         - lat
         - lng
         - timestamp
+      additionalProperties: false
+    CreateLabRequestResults:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        value:
+          nullable: true
+          type: number
+          minimum: -1000000000
+          maximum: 1000000000
+        text:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        unit:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 24
+        low:
+          nullable: true
+          type: number
+          minimum: -1000000000
+          maximum: 1000000000
+        high:
+          nullable: true
+          type: number
+          minimum: -1000000000
+          maximum: 1000000000
+        rangeText:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        flag:
+          type: string
+          enum:
+            - low
+            - normal
+            - high
+            - unknown
+        position:
+          type: integer
+          minimum: 0
+          maximum: 1000
+      required:
+        - name
+      additionalProperties: false
+    UpdateLabRequestResults:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        value:
+          nullable: true
+          type: number
+          minimum: -1000000000
+          maximum: 1000000000
+        text:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        unit:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 24
+        low:
+          nullable: true
+          type: number
+          minimum: -1000000000
+          maximum: 1000000000
+        high:
+          nullable: true
+          type: number
+          minimum: -1000000000
+          maximum: 1000000000
+        rangeText:
+          nullable: true
+          type: string
+          minLength: 1
+          maxLength: 80
+        flag:
+          type: string
+          enum:
+            - low
+            - normal
+            - high
+            - unknown
+        position:
+          type: integer
+          minimum: 0
+          maximum: 1000
+      required:
+        - name
+      additionalProperties: false
+    SaveTaperRequestPhases:
+      type: object
+      properties:
+        dose:
+          type: number
+          minimum: 0.0001
+          maximum: 10000
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 16
+        days:
+          description: Duration in days; null/omitted means ongoing.
+          nullable: true
+          type: integer
+          minimum: 1
+          maximum: 365
+      required:
+        - dose
+        - unit
       additionalProperties: false
     SessionListItemEntry:
       type: object
