@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "typecheck:tests": "tsc --noEmit --runExternalCode -p tsconfig.test.json",
     "test": "bun test",
+    "test:lightrag": "bun test src/api/lightrag.test.ts src/api/lightrag-stream.test.ts src/api/webuiCredentials.test.ts src/api/customization.test.ts src/hooks/useLightragGraph.test.tsx src/components/graph src/utils/graphColor.test.ts src/utils/graphEdgeSafety.test.ts src/utils/entityName.test.ts src/lib/webuiAuthMode.test.ts",
     "favicons:generate": "bun scripts/generate/favicons.ts",
     "sync:docs": "node ../../packages/sync/src/sync-docs.ts",
     "verify:docs": "node ../../packages/sync/src/verify-docs.ts",
