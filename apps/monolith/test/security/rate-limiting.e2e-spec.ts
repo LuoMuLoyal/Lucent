@@ -129,12 +129,10 @@ describe('Security: Rate Limiting (e2e)', () => {
       const email = uniqueEmail('vcode');
 
       // First request should succeed
-      const first = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/send-verification-code')
         .send({ email, scene: 'register' })
         .expect(200);
-
-      void first;
 
       // Immediate second request should hit cooldown
       const second = await request(app.getHttpServer())

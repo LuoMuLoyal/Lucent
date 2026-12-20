@@ -114,14 +114,13 @@ describe('Medication Overview API (e2e)', () => {
   }
 
   async function get(
-    userId?: string,
+    _userId?: string,
   ): Promise<{ status: number; body: OverviewBody }> {
     const response = await request(app.getHttpServer())
       .get(OVERVIEW_PATH)
       .set(AUTH_HEADER, bearer(token));
 
     // userId 参数只用于读断言便利，实际身份永远来自 token。
-    void userId;
     return { status: response.status, body: response.body as OverviewBody };
   }
 

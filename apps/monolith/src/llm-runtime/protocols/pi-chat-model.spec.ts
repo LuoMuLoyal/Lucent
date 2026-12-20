@@ -173,7 +173,7 @@ describe('pi-ai LangChain bridge', () => {
       );
     };
     const imageModel = new PiAiChatModel({ binding, guardedFetch: fakeFetch });
-    for await (const chunk of await imageModel.stream([
+    for await (const _chunk of await imageModel.stream([
       new HumanMessage({
         content: [
           { type: 'text', text: 'describe' },
@@ -184,7 +184,7 @@ describe('pi-ai LangChain bridge', () => {
         ],
       }),
     ])) {
-      void chunk;
+      // Consume the stream to completion.
     }
     expect(bodies[0]).toContain('data:image/png;base64,AAAA');
   });

@@ -59,17 +59,15 @@ describe('Security: Input Fuzzing (e2e)', () => {
 
   describe('POST /api/v1/auth/register — fuzzing', () => {
     it('should reject malformed JSON body', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .set('Content-Type', 'application/json')
         .send('{"email": "not closed')
         .expect(400);
-
-      void res;
     });
 
     it('should reject SQL injection attempt in email', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .send({
           email: "'; DROP TABLE users; --",
@@ -77,25 +75,21 @@ describe('Security: Input Fuzzing (e2e)', () => {
           nickname: 'SQLInjector',
         })
         .expect(400);
-
-      void res;
     });
 
     it('should reject NoSQL injection attempt in email', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .send({
           email: { $gt: '' },
           password: 'LucentE2e!2345',
         })
         .expect(400);
-
-      void res;
     });
 
     it('should reject oversized payload', async () => {
       const hugeString = 'A'.repeat(100_000);
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .send({
           email: 'test@example.com',
@@ -103,20 +97,16 @@ describe('Security: Input Fuzzing (e2e)', () => {
           nickname: hugeString,
         })
         .expect(400);
-
-      void res;
     });
 
     it('should reject null byte injection in email', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .send({
           email: 'test\u0000admin@example.com',
           password: 'LucentE2e!2345',
         })
         .expect(400);
-
-      void res;
     });
 
     it('should reject path traversal in nickname', async () => {
@@ -137,24 +127,20 @@ describe('Security: Input Fuzzing (e2e)', () => {
 
   describe('POST /api/v1/auth/login — fuzzing', () => {
     it('should reject login with empty body', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .send({})
         .expect(400);
-
-      void res;
     });
 
     it('should reject login with wrong types', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .send({
           email: 12345,
           password: false,
         })
         .expect(400);
-
-      void res;
     });
 
     it('should not leak whether email exists (same error for unknown email)', async () => {
@@ -165,8 +151,6 @@ describe('Security: Input Fuzzing (e2e)', () => {
           password: 'LucentE2e!2345',
         })
         .expect(401);
-
-      void res;
 
       // Should not contain stack trace or internal info
       expect(res.body['detail']).not.toContain('Prisma');
@@ -196,7 +180,7 @@ describe('Security: Input Fuzzing (e2e)', () => {
     });
 
     it('should reject invalid date format', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/user/record')
         .set('Authorization', bearer(accessToken))
         .send({
@@ -205,12 +189,10 @@ describe('Security: Input Fuzzing (e2e)', () => {
           payload: { mealType: 'breakfast', items: [] },
         })
         .expect(400);
-
-      void res;
     });
 
     it('should reject invalid kind enum', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/user/record')
         .set('Authorization', bearer(accessToken))
         .send({
@@ -219,24 +201,20 @@ describe('Security: Input Fuzzing (e2e)', () => {
           payload: {},
         })
         .expect(400);
-
-      void res;
     });
   });
 
   describe('PATCH /api/v1/user/context/allergies/:id — fuzzing', () => {
     it('should reject invalid UUID format', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .patch('/api/v1/user/context/allergies/not-a-uuid')
         .set('Authorization', bearer(accessToken))
         .send({ label: 'Test' })
         .expect(400);
-
-      void res;
     });
 
     it('should reject invalid allergy severity enum', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/v1/user/context/allergies')
         .set('Authorization', bearer(accessToken))
         .send({
@@ -245,37 +223,29 @@ describe('Security: Input Fuzzing (e2e)', () => {
           severity: 'EXTREME_DANGER',
         })
         .expect(400);
-
-      void res;
     });
   });
 
   describe('GET /api/v1/medicines — fuzzing', () => {
     it('should reject negative page number', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/api/v1/medicines')
         .query({ q: 'test', page: -1, pageSize: 10 })
         .expect(400);
-
-      void res;
     });
 
     it('should reject oversized page size', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/api/v1/medicines')
         .query({ q: 'test', page: 1, pageSize: 99999 })
         .expect(400);
-
-      void res;
     });
 
     it('should handle SQL injection in search query', async () => {
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/api/v1/medicines')
         .query({ q: "'; DROP TABLE drugbank_drug; --" })
         .expect(200);
-
-      void res;
 
       // Should return empty results, not crash
     });
@@ -313,12 +283,10 @@ describe('Security: Input Fuzzing (e2e)', () => {
 
     it('should handle extremely long Authorization header', async () => {
       const longToken = 'A'.repeat(10_000);
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/api/v1/account')
         .set('Authorization', `Bearer ${longToken}`)
         .expect(401);
-
-      void res;
     });
   });
 
