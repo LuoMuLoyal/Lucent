@@ -32,6 +32,18 @@ export {
   toObservedWaterMetric,
   WATER_TARGET_ML_PER_COUNT,
 } from './helpers/metrics/water-metric.js';
+export { parseUnit, UnitConverter } from './helpers/metrics/health-units.js';
+export type {
+  BloodGlucoseUnit,
+  DecimalInput,
+  EnergyUnit,
+  LengthUnit,
+  MassUnit,
+  SpeedUnit,
+  TemperatureUnit,
+  Unit,
+  VolumeUnit,
+} from './helpers/metrics/health-units.js';
 export type {
   ParsedWaterMetric,
   WaterMetricInput,
