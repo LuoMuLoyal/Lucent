@@ -7,8 +7,8 @@
     "en-US": "Cycle tracking kit"
   },
   "description": {
-    "zh-CN": "在记录页组件目录中提供周期日历、症状标签与经期流量选择器。",
-    "en-US": "Adds a cycle calendar, symptom chips, and period flow picker to the Record catalog."
+    "zh-CN": "在记录页组件目录中提供周期阶段卡、周期日历、症状标签与经期流量选择器。",
+    "en-US": "Adds cycle phase cards, a cycle calendar, symptom chips, and a period flow picker to the Record catalog."
   },
   "publisher": { "id": "luminous", "tier": "official" },
   "kind": "builtin",
@@ -32,6 +32,11 @@
   "network": { "allowedDomains": [] },
   "contributes": {
     "components": [
+      {
+        "id": "cycle.phase_cards",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
       {
         "id": "cycle.calendar",
         "surfaces": ["record"],

@@ -7,8 +7,8 @@
     "en-US": "Medication widgets kit"
   },
   "description": {
-    "zh-CN": "在记录页组件目录中提供药品泡罩板、减量计划时间线与月度服药历史日历。",
-    "en-US": "Adds a blister strip, taper timeline, and monthly dose history calendar to the Record catalog."
+    "zh-CN": "在记录页组件目录中提供药品库存卡、泡罩板、减量计划时间线与月度服药历史日历。",
+    "en-US": "Adds a medicine stock card, blister strip, taper timeline, and monthly dose history calendar to the Record catalog."
   },
   "publisher": {
     "id": "luminous",
@@ -18,15 +18,7 @@
   "host": {
     "pluginApi": "^1",
     "minAppVersion": "0.1.0",
-    "platforms": [
-      "android",
-      "ios",
-      "ohos",
-      "windows",
-      "macos",
-      "linux",
-      "web"
-    ]
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
   },
   "distribution": {
     "removable": true,
@@ -36,9 +28,7 @@
   "permissions": [
     {
       "scope": "record.read",
-      "resources": [
-        "meds"
-      ],
+      "resources": ["meds"],
       "reason": "读取用药库存、减量计划与剂量历史展示组件"
     }
   ],
@@ -49,41 +39,23 @@
     "components": [
       {
         "id": "drug.blister_strip",
-        "surfaces": [
-          "record",
-          "medicine",
-          "today"
-        ],
-        "sizes": [
-          "compact",
-          "regular",
-          "wide"
-        ]
+        "surfaces": ["record", "medicine", "today"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "drug.stock_card",
+        "surfaces": ["record", "medicine", "today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
         "id": "dose.taper_timeline",
-        "surfaces": [
-          "record",
-          "medicine"
-        ],
-        "sizes": [
-          "compact",
-          "regular",
-          "wide"
-        ]
+        "surfaces": ["record", "medicine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
         "id": "dose.history_calendar",
-        "surfaces": [
-          "record",
-          "medicine",
-          "review"
-        ],
-        "sizes": [
-          "compact",
-          "regular",
-          "wide"
-        ]
+        "surfaces": ["record", "medicine", "review"],
+        "sizes": ["compact", "regular", "wide"]
       }
     ]
   },
