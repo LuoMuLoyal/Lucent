@@ -97,7 +97,7 @@ function createMockClient(): MockClient {
 }
 
 // Mock #generated/prisma/client so Prisma.defineExtension is a passthrough
-vi.mock('#generated/prisma/client', () => ({
+vi.mock('#generated/prisma/client.js', () => ({
   Prisma: {
     defineExtension: <T>(fn: T): T => fn,
   },

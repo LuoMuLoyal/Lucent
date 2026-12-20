@@ -203,7 +203,9 @@ describe('ProcessExport', () => {
     const { reportsService, notificationsService, processor } =
       createProcessor();
     reportsService.getDashboard.mockResolvedValue(sampleReport() as never);
-    notificationsService.create.mockRejectedValue(new Error('notify failed'));
+    notificationsService.create.mockImplementation(() => {
+      throw new Error('notify failed');
+    });
 
     await expect(
       processor.process({

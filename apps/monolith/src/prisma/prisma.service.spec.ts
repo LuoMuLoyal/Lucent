@@ -32,7 +32,7 @@ const mockDisconnect = vi.fn().mockResolvedValue(undefined);
 const mockOn = vi.fn();
 const mockExtends = vi.fn().mockReturnValue({});
 
-vi.mock('#generated/prisma/client', () => {
+vi.mock('#generated/prisma/client.js', () => {
   return {
     PrismaClient: class MockPrismaClient {
       constructor(opts: unknown) {
