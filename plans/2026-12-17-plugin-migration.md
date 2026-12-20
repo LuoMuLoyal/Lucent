@@ -57,7 +57,6 @@ title: 插件慢迁移与外部 Flutter 功能借鉴
 | P0             | 已有官方插件                                                 | —                                                           | 保持；只修回归与文档                                                 |
 | P1             | 用药依从性视图（taken/skipped/snoozed → 周/月比率）          | 宿主组件先 → builtin + 可选 layoutTemplates / rules / skill | 数据多在 dose/reminder；缺聚合。新 Widget 先进 review catalog 再挂闸 |
 | P1             | 饮食注意 / food–drug（DrugBank 已有字段）                    | server tool 或 builtin 详情区块闸 + skill                   | 数据在 Lucent；插件只闸展示或暴露 `plugin_*`                         |
-| P1             | 额外 skill 包（补药教练、依从解读）                          | declarative `skills`                                        | 无 UI，扩展 medication-skill 模式                                    |
 | P2             | 剩余药量 / 补药提醒                                          | 宿主库存模型先 → builtin + rules                            | 插件不能单独加 stock schema                                          |
 | P2             | 条码扫码入库（相对 OCR 的确定性路径）                        | builtin（扫码入口闸）                                       | 类似 OCR：宿主实现，插件只 enable                                    |
 | P2             | 检验指标结构化趋势                                           | builtin review 组件 + Lucent 模型                           | 最大空白；插件化只覆盖「可选组件上架」                               |

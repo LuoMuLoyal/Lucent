@@ -60,6 +60,25 @@
       ]
     },
     {
+      "id": "luminous.dose-skills",
+      "name": {
+        "zh-CN": "用药照护技能包",
+        "en-US": "Dose care skills"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.dose-skills/"
+        }
+      ]
+    },
+    {
       "id": "luminous.notes-connector",
       "name": {
         "zh-CN": "笔记 MCP 预设",
