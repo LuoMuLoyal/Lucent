@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.record-quick-layout",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "记录快记布局",
+    "en-US": "Record quick-capture layout"
+  },
+  "description": {
+    "zh-CN": "启用后把「记录」表面换成快记布局（日期条、快捷录入、当日时间线）。关闭不会自动还原你已改过的布局。",
+    "en-US": "Enabling applies a quick-capture Record layout (date bar, quick entry, today's timeline). Disabling does not restore a layout you already customized."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "layout.write",
+      "resources": ["record"],
+      "reason": "将记录页布局替换为快记模板"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "layoutTemplates": [
+      {
+        "id": "record-quick",
+        "surface": "record",
+        "path": "layouts/record-quick.json"
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

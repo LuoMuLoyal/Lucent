@@ -54,9 +54,7 @@ title: 插件慢迁移与外部 Flutter 功能借鉴
 
 | 优先级         | 切片                                                         | 建议形态                                                    | 说明                                                                 |
 | -------------- | ------------------------------------------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| P0             | 已有官方七插件                                               | —                                                           | 保持；只修回归与文档                                                 |
-| P0             | 更多布局包（medicine 专注、review 精简、record 快记）        | declarative `layoutTemplates`                               | 与 `today-focus` 同路；零新 Widget，最便宜的慢迁                     |
-| P0             | medicine 目录里已注册、默认布局未挂的 graph 等卡片           | builtin `components[]` 闸                                   | 仿 `safety-tip`：只做 enable，不搬实现                               |
+| P0             | 已有官方插件                                                 | —                                                           | 保持；只修回归与文档                                                 |
 | P1             | 用药依从性视图（taken/skipped/snoozed → 周/月比率）          | 宿主组件先 → builtin + 可选 layoutTemplates / rules / skill | 数据多在 dose/reminder；缺聚合。新 Widget 先进 review catalog 再挂闸 |
 | P1             | 饮食注意 / food–drug（DrugBank 已有字段）                    | server tool 或 builtin 详情区块闸 + skill                   | 数据在 Lucent；插件只闸展示或暴露 `plugin_*`                         |
 | P1             | 额外 skill 包（补药教练、依从解读）                          | declarative `skills`                                        | 无 UI，扩展 medication-skill 模式                                    |

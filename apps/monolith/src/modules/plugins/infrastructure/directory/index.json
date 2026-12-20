@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T00:00:00.000Z",
+  "generatedAt": "2026-12-20T00:00:00.000Z",
   "plugins": [
     {
       "id": "luminous.safety-tip",
@@ -189,6 +189,25 @@
           "minAppVersion": "0.1.0",
           "pluginApi": "^1",
           "path": "plugins/luminous.review-event-lite/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.record-quick-layout",
+      "name": {
+        "zh-CN": "记录快记布局",
+        "en-US": "Record quick-capture layout"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "declarative",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.record-quick-layout/"
         }
       ]
     },
