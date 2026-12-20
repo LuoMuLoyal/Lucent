@@ -23,10 +23,6 @@
     "typecheck:tools": "bun check --no-script -p scripts/tsconfig.json",
     "lint": "bun lint --no-script --config eslint.config.ts src test --fix",
     "lint:check": "bun lint --no-script --config eslint.config.ts src test --max-warnings=0",
-    "lint:oxlint": "oxlint src test",
-    "lint:oxlint:fix": "oxlint src test --fix",
-    "lint:eslint": "eslint \"{src,test}/**/*.ts\" --ignore-pattern \"generated/**\" --max-warnings=0",
-    "lint:eslint:fix": "eslint \"{src,test}/**/*.ts\" --ignore-pattern \"generated/**\" --fix",
     "arch:check": "node scripts/arch/arch-check-with-baseline.ts",
     "arch:baseline:update": "node scripts/arch/arch-check-with-baseline.ts update",
     "deps:unused": "knip --include dependencies",
@@ -182,7 +178,6 @@
   },
   "devDependencies": {
     "@compodoc/compodoc": "^2.0.0",
-    "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^12.0.17",
@@ -198,8 +193,8 @@
     "@types/semver": "^7.8.0",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",
-    "@vitest/coverage-v8": "^4.1.10",
     "acorn": "^8.18.0",
+    "bun-types": "1.5.0",
     "cross-env": "^10.1.0",
     "dependency-cruiser": "^18.5.0",
     "eslint": "^10.16.0",
@@ -209,11 +204,8 @@
     "jiti": "^2.7.0",
     "knip": "6.41.0",
     "oxlint": "^1.80.0",
-    "prettier": "^3.10.1",
     "supertest": "^7.3.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.20.0",
-    "unplugin-swc": "^2.0.0",
-    "vitest": "^4.1.10"
+    "typescript-eslint": "^8.20.0"
   }
 }

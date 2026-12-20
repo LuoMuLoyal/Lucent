@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/consistent-type-imports */
 
 /**
- * Extends the global `vi` (declared by `vitest/globals`) with type-level
- * members so that `vi.Mock`, `vi.Mocked<T>`, etc. work the same way
+ * Extends the global `vi` (declared by `bun-types/vitest-globals`) with
+ * type-level members so that `vi.Mock`, `vi.Mocked<T>`, etc. work the same way
  * `jest.Mock`, `jest.Mocked<T>` did with `@types/jest`.
  *
  * This allows a straight `jest.` → `vi.` codemod across all test files

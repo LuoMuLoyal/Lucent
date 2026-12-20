@@ -28,7 +28,6 @@ const config: KnipConfig = {
     'dotenv-cli',
     'wait-on',
     '@swc/*',
-    'unplugin-swc',
     // Nest 运行时靠装饰器元数据装配，静态分析看不到注入使用。
     '@nestjs/platform-fastify',
     '@nestjs/swagger',
@@ -45,12 +44,10 @@ const config: KnipConfig = {
     // `langchain` 整包目前无静态 import（实际只用 `@langchain/*` 子包），
     // 属保留项而非死依赖：它与各子包同版本发布，钉住声明可避免子包版本漂移。
     'langchain',
-    // 供 vitest/eslint/ts 配置加载的类型与运行时。
-    'vitest',
-    '@vitest/*',
+    // 供 eslint/ts 配置与测试类型加载的类型与运行时。
+    'bun-types',
     'eslint-*',
     '@eslint/*',
-    'prettier',
     'typescript',
     'oxlint',
   ],
