@@ -5,7 +5,7 @@ description: AI 医疗红线。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-09-20T00:00:00Z'
+  at: '2026-12-20T00:00:00Z'
 x-lucent-owner: backend
 ---
 
