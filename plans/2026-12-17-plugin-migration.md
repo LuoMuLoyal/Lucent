@@ -52,19 +52,18 @@ title: 插件慢迁移与外部 Flutter 功能借鉴
 
 原则：先闸开关与声明式贡献，后抽 Descriptor；**默认布局与五 Tab 壳最后动**。
 
-| 优先级         | 切片                                                         | 建议形态                                                    | 说明                                                                 |
-| -------------- | ------------------------------------------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| P0             | 已有官方插件                                                 | —                                                           | 保持；只修回归与文档                                                 |
-| P1             | 用药依从性视图（taken/skipped/snoozed → 周/月比率）          | 宿主组件先 → builtin + 可选 layoutTemplates / rules / skill | 数据多在 dose/reminder；缺聚合。新 Widget 先进 review catalog 再挂闸 |
-| P1             | 饮食注意 / food–drug（DrugBank 已有字段）                    | server tool 或 builtin 详情区块闸 + skill                   | 数据在 Lucent；插件只闸展示或暴露 `plugin_*`                         |
-| P2             | 剩余药量 / 补药提醒                                          | 宿主库存模型先 → builtin + rules                            | 插件不能单独加 stock schema                                          |
-| P2             | 条码扫码入库（相对 OCR 的确定性路径）                        | builtin（扫码入口闸）                                       | 类似 OCR：宿主实现，插件只 enable                                    |
-| P2             | 检验指标结构化趋势                                           | builtin review 组件 + Lucent 模型                           | 最大空白；插件化只覆盖「可选组件上架」                               |
-| P3             | sleep「插件」                                                | 仅 layout / review 配置                                     | 无独立 `sleep.*` 组件，只有 `ReviewDataKind.sleep`                   |
-| P3             | 默认 today/record/medicine 布局拆为可关布局包                | declarative `layoutTemplates`                               | disable 不回写（沿用 today-focus）                                   |
-| P3             | 更多 lifestyle / 安全 / 低库存规则包                         | declarative `rules`                                         | 仅闸已编译 `ruleIds`                                                 |
-| 不做（本计划） | 核心 reminder 调度、dose CRUD、risk engine、药盒引擎拆出进程 | —                                                           | 仍宿主；至多日后 server tools                                        |
-| 不做（本计划） | 社区 Marketplace、下载可执行 Dart                            | —                                                           | 延期                                                                 |
+| 优先级         | 切片                                                         | 建议形态                                  | 说明                                               |
+| -------------- | ------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------- |
+| P0             | 已有官方插件                                                 | —                                         | 保持；只修回归与文档                               |
+| P1             | 饮食注意 / food–drug（DrugBank 已有字段）                    | server tool 或 builtin 详情区块闸 + skill | 数据在 Lucent；插件只闸展示或暴露 `plugin_*`       |
+| P2             | 剩余药量 / 补药提醒                                          | 宿主库存模型先 → builtin + rules          | 插件不能单独加 stock schema                        |
+| P2             | 条码扫码入库（相对 OCR 的确定性路径）                        | builtin（扫码入口闸）                     | 类似 OCR：宿主实现，插件只 enable                  |
+| P2             | 检验指标结构化趋势                                           | builtin review 组件 + Lucent 模型         | 最大空白；插件化只覆盖「可选组件上架」             |
+| P3             | sleep「插件」                                                | 仅 layout / review 配置                   | 无独立 `sleep.*` 组件，只有 `ReviewDataKind.sleep` |
+| P3             | 默认 today/record/medicine 布局拆为可关布局包                | declarative `layoutTemplates`             | disable 不回写（沿用 today-focus）                 |
+| P3             | 更多 lifestyle / 安全 / 低库存规则包                         | declarative `rules`                       | 仅闸已编译 `ruleIds`                               |
+| 不做（本计划） | 核心 reminder 调度、dose CRUD、risk engine、药盒引擎拆出进程 | —                                         | 仍宿主；至多日后 server tools                      |
+| 不做（本计划） | 社区 Marketplace、下载可执行 Dart                            | —                                         | 延期                                               |
 
 验收（每个切片独立）：
 

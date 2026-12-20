@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.adherence",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药依从",
+    "en-US": "Dose adherence"
+  },
+  "description": {
+    "zh-CN": "在回顾页组件目录中提供近 7 天与本月用药依从卡片，可自行编排进布局。",
+    "en-US": "Adds a rolling 7-day and current-month dose adherence card to the review catalog for custom layouts."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "medicine.read",
+      "resources": ["dose-logs"],
+      "reason": "读取用药打卡记录计算依从率"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "components": [
+      {
+        "id": "dose.adherence",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}

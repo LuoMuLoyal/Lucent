@@ -212,6 +212,25 @@
       ]
     },
     {
+      "id": "luminous.adherence",
+      "name": {
+        "zh-CN": "用药依从",
+        "en-US": "Dose adherence"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.adherence/"
+        }
+      ]
+    },
+    {
       "id": "luminous.record-quick-layout",
       "name": {
         "zh-CN": "记录快记布局",
