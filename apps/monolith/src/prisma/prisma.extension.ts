@@ -37,6 +37,18 @@ function withNonDeletedFilter<W>(where: W | undefined): W {
   return { ...(where ?? {}), deletedAt: null } as W;
 }
 
+/**
+ * Same as `withNonDeletedFilter`, but for models whose unique lookups require
+ * a `WhereUniqueInput` that keeps its unique-field discriminant after the
+ * spread. Generic `T & { deletedAt: null }` preserves the original union so
+ * both TypeScript 6 and Bun's TypeScript 7.1 checker accept it.
+ */
+function withNonDeletedUniqueFilter<T extends object>(
+  where: T,
+): T & { deletedAt: null } {
+  return { ...where, deletedAt: null };
+}
+
 // ──────────────────────────────────────────────────────────────────────────
 //  Extension definition
 // ──────────────────────────────────────────────────────────────────────────
@@ -64,18 +76,12 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
           findUnique: (args: Prisma.UserFindUniqueArgs) =>
             client.user.findUnique({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           findUniqueOrThrow: (args: Prisma.UserFindUniqueOrThrowArgs) =>
             client.user.findUniqueOrThrow({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           count: (args?: Prisma.UserCountArgs) =>
             client.user.count({
@@ -104,18 +110,12 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
           findUnique: (args: Prisma.UserRecordFindUniqueArgs) =>
             client.userRecord.findUnique({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           findUniqueOrThrow: (args: Prisma.UserRecordFindUniqueOrThrowArgs) =>
             client.userRecord.findUniqueOrThrow({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           count: (args?: Prisma.UserRecordCountArgs) =>
             client.userRecord.count({
@@ -144,18 +144,12 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
           findUnique: (args: Prisma.UserReminderFindUniqueArgs) =>
             client.userReminder.findUnique({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           findUniqueOrThrow: (args: Prisma.UserReminderFindUniqueOrThrowArgs) =>
             client.userReminder.findUniqueOrThrow({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           count: (args?: Prisma.UserReminderCountArgs) =>
             client.userReminder.count({
@@ -184,18 +178,12 @@ export const softDeleteExtension = Prisma.defineExtension((client) => {
           findUnique: (args: Prisma.UserDoseLogFindUniqueArgs) =>
             client.userDoseLog.findUnique({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           findUniqueOrThrow: (args: Prisma.UserDoseLogFindUniqueOrThrowArgs) =>
             client.userDoseLog.findUniqueOrThrow({
               ...args,
-              where: {
-                ...args.where,
-                deletedAt: null,
-              },
+              where: withNonDeletedUniqueFilter(args.where),
             }),
           count: (args?: Prisma.UserDoseLogCountArgs) =>
             client.userDoseLog.count({
