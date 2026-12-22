@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.dose-skills",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药照护技能包",
+    "en-US": "Dose care skills"
+  },
+  "description": {
+    "zh-CN": "向助手注入补药规划与依从解读两项技能（SKILL.md）。启用后同步到你的技能列表。",
+    "en-US": "Adds refill planning and adherence-explainer skills (SKILL.md) to the assistant. Enabling syncs them into your skills list."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "declarative",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "assistant.skills",
+      "resources": ["refill-coach", "adherence-coach"],
+      "reason": "安装并启用补药与依从解读技能"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "skills": [
+      { "path": "skills/refill-coach/SKILL.md" },
+      { "path": "skills/adherence-coach/SKILL.md" }
+    ]
+  },
+  "dependencies": { "plugins": [] }
+}
