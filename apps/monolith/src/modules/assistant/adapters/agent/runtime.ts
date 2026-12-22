@@ -620,7 +620,6 @@ export class AssistantRuntimeService {
     const createTurnModel = (): BaseChatModel =>
       turnChatModel ??
       this.llmRuntimeService.createChatModel('chat', CHAT_MODEL_OPTIONS);
-    void turnBinding;
     const checkpointer =
       this.checkpointerService.getSaver() as BaseCheckpointSaver | null;
     // HITL review (interrupt + confirm) only makes sense for a persisted

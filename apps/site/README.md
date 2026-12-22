@@ -119,9 +119,9 @@ copy and the stored body text.
 - `source.config.ts` sets `fallbackLanguage: 'plaintext'` for code blocks. The
   synced documents use language identifiers shiki does not ship, and an unknown
   one fails the entire build rather than the block.
-- **The script suite is `bun:test`, and bun is not installed here.** `pnpm test`
-  does not run; the 105 test files under `src/` are type-checkable only. Moving
-  them to a runner the repository actually has is open work.
+- **The test suite is `bun:test`.** LightRAG's API and graph tests run under
+  Bun 1.5 via `pnpm --filter @lucent/site test:lightrag`; the remaining site
+  component tests under `src/` are not yet green.
 
 ## Third-party code
 

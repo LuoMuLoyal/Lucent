@@ -53,7 +53,7 @@ export function buildMechanismOutcome(
     return { status: 'notFound' };
   }
 
-  const [primary, secondary] = ids as [string, string];
+  const [, secondary] = ids as [string, string];
   const relevant = lookup.value.filter(
     (path) => path.otherDrugId === secondary && path.enzymeGene !== '',
   );
@@ -79,10 +79,6 @@ export function buildMechanismOutcome(
       });
     }
   }
-
-  // 防御 `primary` 未使用：上面的配对里 primary 由查询参数限定，
-  // 这里显式断言避免 lint 认为它多余（同时让意图可读）。
-  void primary;
 
   return {
     status: 'ok',

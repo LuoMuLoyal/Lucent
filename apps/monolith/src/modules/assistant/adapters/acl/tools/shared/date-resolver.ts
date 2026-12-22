@@ -34,14 +34,33 @@ export function resolveSingleDate(
   // - Chinese:  6月30日 or 6月30
   // - US slash: 06/30/2026
   // - Short slash (assumes current year): 06/30
-  const datePatterns: RegExp[] = [
-    /(\d{4})-(\d{1,2})-(\d{1,2})/,
-    /(\d{1,2})月(\d{1,2})日?/,
-    /(\d{1,2})\/(\d{1,2})\/(\d{4})/,
-    /(\d{1,2})\/(\d{1,2})/,
+  const datePatterns: Array<{
+    pattern: RegExp;
+    matchedBy:
+      | 'explicit_iso_date'
+      | 'explicit_month_day'
+      | 'explicit_slash_date'
+      | 'explicit_month_day_slash';
+  }> = [
+    {
+      pattern: /(\d{4})-(\d{1,2})-(\d{1,2})/,
+      matchedBy: 'explicit_iso_date',
+    },
+    {
+      pattern: /(\d{1,2})月(\d{1,2})日?/,
+      matchedBy: 'explicit_month_day',
+    },
+    {
+      pattern: /(\d{1,2})\/(\d{1,2})\/(\d{4})/,
+      matchedBy: 'explicit_slash_date',
+    },
+    {
+      pattern: /(\d{1,2})\/(\d{1,2})/,
+      matchedBy: 'explicit_month_day_slash',
+    },
   ];
 
-  for (const pattern of datePatterns) {
+  for (const { pattern, matchedBy } of datePatterns) {
     const match = userMessage.match(pattern);
     if (!match) continue;
 
@@ -73,15 +92,7 @@ export function resolveSingleDate(
     }
 
     const dateString = formatDateOnly(date);
-    const matchedBy =
-      g3 != null && g3.length === 4
-        ? ['explicit_slash_date']
-        : g3 != null
-          ? ['explicit_iso_date']
-          : pattern.source.includes('月')
-            ? ['explicit_month_day']
-            : ['explicit_month_day_slash'];
-    return { date: dateString, matchedBy, ambiguities: [] };
+    return { date: dateString, matchedBy: [matchedBy], ambiguities: [] };
   }
 
   if (/今天|today/i.test(userMessage)) {

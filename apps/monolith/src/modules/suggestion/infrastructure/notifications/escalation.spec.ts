@@ -233,7 +233,9 @@ describe('EscalationService', () => {
   });
 
   it('should return false on notification creation error but keep suggestion marked as notified', async () => {
-    createOrReplaceScopedMock.mockRejectedValue(new Error('DB error'));
+    createOrReplaceScopedMock.mockImplementation(() => {
+      throw new Error('DB error');
+    });
 
     const candidate = buildCandidate();
     const result = await service.escalateIfNeeded(

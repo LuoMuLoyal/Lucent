@@ -117,6 +117,7 @@ describe('Medicines API (e2e)', () => {
     await prisma.drugbankDrug.deleteMany();
     await prisma.cnMedicineProduct.deleteMany();
     await prisma.drugSourceImport.deleteMany();
+    await app.get<Cache>(CACHE_MANAGER).del('medicines:safety-tips:all');
     await app.close();
   });
 
@@ -531,6 +532,10 @@ describe('Medicines API (e2e)', () => {
 
   describe('GET /api/v1/medicines/safety-tips', () => {
     beforeEach(async () => {
+      // Another suite (for example the contract suite) may have cached an
+      // empty list against an empty table; drop it before seeding rows.
+      const cache = app.get<Cache>(CACHE_MANAGER);
+      await cache.del('medicines:safety-tips:all');
       await prisma.medicineSafetyTip.createMany({
         data: [
           {

@@ -145,7 +145,7 @@ There is no analytics on this site and no `wrangler.jsonc`.
 
 ## Open work
 
-- The test suite is `bun:test` and bun is not installed here, so `pnpm test` does
-  not run. Moving the 105 test files to a runner the repository has, and running
-  them in CI, is open.
+- LightRAG's API/graph `bun:test` cases run via
+  `pnpm --filter @lucent/site test:lightrag`; the remaining site component tests
+  still fail on stale expectations and DOM animation errors.
 - A post image has no pipeline: `public/` or an absolute URL only.

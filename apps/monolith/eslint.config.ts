@@ -21,10 +21,7 @@ export default tseslint.config(
       // tsconfig.typecheck.json 的 include 内;若不忽略,编辑器与直接调用
       // eslint 会因 parserOptions.project 报 "does not include this file"。
       'deploy/**',
-      // 根级 vitest 配置文件不在 tsconfig.typecheck.json include 内,
-      // typed-linting 的 parserOptions.project 解析失败;由 oxlint 覆盖
-      'vitest*.config.ts',
-      // 同上:knip 是外部工具配置,不在 tsconfig.typecheck.json 的 include 内
+      // knip 是外部工具配置,不在 tsconfig.typecheck.json 的 include 内
       'knip.config.ts',
       // k6 性能测试脚本运行在 k6 运行时中，不适用 Node.js / TS 类型检查
       'test/performance/**/*.ts',
@@ -57,7 +54,18 @@ export default tseslint.config(
     rules: {
       // ── 类型安全 ──
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-floating-promises': 'error',
+      // Bun's built-in `vitest` typings declare `vi.mock` / `vi.doMock` as
+      // returning `void | Promise<void>`; module mocks are registered at top
+      // level and intentionally not awaited.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        {
+          allowForKnownSafeCalls: [
+            { from: 'package', name: 'mock', package: 'bun-types' },
+            { from: 'package', name: 'doMock', package: 'bun-types' },
+          ],
+        },
+      ],
       '@typescript-eslint/no-unsafe-argument': 'error',
       '@typescript-eslint/no-unsafe-assignment': 'error',
       '@typescript-eslint/no-unsafe-call': 'error',

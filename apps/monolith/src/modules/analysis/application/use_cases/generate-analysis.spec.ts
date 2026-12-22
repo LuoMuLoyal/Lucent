@@ -785,7 +785,9 @@ describe('AnalysisService', () => {
 
     // Make notificationsService.createOrReplaceScoped throw on every call
     const notifySpy = notificationCreateOrReplaceScopedSpy(service);
-    notifySpy.mockRejectedValue(new Error('notification service down'));
+    notifySpy.mockImplementation(() => {
+      throw new Error('notification service down');
+    });
 
     // Should not throw
     const result = await service.generate(

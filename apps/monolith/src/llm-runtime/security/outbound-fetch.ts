@@ -273,7 +273,35 @@ export function createGuardedFetch(
     }
     throw new OutboundTargetBlockedError('too_many_redirects');
   };
-  return guarded;
+  // Bun extends `fetch` with a static `preconnect` helper; Node's type does
+  // not have it. Delegate when the runtime provides it so the wrapper is
+  // assignable to `typeof fetch` on both runtimes.
+  const nativePreconnect = (
+    globalThis.fetch as unknown as {
+      preconnect?: (
+        url: string | URL,
+        options?: {
+          dns?: boolean;
+          tcp?: boolean;
+          http?: boolean;
+          https?: boolean;
+        },
+      ) => void;
+    }
+  ).preconnect;
+  return Object.assign(guarded, {
+    preconnect: (
+      url: string | URL,
+      options?: {
+        dns?: boolean;
+        tcp?: boolean;
+        http?: boolean;
+        https?: boolean;
+      },
+    ): void => {
+      nativePreconnect?.(url, options);
+    },
+  });
 }
 
 function fetchWithManualRedirect(

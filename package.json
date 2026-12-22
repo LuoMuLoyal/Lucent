@@ -24,6 +24,7 @@
     "test:ci": "pnpm --filter monolith test:ci",
     "test:e2e": "pnpm --filter monolith test:e2e",
     "test:e2e:ci": "pnpm --filter monolith test:e2e:ci",
+    "test:lightrag": "pnpm --filter @lucent/site test:lightrag",
     "check": "turbo run check",
     "prisma:generate": "pnpm --filter monolith prisma:generate",
     "db:migrate": "pnpm --filter monolith db:migrate",

@@ -14,6 +14,24 @@ import type {
 
 const EXPORT_PATH = '/api/v1/user/export-requests';
 const TEST_PASSWORD = 'LucentE2e!2345';
+const AUDIT_POLL_TIMEOUT_MS = 3000;
+
+/**
+ * Fire-and-forget audit writes land after the response, so poll until the row
+ * appears instead of asserting immediately.
+ */
+async function waitForAuditLog(
+  ctx: E2eTestContext,
+  where: { userId: string; action: string; resourceId: string },
+) {
+  const deadline = Date.now() + AUDIT_POLL_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const row = await ctx.prisma.auditLog.findFirst({ where });
+    if (row !== null) return row;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return null;
+}
 
 describe('Data Export API (e2e)', () => {
   let ctx: E2eTestContext;
@@ -88,12 +106,10 @@ describe('Data Export API (e2e)', () => {
       expect(data.status).toBeTruthy();
 
       // Verify audit log was written
-      const auditLog = await ctx.prisma.auditLog.findFirst({
-        where: {
-          userId: user.id,
-          action: 'data_export.request',
-          resourceId: data.id,
-        },
+      const auditLog = await waitForAuditLog(ctx, {
+        userId: user.id,
+        action: 'data_export.request',
+        resourceId: data.id,
       });
       expect(auditLog).not.toBeNull();
       expect(auditLog!.resourceType).toBe('data_export');

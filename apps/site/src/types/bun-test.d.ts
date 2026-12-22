@@ -2,14 +2,13 @@
  * Ambient declaration for the `bun:test` module.
  *
  * LightRAG's own test files import from `bun:test` because upstream runs them
- * with Bun. Those files are vendored verbatim for fidelity, but this site has
- * no Bun runtime and does not run them, so the tests are type-checkable at best
- * and never executed here.
+ * with Bun. They are vendored and executed with Bun (`test:lightrag`), while
+ * the site's production `tsc` config does not load `@types/bun`.
  *
- * Declaring the surface the tests actually use keeps `tsc` quiet without
- * pretending the suite runs: `describe`/`it`/`expect`/hooks are used, and `mock`
- * appears in a few module-level stubs. If someone adds a new import from
- * `bun:test`, the type checker will say so instead of silently accepting it.
+ * Declaring the surface the tests actually use keeps `tsc` quiet:
+ * `describe`/`it`/`expect`/hooks are used, and `mock` appears in a few
+ * module-level stubs. If someone adds a new import from `bun:test`, the type
+ * checker will say so instead of silently accepting it.
  */
 declare module 'bun:test' {
   export interface Matchers {

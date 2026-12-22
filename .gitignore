@@ -196,3 +196,7 @@ apps/site/.source/
 # every dev/build run; committing it makes conflicts on every route change.
 apps/site/src/routeTree.gen.ts
 
+# Bun ahead-of-time compiled executable output
+apps/monolith/dist-bun/
+.bun-tmp/
+apps/monolith/src/generated/

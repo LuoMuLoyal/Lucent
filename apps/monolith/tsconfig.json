@@ -20,7 +20,7 @@
     "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.json",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["vitest/globals", "node"],
+    "types": ["bun-types/vitest-globals", "node"],
 
     "strict": true,
     "noImplicitReturns": true,

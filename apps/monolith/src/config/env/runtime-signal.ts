@@ -27,6 +27,10 @@ export function isRunningFromSource(): boolean {
   // up is `src`) and `src/i18n/i18n.module.ts` (one level up is `i18n`,
   // two levels up is `src`).
   const parts = moduleDir.split(sep);
+  // `bun compile` embeds the source tree under a virtual root that still
+  // contains a `src` segment (`B:\~BUN\root\src\...` on Windows,
+  // `/$bunfs/root/src/...` elsewhere) — that is a compiled binary, not source.
+  if (parts.includes('~BUN') || parts.includes('$bunfs')) return false;
   for (let i = parts.length - 1; i >= 0; i -= 1) {
     const name = parts[i];
     if (name === undefined) continue;

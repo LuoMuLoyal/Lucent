@@ -178,8 +178,10 @@ pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 ts
 - **改 Go 绑定（`packages/contracts/go`）**：`go generate ./...`（生成器是 `go.mod` 的 `tool`
   依赖，不联网），产物 `openapi.gen.go` 已 gitignore，不提交。
 - **改 `admin/`**：它是独立 pnpm 项目（`lucent-admin`），有自己的一套 lint/format。
-- 测试跑的是 **vitest**（`vitest.config` 系列），单测与 e2e 分两个 config；
-  跑单个文件用 `pnpm --filter monolith test -- path/to/file.spec.ts`。
+- 测试跑的是 **Bun 内建测试运行器**（`bun test`，`bunfig.toml` 配置
+  `globals = "vitest"` 兼容既有 `vitest` 导入与全局 API），单测、eslint 插件测试与
+  scripts 测试各有脚本；跑单个文件用
+  `pnpm --filter monolith exec bun test <path/to/file.spec.ts>`。
 
 ## Working Rules
 

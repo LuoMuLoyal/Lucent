@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { StandardFonts, type PDFDocument, type PDFFont } from 'pdf-lib';
 
 /**
@@ -22,9 +23,9 @@ import { StandardFonts, type PDFDocument, type PDFFont } from 'pdf-lib';
  * 不开就只能整份嵌入 37 MB（每份 PDF 约 24 MB / 4 秒）。所以它的位置被上面那份
  * 静态 glyf 字体取代了。
  */
-const HERE = dirname(
-  new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
-);
+// `fileURLToPath` percent-decodes URL paths; Bun's compiled virtual root
+// (`file:///B:/%7EBUN/root/...`) otherwise yields a `%7EBUN` directory name.
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
  * 字体可能落在三个位置，依次试：
