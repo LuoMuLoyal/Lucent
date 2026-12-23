@@ -79,6 +79,19 @@ x-lucent-owner: backend
 库内坏分期数据读取时同样降级为 `null`。payload 随详情读与 `DailyRecordFact`
 原样暴露,解析函数经 barrel 导出。
 
+## 范围趋势聚合（`GET /record/trends`）
+
+- 查询参数:`date`(锚点日期 `YYYY-MM-DD`,窗口终点)与可选 `period`(`week`=7 天 /
+  `month`=30 天,默认 `week`);同时返回紧邻的等长上一窗口统计。仅返回当前用户
+  未软删记录,客户端按 `userId` 隔离。
+- 口径(纯领域 `domain/record/trend.ts`):逐日空档 `recorded=false,value=null`
+  不补 0;饮水只汇总 `unit=ml` 的非负数值,只有 cup/times 记录的天仍计为已记录但
+  `value=null`;睡眠优先累加 `payload.durationMinutes` 换算小时,缺失时回退数值
+  `value`;其余 kind(含 vital/mood/symptom/meal/activity/note)按条数聚合。`mean`
+  只取有数值的已记录天,`delta = mean - previousMean`,任一窗口无可均值天则为 `null`。
+- 返回按固定类别顺序覆盖全部 8 个 `RecordKind`;读侧经 `Records.listTrendRows`
+  只取 `kind/occurredAt/value/unit/payload` 最小投影,不再逐日 N+1 请求。
+
 ## 依赖方向
 
 - imports:`ConfigModule`、`PrismaModule`、`LlmRuntimeModule`、`StorageModule`、
@@ -100,12 +113,12 @@ x-lucent-owner: backend
   （日期值对象）、`record-row.ts`（行投影）、`records.ts`（写侧仓储端口）、
   `mood-score.ts`（情绪 1–5 分唯一解析：只读结构化 `payload.moodLevel` /
   `payload.moodLabel` 与数字 `value`，不读 `title`）、`sleep-stages.ts`
-  （分期词表、校验与 `parseSleepStages`）。
+  （分期词表、校验与 `parseSleepStages`）、`trend.ts`（范围趋势逐日聚合、空档与 Δ）。
 - `domain/meal/` — 餐食分析值对象与规范化规则（`meal-analysis.ts`）、
   封闭维度词表（`meal-facets.ts`）、分析管线载入端口（`meal-analyses.ts`）。
   **无外部依赖**：契约校验是手写判定（zod 版本留在 adapters 供 OpenAPI 使用）。
 - `application/use_cases/` — `create-record` / `update-record` / `delete-record` /
-  `get-record` / `list-records` / `get-summary` / `generate-candidates`。
+  `get-record` / `list-records` / `get-summary` / `get-trends` / `generate-candidates`。
 - `application/services/` — 用例共用编排：`meal-analysis-pipeline`（分析管线，
   worker 与回收器同一实现）、`record-write-effects`（入队 + 缓存失效）、
   `record-ownership`（归属）、`meal-payload`（菜名清洗与热列投影）、
@@ -144,10 +157,11 @@ x-lucent-owner: backend
 ## 测试承接
 
 `adapters/http/record.controller.spec.ts`、
+`domain/record/trend.spec.ts`（范围聚合、空档、饮水/睡眠口径与 Δ）、
 `domain/meal/meal-analysis.spec.ts`（payload 读写、宏量归一与热列）、
 `domain/record/sleep-stages.spec.ts`（分期校验、上限与坏数据降级）、
 `infrastructure/persistence/legacy-repository.spec.ts`、
 `infrastructure/llm/*.spec.ts`（含 vision 失败路径与模型输出契约）、
 `application/use_cases/record-use-cases.spec.ts`（创建/更新/删除的归属、校验、
-附件替换与跨日失效）、`application/services/*.spec.ts`、
-`test/e2e/record/record.e2e-spec.ts`。
+附件替换与跨日失效）、`application/use_cases/get-trends.spec.ts`、
+`application/services/*.spec.ts`、`test/e2e/record/record.e2e-spec.ts`。
