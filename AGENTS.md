@@ -53,8 +53,9 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   - 条目描述变更范围与验证结论，不写需要持续同步的精确数字（如测试总数）。
   - 归档：`git mv` 到 `docs/archive/<YYYY-MM>/`（当月一个文件夹，文件名不变）。
 - **生成物**：`docs/reference/generated/openapi.json`、`docs/reference/generated/openapi.yaml`、
-  `docs/reference/generated/capabilities.json` 与 `docs/reference/generated/compodoc/`
-  由 `pnpm export:openapi` / `pnpm export:capabilities` / `pnpm docs:compodoc` 产出，**禁止手改**。
+  `docs/reference/generated/schema.graphql`、`docs/reference/generated/capabilities.json` 与
+  `docs/reference/generated/compodoc/` 由 `pnpm export:openapi` / `pnpm graphql:generate` /
+  `pnpm export:capabilities` / `pnpm docs:compodoc` 产出，**禁止手改**。
   Catalog、preset、compose profile 或 env schema 变更后跑 `pnpm export:capabilities` 与
   `pnpm capabilities:check`。自托管 lite 模板：仓库根 `.env.lite.example`。
 - **ADR**（`docs/reference/adr/NNNN-title.md`）是**可改写的文档**，不是追加账本：
@@ -164,6 +165,7 @@ pnpm dev                                                 # monolith start:dev
 pnpm dev:stack:up                                        # 本地 Postgres + Redis
 pnpm db:migrate:all                                      # dev + test 两个库
 pnpm export:openapi                                      # 契约源变化后必跑
+pnpm graphql:generate / graphql:check                    # OpenAPI→GraphQL 产物与 CI 同步检查
 pnpm contract:go                                         # 重新生成 Go 绑定
 pnpm docs:verify / docs:links / docs:compodoc
 pnpm docs:required / docs:dupes                         # 变更-文档联动 / 重复散文报告

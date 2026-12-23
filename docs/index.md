@@ -35,6 +35,7 @@ description: NestJS 后端的目标、架构决策、模块边界与运维手册
 - [可观测性后端部署与切换](howto/observability-deploy.md) — `OBSERVABILITY_SINK`（OpenObserve / SigNoz / Grafana）与可选 UI 栈
 - [运行药品数据导入](howto/run-medicine-import.md) — 从 `DrugDataBase/` 导入药品知识
 - [导出 OpenAPI 并再生下游客户端](howto/sync-openapi-client.md) — 契约变化后的传播链
+- [导出 GraphQL schema 并再生客户端类型](howto/sync-graphql-client.md) — 用户面 GraphQL 生成与 Luminous 客户端
 - [构建与发布文档站](howto/build-and-publish-site.md) — docs 站构建与 GitHub Pages 发布
 - [排查应用启动崩溃](howto/debug-boot-crash.md) — 启动即崩且无输出的排查路径
 
