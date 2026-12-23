@@ -18,31 +18,34 @@ struct StoredTokens {
 }
 
 #[derive(Debug, Parser)]
-#[command(name = "lucent login", about = "登录 Lucent 账号")]
+#[command(name = "lucent login", about = "Sign in to your Lucent account")]
 struct LoginArgs {
-    /// 配置 profile
+    /// Config profile
     #[arg(long, default_value = "default")]
     profile: String,
-    /// Lucent 服务地址
+    /// Lucent server URL
     #[arg(long)]
     server: Option<String>,
-    /// 邮箱
+    /// Email address
     #[arg(long)]
     email: Option<String>,
-    /// 从 stdin 读取密码（非交互）
+    /// Read password from stdin (non-interactive)
     #[arg(long)]
     password_stdin: bool,
 }
 
 #[derive(Debug, Parser)]
-#[command(name = "lucent logout", about = "退出登录并删除本地凭据")]
+#[command(
+    name = "lucent logout",
+    about = "Sign out and remove local credentials"
+)]
 struct LogoutArgs {
     #[arg(long, default_value = "default")]
     profile: String,
 }
 
 #[derive(Debug, Parser)]
-#[command(name = "lucent whoami", about = "显示当前登录账号")]
+#[command(name = "lucent whoami", about = "Show the signed-in account")]
 struct WhoamiArgs {
     #[arg(long, default_value = "default")]
     profile: String,
@@ -53,7 +56,10 @@ struct WhoamiArgs {
 }
 
 #[derive(Debug, Parser)]
-#[command(name = "lucent auth status", about = "查看本地登录状态")]
+#[command(
+    name = "lucent auth status",
+    about = "Show local authentication status"
+)]
 struct StatusArgs {
     #[arg(long, default_value = "default")]
     profile: String,
@@ -103,7 +109,7 @@ fn runtime() -> Result<tokio::runtime::Runtime, String> {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(|e| format!("创建 async runtime 失败: {e}"))
+        .map_err(|e| format!("failed to create async runtime: {e}"))
 }
 
 fn now_unix() -> i64 {
@@ -114,7 +120,8 @@ fn now_unix() -> i64 {
 }
 
 fn keyring_entry(profile: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, profile).map_err(|e| format!("keyring 初始化失败: {e}"))
+    keyring::Entry::new(KEYRING_SERVICE, profile)
+        .map_err(|e| format!("failed to initialize keyring: {e}"))
 }
 
 fn load_tokens(profile: &str) -> Result<Option<StoredTokens>, String> {
@@ -122,24 +129,25 @@ fn load_tokens(profile: &str) -> Result<Option<StoredTokens>, String> {
     match entry.get_password() {
         Ok(raw) => serde_json::from_str(&raw)
             .map(Some)
-            .map_err(|e| format!("本地凭据解析失败: {e}")),
+            .map_err(|e| format!("failed to parse stored credentials: {e}")),
         Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(format!("读取本地凭据失败: {e}")),
+        Err(e) => Err(format!("failed to read stored credentials: {e}")),
     }
 }
 
 fn save_tokens(profile: &str, tokens: &StoredTokens) -> Result<(), String> {
-    let raw = serde_json::to_string(tokens).map_err(|e| format!("凭据序列化失败: {e}"))?;
+    let raw = serde_json::to_string(tokens)
+        .map_err(|e| format!("failed to serialize credentials: {e}"))?;
     keyring_entry(profile)?
         .set_password(&raw)
-        .map_err(|e| format!("写入 keyring 失败: {e}"))
+        .map_err(|e| format!("failed to write to keyring: {e}"))
 }
 
 fn delete_tokens(profile: &str) -> Result<bool, String> {
     match keyring_entry(profile)?.delete_credential() {
         Ok(()) => Ok(true),
         Err(keyring::Error::NoEntry) => Ok(false),
-        Err(e) => Err(format!("删除本地凭据失败: {e}")),
+        Err(e) => Err(format!("failed to delete stored credentials: {e}")),
     }
 }
 
@@ -158,38 +166,40 @@ fn execute_login(args: LoginArgs) -> Result<(), String> {
     );
     let email = match args.email {
         Some(email) => email,
-        None => inquire::Text::new("邮箱")
+        None => inquire::Text::new("Email")
             .prompt()
-            .map_err(|e| format!("读取邮箱失败: {e}"))?,
+            .map_err(|e| format!("failed to read email: {e}"))?,
     };
     let password = if args.password_stdin {
         let mut line = String::new();
         std::io::stdin()
             .read_line(&mut line)
-            .map_err(|e| format!("读取 stdin 密码失败: {e}"))?;
+            .map_err(|e| format!("failed to read password from stdin: {e}"))?;
         line.trim_end_matches(['\r', '\n']).to_string()
     } else {
-        rpassword::prompt_password("密码: ").map_err(|e| format!("读取密码失败: {e}"))?
+        rpassword::prompt_password("Password: ")
+            .map_err(|e| format!("failed to read password: {e}"))?
     };
 
     let rt = runtime()?;
     let response = rt.block_on(async {
-        let client = api::Client::new(&server).map_err(|e| format!("创建 HTTP 客户端失败: {e}"))?;
+        let client =
+            api::Client::new(&server).map_err(|e| format!("failed to create HTTP client: {e}"))?;
         let body = api::types::LoginRequest {
             captcha_token: None,
             code: None,
             email: api::types::LoginRequestEmail::from_str(&email)
-                .map_err(|e| format!("邮箱格式无效: {e}"))?,
+                .map_err(|e| format!("invalid email: {e}"))?,
             password: Some(
                 api::types::LoginRequestPassword::from_str(&password)
-                    .map_err(|e| format!("密码格式无效: {e}"))?,
+                    .map_err(|e| format!("invalid password: {e}"))?,
             ),
         };
         client
             .login(&body)
             .await
             .map(|response| response.into_inner())
-            .map_err(|e| format!("登录失败: {e}"))
+            .map_err(|e| format!("login failed: {e}"))
     })?;
 
     let tokens = StoredTokens {
@@ -210,16 +220,16 @@ fn execute_login(args: LoginArgs) -> Result<(), String> {
         .email
         .or(response.user.nickname)
         .unwrap_or(response.user.id);
-    println!("已登录：{who} @ {server}（profile {}）", args.profile);
+    println!("Signed in as {who} @ {server} (profile {})", args.profile);
     Ok(())
 }
 
 fn execute_logout(args: LogoutArgs) -> Result<(), String> {
     let removed = delete_tokens(&args.profile)?;
     if removed {
-        println!("已退出登录（profile {}）", args.profile);
+        println!("Signed out (profile {})", args.profile);
     } else {
-        println!("profile {} 当前未登录", args.profile);
+        println!("Profile {} is not signed in", args.profile);
     }
     Ok(())
 }
@@ -249,12 +259,12 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
         Some(tokens) => {
             let remaining = tokens.expires_at - now_unix();
             let expiry = if remaining > 0 {
-                format!("access token 约 {remaining}s 后过期")
+                format!("access token expires in ~{remaining}s")
             } else {
-                "access token 已过期（下次请求会刷新）".to_string()
+                "access token expired (will refresh on next request)".to_string()
             };
             println!(
-                "已登录：profile={} server={} tail={}（{expiry}）",
+                "Signed in: profile={} server={} token_tail={} ({expiry})",
                 args.profile,
                 tokens.server,
                 tokens
@@ -265,14 +275,18 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
                     .collect::<String>()
             );
         }
-        None => println!("未登录（profile {}）", args.profile),
+        None => println!("Not signed in (profile {})", args.profile),
     }
     Ok(())
 }
 
 fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
-    let tokens = load_tokens(&args.profile)?
-        .ok_or_else(|| format!("未登录（profile {}）；先运行 lucent login", args.profile))?;
+    let tokens = load_tokens(&args.profile)?.ok_or_else(|| {
+        format!(
+            "not signed in (profile {}); run `lucent login` first",
+            args.profile
+        )
+    })?;
     let server = args
         .server
         .or_else(env_server)
@@ -289,19 +303,19 @@ fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
         headers.insert(
             reqwest::header::AUTHORIZATION,
             reqwest::header::HeaderValue::from_str(&format!("Bearer {}", tokens.access_token))
-                .map_err(|e| format!("token 无法转为 header: {e}"))?,
+                .map_err(|e| format!("token cannot be converted to header: {e}"))?,
         );
         let http = reqwest::Client::builder()
             .default_headers(headers)
             .timeout(Duration::from_secs(15))
             .build()
-            .map_err(|e| format!("创建 HTTP 客户端失败: {e}"))?;
+            .map_err(|e| format!("failed to create HTTP client: {e}"))?;
         let client = api::Client::new_with_client(&server, http);
         client
             .get_account()
             .await
             .map(|response| response.into_inner())
-            .map_err(|e| format!("读取账号失败: {e}"))
+            .map_err(|e| format!("failed to fetch account: {e}"))
     })?;
 
     if args.json {
@@ -330,18 +344,19 @@ async fn refresh_tokens(
     tokens: &StoredTokens,
     server: &str,
 ) -> Result<StoredTokens, String> {
-    let client = api::Client::new(server).map_err(|e| format!("创建 HTTP 客户端失败: {e}"))?;
+    let client =
+        api::Client::new(server).map_err(|e| format!("failed to create HTTP client: {e}"))?;
     let body = api::types::RefreshSessionRequest {
         refresh_token: api::types::RefreshSessionRequestRefreshToken::from_str(
             &tokens.refresh_token,
         )
-        .map_err(|e| format!("refresh token 无效: {e}"))?,
+        .map_err(|e| format!("invalid refresh token: {e}"))?,
     };
     let response = client
         .refresh_session(&body)
         .await
         .map(|response| response.into_inner())
-        .map_err(|e| format!("刷新登录态失败: {e}"))?;
+        .map_err(|e| format!("failed to refresh session: {e}"))?;
     let updated = StoredTokens {
         server: server.to_string(),
         access_token: response.access_token,

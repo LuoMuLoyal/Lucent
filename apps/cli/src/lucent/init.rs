@@ -227,29 +227,32 @@ main { width: min(100%, 420px); }
 "#;
 
 #[derive(Debug, Parser)]
-#[command(name = "lucent init", about = "生成 Lucent 自托管 .env 配置")]
+#[command(
+    name = "lucent init",
+    about = "Generate a Lucent self-hosting .env configuration"
+)]
 struct InitArgs {
-    /// 预设：lite / standard / full
+    /// Preset: lite / standard / full
     #[arg(long, value_name = "ID")]
     preset: Option<String>,
 
-    /// 非交互：未指定 --preset 时使用 lite，且跳过确认
+    /// Non-interactive: use lite when --preset is omitted and skip confirmation
     #[arg(long)]
     yes: bool,
 
-    /// 输出文件路径
+    /// Output file path
     #[arg(long, value_name = "PATH", default_value = ".env")]
     output: PathBuf,
 
-    /// 启动临时 Web 表单（默认监听 0.0.0.0，可被外部访问）
+    /// Serve a temporary web form (defaults to 0.0.0.0 for external access)
     #[arg(long)]
     web: bool,
 
-    /// --web 监听地址（默认 0.0.0.0；仅本机可传 127.0.0.1）
+    /// --web bind address (default 0.0.0.0; pass 127.0.0.1 for loopback only)
     #[arg(long, default_value = "0.0.0.0")]
     host: String,
 
-    /// --web 监听端口（默认 0，由系统选择空闲端口）
+    /// --web bind port (default 0 lets the OS pick a free port)
     #[arg(long, default_value_t = 0)]
     port: u16,
 }
@@ -273,7 +276,8 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: InitArgs) -> Result<(), String> {
-    let caps = Capabilities::load().map_err(|e| format!("读取 capabilities.json 失败: {e}"))?;
+    let caps =
+        Capabilities::load().map_err(|e| format!("failed to load capabilities.json: {e}"))?;
 
     let preset_id = match args.preset {
         Some(id) => id,
@@ -286,16 +290,16 @@ fn execute(args: InitArgs) -> Result<(), String> {
 
     if !args.yes {
         let confirmed = inquire::Confirm::new(&format!(
-            "将 {} 写入 {}（COMPOSE_PROFILES={}）？",
+            "Write {} to {} (COMPOSE_PROFILES={})?",
             output.preset_id,
             args.output.display(),
             profile_summary(&output.compose_profiles)
         ))
         .with_default(true)
         .prompt()
-        .map_err(|e| format!("交互确认失败: {e}"))?;
+        .map_err(|e| format!("confirmation failed: {e}"))?;
         if !confirmed {
-            println!("已取消。");
+            println!("Cancelled.");
             return Ok(());
         }
     }
@@ -308,13 +312,13 @@ fn execute(args: InitArgs) -> Result<(), String> {
 fn print_result(path: &std::path::Path, output: &cli_core::init::InitOutput) {
     if output.changed {
         println!(
-            "已写入 {}（preset={}, COMPOSE_PROFILES={}）",
+            "Wrote {} (preset={}, COMPOSE_PROFILES={})",
             path.display(),
             output.preset_id,
             profile_summary(&output.compose_profiles)
         );
     } else {
-        println!("{} 已是最新，无需改动。", path.display());
+        println!("{} is already up to date.", path.display());
     }
 }
 
@@ -332,9 +336,9 @@ fn prompt_preset(caps: &Capabilities) -> Result<String, String> {
         .iter()
         .map(|p| format!("{} — {}", p.id, p.label))
         .collect();
-    let choice = inquire::Select::new("选择自托管预设", labels)
+    let choice = inquire::Select::new("Select a self-hosting preset", labels)
         .prompt()
-        .map_err(|e| format!("选择预设失败: {e}"))?;
+        .map_err(|e| format!("preset selection failed: {e}"))?;
     Ok(choice
         .split_once(" — ")
         .map(|(id, _)| id.to_string())
@@ -356,14 +360,14 @@ fn run_web(args: InitArgs) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(|e| format!("创建 async runtime 失败: {e}"))?;
+        .map_err(|e| format!("failed to create async runtime: {e}"))?;
     runtime.block_on(async move {
         let listener = tokio::net::TcpListener::bind((args.host.as_str(), args.port))
             .await
-            .map_err(|e| format!("绑定 {}:{} 失败: {e}", args.host, args.port))?;
+            .map_err(|e| format!("failed to bind {}:{}: {e}", args.host, args.port))?;
         let addr = listener
             .local_addr()
-            .map_err(|e| format!("读取监听地址失败: {e}"))?;
+            .map_err(|e| format!("failed to read listener address: {e}"))?;
         let port = addr.port();
         let (tx, rx) = oneshot::channel::<()>();
         let state = WebState {
@@ -380,7 +384,7 @@ fn run_web(args: InitArgs) -> Result<(), String> {
             args.host.as_str()
         };
         println!(
-            "lucent init --web 已启动: http://{display_host}:{port}/ （监听 {}:{port}，云服务器外部访问请替换为服务器地址并放行该端口；写出后自动退出）",
+            "lucent init --web listening on http://{display_host}:{port}/ (bound {}:{port}; for a cloud server use the server address and allow the port; exits after writing)",
             args.host
         );
         axum::serve(listener, app)
@@ -388,7 +392,7 @@ fn run_web(args: InitArgs) -> Result<(), String> {
                 let _ = rx.await;
             })
             .await
-            .map_err(|e| format!("Web 表单服务失败: {e}"))
+            .map_err(|e| format!("web form server failed: {e}"))
     })
 }
 
@@ -400,7 +404,7 @@ fn page(body: &str) -> Html<String> {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Lucent 初始化</title>
+<title>Lucent Setup</title>
 <style>{STYLE}</style>
 </head>
 <body>{body}</body>
@@ -413,7 +417,7 @@ async fn render_form() -> Html<String> {
         Ok(caps) => caps,
         Err(err) => {
             return page(&format!(
-                r#"<main class="card result"><h1 class="t-title-2">无法加载预设</h1><p class="t-footnote">{}</p></main>"#,
+                r#"<main class="card result"><h1 class="t-title-2">Failed to load presets</h1><p class="t-footnote">{}</p></main>"#,
                 html_escape(&err.to_string())
             ));
         }
@@ -429,14 +433,14 @@ async fn render_form() -> Html<String> {
     }
     let body = format!(
         r#"<main>
-<h1 class="t-title-1">初始化 Lucent</h1>
+<h1 class="t-title-1">Set up Lucent</h1>
 <div class="card">
 <form method="post" action="/generate">
 <fieldset class="fieldset">
-<legend>预设</legend>
-<div class="segmented" role="radiogroup" aria-label="预设">{segments}</div>
+<legend>Preset</legend>
+<div class="segmented" role="radiogroup" aria-label="Preset">{segments}</div>
 </fieldset>
-<button class="btn btn--prominent" type="submit">生成 .env</button>
+<button class="btn btn--prominent" type="submit">Generate .env</button>
 </form>
 </div>
 </main>"#
@@ -449,7 +453,7 @@ async fn handle_generate(State(state): State<WebState>, Form(form): Form<WebForm
         Ok(caps) => caps,
         Err(err) => {
             return page(&format!(
-                r#"<main class="card result"><h1 class="t-title-2">无法加载预设</h1><p class="t-footnote">{}</p></main>"#,
+                r#"<main class="card result"><h1 class="t-title-2">Failed to load presets</h1><p class="t-footnote">{}</p></main>"#,
                 html_escape(&err.to_string())
             ));
         }
@@ -459,14 +463,14 @@ async fn handle_generate(State(state): State<WebState>, Form(form): Form<WebForm
         Ok(output) => output,
         Err(err) => {
             return page(&format!(
-                r#"<main class="card result"><h1 class="t-title-2">无法生成</h1><p class="t-footnote">{}</p><p class="actions"><a class="btn btn--tinted" href="/">返回</a></p></main>"#,
+                r#"<main class="card result"><h1 class="t-title-2">Couldn't generate</h1><p class="t-footnote">{}</p><p class="actions"><a class="btn btn--tinted" href="/">Back</a></p></main>"#,
                 html_escape(&err.to_string())
             ));
         }
     };
     if let Err(err) = write_env(&state.output, &output) {
         return page(&format!(
-            r#"<main class="card result"><h1 class="t-title-2">写入失败</h1><p class="t-footnote">{}</p><p class="actions"><a class="btn btn--tinted" href="/">返回</a></p></main>"#,
+            r#"<main class="card result"><h1 class="t-title-2">Write failed</h1><p class="t-footnote">{}</p><p class="actions"><a class="btn btn--tinted" href="/">Back</a></p></main>"#,
             html_escape(&err.to_string())
         ));
     }
@@ -478,7 +482,7 @@ async fn handle_generate(State(state): State<WebState>, Form(form): Form<WebForm
     page(&format!(
         r#"<main class="card result">
 <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-<h1 class="t-title-2">已生成 .env</h1>
+<h1 class="t-title-2">Generated .env</h1>
 <p class="path">{path}</p>
 <p class="t-footnote">{profiles}</p>
 </main>"#

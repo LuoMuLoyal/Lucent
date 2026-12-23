@@ -8,17 +8,20 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 #[derive(Debug, Parser)]
-#[command(name = "lucent doctor", about = "检查 Lucent 配置与连接")]
+#[command(
+    name = "lucent doctor",
+    about = "Check Lucent configuration and connectivity"
+)]
 struct DoctorArgs {
-    /// 要检查的 .env 文件
+    /// Path to the .env file to check
     #[arg(long, value_name = "PATH", default_value = ".env")]
     env_file: PathBuf,
 
-    /// 额外检查 Lucent 服务端健康（如 http://127.0.0.1:3000）
+    /// Also check server health (for example http://127.0.0.1:3000)
     #[arg(long, value_name = "URL")]
     server: Option<String>,
 
-    /// 输出 JSON
+    /// Output JSON
     #[arg(long)]
     json: bool,
 }
@@ -58,7 +61,8 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: DoctorArgs) -> Result<bool, String> {
-    let caps = Capabilities::load().map_err(|e| format!("读取 capabilities.json 失败: {e}"))?;
+    let caps =
+        Capabilities::load().map_err(|e| format!("failed to load capabilities.json: {e}"))?;
     let env_text = std::fs::read_to_string(&args.env_file).ok();
     let report = match env_text {
         Some(text) => diagnose(&caps, &text),
@@ -67,7 +71,7 @@ fn execute(args: DoctorArgs) -> Result<bool, String> {
             issues: vec![cli_core::doctor::Issue {
                 level: Level::Error,
                 code: "env_file_missing".into(),
-                message: format!("{} 不存在", args.env_file.display()),
+                message: format!("{} does not exist", args.env_file.display()),
             }],
         },
     };

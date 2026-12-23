@@ -67,13 +67,13 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
             issues.push(Issue {
                 level: Level::Error,
                 code: "placeholder".into(),
-                message: format!("{key} 仍是模板占位值"),
+                message: format!("{key} is still a template placeholder"),
             });
         } else if value.contains("your-dockerhub-user") {
             issues.push(Issue {
                 level: Level::Warn,
                 code: "image_placeholder".into(),
-                message: format!("{key} 仍是镜像引用占位值"),
+                message: format!("{key} is still a placeholder image reference"),
             });
         }
     }
@@ -84,7 +84,7 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
             _ => issues.push(Issue {
                 level: Level::Error,
                 code: "missing_secret".into(),
-                message: format!("{key} 缺失或为空"),
+                message: format!("{key} is missing or empty"),
             }),
         }
     }
@@ -100,7 +100,7 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
             "toggle" if !matches!(raw.as_str(), "true" | "false") => issues.push(Issue {
                 level: Level::Error,
                 code: "invalid_toggle".into(),
-                message: format!("{}={raw} 应为 true/false", slot.env_key),
+                message: format!("{}={raw} must be true or false", slot.env_key),
             }),
             "choice" => {
                 if let Some(choices) = &slot.choices {
@@ -108,7 +108,7 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
                         issues.push(Issue {
                             level: Level::Error,
                             code: "invalid_choice".into(),
-                            message: format!("{}={raw} 不在可选值内", slot.env_key),
+                            message: format!("{}={raw} is not an allowed choice", slot.env_key),
                         });
                     }
                 }
@@ -126,7 +126,7 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
                         issues.push(Issue {
                             level: Level::Error,
                             code: "unsatisfied_requirement".into(),
-                            message: format!("{} 需要 {requirement}", slot.id),
+                            message: format!("{} requires {requirement}", slot.id),
                         });
                     }
                 }
@@ -154,7 +154,7 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
             level: Level::Warn,
             code: "profiles_mismatch".into(),
             message: format!(
-                "COMPOSE_PROFILES={} 与当前能力值推导的 {} 不一致",
+                "COMPOSE_PROFILES={} differs from the value derived from capabilities ({})",
                 if actual_sorted.is_empty() {
                     "<empty>".to_string()
                 } else {

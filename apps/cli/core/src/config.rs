@@ -38,8 +38,8 @@ impl Config {
             return Ok(Self::default());
         }
         let text = std::fs::read_to_string(path)
-            .map_err(|e| format!("读取 {} 失败: {e}", path.display()))?;
-        toml::from_str(&text).map_err(|e| format!("解析 {} 失败: {e}", path.display()))
+            .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
+        toml::from_str(&text).map_err(|e| format!("failed to parse {}: {e}", path.display()))
     }
 
     pub fn save(&self) -> Result<(), String> {
@@ -49,12 +49,15 @@ impl Config {
     pub fn save_to(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(parent)
-                .map_err(|e| format!("创建 {} 失败: {e}", parent.display()))?;
+                .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
         }
-        let text = toml::to_string_pretty(self).map_err(|e| format!("序列化配置失败: {e}"))?;
+        let text =
+            toml::to_string_pretty(self).map_err(|e| format!("failed to serialize config: {e}"))?;
         let tmp = path.with_extension("toml.tmp");
-        std::fs::write(&tmp, text).map_err(|e| format!("写入 {} 失败: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, path).map_err(|e| format!("替换 {} 失败: {e}", path.display()))
+        std::fs::write(&tmp, text)
+            .map_err(|e| format!("failed to write {}: {e}", tmp.display()))?;
+        std::fs::rename(&tmp, path)
+            .map_err(|e| format!("failed to replace {}: {e}", path.display()))
     }
 
     pub fn upsert_profile(&mut self, name: &str, server: &str) {
