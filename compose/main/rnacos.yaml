@@ -47,8 +47,7 @@ services:
     # `POST /nacos/v1/auth/login?username=…&password=…`,即控制台口令会出现在容器
     # 日志里(`RNACOS_LOG_LEVEL` 无效,镜像内无日志配置文件)。因此轮转留得比其它
     # 服务紧;OTel filelog 在入库前丢弃任何匹配 `nacos/v1/auth/login` 的行
-    # (`monitoring/otel-collector/receivers/filelog.yaml`),并且控制台口令仍需
-    # 定期轮换、单独收口。
+    # (`monitoring/otel-collector/receivers/filelog.yaml`)。
     logging:
       driver: json-file
       options:
