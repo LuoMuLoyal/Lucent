@@ -65,23 +65,6 @@ today's `Lucent/docs/logs/migration-log/YYYY-MM-DD.md`(跨仓事项在各自仓�
 
 ## 后续可做
 
-### 深链域名与 App Link 校验文件的部署（2026-10-16，Luminous 深链接入时发现）
-
-Luminous 的 App Link 走 `android:autoVerify="true"` + iOS `applinks:`，两端都要求服务端
-在域名根下提供校验文件，否则系统会拒绝 App Link、只能退回自定义 scheme：
-
-- `https://<域名>/.well-known/assetlinks.json`（Android，需 `package_name` +
-  release keystore 的 SHA-256 指纹）
-- `https://<域名>/.well-known/apple-app-site-association`（iOS，需 Team ID + Bundle ID）
-
-**域名尚未确定**：Luminous 侧把 host/scheme 全部做成了配置占位
-（`LUMINOUS_DEEP_LINK_HOST` / `LUMINOUS_DEEP_LINK_SCHEME`、Android manifestPlaceholders、
-iOS `DeepLink.xcconfig`），未硬编码任何域名。域名定下来后需在此侧部署两个校验文件，
-并把该 origin 加入 `CORS_ORIGIN`（`AuthOAuthStateService.isTrustedOrigin` 用它校验
-OAuth callbackUri）。验收：`adb shell pm get-app-links <pkg>` 显示 `verified`，
-且真机点开 `https://<域名>/login/oauth/qq?code=&state=` 能进 app。对侧登记见 Luminous
-`docs/TODO.md`。
-
 ### B7：餐食分析 v1 历史记录的展示回填（P3，2026-09-15 五日审查 P3）
 
 餐食分析 v2 重构后，迁移前已分析的餐食记录在客户端不再显示分析结果：v1→v2 新增的热列
@@ -158,7 +141,6 @@ schema 校验又会让 v1 的 `mealAnalysis` 被判为形状不匹配并置 null
 路径失败自动回落 graph。checkpointer、提案 interrupt、用户级开关已于 2026-11-22 补齐
 （见当日迁移日志），剩余项：
 
-- 真实模型端到端（子智能体实际被委派并返回）未验证：需要模型凭据。
 - 灰度放量后观察 tool 轮数与 token 变化，再考虑把默认值切到 `deepagents`。
 
 背景事实（接线时已按此落地）：
