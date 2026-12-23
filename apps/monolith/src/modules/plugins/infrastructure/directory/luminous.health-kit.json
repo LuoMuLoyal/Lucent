@@ -7,8 +7,8 @@
     "en-US": "Health trends kit"
   },
   "description": {
-    "zh-CN": "在记录页组件目录中提供健康热力图、指标进度、饮水组件、水滴进度计、目标环、趋势图、柱状图、体重趋势、睡眠摘要与睡眠分期图，可自行编排进布局。",
-    "en-US": "Adds health heatmap, measurement progress, hydration widgets, water drop gauge, goal ring, trend and bar charts, weight trend, sleep summary, and sleep stages to the Record catalog."
+    "zh-CN": "在记录页组件目录中提供健康热力图、指标进度、饮水组件、水滴进度计、习惯进度环、目标环、趋势图、柱状图、体重趋势、睡眠摘要与睡眠分期图，可自行编排进布局。",
+    "en-US": "Adds health heatmap, measurement progress, hydration widgets, water drop gauge, habit progress ring, goal ring, trend and bar charts, weight trend, sleep summary, and sleep stages to the Record catalog."
   },
   "publisher": {
     "id": "luminous",
@@ -54,6 +54,11 @@
       },
       {
         "id": "water.drop_gauge",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      },
+      {
+        "id": "habit.progress_ring",
         "surfaces": ["record"],
         "sizes": ["compact", "regular", "wide"]
       },

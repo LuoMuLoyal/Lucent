@@ -1566,6 +1566,78 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller habits */
+        get: operations["listHabits"];
+        put?: never;
+        /** Create a habit */
+        post: operations["createHabit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/habits/{habitId}/checkins/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a habit check-in count for a date */
+        put: operations["saveHabitCheckin"];
+        post?: never;
+        /** Delete a habit check-in for a date */
+        delete: operations["deleteHabitCheckin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/habits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a habit */
+        get: operations["getHabit"];
+        put?: never;
+        post?: never;
+        /** Delete a habit */
+        delete: operations["deleteHabit"];
+        options?: never;
+        head?: never;
+        /** Update a habit */
+        patch: operations["updateHabit"];
+        trace?: never;
+    };
+    "/api/v1/habits/checkins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List habit check-ins in a date range */
+        get: operations["listHabitCheckins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/deep": {
         parameters: {
             query?: never;
@@ -7002,6 +7074,11 @@ export type components = {
             /** @description Google 授权完成后的客户端回跳地址 */
             callbackUri?: string;
         };
+        CreateHabitRequest: {
+            active?: boolean;
+            name: string;
+            targetPerDay?: number;
+        };
         CreateHealthEventRequest: {
             /** @description Optional current-medicine ids to associate with this event. */
             currentMedicineIds?: string[];
@@ -8470,6 +8547,40 @@ export type components = {
             range?: "last_7_days" | "last_30_days" | "custom";
             /** @description Required when range is "custom". ISO 8601 date string (YYYY-MM-DD). */
             startDate?: string;
+        };
+        HabitCheckinListResponse: {
+            items: components["schemas"]["HabitCheckinListResponseItems"][];
+            total: number;
+        };
+        HabitCheckinListResponseItems: {
+            count: number;
+            date: string;
+            habitId: string;
+        };
+        HabitCheckinResponse: {
+            count: number;
+            date: string;
+            habitId: string;
+        };
+        HabitListResponse: {
+            items: components["schemas"]["HabitListResponseItems"][];
+            total: number;
+        };
+        HabitListResponseItems: {
+            active: boolean;
+            createdAt: string;
+            id: string;
+            name: string;
+            targetPerDay: number;
+            updatedAt: string;
+        };
+        HabitResponse: {
+            active: boolean;
+            createdAt: string;
+            id: string;
+            name: string;
+            targetPerDay: number;
+            updatedAt: string;
         };
         HealthEventListResponse: {
             items: components["schemas"]["HealthEventListResponseItems"][];
@@ -11375,6 +11486,9 @@ export type components = {
                 [key: string]: string;
             };
         };
+        SaveHabitCheckinRequest: {
+            count: number;
+        };
         /** @description Layout document to persist for one surface. */
         SaveLayoutRequest: {
             /** @description Version the client last read. Omit or send null for an unconditional write. */
@@ -12608,6 +12722,11 @@ export type components = {
             note?: string | null;
             /** @enum {string} */
             status?: "taken" | "skipped" | "missed" | "planned";
+        };
+        UpdateHabitRequest: {
+            active?: boolean;
+            name?: string;
+            targetPerDay?: number;
         };
         UpdateLabRequest: {
             lab?: string | null;
@@ -17139,6 +17258,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentSnapshotResponse"];
+                };
+            };
+        };
+    };
+    listHabits: {
+        parameters: {
+            query?: {
+                active?: "true" | "false";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitListResponse"];
+                };
+            };
+        };
+    };
+    createHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHabitRequest"];
+            };
+        };
+        responses: {
+            /** @description The created habit. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitResponse"];
+                };
+            };
+        };
+    };
+    saveHabitCheckin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+                habitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveHabitCheckinRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved habit check-in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitCheckinResponse"];
+                };
+            };
+            /** @description Habit not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteHabitCheckin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+                habitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The habit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitResponse"];
+                };
+            };
+            /** @description Habit not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    deleteHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHabitRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated habit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitResponse"];
+                };
+            };
+            /** @description Habit not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    listHabitCheckins: {
+        parameters: {
+            query: {
+                from: string;
+                limit?: number;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitCheckinListResponse"];
                 };
             };
         };

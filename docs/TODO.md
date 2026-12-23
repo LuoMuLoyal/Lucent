@@ -226,10 +226,3 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 
 `analysis-context.ts` 的 `MEAL_*` 字符串面向模型、故意未做 i18n（facts JSON 与英文
 prompt 耦合）。用户可见文案已走 i18n；改模型面语言需连带评估提示与评测。
-
-## 2026-12-20 健康搬运计划可选组件（未立项）
-
-健康组件与后端逻辑搬运计划（实施完毕，计划文件已删）中可搬运的可选组件均已搬运
-（WaterPulse 水滴进度计、mhabit 进度环、medication-tracker 剂量日弧与 notice 内容卡、
-health_tracker_reports 趋势指示与生命体征输入原语）；mhabit 式轻量习惯打卡模型若要做需
-新增后端表/接口与客户端同步，待产品按优先级决定后再立项。
