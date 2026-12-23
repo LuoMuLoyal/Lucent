@@ -23,6 +23,9 @@ x-lucent-parent: /explanation/architecture.md
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向
   vendor，保留原始许可证与 NOTICE）。
+- API 客户端由 `cargo run -p xtask --bin xtask` 从
+  `docs/reference/generated/openapi.json` 生成到 `src/api/generated.rs`（progenitor；SSE / PDF
+  operation 由 xtask 跳过、单独用 reqwest 包装；非 2xx 响应统一归一到 ProblemDetailsDto）。
 
 ## 常用命令
 
@@ -32,4 +35,5 @@ cargo build --package lucent-cli --locked
 cargo test --workspace --locked
 cargo clippy --workspace --locked --all-targets -- -D warnings
 cargo fmt --all --check
+cargo run -p xtask --bin xtask            # 重新生成 src/api/generated.rs
 ```

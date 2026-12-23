@@ -1,0 +1,15 @@
+[package]
+name = "xtask"
+description = "Repository tasks for the Lucent CLI (OpenAPI codegen)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/LuoMuLoyal/Lucent"
+rust-version = "1.98"
+publish = false
+
+[dependencies]
+prettyplease = "0.3"
+progenitor = { version = "0.17.1", default-features = false }
+serde_json.workspace = true
+syn = "3.0"

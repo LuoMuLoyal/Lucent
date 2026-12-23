@@ -39,6 +39,8 @@ docs/reference/generated/openapi.json linguist-generated=true
 
 # Vendored upstream snapshots (`apps/cli/third_party/codewhale` etc.)
 apps/cli/third_party/** linguist-vendored=true
+# Progenitor output committed for reproducible, generator-free builds
+apps/cli/src/api/generated.rs linguist-generated=true
 
 # PDF 用的 CJK 字体是二进制构建产物:必须禁止 Git 的换行/文本规范化,
 # 否则 core.autocrlf=true 的检出会把字体字节改坏(与 admin 下 PNG 同一类坑)。

@@ -22,8 +22,12 @@ no crate compiles.
 
 ## Local changes to upstream code
 
-None yet, except renaming the manifest copy above. Future edits to vendored
-sources must be recorded here with file, reason, and upstream patch status.
-`codewhale-cli` / binary `codewhale` stays intact during the initial build
-verification; the rename to `lucent` and Lucent-specific adaptation land in
-following commits.
+- `crates/cli/src/lib.rs`: clap root command `name` / `bin_name` / top-level
+  `override_usage` renamed `codewhale` -> `lucent`. Reason: the shipped binary is
+  `lucent`; the rest of the user-facing strings are still upstream and will be
+  adapted in follow-up commits. Upstream patch status: local fork only.
+- `crates/cli/src/main.rs` stays upstream; `apps/cli/src/main.rs` (our crate
+  `lucent-cli`) delegates to `codewhale_cli::run_cli()`.
+
+Future edits to vendored sources must be recorded here with file, reason, and
+upstream patch status.

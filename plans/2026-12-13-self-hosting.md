@@ -176,7 +176,7 @@ Turborepo `experimentalCargoWorkspaces`），目标机器不需要 Node / Go / D
 | 对话 / diff / 渲染 | 以 Codewhale snapshot（MIT，vendored 在 `apps/cli/third_party/codewhale`）为主底座：`crates/tui` / `tui-kit` / `vendor/codewhale-ratatui`；Grok Build（Apache-2.0）的 `xai-grok-*` 只作渲染参考 / 局部补齐，不整仓引入 |
 | 交互问答           | inquire                                                                                                                                                                                                                |
 | Web 表单           | axum + 静态资源嵌入；`lucent init --web` 只绑定 `127.0.0.1`                                                                                                                                                            |
-| API 客户端         | progenitor 从 `docs/reference/generated/openapi.json` 生成；不手写模型                                                                                                                                                 |
+| API 客户端         | progenitor 从 `docs/reference/generated/openapi.json` 生成；不手写模型（`apps/cli/xtask` 过滤 SSE / PDF operation，非 2xx 归一到 ProblemDetailsDto）                                                                   |
 | 登录 / 凭据        | oauth2 + keyring，access token 过期自动刷新，401 重试一次                                                                                                                                                              |
 | 发布               | cargo-dist：GitHub Releases + 多平台压缩包 + 一行 `install.sh`                                                                                                                                                         |
 

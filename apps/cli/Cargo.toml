@@ -13,7 +13,15 @@ name = "lucent"
 path = "src/main.rs"
 
 [dependencies]
-clap.workspace = true
+chrono.workspace = true
+codewhale-cli = { path = "third_party/codewhale/crates/cli" }
+futures = "0.3"
+progenitor-client = "0.17.1"
+regress = "0.12"
+reqwest = { workspace = true, features = ["json", "query", "stream"] }
+serde.workspace = true
+serde_json.workspace = true
+uuid = { workspace = true, features = ["serde"] }
 
 [lints]
 workspace = true

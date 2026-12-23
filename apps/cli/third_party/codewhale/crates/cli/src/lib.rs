@@ -85,10 +85,10 @@ fn parse_provider_identifier(value: &str) -> std::result::Result<String, String>
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "codewhale",
+    name = "lucent",
     version = env!("CODEWHALE_BUILD_VERSION"),
-    bin_name = "codewhale",
-    override_usage = "codewhale [OPTIONS] [PROMPT]\n       codewhale [OPTIONS] <COMMAND> [ARGS]"
+    bin_name = "lucent",
+    override_usage = "lucent [OPTIONS] [PROMPT]\n       lucent [OPTIONS] <COMMAND> [ARGS]"
 )]
 struct Cli {
     #[command(flatten)]
