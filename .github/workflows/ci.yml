@@ -237,5 +237,8 @@ jobs:
             exit 1
           fi
 
+      - name: Verify GraphQL artifacts
+        run: pnpm graphql:check
+
       - name: Verify capabilities catalog JSON and compose profiles
         run: pnpm capabilities:check
