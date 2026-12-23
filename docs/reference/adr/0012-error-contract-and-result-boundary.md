@@ -5,7 +5,7 @@ description: 决定错误契约与 Result 边界。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-01T00:00:00Z'
+  at: '2026-12-23T00:00:00Z'
 x-lucent-id: adr-0012
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -136,6 +136,26 @@ an OTel event/metric, and a test.
 SSE is a transport exception: once the stream is established its HTTP status cannot change. Its
 `event: error` payload uses the same `type`, `title`, `code`, and retry semantics; an event-only
 `status` describes the stream termination reason and is not an HTTP status response.
+
+### 5. GraphQL errors share the same catalog
+
+The user-facing GraphQL API is an additional transport, not a second error vocabulary:
+
+- CRUD/read fields are generated from the filtered OpenAPI contract and their resolvers delegate
+  to existing REST paths through in-process Fastify `inject()`, so ownership, validation and
+  Problem Details mapping stay on the existing REST boundary.
+- GraphQL request syntax/validation failures return `VALIDATION_FAILED` with HTTP status 400;
+  resolver failures carry the REST stable `code` plus an optional `status` and the same safe
+  Problem Details fields in `errors[].extensions`; unexpected execution failures log and return an
+  opaque `INTERNAL_ERROR` (500). Clients branch on `extensions.code`/status, never on `message`
+  prose.
+- The REST Problem Details fallback table (`problem-code-for-status`) is reused for GraphQL
+  transport errors. GraphQL never receives the retired `{ code, message, data }` success envelope;
+  it uses the GraphQL standard `{ data, errors }` shape.
+- SSE and GraphQL subscriptions are transport edges only; subscriptions authenticate with the
+  same JWT/cookie rules and filter events by the authenticated user id.
+- Existing admin, health-probe and internal sidecar paths stay out of the user schema, and
+  `GRAPHQL_ENABLED` is the all-or-nothing user API switch.
 
 ## Options Considered
 

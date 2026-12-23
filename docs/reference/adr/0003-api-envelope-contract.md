@@ -6,7 +6,7 @@ status: deprecated
 superseded_by: /reference/adr/0012-error-contract-and-result-boundary.md
 generated:
   by: 'team:backend'
-  at: '2026-12-01T00:00:00Z'
+  at: '2026-12-23T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -66,6 +66,31 @@ Content-Type: application/json
 Ordinary HTTP 4xx and 5xx responses use RFC 9457 `application/problem+json` as specified by
 ADR-0012.
 
+## GraphQL API (revised in place 2026-12-23)
+
+The original draft's rejection of GraphQL is withdrawn. Lucent adopts a **full user-facing
+GraphQL API** alongside REST:
+
+- The GraphQL schema is generated from the filtered user-facing OpenAPI contract through
+  `openapi-to-graphql` (`pnpm graphql:generate`), with resolvers delegating to the existing
+  REST paths via in-process Fastify `inject()`. No handwritten ObjectType/DTO tree is kept in
+  parallel with OpenAPI.
+- The endpoint is `POST /api/v1/graphql`, and subscriptions use `graphql-ws` over
+  `/api/v1/graphql`; the same JWT/cookie authentication, tenant ownership and user-scoped access
+  rules apply. Admin, health-probe and channel-internal paths are excluded from the user schema.
+- Successful responses use the GraphQL standard `{ data, errors? }` envelope; business failures
+  use GraphQL `errors[].extensions` carrying the same stable problem catalog `code`, HTTP
+  `status` and optional Problem Details fields defined by ADR-0012. REST keeps its direct-resource
+  success representation and RFC 9457 error body.
+- `GRAPHQL_ENABLED` is the total switch: enabled means the full filtered user schema, closed means
+  the module is not mounted. Introspection is available to authenticated clients in development
+  and production; generated clients consume the exported SDL at
+  `docs/reference/generated/schema.graphql`.
+- The disabled/streaming limits stay honest: binary/SSE REST transports remain HTTP endpoints where
+  their transport cannot be represented in a GraphQL operation, while all user-facing CRUD/read
+  operations remain present in the schema; subscriptions extend the generated root rather than
+  replacing generated types.
+
 ## Historical Options Considered
 
 ### One envelope for both success and failure
@@ -79,7 +104,10 @@ resource representation directly.
 
 ### GraphQL
 
-Rejected as over-engineered for this API.
+The original rejection as over-engineered is superseded by the 2026-12-23 adoption of a full
+user-facing GraphQL API generated from the filtered OpenAPI contract; see "GraphQL API (revised
+in place 2026-12-23)" above. This is an addition alongside REST, not a revival of the generic
+envelope.
 
 ## Consequences
 
