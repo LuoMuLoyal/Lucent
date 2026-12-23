@@ -40,6 +40,8 @@
     "docs:links": "pnpm --filter monolith docs:links",
     "docs:required": "pnpm --filter monolith docs:required",
     "docs:dupes": "pnpm --filter monolith docs:dupes",
+    "graphql:generate": "pnpm --filter monolith graphql:generate",
+    "graphql:check": "pnpm --filter monolith graphql:check",
     "docs:env": "pnpm --filter monolith docs:env",
     "docs:indexes": "pnpm --filter monolith docs:indexes",
     "docs:tables": "pnpm --filter monolith docs:tables",

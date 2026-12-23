@@ -7,6 +7,7 @@
       { "include": "i18n/**/*.json" },
       { "include": "llm-runtime/catalog/generated/**/*.json" },
       { "include": "modules/plugins/infrastructure/directory/**/*.json" },
+      { "include": "modules/graphql/infrastructure/generated/**/*.json" },
       { "include": "../assets/**/*", "outDir": "dist", "watchAssets": true }
     ],
     "builder": {
