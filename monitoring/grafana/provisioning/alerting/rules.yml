@@ -113,6 +113,86 @@ groups:
             'isPaused': false,
           },
           {
+            'uid': 'lucent_uptime_failed',
+            'title': 'LucentUptimeProbeFailed',
+            'condition': 'C',
+            'data':
+              [
+                {
+                  'refId': 'A',
+                  'relativeTimeRange': { 'from': 300, 'to': 0 },
+                  'datasourceUid': 'prometheus',
+                  'model':
+                    {
+                      'editorMode': 'code',
+                      'expr': 'probe_success{job="lucent-uptime"} or on() vector(1)',
+                      'instant': false,
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'range': true,
+                      'refId': 'A',
+                    },
+                },
+                {
+                  'refId': 'B',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [], 'type': 'gt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['B'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'A',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'reducer': 'last',
+                      'refId': 'B',
+                      'type': 'reduce',
+                    },
+                },
+                {
+                  'refId': 'C',
+                  'datasourceUid': '__expr__',
+                  'model':
+                    {
+                      'conditions':
+                        [
+                          {
+                            'evaluator': { 'params': [1], 'type': 'lt' },
+                            'operator': { 'type': 'and' },
+                            'query': { 'params': ['C'] },
+                            'reducer': { 'params': [], 'type': 'last' },
+                            'type': 'query',
+                          },
+                        ],
+                      'datasource': { 'type': '__expr__', 'uid': '__expr__' },
+                      'expression': 'B',
+                      'intervalMs': 1000,
+                      'maxDataPoints': 43200,
+                      'refId': 'C',
+                      'type': 'threshold',
+                    },
+                },
+              ],
+            'noDataState': 'OK',
+            'execErrState': 'Error',
+            'for': '2m',
+            'labels': { 'severity': 'critical', 'service': 'lucent' },
+            'annotations':
+              {
+                'summary': '从监控机公网探测鲲鹏 /health/ready 连续 2 分钟失败（probe_success=0）。',
+                'runbook': '这是独立的合成可用性信号：先用 `curl -fsS http://<鲲鹏IP>:3000/api/v1/health/ready` 从监控机确认；若 curl 正常但 probe_success=0，查 blackbox-exporter 日志与 DNS/TLS/超时；若 curl 失败，再看 app/worker/nginx 与安全组。',
+              },
+            'isPaused': false,
+          },
+          {
             'uid': 'lucent_worker_down',
             'title': 'LucentWorkerDown',
             'condition': 'C',

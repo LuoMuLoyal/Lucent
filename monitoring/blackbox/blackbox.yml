@@ -1,0 +1,14 @@
+# Blackbox probes — synthetic uptime monitoring.
+#
+# The monitoring host (Aliyun) probes the Kunpeng app's readiness endpoint over
+# the public network, which is a distinct signal from VictoriaMetrics scraping
+# /metrics directly: a broken reverse proxy/TLS/DNS path still shows up here
+# even when the internal scrape target happens to answer.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]
+      follow_redirects: false

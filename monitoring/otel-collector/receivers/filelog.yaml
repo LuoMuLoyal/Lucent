@@ -24,6 +24,12 @@ receivers:
     include_file_path: true
     include_file_name: false
     operators:
+      # rnacos 的 actix 访问日志把整条登录 URL（含 password 查询参数）打进
+      # stdout；镜像没有可改的日志配置，因此在这里于入库前整行丢弃。
+      - type: filter
+        id: drop_rnacos_login_access_log
+        expr: 'body matches "nacos/v1/auth/login"'
+
       # ① 解 docker 封装 → body 仍是那行 pino JSON 字符串
       - type: json_parser
         id: docker_envelope

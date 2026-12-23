@@ -42,6 +42,8 @@
 include:
   - path: compose/monitoring/victoriametrics.yaml
     project_directory: .
+  - path: compose/monitoring/blackbox.yaml
+    project_directory: .
   - path: compose/monitoring/grafana.yaml
     project_directory: .
   - path: compose/monitoring/victorialogs.yaml

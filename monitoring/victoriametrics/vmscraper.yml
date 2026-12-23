@@ -50,3 +50,25 @@ scrape_configs:
       - targets: ['%{LUCENT_PUBLIC_HOST}:9100']
         labels:
           service: 'lucent-host'
+
+  # 合成可用性探测：从监控机公网访问鲲鹏的 readiness 端点，结果由
+  # blackbox-exporter 的 /probe 生成 probe_success；与直抓 /metrics 的 up
+  # 信号相互独立（代理/TLS/DNS 断链时 up 仍可能为 1）。
+  - job_name: 'lucent-uptime'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ['http://%{LUCENT_PUBLIC_HOST}:3000/api/v1/health/ready']
+        labels:
+          service: 'lucent-api'
+          probe: 'readiness'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
