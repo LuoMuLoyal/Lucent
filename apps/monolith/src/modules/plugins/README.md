@@ -5,7 +5,7 @@ description: 官方插件目录（bundled Luminous index）与按用户的安装
 status: draft
 generated:
   by: 'team:backend'
-  at: '2026-12-17T00:00:00Z'
+  at: '2026-12-23T00:00:00Z'
 x-lucent-id: mod-plugins
 x-lucent-parent: /explanation/architecture.md
 ---
@@ -25,7 +25,8 @@ x-lucent-parent: /explanation/architecture.md
 
 - 不因 `safetyCritical` / `removable` 拒绝启用或禁用
 - 不镜像 GitHub 外仓；目录源是 Luminous 仓内官方集的 bundled 副本
-- 不执行插件代码；声明式/服务端 tools 在后续切片
+- 不执行第三方可执行代码；server `contributes.tools` 由 assistant 按已启用插件
+  暴露，并把 `plugin_*` 派发到宿主处理器；本模块只管目录与安装状态
 - bundled 目录随 Luminous `plugins/` 同步；含 builtin（`luminous.health-kit` /
   `luminous.meal-kit` / `luminous.workout-kit` / `luminous.labs-kit` /
   `luminous.meds-kit` / `luminous.cycle-kit` 六个导入组件包闸）、declarative 与

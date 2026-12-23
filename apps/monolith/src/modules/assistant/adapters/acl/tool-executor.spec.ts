@@ -61,7 +61,12 @@ describe('AssistantToolService', () => {
     };
   }
 
-  function buildExecutor(runtime?: RuntimeConfigPort) {
+  function buildExecutor(
+    runtime?: RuntimeConfigPort,
+    foodDrugService?: {
+      lookup: (args: Record<string, unknown>) => Promise<unknown>;
+    },
+  ) {
     const digestHistoryService = {
       getLatestTodaySummaryByDate: vi.fn(),
       getLatestReportSummaryByRange: vi.fn(),
@@ -218,6 +223,9 @@ describe('AssistantToolService', () => {
       cache as never,
       metricsService as never,
       runtime,
+      undefined,
+      undefined,
+      foodDrugService as never,
     );
 
     return {
@@ -266,6 +274,44 @@ describe('AssistantToolService', () => {
     expect(
       deps.knowledgeRetrievalService.searchCnMedicineKnowledge,
     ).toHaveBeenCalled();
+  });
+
+  it('dispatches enabled official plugin tools to their host handlers', async () => {
+    const foodDrugService = {
+      lookup: vi.fn().mockResolvedValue({
+        status: 'complete',
+        drug: {
+          drugbankId: 'DB00682',
+          name: 'Warfarin',
+          foodInteractions: ['Avoid alcohol'],
+        },
+        candidates: [],
+        reason: null,
+      }),
+    };
+    const { service } = buildExecutor(undefined, foodDrugService);
+
+    const results = await service.executeMany(buildContext(), [
+      { name: 'plugin_health_ping' as ToolName, args: {} },
+      {
+        name: 'plugin_food_drug_interactions' as ToolName,
+        args: { medicine: 'warfarin' },
+      },
+      { name: 'plugin_unknown' as ToolName, args: {} },
+    ]);
+
+    expect(foodDrugService.lookup).toHaveBeenCalledWith({
+      medicine: 'warfarin',
+    });
+    expect(results[0]?.data).toMatchObject({ ok: true });
+    expect(results[1]?.data).toMatchObject({
+      status: 'complete',
+      drug: { drugbankId: 'DB00682', foodInteractions: ['Avoid alcohol'] },
+    });
+    expect(results[2]?.data).toMatchObject({
+      error: 'unknown_plugin_tool',
+      tool: 'plugin_unknown',
+    });
   });
 
   it('forwards the model-supplied window into the meal digest read', async () => {

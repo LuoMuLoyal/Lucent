@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.food-drug-care",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "饮食用药注意",
+    "en-US": "Food–drug guidance"
+  },
+  "description": {
+    "zh-CN": "注册 plugin_food_drug_interactions 工具并附带饮食用药注意解读技能，帮助助手依据 DrugBank 饮食相互作用字段回答吃喝与服药的关系。",
+    "en-US": "Registers plugin_food_drug_interactions and a coaching skill so the assistant can explain food–drug interactions from DrugBank fields."
+  },
+  "publisher": { "id": "luminous", "tier": "official" },
+  "kind": "server",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": false
+  },
+  "permissions": [
+    {
+      "scope": "assistant.tools",
+      "resources": ["plugin_food_drug_interactions"],
+      "reason": "向助手注册饮食与用药相互作用查询工具"
+    },
+    {
+      "scope": "assistant.skills",
+      "resources": ["food-drug-coach"],
+      "reason": "安装并启用饮食用药注意解读技能"
+    }
+  ],
+  "network": { "allowedDomains": [] },
+  "contributes": {
+    "tools": [
+      {
+        "name": "plugin_food_drug_interactions",
+        "description": "Look up DrugBank food–drug interaction notes for one medicine by name or DrugBank ID.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "medicine": {
+              "type": "string",
+              "description": "Medicine name to resolve, for example \"warfarin\"."
+            },
+            "drugbankId": {
+              "type": "string",
+              "description": "DrugBank ID when already known, for example \"DB00682\"."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ],
+    "skills": [{ "path": "skills/food-drug-coach/SKILL.md" }]
+  },
+  "dependencies": { "plugins": [] }
+}

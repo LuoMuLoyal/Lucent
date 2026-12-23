@@ -42,6 +42,7 @@ import {
 import { AssistantToolDrugbankSearchService } from './tools/drugbank/search.service.js';
 import { AssistantToolMedicineLookupService } from './tools/medicine/lookup.service.js';
 import { AssistantToolOnsidesService } from './tools/medicine/onsides.service.js';
+import { AssistantToolFoodDrugService } from './tools/medicine/food-drug.service.js';
 import { AssistantToolHypergraphQueryService } from './tools/hypergraph/hypergraph-query.service.js';
 import { AssistantToolOntologyReasoningService } from './tools/ontology/ontology-reasoning.service.js';
 import { AssistantToolRuleReasoningService } from './tools/ontology/rule-reasoning.service.js';
@@ -151,6 +152,8 @@ export class AssistantToolService {
     private readonly externalMcp?: ExternalMcpPort,
     @Optional()
     private readonly skills?: SkillsService,
+    @Optional()
+    private readonly foodDrugService?: AssistantToolFoodDrugService,
   ) {}
 
   /**
@@ -212,8 +215,14 @@ export class AssistantToolService {
       .map((call, index) => ({ call, index }))
       .filter(({ call }) => isPluginToolName(call.name as string));
     if (pluginEntries.length > 0) {
-      for (const { call, index } of pluginEntries) {
-        results[index] = executePluginTool(call);
+      const executed = await Promise.all(
+        pluginEntries.map(async ({ call, index }) => ({
+          index,
+          result: await this.executePluginTool(call),
+        })),
+      );
+      for (const { index, result } of executed) {
+        results[index] = result;
       }
     }
 
@@ -790,6 +799,40 @@ export class AssistantToolService {
         );
     }
   }
+
+  /**
+   * Dispatches official `contributes.tools` names (`plugin_*`) to their host
+   * handlers. Unknown names return an error envelope instead of throwing.
+   */
+  private async executePluginTool(
+    call: AssistantToolCall,
+  ): Promise<AssistantToolExecutionResult> {
+    const name = call.name as string;
+    if (name === 'plugin_health_ping') {
+      return {
+        name: call.name,
+        data: {
+          ok: true,
+          tool: name,
+          message: 'Official plugin tools pathway is available.',
+        },
+      };
+    }
+    if (name === 'plugin_food_drug_interactions') {
+      if (this.foodDrugService == null) {
+        return {
+          name: call.name,
+          data: { error: 'plugin_tool_unavailable', tool: name },
+        };
+      }
+      const result = await this.foodDrugService.lookup(call.args);
+      return { name: call.name, data: { ...result } };
+    }
+    return {
+      name: call.name,
+      data: { error: 'unknown_plugin_tool', tool: name },
+    };
+  }
 }
 
 function unavailable(
@@ -814,28 +857,4 @@ function stripClientApproval(
   delete next['approvalDecision'];
   delete next['approvalId'];
   return next;
-}
-
-/**
- * First-wave server plugin tools are acknowledgements only — no user data.
- * Real handlers land per-tool as more official server plugins ship.
- */
-function executePluginTool(
-  call: AssistantToolCall,
-): AssistantToolExecutionResult {
-  const name = call.name as string;
-  if (name === 'plugin_health_ping') {
-    return {
-      name: call.name,
-      data: {
-        ok: true,
-        tool: name,
-        message: 'Official plugin tools pathway is available.',
-      },
-    };
-  }
-  return {
-    name: call.name,
-    data: { error: 'unknown_plugin_tool', tool: name },
-  };
 }

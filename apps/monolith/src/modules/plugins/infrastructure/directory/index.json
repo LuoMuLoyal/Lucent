@@ -250,6 +250,25 @@
       ]
     },
     {
+      "id": "luminous.food-drug-care",
+      "name": {
+        "zh-CN": "饮食用药注意",
+        "en-US": "Food–drug guidance"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "server",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.food-drug-care/"
+        }
+      ]
+    },
+    {
       "id": "luminous.health-kit",
       "name": {
         "zh-CN": "健康扩展组件包",

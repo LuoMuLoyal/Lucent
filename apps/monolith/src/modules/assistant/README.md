@@ -208,6 +208,12 @@ HTTP+SSE，也不做 stdio）。协议实现走官方 SDK，规范依据
 `resolveAllowedTools` 先按策略收缩，再与已加载技能的 `allowedTools` 求交。技能没有
 名单时不收缩。元工具和外部工具不受这份名单影响。
 
+**官方插件工具（`plugin_*`）。** `ResolveEnabledPluginTools` 按用户已启用的插件列出
+`contributes.tools`，以动态工具定义注入模型，不进入内置 `ToolName` 穷尽 switch。
+`executeMany` 在入口把 `plugin_` 前缀分流到宿主处理器：`plugin_health_ping` 与
+`plugin_food_drug_interactions` 已有实现（后者复用 DrugBank 饮食相互作用字段），
+未知名字回 `{ error: 'unknown_plugin_tool' }` 信封而不抛错。
+
 ### 为什么不提供 stdio
 
 stdio 由客户端拉起子进程，而工具执行需要 Nest DI（Prisma、Redis、sidecar 客户端、
