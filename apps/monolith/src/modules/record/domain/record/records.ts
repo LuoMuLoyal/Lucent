@@ -22,6 +22,7 @@
  */
 import type { RecordKind } from '../record/record-kind.js';
 import type { RecordRow } from './record-row.js';
+import type { RecordTrendSourceRow } from './trend.js';
 
 /** 列表 / 汇总读需要的过滤条件。 */
 export interface RecordListFilter {
@@ -78,6 +79,18 @@ export abstract class Records {
 
   /** 列出某一天的全部记录（汇总用，不分页）。 */
   abstract listByDay(userId: string, occurredAt: Date): Promise<RecordRow[]>;
+
+  /**
+   * 按闭区间列出趋势聚合需要的最小投影（不加载附件、不解析业务语义）。
+   *
+   * 范围由调用方限定在一个或两个趋势窗口内，因此不设分页上限；软删记录
+   * 不返回。`payload` 只为读取睡眠结构化时长等字段，由领域聚合按 kind 消费。
+   */
+  abstract listTrendRows(
+    userId: string,
+    from: Date,
+    to: Date,
+  ): Promise<RecordTrendSourceRow[]>;
 
   /** 按 id 读一条（含附件），不校验归属。 */
   abstract findById(id: string): Promise<RecordRow | null>;

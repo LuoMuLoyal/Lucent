@@ -19,6 +19,8 @@ import type { Prisma } from '#generated/prisma/client.js';
 import { nonDeleted } from '../../../../common/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import type { RecordRow } from '../../domain/record/record-row.js';
+import { asDailyRecordKind } from '../../domain/record/record-kind.js';
+import type { RecordTrendSourceRow } from '../../domain/record/trend.js';
 import {
   Records,
   type AttachmentWriteValues,
@@ -119,6 +121,35 @@ export class PrismaRecords implements Records {
       include: recordWithAttachments,
     });
     return row == null ? null : toRecordRow(row);
+  }
+
+  async listTrendRows(
+    userId: string,
+    from: Date,
+    to: Date,
+  ): Promise<RecordTrendSourceRow[]> {
+    const rows = await this.db.userRecord.findMany({
+      where: {
+        userId,
+        ...nonDeleted,
+        occurredAt: { gte: from, lte: to },
+      },
+      select: {
+        kind: true,
+        occurredAt: true,
+        value: true,
+        unit: true,
+        payload: true,
+      },
+      orderBy: [{ occurredAt: 'asc' }, { createdAt: 'asc' }],
+    });
+    return rows.map((row) => ({
+      kind: asDailyRecordKind(row.kind) ?? 'note',
+      occurredAt: row.occurredAt,
+      value: row.value,
+      unit: row.unit,
+      payload: row.payload,
+    }));
   }
 
   async findOwnership(id: string): Promise<RecordOwnershipRow | null> {
