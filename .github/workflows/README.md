@@ -4,24 +4,24 @@
 （默认 `contents: read`，写权限只给需要的 job）、独立触发与并发组、失败隔离
 （镜像构建挂了不等于门禁挂了）、小 diff。
 
-| 文件              | `name:`       | 职责                                         | 触发           |
-| ----------------- | ------------- | -------------------------------------------- | -------------- |
-| `ci.yml`          | `CI`          | lint / typecheck / 单测 / e2e + OpenAPI 契约 | push, PR, 手动 |
-| `docker.yml`      | `Docker`      | 双架构构建 + Trivy（**不推送**）             | push, PR, 手动 |
-| `release.yml`     | `Release`     | **发布** `lucent` multi-arch 镜像            | 手动（main）   |
-| `release-db.yml`  | `Release DB`  | **发布** `lucent-db` multi-arch 镜像         | 手动（main）   |
-| `codeql.yml`      | `CodeQL`      | 代码安全分析（数据流级漏洞）                 | push, PR, 周度 |
-| `osv-scanner.yml` | `OSV-Scanner` | 依赖漏洞扫描（含传递依赖）                   | push, PR, 周度 |
-| `scorecard.yml`   | `Scorecard`   | 供应链安全评分                               | push, 周度     |
+| 文件              | `name:`       | 职责                                                    | 触发           |
+| ----------------- | ------------- | ------------------------------------------------------- | -------------- |
+| `ci.yml`          | `CI`          | lint / typecheck / 单测 / e2e / Rust CLI + OpenAPI 契约 | push, PR, 手动 |
+| `docker.yml`      | `Docker`      | 双架构构建 + Trivy（**不推送**）                        | push, PR, 手动 |
+| `release.yml`     | `Release`     | **发布** `lucent` multi-arch 镜像                       | 手动（main）   |
+| `release-db.yml`  | `Release DB`  | **发布** `lucent-db` multi-arch 镜像                    | 手动（main）   |
+| `codeql.yml`      | `CodeQL`      | 代码安全分析（数据流级漏洞）                            | push, PR, 周度 |
+| `osv-scanner.yml` | `OSV-Scanner` | 依赖漏洞扫描（含传递依赖）                              | push, PR, 周度 |
+| `scorecard.yml`   | `Scorecard`   | 供应链安全评分                                          | push, 周度     |
 
 文档门禁（`docs:verify` / `docs:links`）在本地 `pre-push` 与 `pnpm check` 里跑，
 不占 Actions 配额，故没有 `docs.yml`。
 
-## `ci.yml` 的三个 job 互不 `needs`
+## `ci.yml` 的四个 job 互不 `needs`
 
-`lint-typecheck` / `unit` / `e2e` 三者并行且互不阻断：lint 挂掉不影响单测与 e2e 跑完，
-一次 push 就能同时拿到三份结论。代价是 `pnpm install` + `prisma:generate` 各跑一遍
-（靠 pnpm store 与 SWC 缓存摊薄），但失败定位比「全塞进一个 job」清楚得多。
+`lint-typecheck` / `unit` / `e2e` / `rust` 四者并行且互不阻断：lint 挂掉不影响单测、e2e
+与 Rust job 跑完，一次 push 就能同时拿到结论。代价是 `pnpm install` + `prisma:generate`
+各跑一遍（靠 pnpm store 与 SWC 缓存摊薄），但失败定位比「全塞进一个 job」清楚得多。
 
 `e2e` job 内部的步骤顺序有一个不显然的约束：`Verify OpenAPI spec is committed` 排在
 `E2E tests` **之后**。它只是 `git diff --exit-code`，与 e2e 无数据依赖——排在前面的话，

@@ -11,6 +11,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 | `semantica-service` | `apps/ontology`         | Py   | OAG 推理 sidecar（uv，FastAPI）            |
 | `lucent-admin`      | `admin`                 | TS   | React 管理控制台 SPA（独立前端项目）       |
 | `contracts`         | `packages/contracts/go` | Go   | 从 `openapi.json` 生成的 Go 绑定           |
+| `lucent-cli`        | `apps/cli`              | Rust | `lucent` 终端（自托管安装器 + 终端客户端） |
 | `@lucent/site`      | `apps/site`             | TS   | 官网 + 文档站（TanStack Start 静态 SPA）   |
 | `@lucent/lumine`    | `apps/lumine`           | TS   | 药品知识工作台（Tauri 2 + TanStack Start） |
 | `@lucent/sync`      | `packages/sync`         | TS   | 文档同步与站点门禁（库，无构建步骤）       |
@@ -20,8 +21,8 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 `apps/site` 的文档站内容由 `packages/sync` 从本仓 `docs/`、`plans/`、模块 README 与
 同级 `Luminous` 检出生成，源目录结构即映射，**没有手写映射表**。
 
-`go.work` 与根 `pyproject.toml`/`uv.lock` 是跨语言编排入口；`infra/` 放基础设施
-（`ci/` 门禁脚本、`lightrag/` 与 `semantica/` sidecar 部署），文档与计划在**仓库根**的
+`go.work`、根 `Cargo.toml`/`rust-toolchain.toml` 与根 `pyproject.toml`/`uv.lock` 是跨语言编排入口；
+`infra/` 放基础设施（`ci/` 门禁脚本、`lightrag/` 与 `semantica/` sidecar 部署），文档与计划在**仓库根**的
 `docs/` 与 `plans/`。
 
 **下文所有 `src/...` 路径都相对 `apps/monolith/`。** 依赖图规则（dependency-cruiser，
@@ -139,7 +140,9 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 
 - **Workspace**：Node `>=26 <27`（`.node-version` 钉 26.13.0）、Bun `1.5.x`（`.bun-version` 钉 1.5.0）、pnpm `>=11 <13`、
   Turborepo（`turbo.json` 开 `experimentalPythonWorkspaces` / `experimentalGoWorkspaces` /
-  `experimentalTaskCommand`）。根 `pnpm-workspace.yaml` 成员为 `apps/*`、`packages/*`、`admin`。
+  `experimentalCargoWorkspaces` / `experimentalTaskCommand`）。根 `pnpm-workspace.yaml` 成员为
+  `apps/*`、`packages/*`、`admin`；根 `Cargo.toml` 是虚拟 Cargo 工作区（`lucent-rust`），
+  `rust-toolchain.toml` 钉 Rust 1.97.1，当前成员只有 `apps/cli`（`lucent-cli`）。
 - **后端**（`apps/monolith`）：NestJS 12 (ESM, SWC builder), Prisma 7, PostgreSQL, Redis, JWT auth。
   `admin-console` 模块在进程内提供 `/admin` 静态托管与权限门禁，前端产物来自 `admin/`。
 - 请求/响应校验与序列化走 zod 4 + Standard Schema(`@Body/@Query/@Param({ schema })` 与
@@ -177,6 +180,10 @@ pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 ts
 - **改 Python（`apps/ontology`）**：`uv run --frozen --package semantica-service` 前缀或用
   `turbo run check --filter=semantica-service`（`check` 已覆写为跑 `src tests` 的 mypy）。
   成员锁不存在——只有根 `uv.lock`，改动后 `uv lock`。
+- **改 Rust（`apps/cli`）**：`cargo check --workspace --locked` /
+  `cargo test --workspace --locked` / `cargo clippy --workspace --locked --all-targets -- -D warnings` /
+  `cargo fmt --all --check`；或用 `turbo run check --filter=lucent-rust` 等。根 `Cargo.lock`
+  入库，改动依赖后提交。
 - **改 Go 绑定（`packages/contracts/go`）**：`go generate ./...`（生成器是 `go.mod` 的 `tool`
   依赖，不联网），产物 `openapi.gen.go` 已 gitignore，不提交。
 - **改 `admin/`**：它是独立 pnpm 项目（`lucent-admin`），有自己的一套 lint/format。

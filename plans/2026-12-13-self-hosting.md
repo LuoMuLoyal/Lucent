@@ -5,7 +5,8 @@ title: 终端用户自托管
 # 终端用户自托管
 
 > 状态：**待实施**。2026-12-13 起草。2026-12-23 更新第五节：CLI 改判为 Rust + ratatui，
-> 选定 Grok Build pager crate 与 Codewhale 等 harness 候选，并列出终端客户端命令面。
+> 选定 Grok Build pager crate 与 Codewhale 等 harness 候选，并列出终端客户端命令面；
+> 同日落地 Rust 工具链基线（根 Cargo 工作区 + `apps/cli` + Turborepo 集成）。
 >
 > **2026-12-13 修订**：仓库里此前没有独立的自托管执行计划。同日已落地的是能力目录
 > `apps/monolith/src/config/capabilities/catalog.ts`、主站 Compose profile，以及
@@ -161,9 +162,10 @@ lite 对应当今 `docker compose up -d` 的默认行为，差别是存储默认
 
 ## 五、CLI 技术选型与命令面
 
-`lucent` 是单个静态 Rust 二进制（建议放在 `apps/cli/`，独立 Cargo workspace），目标机器不需要
-Node / Go / Docker 客户端 SDK。它同时承担三件事：自托管安装器（`init` / `--web`）、
-平台型命令树（`gh` / 云 CLI 范式）和终端 Agent 客户端（`agent` / `graph` / `setting` 的 TUI）。
+`lucent` 是单个静态 Rust 二进制（放在 `apps/cli/`，纳入根 Cargo 工作区 `lucent-rust` 与
+Turborepo `experimentalCargoWorkspaces`），目标机器不需要 Node / Go / Docker 客户端 SDK。
+它同时承担三件事：自托管安装器（`init` / `--web`）、平台型命令树（`gh` / 云 CLI 范式）
+和终端 Agent 客户端（`agent` / `graph` / `setting` 的 TUI）。
 
 ### 选型（2026-12-23 改判）
 

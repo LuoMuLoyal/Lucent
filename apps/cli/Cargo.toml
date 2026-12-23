@@ -1,0 +1,16 @@
+[package]
+name = "lucent-cli"
+description = "Lucent terminal CLI — self-hosting installer and terminal client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "lucent"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }

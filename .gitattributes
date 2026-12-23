@@ -29,6 +29,7 @@ admin/**/*.svg text eol=lf
 admin/**/*.yml text eol=lf
 admin/**/*.yaml text eol=lf
 *.sh text eol=lf
+*.rs text eol=lf
 
 # Mark generated API client as linguist-generated to reduce diff noise
 generated/lucent_api/** linguist-generated=true

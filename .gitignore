@@ -157,6 +157,9 @@ apps/orchestrator/bin/
 apps/runner/bin/
 apps/orchestrator/.turbo/
 
+# Rust 工作区构建产物（apps/cli 等 Cargo member 共用根 target/）。
+/target/
+
 # --- apps/site (documentation site) ---
 
 # Build-time inputs derived from content/ before the build. Regenerated on
