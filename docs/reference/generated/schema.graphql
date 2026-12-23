@@ -100,6 +100,12 @@ type Query {
   """Monthly dose-log history grouped by day"""
   getDoseHistory(month: String!): DoseHistoryResponse
 
+  """Daily due-slot adherence statistics"""
+  getDoseSlotStats(
+    """Calendar date in YYYY-MM-DD format (user-local day)."""
+    date: String!
+  ): DoseSlotStatsResponse
+
   """Rebuild and persist the event review"""
   getEventReview(eventId: String!): EventReviewResponse
 
@@ -2715,6 +2721,23 @@ type DoseHistoryResponseTotals {
   planned: Int!
   skipped: Int!
   taken: Int!
+}
+
+type DoseSlotStatsResponse {
+  coverage: Coverage!
+  expectedCount: Int
+  observedCount: Int!
+  overdueUnconfirmedCount: Int!
+  skippedCount: Int!
+  sources: [Sources2ListItem]!
+  state: State!
+  takenCount: Int!
+  unconfirmedCount: Int!
+
+  """Adherence percentage (0-100), or null when no slot is due."""
+  value: Float
+  windowEnd: String!
+  windowStart: String!
 }
 
 type EventReviewResponse {

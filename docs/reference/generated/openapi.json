@@ -10357,6 +10357,42 @@
         "tags": ["Plugins"]
       }
     },
+    "/api/v1/user/dose/stats": {
+      "get": {
+        "operationId": "getDoseSlotStats",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "description": "Calendar date in YYYY-MM-DD format (user-local day).",
+            "schema": {
+              "type": "string",
+              "description": "Calendar date in YYYY-MM-DD format (user-local day)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ObservedMetric-shaped adherence plus explicit slot counts for the date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseSlotStatsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Daily due-slot adherence statistics",
+        "tags": ["Medicine Dose Logs"]
+      }
+    },
     "/api/v1/user/dose": {
       "get": {
         "operationId": "listDoseLogs",
@@ -18799,6 +18835,83 @@
           }
         },
         "required": ["cleared", "archivedConversationId"],
+        "additionalProperties": false
+      },
+      "DoseSlotStatsResponse": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "description": "Adherence percentage (0-100), or null when no slot is due.",
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["observed", "unknown"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["sufficient", "partial", "none"]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["manual", "health_platform", "reminder_plan", "derived"]
+            }
+          },
+          "observedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expectedCount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "takenCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "skippedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "unconfirmedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "overdueUnconfirmedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state",
+          "coverage",
+          "sources",
+          "observedCount",
+          "expectedCount",
+          "takenCount",
+          "skippedCount",
+          "unconfirmedCount",
+          "overdueUnconfirmedCount",
+          "windowStart",
+          "windowEnd"
+        ],
         "additionalProperties": false
       },
       "DoseLogListResponse": {
