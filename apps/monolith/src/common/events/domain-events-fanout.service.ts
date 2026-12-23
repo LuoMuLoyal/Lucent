@@ -32,6 +32,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import type { DomainEventEnvelope } from './domain-events.js';
+import { RabbitMqPublisher } from './rabbitmq-publisher.service.js';
 import { subscriptionsFor } from './subscriptions.js';
 import type { EventSubscription } from './subscriptions.js';
 import { BullmqQueueFactory } from '../queue/queue.factory.js';
@@ -106,6 +107,7 @@ export class DomainEventFanOutService {
   constructor(
     private readonly factory: BullmqQueueFactory,
     private readonly registry: EventConsumerRegistry,
+    private readonly rabbitMq?: RabbitMqPublisher,
   ) {}
 
   /** True when a job can go to BullMQ; false means inline dispatch. */
@@ -164,11 +166,19 @@ export class DomainEventFanOutService {
     data: DomainEventJobData,
     rowLabel: string,
   ): Promise<Error | null> {
-    const { queue: queueName, job: jobName } = subscription;
-    const label = `${queueName}#${jobName}`;
+    const label =
+      subscription.transport === 'amqp'
+        ? `amqp#${subscription.routingKey ?? data.eventType}`
+        : `${subscription.queue}#${subscription.job}`;
     let problem: string | null;
     try {
-      problem = await this.attempt(queueName, jobName, data);
+      problem =
+        subscription.transport === 'amqp'
+          ? await this.attemptAmqp(
+              subscription.routingKey ?? data.eventType,
+              data,
+            )
+          : await this.attempt(subscription.queue, subscription.job, data);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
@@ -181,6 +191,29 @@ export class DomainEventFanOutService {
     }
     this.logger.warn(`Fan-out to ${label} failed for ${rowLabel}: ${problem}`);
     return new DeliveryFailureError(`${label}: ${problem}`);
+  }
+
+  /**
+   * Publishes one event to the cross-service AMQP exchange.
+   *
+   * Returns `null` on a confirmed publish; a configured-but-disabled or absent
+   * publisher is a wiring/environment failure returned as a reason, not thrown,
+   * so the outbox retries the row instead of silently claiming delivery.
+   */
+  private async attemptAmqp(
+    routingKey: string,
+    data: DomainEventJobData,
+  ): Promise<string | null> {
+    const publisher = this.rabbitMq;
+    if (publisher == null || !publisher.isEnabled) {
+      return 'RabbitMQ transport is not configured (RABBITMQ_URL missing)';
+    }
+    const result = await publisher.publish(routingKey, data);
+    return result.isOk()
+      ? result.value
+        ? null
+        : 'RabbitMQ publisher reported transport disabled'
+      : `RabbitMQ publish failed: ${result.error.detail ?? result.error.code}`;
   }
 
   /**

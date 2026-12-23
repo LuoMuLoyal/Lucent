@@ -55,11 +55,27 @@ import {
   TODAY_ANALYSIS_EVENT_JOB,
 } from './jobs.js';
 
-/** One consumer of one event: the queue to enqueue into and the job name. */
-export interface EventSubscription {
-  readonly queue: QueueName;
-  readonly job: string;
-}
+/**
+ * One consumer of one event.
+ *
+ * `queue` subscriptions deliver to a BullMQ queue owned by a module in this
+ * process (or inline when no Redis is configured). `amqp` subscriptions are the
+ * cross-service transport: the event is published to the durable topic exchange
+ * so another service can own the queue. A migration can keep both rows for the
+ * same event during the dual-delivery window, then remove the old row once the
+ * remote consumer is verified.
+ */
+export type EventSubscription =
+  | {
+      readonly transport?: 'queue';
+      readonly queue: QueueName;
+      readonly job: string;
+    }
+  | {
+      readonly transport: 'amqp';
+      /** Overrides the event name as the topic routing key when set. */
+      readonly routingKey?: string;
+    };
 
 /**
  * Every subscription, keyed by event name. Deliberately **not** typed as

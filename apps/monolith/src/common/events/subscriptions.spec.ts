@@ -20,6 +20,7 @@ describe('EVENT_SUBSCRIPTIONS', () => {
   it('only names registered queues', () => {
     for (const subs of Object.values(EVENT_SUBSCRIPTIONS)) {
       for (const sub of subs) {
+        if (sub.transport === 'amqp') continue;
         expect(isQueueName(sub.queue), sub.queue).toBe(true);
       }
     }
@@ -31,6 +32,7 @@ describe('EVENT_SUBSCRIPTIONS', () => {
     // handled, so nothing else in the system would report the mistake.
     for (const [name, subs] of Object.entries(EVENT_SUBSCRIPTIONS)) {
       for (const sub of subs) {
+        if (sub.transport === 'amqp') continue;
         expect(
           EVENT_JOB_NAMES,
           `${name} -> ${sub.queue}#${sub.job} is not a declared job name`,
@@ -42,25 +44,40 @@ describe('EVENT_SUBSCRIPTIONS', () => {
   it('never subscribes the fan-out queue to itself', () => {
     const selfSubscribed = Object.values(EVENT_SUBSCRIPTIONS)
       .flat()
-      .some((sub) => sub.queue === QUEUE_NAMES.eventFanout);
+      .some(
+        (sub) =>
+          sub.transport !== 'amqp' && sub.queue === QUEUE_NAMES.eventFanout,
+      );
     expect(selfSubscribed).toBe(false);
   });
 
   it('has no duplicate queue+job pair per event', () => {
     for (const [name, subs] of Object.entries(EVENT_SUBSCRIPTIONS)) {
-      const pairs = subs.map((sub) => `${sub.queue}#${sub.job}`);
+      const pairs = subs.map((sub) =>
+        sub.transport === 'amqp'
+          ? `amqp#${sub.routingKey ?? ''}`
+          : `${sub.queue}#${sub.job}`,
+      );
       expect(new Set(pairs).size, `${name} has a duplicate subscription`).toBe(
         pairs.length,
       );
     }
   });
 
-  it('is pure data: every subscription is a plain queue/job pair', () => {
+  it('is pure data: every subscription is a queue/job pair or AMQP route', () => {
     for (const subs of Object.values(EVENT_SUBSCRIPTIONS)) {
       for (const sub of subs) {
-        expect(Object.keys(sub).sort()).toEqual(['job', 'queue']);
-        expect(typeof sub.job).toBe('string');
-        expect(sub.job.length).toBeGreaterThan(0);
+        if (sub.transport === 'amqp') {
+          expect(Object.keys(sub).sort()).toEqual(['transport']);
+        } else {
+          expect(Object.keys(sub).sort()).toEqual([
+            'job',
+            'queue',
+            ...(sub.transport === 'queue' ? ['transport'] : []),
+          ]);
+          expect(typeof sub.job).toBe('string');
+          expect(sub.job.length).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -71,7 +88,7 @@ describe('EVENT_SUBSCRIPTIONS', () => {
     const used = new Set(
       Object.values(EVENT_SUBSCRIPTIONS)
         .flat()
-        .map((sub) => sub.job),
+        .flatMap((sub) => (sub.transport === 'amqp' ? [] : [sub.job])),
     );
     for (const job of used) {
       expect(EVENT_JOB_NAMES).toContain(job);
@@ -82,7 +99,7 @@ describe('EVENT_SUBSCRIPTIONS', () => {
     const subscribed = new Set(
       Object.values(EVENT_SUBSCRIPTIONS)
         .flat()
-        .map((sub) => sub.queue),
+        .flatMap((sub) => (sub.transport === 'amqp' ? [] : [sub.queue])),
     );
     for (const name of subscribed) {
       expect(QUEUE_NAME_LIST).toContain(name);

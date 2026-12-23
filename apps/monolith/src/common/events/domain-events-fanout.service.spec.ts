@@ -5,6 +5,8 @@ import {
   type FanOutOutcome,
 } from './domain-events-fanout.service.js';
 import type { BullmqQueueFactory } from '../queue/queue.factory.js';
+import type { RabbitMqPublisher } from './rabbitmq-publisher.service.js';
+import type { EventSubscription } from './subscriptions.js';
 import { QUEUE_NAMES } from '../queue/queue-names.js';
 
 /**
@@ -14,10 +16,10 @@ import { QUEUE_NAMES } from '../queue/queue-names.js';
  * The table's own invariants live in `subscriptions.spec.ts`.
  */
 const table = vi.hoisted(() => ({
-  current: {} as Record<string, readonly { queue: string; job: string }[]>,
+  current: {} as Record<string, readonly EventSubscription[]>,
 }));
 
-vi.mock('./subscriptions.js', () => ({
+void vi.mock('./subscriptions.js', () => ({
   subscriptionsFor: (eventName: string) => table.current[eventName] ?? [],
 }));
 
@@ -112,6 +114,7 @@ describe('DomainEventFanOutService', () => {
   let queues: Array<{ name: string; add: vi.Mock }>;
   let factory: { isAvailable: boolean; getQueues: () => unknown[] };
   let service: DomainEventFanOutService;
+  let publisher: { isEnabled: boolean; publish: vi.Mock };
 
   /** Queue by name; every subscription in these tests addresses a created one. */
   const queueFor = (name: string): { name: string; add: vi.Mock } => {
@@ -139,9 +142,14 @@ describe('DomainEventFanOutService', () => {
       },
     ];
     factory = { isAvailable: true, getQueues: () => queues };
+    publisher = {
+      isEnabled: true,
+      publish: vi.fn().mockResolvedValue({ isOk: () => true, value: true }),
+    };
     service = new DomainEventFanOutService(
       factory as unknown as BullmqQueueFactory,
       registry,
+      publisher as unknown as RabbitMqPublisher,
     );
   });
 
@@ -305,6 +313,62 @@ describe('DomainEventFanOutService', () => {
       expect(outcome.kind).toBe('failed');
       expect(recompute).toHaveBeenCalledTimes(1);
       expect(outcomeMessage(outcome)).toContain('cache down');
+    });
+  });
+
+  describe('amqp mode', () => {
+    beforeEach(() => {
+      table.current = {
+        [EVENT]: [{ transport: 'amqp' }],
+      };
+    });
+
+    it('publishes the envelope to RabbitMQ without touching BullMQ queues', async () => {
+      const outcome = await service.fanOut(claim());
+      expect(outcome).toEqual({ kind: 'delivered', jobs: 1 });
+      expect(publisher.publish).toHaveBeenCalledTimes(1);
+      const envelope = publisher.publish.mock.calls[0]?.[1] as Record<
+        string,
+        unknown
+      >;
+      expect(envelope['eventId']).toBe('evt-1');
+      expect(envelope['eventType']).toBe(EVENT);
+      expect(envelope['userId']).toBe('u1');
+      expect(
+        queueFor(QUEUE_NAMES.reportCacheInvalidation).add,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('fails explicitly when RabbitMQ is not configured', async () => {
+      publisher.isEnabled = false;
+      const outcome = await service.fanOut(claim());
+      expect(outcome.kind).toBe('failed');
+      expect(outcomeMessage(outcome)).toContain('RABBITMQ_URL');
+    });
+
+    it('fails when the broker rejects the publish', async () => {
+      publisher.publish.mockResolvedValue({
+        isOk: () => false,
+        error: { code: 'DEPENDENCY_UNAVAILABLE', detail: 'channel closed' },
+      });
+      const outcome = await service.fanOut(claim());
+      expect(outcome.kind).toBe('failed');
+      expect(outcomeMessage(outcome)).toContain('channel closed');
+    });
+
+    it('supports dual delivery alongside queue subscriptions during rollback window', async () => {
+      table.current = {
+        [EVENT]: [
+          { queue: QUEUE_NAMES.reportCacheInvalidation, job: 'invalidate' },
+          { transport: 'amqp' },
+        ],
+      };
+      const outcome = await service.fanOut(claim());
+      expect(outcome).toEqual({ kind: 'delivered', jobs: 2 });
+      expect(
+        queueFor(QUEUE_NAMES.reportCacheInvalidation).add,
+      ).toHaveBeenCalledTimes(1);
+      expect(publisher.publish).toHaveBeenCalledTimes(1);
     });
   });
 });

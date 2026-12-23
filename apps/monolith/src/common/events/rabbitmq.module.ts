@@ -11,9 +11,10 @@ import { RabbitMqPublisher } from './rabbitmq-publisher.service.js';
  * `RABBITMQ_URL` is absent, so importing it never forces a broker on a
  * developer, a unit test or an e2e run.
  *
- * Nothing consumes from RabbitMQ yet. This step only establishes the connection,
- * topology and confirmed publisher; wiring the outbox fan-out to it is a
- * separate change so it can be reviewed and rolled back on its own.
+ * `DomainEventsModule` imports this module so subscriptions marked
+ * `transport: 'amqp'` can publish confirmed events through `DomainEventFanOutService`.
+ * Existing queue subscriptions keep their BullMQ path, enabling per-consumer
+ * migration and rollback via the subscription table.
  */
 @Module({
   providers: [RabbitMqConnection, RabbitMqPublisher],

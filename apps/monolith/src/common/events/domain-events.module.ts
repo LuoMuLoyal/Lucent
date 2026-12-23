@@ -7,6 +7,7 @@ import {
 } from './domain-events-fanout.service.js';
 import { DomainEventOutboxService } from './domain-events-outbox.service.js';
 import { PrismaTransactionRunner } from './prisma-transaction.runner.js';
+import { RabbitMqModule } from './rabbitmq.module.js';
 
 /**
  * Outbox glue for cross-context domain events (ADR-0025).
@@ -23,7 +24,7 @@ import { PrismaTransactionRunner } from './prisma-transaction.runner.js';
  */
 @Global()
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, RabbitMqModule],
   providers: [
     DomainEventOutboxService,
     DomainEventFanOutService,
