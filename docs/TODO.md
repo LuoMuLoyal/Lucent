@@ -36,16 +36,6 @@ today's `Lucent/docs/logs/migration-log/YYYY-MM-DD.md`(跨仓事项在各自仓�
 - **Input 表与 Outbox 扩展**：routed 直通暂用 Trigger disposition；Outbox 目前只写站内通知，
   SSE / 对话回复另接。
 
-## 2026-10-19 rnacos 运行时配置中心（部署侧遗留）
-
-- **rnacos 的访问日志明文记录控制台口令**：绑定 SDK 走
-  `POST /nacos/v1/auth/login?username=…&password=…`（鉴权开关关掉也一样登录），
-  rnacos 的 actix 访问日志把整条 URL 打进 stdout。本机 v0.8.7 实测：
-  `RNACOS_LOG_LEVEL`（大小写都试过）无效，镜像里也没有日志配置文件可改。
-  容器 stdout 一旦进日志栈，口令就随访问日志扩散。缓解方向（未裁决，属部署面）：
-  在采集侧过滤 `/nacos/v1/auth/login` 行，或把控制台口令与其它系统彻底解耦并定期轮换，
-  或给 rnacos 自带日志单独挂轮转与访问控制。安全组限源不消除这条。
-
 ## 2026-09-18 LightRAG 中文散文检索（剩余为生产核对）
 
 剩余为生产侧动作：
@@ -76,12 +66,6 @@ schema 校验又会让 v1 的 `mealAnalysis` 被判为形状不匹配并置 null
 验收：若产品要求旧记录可见，方案是**重新分析**（用户对该记录点一次「重新分析」即得 v2 数据）
 而非数据迁移；需要时把这条口径写进对用户可见的说明。
 
-### 高级可观测性进阶项
-
-基础可观测性（Prometheus metrics + Grafana dashboards + LLM/BullMQ 指标 + Alertmanager 告警规则 + OpenTelemetry 分布式追踪：`src/tracing.ts`、`trace-context.utils.ts`、base-llm-generator 集成）之外的进阶项：
-
-- 添加 synthetic uptime monitoring
-
 ### 药物结构式 2D 可视化
 
 `drugbank_structures` 已入库并随详情下发（SMILES / InChI / 分子式 / 分子量 / pKa /
@@ -109,18 +93,12 @@ schema 校验又会让 v1 的 `mealAnalysis` 被判为形状不匹配并置 null
 拆成两个 spec 会丢失这个验证点。策略逻辑已由 `knowledge-policy.spec.ts` 覆盖，
 传输逻辑由 `lightrag-client.service.spec.ts` 覆盖，**这条留作端到端接线**。
 
-## RabbitMQ 跨服务事件通道（2026-11-16，通道已建、未接入）
+## RabbitMQ 跨服务事件通道（2026-11-16，通道已建、待接入首个消费方）
 
 连接、durable topic exchange 与 confirm 发布器已落地并通过真实 broker 验证
-（`src/common/events/rabbitmq-*.service.ts`），但**目前没有任何消息经过它**：
-`RabbitMqModule` 已声明，无模块 import。以下是接通前的必要项。
-
-### Step 2：outbox 扇出增加 AMQP 通道
-
-`DomainEventFanOutService` 现在只把 outbox 行转成 BullMQ job 或进程内调用。
-需要让 `subscriptions.ts` 的订阅可以声明 `transport: 'queue' | 'amqp'`，逐消费者
-切换，并保留双投递期以便回滚。切换前必须先明确「哪些事件属于跨服务」——
-消费方仍在同一进程时走 AMQP 只是多一跳。
+（`src/common/events/rabbitmq-*.service.ts`）；`DomainEventFanOutService` 已支持
+`subscriptions.ts` 中 `transport: 'amqp'` 的订阅（与 queue 订阅可并存做双投递）。
+当前订阅表尚无 AMQP 行，以下是接入首个跨服务消费者前的必要项。
 
 ### 消费侧幂等尚未实现
 
@@ -164,19 +142,6 @@ multi-tenant」列为不适用场景，而 assistant 正是这一类。三大模
 **真正隔离需要每会话一个容器**（独立命名空间、无网络、只挂临时卷），那是独立的基础设施
 改动，不是本模块能长出来的一层围栏。验收：shell 默认只能读；写只能落 workspace；
 越界被拒绝且以结果事实呈现，升级需要一句话理由；无 runner 时报错而不是静默直跑。
-
-## OnSIDES 不良反应遗留（2026-11-25，原计划两阶段均已落地）
-
-数据导入与查询端点都已上线（`onsides_*` 两张表、三个读端点、`import:onsides*`）。
-客户端已接入药物详情不良反应区，契约也已随 OpenAPI 同步到 Luminous/Lumine。
-剩余一项**未做**，不是漏掉：
-
-- **全量导入。** 当前 dev 库只有 200 行源数据的样量（142 个配对）。全量是 693 万行源行、
-  聚合后落库行数远小于此。跑之前确认 `DrugDataBase/raw/onsides/v3.1.1/csv/` 就位，
-  顺序必须是 `onsides-reactions` → `onsides-effects`（事实表对字典有外键）。
-
-另有一条**口径**必须延续：`labelCount` 是「多少份说明书这样声称」，不是发病率/频次；
-`confidenceMax` 取 `pred1` 而非 `pred0`（后者 44.5% 为零、36% 大于 1）。
 
 ## 台账回补（2026-12-18，清单发现条目曾静默脱落）
 
