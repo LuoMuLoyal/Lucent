@@ -6,6 +6,7 @@ import {
   EventConsumerRegistry,
 } from './domain-events-fanout.service.js';
 import { DomainEventOutboxService } from './domain-events-outbox.service.js';
+import { GraphqlEvents } from './graphql.service.js';
 import { PrismaTransactionRunner } from './prisma-transaction.runner.js';
 import { RabbitMqModule } from './rabbitmq.module.js';
 
@@ -30,6 +31,7 @@ import { RabbitMqModule } from './rabbitmq.module.js';
     DomainEventFanOutService,
     EventConsumerRegistry,
     DomainEventPublisher,
+    GraphqlEvents,
     PrismaTransactionRunner,
   ],
   exports: [
@@ -37,6 +39,7 @@ import { RabbitMqModule } from './rabbitmq.module.js';
     DomainEventFanOutService,
     EventConsumerRegistry,
     DomainEventPublisher,
+    GraphqlEvents,
     PrismaTransactionRunner,
   ],
 })
