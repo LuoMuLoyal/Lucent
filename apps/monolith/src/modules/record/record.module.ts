@@ -33,6 +33,7 @@ import { DeleteRecord } from './application/use_cases/delete-record.js';
 import { DailyRecordCandidatesService } from './application/use_cases/generate-candidates.js';
 import { GetRecord } from './application/use_cases/get-record.js';
 import { GetSummary } from './application/use_cases/get-summary.js';
+import { GetTrends } from './application/use_cases/get-trends.js';
 import { ListRecords } from './application/use_cases/list-records.js';
 import { UpdateRecord } from './application/use_cases/update-record.js';
 import { MealAnalyses } from './domain/meal/meal-analyses.js';
@@ -99,6 +100,7 @@ import { PrismaRecords } from './infrastructure/persistence/records.js';
     DeleteRecord,
     GetRecord,
     GetSummary,
+    GetTrends,
     ListRecords,
     DailyRecordCandidatesService,
     RecordsService,

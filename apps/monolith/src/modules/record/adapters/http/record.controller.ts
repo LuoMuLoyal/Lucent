@@ -49,6 +49,9 @@ import type { GenerateDailyRecordCandidatesDto } from './dto/candidates/generate
 
 import { queryDailyRecordSchema } from './dto/query-record.js';
 import type { QueryDailyRecordDto } from './dto/query-record.js';
+import { queryDailyRecordTrendsSchema } from './dto/query-record-trends.js';
+import type { QueryDailyRecordTrendsDto } from './dto/query-record-trends.js';
+import { dailyRecordTrendsResponseSchema } from './dto/record-trends.js';
 import { DailyRecordCandidatesService } from '../../application/use_cases/generate-candidates.js';
 import { DailyRecordImageUploadService } from './image-upload.service.js';
 import { RecordsService } from '../../application/services/records-facade.service.js';
@@ -107,6 +110,26 @@ export class RecordController {
   async summary(@CurrentUser() user: UserPayload, @Query('date') date: string) {
     const result = await this.recordsService.summary(user.sub, date);
     return result;
+  }
+
+  @Get('trends')
+  @ApiOperation({
+    operationId: 'getDailyRecordTrends',
+    summary:
+      'Get daily record trend aggregates for a trailing week/month window',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Per-kind daily points, coverage, current/previous-window means and delta.',
+  })
+  @SerializeOptions({ schema: dailyRecordTrendsResponseSchema })
+  async trends(
+    @CurrentUser() user: UserPayload,
+    @Query({ schema: queryDailyRecordTrendsSchema })
+    query: QueryDailyRecordTrendsDto,
+  ) {
+    return this.recordsService.trends(user.sub, query.date, query.period);
   }
 
   @Get('symptom-catalog')
@@ -297,6 +320,15 @@ registerResponseSchema({
   componentName: 'DailyRecordSummaryResponse',
   schema: dailyRecordSummaryResponseSchema,
   description: 'Daily record counts grouped by kind for the date.',
+});
+
+registerResponseSchema({
+  path: '/api/v1/user/record/trends',
+  method: 'get',
+  componentName: 'DailyRecordTrendsResponse',
+  schema: dailyRecordTrendsResponseSchema,
+  description:
+    'Per-kind daily points, coverage, current/previous-window means and delta.',
 });
 
 registerResponseSchema({

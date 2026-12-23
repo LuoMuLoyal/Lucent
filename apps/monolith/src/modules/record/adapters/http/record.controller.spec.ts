@@ -39,6 +39,7 @@ describe('RecordController', () => {
     recordsService = {
       list: vi.fn(),
       summary: vi.fn(),
+      trends: vi.fn(),
       get: vi.fn().mockReturnValue(okAsync({ id: 'rec-1' })),
       create: vi.fn().mockReturnValue(okAsync({ id: 'rec-1' })),
       update: vi.fn().mockReturnValue(okAsync({ id: 'rec-1' })),
@@ -129,6 +130,44 @@ describe('RecordController', () => {
         '2026-07-10',
       );
       expect(result).toEqual(data);
+    });
+  });
+
+  describe('trends', () => {
+    it('calls service.trends with userId, date and period', async () => {
+      const data = {
+        period: 'week',
+        windowStart: '2026-07-01',
+        windowEnd: '2026-07-07',
+        previousWindowStart: '2026-06-24',
+        previousWindowEnd: '2026-06-30',
+        aggregates: [],
+      } as never;
+      recordsService.trends.mockResolvedValue(data);
+
+      const result = await controller.trends(mockUser, {
+        date: '2026-07-07',
+        period: 'week',
+      });
+
+      expect(recordsService.trends).toHaveBeenCalledWith(
+        'user-1',
+        '2026-07-07',
+        'week',
+      );
+      expect(result).toEqual(data);
+    });
+
+    it('passes an omitted period through so the use case defaults it', async () => {
+      recordsService.trends.mockResolvedValue({ period: 'week' } as never);
+
+      await controller.trends(mockUser, { date: '2026-07-07' });
+
+      expect(recordsService.trends).toHaveBeenCalledWith(
+        'user-1',
+        '2026-07-07',
+        undefined,
+      );
     });
   });
 

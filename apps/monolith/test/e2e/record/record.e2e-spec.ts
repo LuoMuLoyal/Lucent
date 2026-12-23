@@ -471,6 +471,179 @@ describe('Daily Records API (e2e)', () => {
       .expect(400);
   });
 
+  it('should return per-kind trend aggregates scoped to the authenticated user', async () => {
+    const user1 = await prisma.user.create({
+      data: { email: uniqueEmail(), status: UserStatus.active },
+    });
+    const token1 = await createAccessToken(
+      user1.id,
+      expectDefined(user1.email, 'Expected user email'),
+    );
+    const user2 = await prisma.user.create({
+      data: { email: uniqueEmail(), status: UserStatus.active },
+    });
+    const token2 = await createAccessToken(
+      user2.id,
+      expectDefined(user2.email, 'Expected user email'),
+    );
+
+    const postRecord = async (token: string, body: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post(BASE_PATH)
+        .set(AUTH_HEADER, bearer(token))
+        .send(body)
+        .expect(201);
+
+    await postRecord(token1, {
+      kind: RecordKind.water,
+      occurredAt: '2026-07-01',
+      value: '250',
+      unit: 'ml',
+    });
+    await postRecord(token1, {
+      kind: RecordKind.water,
+      occurredAt: '2026-07-02',
+      value: '1',
+      unit: 'cup',
+    });
+    await postRecord(token1, {
+      kind: RecordKind.water,
+      occurredAt: '2026-07-03',
+      value: '500',
+      unit: 'ml',
+    });
+    await postRecord(token1, {
+      kind: RecordKind.sleep,
+      occurredAt: '2026-07-01',
+      payload: { durationMinutes: 420 },
+    });
+    await postRecord(token1, {
+      kind: RecordKind.meal,
+      occurredAt: '2026-07-01',
+      title: 'Breakfast',
+    });
+    await postRecord(token1, {
+      kind: RecordKind.water,
+      occurredAt: '2026-06-25',
+      value: '250',
+      unit: 'ml',
+    });
+    await postRecord(token2, {
+      kind: RecordKind.water,
+      occurredAt: '2026-07-01',
+      value: '9999',
+      unit: 'ml',
+    });
+
+    const res = await request(app.getHttpServer())
+      .get(`${BASE_PATH}/trends?date=2026-07-07`)
+      .set(AUTH_HEADER, bearer(token1))
+      .expect(200);
+
+    const data = res.body as {
+      period: string;
+      windowStart: string;
+      windowEnd: string;
+      previousWindowStart: string;
+      previousWindowEnd: string;
+      aggregates: Array<{
+        kind: string;
+        points: Array<{
+          date: string;
+          recorded: boolean;
+          value: number | null;
+        }>;
+        recordedDays: number;
+        mean: number | null;
+        previousMean: number | null;
+        delta: number | null;
+      }>;
+    };
+    expect(data.period).toBe('week');
+    expect(data.windowStart).toBe('2026-07-01');
+    expect(data.windowEnd).toBe('2026-07-07');
+    expect(data.previousWindowStart).toBe('2026-06-24');
+    expect(data.previousWindowEnd).toBe('2026-06-30');
+    expect(data.aggregates.map((item) => item.kind)).toEqual([
+      'symptom',
+      'water',
+      'meal',
+      'sleep',
+      'mood',
+      'note',
+      'vital',
+      'activity',
+    ]);
+
+    const water = expectDefined(
+      data.aggregates.find((item) => item.kind === 'water'),
+      'Expected water aggregate',
+    );
+    expect(water.recordedDays).toBe(3);
+    expect(water.points).toHaveLength(7);
+    expect(water.points[0]).toEqual({
+      date: '2026-07-01',
+      recorded: true,
+      value: 250,
+    });
+    expect(water.points[1]).toEqual({
+      date: '2026-07-02',
+      recorded: true,
+      value: null,
+    });
+    expect(water.points[3]).toEqual({
+      date: '2026-07-04',
+      recorded: false,
+      value: null,
+    });
+    expect(water.mean).toBeCloseTo(375, 10);
+    expect(water.previousMean).toBe(250);
+    expect(water.delta).toBeCloseTo(125, 10);
+
+    const sleep = expectDefined(
+      data.aggregates.find((item) => item.kind === 'sleep'),
+      'Expected sleep aggregate',
+    );
+    expect(sleep.recordedDays).toBe(1);
+    expect(sleep.mean).toBeCloseTo(7, 10);
+
+    const meal = expectDefined(
+      data.aggregates.find((item) => item.kind === 'meal'),
+      'Expected meal aggregate',
+    );
+    expect(meal.recordedDays).toBe(1);
+    expect(meal.mean).toBe(1);
+
+    const otherUserRes = await request(app.getHttpServer())
+      .get(`${BASE_PATH}/trends?date=2026-07-07&period=week`)
+      .set(AUTH_HEADER, bearer(token2))
+      .expect(200);
+    const otherWater = (otherUserRes.body as typeof data).aggregates.find(
+      (item) => item.kind === 'water',
+    );
+    expect(otherWater?.recordedDays).toBe(1);
+    expect(otherWater?.mean).toBe(9999);
+  });
+
+  it('rejects unknown trend period and requires auth', async () => {
+    const user = await prisma.user.create({
+      data: { email: uniqueEmail(), status: UserStatus.active },
+    });
+    const token = await createAccessToken(
+      user.id,
+      expectDefined(user.email, 'Expected user email'),
+    );
+
+    await request(app.getHttpServer())
+      .get(`${BASE_PATH}/trends?date=2026-07-07&period=year`)
+      .set(AUTH_HEADER, bearer(token))
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get(`${BASE_PATH}/trends?date=2026-07-07`)
+      .expect(401);
+  });
+
   it('should require auth', async () => {
     await request(app.getHttpServer())
       .get(`${BASE_PATH}?date=2026-06-04`)

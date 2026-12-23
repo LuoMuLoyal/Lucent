@@ -17,10 +17,15 @@ import type {
   RecordList,
   RecordSummary,
 } from '../read_models/record-list.js';
+import type {
+  RecordTrendPeriod,
+  RecordTrendReport,
+} from '../../domain/record/trend.js';
 import { CreateRecord } from '../use_cases/create-record.js';
 import { DeleteRecord } from '../use_cases/delete-record.js';
 import { GetRecord } from '../use_cases/get-record.js';
 import { GetSummary } from '../use_cases/get-summary.js';
+import { GetTrends } from '../use_cases/get-trends.js';
 import { ListRecords } from '../use_cases/list-records.js';
 import { UpdateRecord } from '../use_cases/update-record.js';
 
@@ -30,6 +35,7 @@ export class RecordsService {
     private readonly listRecords: ListRecords,
     private readonly getRecord: GetRecord,
     private readonly getSummary: GetSummary,
+    private readonly getTrends: GetTrends,
     private readonly createRecord: CreateRecord,
     private readonly updateRecord: UpdateRecord,
     private readonly deleteRecord: DeleteRecord,
@@ -47,6 +53,14 @@ export class RecordsService {
 
   summary(userId: string, date: string): Promise<RecordSummary> {
     return this.getSummary.execute(userId, date);
+  }
+
+  trends(
+    userId: string,
+    date: string,
+    period?: RecordTrendPeriod,
+  ): Promise<RecordTrendReport> {
+    return this.getTrends.execute(userId, date, period);
   }
 
   get(userId: string, id: string) {

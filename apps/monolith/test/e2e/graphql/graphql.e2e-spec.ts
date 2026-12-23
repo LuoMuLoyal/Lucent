@@ -165,6 +165,45 @@ describe('GraphQL user API (e2e)', () => {
     expect(
       list.data?.listDailyRecords.items.some((item) => item.id === created?.id),
     ).toBe(true);
+
+    const trends = await graphql<{
+      getDailyRecordTrends: {
+        period: string;
+        windowStart: string;
+        windowEnd: string;
+        aggregates: Array<{
+          kind: string;
+          recordedDays: number;
+          points: Array<{ date: string; recorded: boolean }>;
+        }>;
+      };
+    }>(
+      ctx,
+      {
+        query: `{
+          getDailyRecordTrends(date: "2026-06-04", period: WEEK) {
+            period
+            windowStart
+            windowEnd
+            aggregates {
+              kind
+              recordedDays
+              points { date recorded }
+            }
+          }
+        }`,
+      },
+      token,
+    );
+    expect(trends.errors).toBeUndefined();
+    expect(trends.data?.getDailyRecordTrends.period).toBe('WEEK');
+    expect(trends.data?.getDailyRecordTrends.windowEnd).toBe('2026-06-04');
+    expect(trends.data?.getDailyRecordTrends.aggregates).toHaveLength(8);
+    expect(
+      trends.data?.getDailyRecordTrends.aggregates.find(
+        (item) => item.kind === 'WATER',
+      )?.recordedDays,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it('returns Problem Details codes in GraphQL error extensions and enforces auth', async () => {
