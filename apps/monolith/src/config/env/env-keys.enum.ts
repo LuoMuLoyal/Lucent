@@ -92,6 +92,8 @@ export enum EnvKey {
   ADMIN_CONSOLE_DIR = 'ADMIN_CONSOLE_DIR',
   /** When false, AdminModule / AdminMetricsModule are not imported. */
   ADMIN_API_ENABLED = 'ADMIN_API_ENABLED',
+  /** GraphQL user API master switch (`/api/v1/graphql`). */
+  GRAPHQL_ENABLED = 'GRAPHQL_ENABLED',
   AI_PROVIDER = 'AI_PROVIDER',
   AI_ANALYSIS_API_KEY = 'AI_ANALYSIS_API_KEY',
   AI_ANALYSIS_BASE_URL = 'AI_ANALYSIS_BASE_URL',

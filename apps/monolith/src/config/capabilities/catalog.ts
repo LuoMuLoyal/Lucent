@@ -344,6 +344,15 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     backendOwnership: 'lucent',
   },
   {
+    id: 'graphql',
+    kind: 'toggle',
+    envKey: EnvKey.GRAPHQL_ENABLED,
+    label: 'GraphQL API',
+    nestModule: 'GraphqlModule',
+    defaultDeclared: true,
+    backendOwnership: 'lucent',
+  },
+  {
     id: 'admin_api',
     kind: 'toggle',
     envKey: EnvKey.ADMIN_API_ENABLED,

@@ -513,6 +513,12 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .describe('是否装载 AdminModule（/api/v1/admin）'),
+  // GraphQL 用户面 API 总开关（`/api/v1/graphql`）。打开即通过生成器暴露
+  // OpenAPI 过滤后的全量用户能力；关闭时模块不进入依赖图。
+  [EnvKey.GRAPHQL_ENABLED]: z
+    .enum(['true', 'false'])
+    .default('true')
+    .describe('是否装载 GraphQL 用户面 API（/api/v1/graphql）'),
 
   // ── AI provider (secrets in .env; base URL/model also via env) ────
   // The base URLs use `optionalEmptyUri`: every env file ships the whole AI

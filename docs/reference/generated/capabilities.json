@@ -287,6 +287,15 @@
       "backendOwnership": "lucent"
     },
     {
+      "id": "graphql",
+      "kind": "toggle",
+      "envKey": "GRAPHQL_ENABLED",
+      "label": "GraphQL API",
+      "defaultDeclared": true,
+      "nestModule": "GraphqlModule",
+      "backendOwnership": "lucent"
+    },
+    {
       "id": "admin_api",
       "kind": "toggle",
       "envKey": "ADMIN_API_ENABLED",
@@ -934,6 +943,15 @@
       "ADMIN_API_ENABLED": {
         "default": "true",
         "description": "是否装载 AdminModule（/api/v1/admin）",
+        "type": "string",
+        "enum": [
+          "true",
+          "false"
+        ]
+      },
+      "GRAPHQL_ENABLED": {
+        "default": "true",
+        "description": "是否装载 GraphQL 用户面 API（/api/v1/graphql）",
         "type": "string",
         "enum": [
           "true",
@@ -1893,6 +1911,7 @@
       "JWT_AUDIENCE",
       "ADMIN_CONSOLE_ENABLED",
       "ADMIN_API_ENABLED",
+      "GRAPHQL_ENABLED",
       "AI_EMBEDDING_DIMENSION",
       "AI_THINKING",
       "AI_ANALYSIS_THINKING",
@@ -1987,6 +2006,7 @@
         "mem0": false,
         "rnacos": false,
         "mcp": false,
+        "graphql": true,
         "admin_api": true,
         "admin_console": true,
         "reverse_proxy": "none",
@@ -2015,6 +2035,7 @@
         "mem0": false,
         "rnacos": false,
         "mcp": false,
+        "graphql": true,
         "admin_api": true,
         "admin_console": true,
         "reverse_proxy": "none",
@@ -2047,6 +2068,7 @@
         "mem0": true,
         "rnacos": false,
         "mcp": false,
+        "graphql": true,
         "admin_api": true,
         "admin_console": true,
         "reverse_proxy": "none",
