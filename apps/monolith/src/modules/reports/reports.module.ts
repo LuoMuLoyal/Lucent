@@ -8,6 +8,7 @@ import { MedicinesModule } from '../medicines/medicines.module.js';
 import { DoseModule } from '../dose/dose.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { ContextModule } from '../context/context.module.js';
+import { ReminderModule } from '../reminder/reminder.module.js';
 import { ProductModule } from '../product/product.module.js';
 import { ReportsAiSummaryContextService } from './application/read_models/ai-summary/summary-context.js';
 
@@ -61,6 +62,7 @@ import { CLINIC_SUMMARY_PROVIDERS } from './infrastructure/persistence/clinic-su
     DoseModule,
     SettingsModule,
     ContextModule,
+    ReminderModule,
     ProductModule,
   ],
   controllers: [

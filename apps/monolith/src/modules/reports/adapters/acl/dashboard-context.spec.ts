@@ -1,3 +1,4 @@
+import { okAsync } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
 import {
   REPORT_RANGE_CUSTOM,
@@ -363,6 +364,80 @@ describe('ReportsContextService', () => {
       }),
     ]);
     expect(context.medicationSeries).toEqual([50]);
+  });
+
+  it('uses due reminder slots when a reminder reader is wired', async () => {
+    const { userSettingsService, dailyRecordReader, doseLogReader } =
+      buildMocks();
+    doseLogReader.listFactsInRange = vi.fn().mockResolvedValue([
+      {
+        currentMedicineId: 'med-1',
+        reminderId: 'reminder-08',
+        status: 'taken',
+        scheduledFor: new Date('2026-06-06T00:00:00.000Z'),
+        scheduledTime: '08:00',
+      },
+    ]);
+    const reminderReader = {
+      listActiveFacts: vi.fn().mockResolvedValue([
+        {
+          id: 'reminder-08',
+          currentMedicineId: 'med-1',
+          scheduledHour: 8,
+          scheduledMinute: 0,
+          daysOfWeek: null,
+          startDate: null,
+          endDate: null,
+          createdAt: new Date('2026-06-01T00:00:00.000Z'),
+        },
+        {
+          id: 'reminder-20',
+          currentMedicineId: 'med-1',
+          scheduledHour: 20,
+          scheduledMinute: 0,
+          daysOfWeek: null,
+          startDate: null,
+          endDate: null,
+          createdAt: new Date('2026-06-01T00:00:00.000Z'),
+        },
+      ]),
+    };
+    const contextReader = {
+      getForUser: vi.fn().mockReturnValue(
+        okAsync({
+          profile: { timezone: 'Asia/Shanghai' },
+          conditions: [],
+          allergies: [],
+          currentMedicines: [],
+        }),
+      ),
+    };
+    const service = new ReportsContextService(
+      userSettingsService as never,
+      dailyRecordReader as never,
+      doseLogReader as never,
+      reminderReader as never,
+      contextReader as never,
+    );
+
+    const context = await service.build('u1', {
+      range: REPORT_RANGE_CUSTOM,
+      startDate: '2026-06-06',
+      endDate: '2026-06-06',
+    });
+
+    expect(context.observedMedicationSeries).toEqual([
+      expect.objectContaining({
+        value: 50,
+        state: 'observed',
+        coverage: 'partial',
+        observedCount: 1,
+        expectedCount: 2,
+        takenCount: 1,
+        skippedCount: 0,
+        overdueUnconfirmedCount: 1,
+      }),
+    ]);
   });
 
   it('keeps unplanned temporary dose logs out of adherence', async () => {

@@ -5,10 +5,12 @@ import type { ResultAsync } from '../../../../common/result/index.js';
 import type {
   CreateDoseLogCommand,
   DoseLogListResource,
+  DoseSlotStatsResource,
   DoseLogResource,
   MarkDoseLogCommand,
   UpdateDoseLogCommand,
 } from '../ports/dose-log-resource.js';
+import { DoseSlotStatsForDate } from '../read_models/dose-slot-stats.js';
 import { DoseLogsForDate } from '../read_models/dose-logs-for-date.js';
 import { CreateDoseLog } from '../use_cases/create-dose-log.js';
 import { DeleteDoseLog } from '../use_cases/delete-dose-log.js';
@@ -26,6 +28,7 @@ import { UpdateDoseLog } from '../use_cases/update-dose-log.js';
 export class DoseLogService {
   constructor(
     private readonly logsForDate: DoseLogsForDate,
+    private readonly slotStatsForDate: DoseSlotStatsForDate,
     private readonly createUseCase: CreateDoseLog,
     private readonly markUseCase: MarkDoseLog,
     private readonly updateUseCase: UpdateDoseLog,
@@ -39,6 +42,10 @@ export class DoseLogService {
     pageSize: number,
   ): Promise<DoseLogListResource> {
     return this.logsForDate.get(userId, date, { page, pageSize });
+  }
+
+  slotStats(userId: string, date: string): Promise<DoseSlotStatsResource> {
+    return this.slotStatsForDate.get(userId, date);
   }
 
   create(

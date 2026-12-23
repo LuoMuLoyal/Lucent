@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { createDomainFailure } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
 import {
@@ -22,7 +22,13 @@ import {
   RecordKind,
 } from '#generated/prisma/client.js';
 import { DailyRecordReaderPort } from '../../../record/index.js';
-import { DoseLogEntryReaderPort } from '../../../dose/index.js';
+import {
+  buildMedicationSlotStats,
+  DoseLogEntryReaderPort,
+} from '../../../dose/index.js';
+import { IUserContextReader } from '../../../context/index.js';
+import { ReminderEntryReaderPort } from '../../../reminder/index.js';
+import type { ReminderEntryFact } from '../../../reminder/index.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
 import {
   parseMealRecordPayload,
@@ -77,6 +83,10 @@ export class ReportsContextService implements DashboardContextPort {
     private readonly userSettingsService: IUserSettingsPort,
     private readonly dailyRecordReader: DailyRecordReaderPort,
     private readonly doseLogReader: DoseLogEntryReaderPort,
+    @Optional()
+    private readonly reminderReader?: ReminderEntryReaderPort,
+    @Optional()
+    private readonly contextReader?: IUserContextReader,
   ) {}
 
   async build(
@@ -87,11 +97,23 @@ export class ReportsContextService implements DashboardContextPort {
     const endDate = this.resolveEndDate(range, query);
     const startDate = this.resolveStartDate(endDate, range, query);
 
-    const [settings, doseLogs, records] = await Promise.all([
-      this.userSettingsService.getSettings(userId),
-      this.doseLogReader.listFactsInRange(userId, startDate, endDate),
-      this.dailyRecordReader.listFactsInRange(userId, startDate, endDate),
-    ]);
+    const [settings, doseLogs, records, reminders, context] = await Promise.all(
+      [
+        this.userSettingsService.getSettings(userId),
+        this.doseLogReader.listFactsInRange(userId, startDate, endDate),
+        this.dailyRecordReader.listFactsInRange(userId, startDate, endDate),
+        this.reminderReader?.listActiveFacts(userId) ?? Promise.resolve([]),
+        this.contextReader?.getForUser(userId).match(
+          (value) => value,
+          (failure) => {
+            this.logger.warn(
+              `ReportsContextService context read failed (${failure.code}); using default timezone.`,
+            );
+            return null;
+          },
+        ) ?? Promise.resolve(null),
+      ],
+    );
 
     const mealEstimateFacts = this.buildMealEstimateFacts(
       records,
@@ -107,6 +129,8 @@ export class ReportsContextService implements DashboardContextPort {
       doseLogs,
       startDate,
       endDate,
+      reminders,
+      context?.profile.timezone ?? null,
     );
     const sleepFacts = this.buildSleepFacts(records, startDate, endDate);
     const observedMoodSeries = this.buildObservedMoodSeries(
@@ -180,7 +204,22 @@ export class ReportsContextService implements DashboardContextPort {
     doseLogs: DoseLogFactLike[],
     startDate: Date,
     endDate: Date,
+    reminders: ReminderEntryFact[],
+    timezone: string | null,
   ): ObservedMedicationMetric[] {
+    if (this.reminderReader != null) {
+      const currentTime = now();
+      return this.eachDay(startDate, endDate).map((date) =>
+        buildMedicationSlotStats({
+          date: this.toDateString(date),
+          reminders,
+          doseLogs,
+          timezone,
+          now: currentTime,
+        }),
+      );
+    }
+
     const slotsByDay = new Map<string, Map<string, DoseLogStatus>>();
 
     for (const log of doseLogs) {

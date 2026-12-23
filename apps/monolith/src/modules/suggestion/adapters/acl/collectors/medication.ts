@@ -5,7 +5,10 @@ import {
   parseDateOnly,
 } from '../../../../../common/index.js';
 import { DoseLogStatus } from '#generated/prisma/client.js';
-import { DoseLogEntryReaderPort } from '../../../../dose/index.js';
+import {
+  buildMedicationSlotStats,
+  DoseLogEntryReaderPort,
+} from '../../../../dose/index.js';
 import {
   evaluateHalfLifeGap,
   type HalfLifeGapOutcome,
@@ -75,7 +78,6 @@ export class MedicationCollectorService {
     );
     let pendingCount = 0;
     let completedCount = 0;
-    const slotStatuses: DoseSlotStatus[] = [];
 
     const signals: SuggestionSignal[] = [];
 
@@ -114,7 +116,6 @@ export class MedicationCollectorService {
           overdueMinutes,
           scheduledInstant != null,
         );
-        slotStatuses.push(status);
         const payload = {
           medicineId: medicine.id,
           medicineName: medicine.displayName,
@@ -238,19 +239,23 @@ export class MedicationCollectorService {
       }
     }
 
-    const reminderStatuses = slotStatuses;
-    const expectedCount = reminderStatuses.length;
-    const takenCount = reminderStatuses.filter(
-      (status) => status === 'taken',
-    ).length;
-    const skippedCount = reminderStatuses.filter(
-      (status) => status === 'skipped',
-    ).length;
-    const overdueUnconfirmedCount = reminderStatuses.filter(
-      (status) => status === 'overdueUnconfirmed',
-    ).length;
-    const observedCount = takenCount + skippedCount;
-    const hasPlan = expectedCount > 0;
+    const currentMedicineIds = new Set(
+      currentMedicines.map((medicine) => medicine.id),
+    );
+    const slotStats = buildMedicationSlotStats({
+      date,
+      reminders: remindersForDate.filter(
+        (reminder) =>
+          reminder.currentMedicineId != null &&
+          currentMedicineIds.has(reminder.currentMedicineId),
+      ),
+      doseLogs,
+      timezone,
+      now: currentTime,
+      graceMinutes: MISSED_DOSE_GRACE_MINUTES,
+    });
+    const skippedCount = slotStats.skippedCount;
+    const overdueUnconfirmedCount = slotStats.overdueUnconfirmedCount;
 
     // Current medicines summary signal
     signals.push({
@@ -270,28 +275,18 @@ export class MedicationCollectorService {
         overdueUnconfirmedCount,
         medicineNames: currentMedicines.map((m) => m.displayName),
         observedMetric: {
-          value:
-            hasPlan && observedCount > 0
-              ? Number(((takenCount / expectedCount) * 100).toFixed(0))
-              : null,
-          state: observedCount > 0 ? 'observed' : 'unknown',
-          coverage:
-            observedCount === 0
-              ? 'none'
-              : observedCount === expectedCount
-                ? 'sufficient'
-                : 'partial',
-          sources: hasPlan ? ['reminder_plan'] : [],
-          observedCount,
-          expectedCount: hasPlan ? expectedCount : null,
-          takenCount,
-          skippedCount,
-          unconfirmedCount: reminderStatuses.filter(
-            (status) => status === 'unconfirmed',
-          ).length,
-          overdueUnconfirmedCount,
-          windowStart: day.toISOString(),
-          windowEnd: new Date(day.getTime() + 86_400_000).toISOString(),
+          value: slotStats.value,
+          state: slotStats.state,
+          coverage: slotStats.coverage,
+          sources: slotStats.sources,
+          observedCount: slotStats.observedCount,
+          expectedCount: slotStats.expectedCount,
+          takenCount: slotStats.takenCount,
+          skippedCount: slotStats.skippedCount,
+          unconfirmedCount: slotStats.unconfirmedCount,
+          overdueUnconfirmedCount: slotStats.overdueUnconfirmedCount,
+          windowStart: slotStats.windowStart,
+          windowEnd: slotStats.windowEnd,
         },
       },
     });

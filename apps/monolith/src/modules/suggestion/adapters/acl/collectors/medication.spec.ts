@@ -266,12 +266,12 @@ describe('MedicationCollectorService', () => {
 
     expect(summary!.payload).toMatchObject({
       observedMetric: {
-        value: 50,
+        value: 100,
         state: 'observed',
-        coverage: 'partial',
+        coverage: 'sufficient',
         sources: ['reminder_plan'],
         observedCount: 1,
-        expectedCount: 2,
+        expectedCount: 1,
       },
     });
   });
@@ -305,12 +305,13 @@ describe('MedicationCollectorService', () => {
       name: 'taken/unconfirmed',
       statuses: [DoseLogStatus.taken, undefined],
       expected: {
-        value: 50,
+        value: 100,
         state: 'observed',
-        coverage: 'partial',
+        coverage: 'sufficient',
         observedCount: 1,
         skippedCount: 0,
         overdueUnconfirmedCount: 0,
+        expectedCount: 1,
       },
     },
     {
@@ -319,10 +320,11 @@ describe('MedicationCollectorService', () => {
       expected: {
         value: 0,
         state: 'observed',
-        coverage: 'partial',
+        coverage: 'sufficient',
         observedCount: 1,
         skippedCount: 1,
         overdueUnconfirmedCount: 0,
+        expectedCount: 1,
       },
     },
     {
@@ -332,9 +334,11 @@ describe('MedicationCollectorService', () => {
         value: null,
         state: 'unknown',
         coverage: 'none',
+        sources: [],
         observedCount: 0,
         skippedCount: 0,
         overdueUnconfirmedCount: 0,
+        expectedCount: null,
       },
     },
   ])(
@@ -373,8 +377,9 @@ describe('MedicationCollectorService', () => {
       expect(summary!.payload).toMatchObject({
         observedMetric: {
           ...expected,
-          sources: ['reminder_plan'],
-          expectedCount: 2,
+          ...(expected.expectedCount === null
+            ? {}
+            : { sources: ['reminder_plan'] }),
         },
       });
     },

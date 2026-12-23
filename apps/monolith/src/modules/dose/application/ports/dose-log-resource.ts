@@ -64,3 +64,28 @@ export interface UpdateDoseLogCommand {
   doseText?: string | null | undefined;
   note?: string | null | undefined;
 }
+
+/**
+ * One day's due-slot adherence statistics exposed by `GET /dose/stats`.
+ *
+ * Flattened ObservedMetric contract plus the explicit slot counts.
+ */
+export interface DoseSlotStatsResource {
+  value: number | null;
+  state: 'observed' | 'unknown';
+  coverage: 'sufficient' | 'partial' | 'none';
+  sources: Array<'manual' | 'health_platform' | 'reminder_plan' | 'derived'>;
+  observedCount: number;
+  expectedCount: number | null;
+  takenCount: number;
+  skippedCount: number;
+  unconfirmedCount: number;
+  overdueUnconfirmedCount: number;
+  windowStart: string;
+  windowEnd: string;
+}
+
+/** Application facade contract for the slot-stats read model. */
+export interface DoseSlotStatsService {
+  slotStats(userId: string, date: string): Promise<DoseSlotStatsResource>;
+}

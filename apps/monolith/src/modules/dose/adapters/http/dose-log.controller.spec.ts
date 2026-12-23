@@ -26,6 +26,7 @@ describe('DoseLogController', () => {
           provide: DoseLogService,
           useValue: {
             list: vi.fn(),
+            slotStats: vi.fn(),
             create: vi.fn(),
             mark: vi.fn(),
             update: vi.fn(),
@@ -52,6 +53,34 @@ describe('DoseLogController', () => {
         50,
       );
       expect(result).toEqual({ items: [], total: 0 });
+    });
+  });
+
+  describe('GET /user/dose/stats', () => {
+    it('should return daily slot statistics for the requested date', async () => {
+      const stats = {
+        value: 100,
+        state: 'observed',
+        coverage: 'sufficient',
+        sources: ['reminder_plan'],
+        observedCount: 1,
+        expectedCount: 1,
+        takenCount: 1,
+        skippedCount: 0,
+        unconfirmedCount: 0,
+        overdueUnconfirmedCount: 0,
+        windowStart: '2026-06-10T00:00:00.000Z',
+        windowEnd: '2026-06-11T00:00:00.000Z',
+      };
+      service.slotStats.mockResolvedValue(stats as any);
+
+      const result = await controller.stats(mockUser, { date: '2026-06-10' });
+
+      expect(service.slotStats).toHaveBeenCalledWith(
+        mockUser.sub,
+        '2026-06-10',
+      );
+      expect(result).toEqual(stats);
     });
   });
 

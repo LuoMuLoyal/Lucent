@@ -36,6 +36,11 @@ import {
   doseLogListResponseSchema,
   doseLogResponseSchema,
 } from './dto/dose-log-response.js';
+import {
+  doseSlotStatsQuerySchema,
+  doseSlotStatsResponseSchema,
+} from './dto/dose-slot-stats.js';
+import type { DoseSlotStatsQueryDto } from './dto/dose-slot-stats.js';
 import { markDoseLogSchema } from './dto/dose-log.js';
 import type { MarkDoseLogDto } from './dto/dose-log.js';
 import { updateDoseLogSchema } from './dto/dose-log.js';
@@ -46,6 +51,24 @@ import type { UpdateDoseLogDto } from './dto/dose-log.js';
 @Controller('dose')
 export class DoseLogController {
   constructor(private readonly doseLogsService: DoseLogService) {}
+
+  @Get('stats')
+  @ApiOperation({
+    operationId: 'getDoseSlotStats',
+    summary: 'Daily due-slot adherence statistics',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      'ObservedMetric-shaped adherence plus explicit slot counts for the date.',
+  })
+  @SerializeOptions({ schema: doseSlotStatsResponseSchema })
+  async stats(
+    @CurrentUser() user: UserPayload,
+    @Query({ schema: doseSlotStatsQuerySchema }) query: DoseSlotStatsQueryDto,
+  ) {
+    return await this.doseLogsService.slotStats(user.sub, query.date);
+  }
 
   @Get()
   @ApiOperation({
@@ -166,6 +189,14 @@ export class DoseLogController {
     return;
   }
 }
+
+registerResponseSchema({
+  path: '/api/v1/user/dose/stats',
+  method: 'get',
+  componentName: 'DoseSlotStatsResponse',
+  schema: doseSlotStatsResponseSchema,
+  description: 'Daily due-slot adherence statistics (ObservedMetric contract).',
+});
 
 registerResponseSchema({
   path: '/api/v1/user/dose',
