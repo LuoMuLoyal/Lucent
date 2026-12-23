@@ -24,6 +24,7 @@ import { validatedEnvSchema } from './config/env/environment.validation.js';
 import { RuntimeConfigModule } from './config/runtime/runtime-config.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { GraphqlModule } from './modules/graphql/index.js';
 import { AdminMetricsModule } from './modules/admin/admin-metrics.module.js';
 import { AdminOpsModule } from './modules/admin/admin-ops.module.js';
 import { MailModule } from './mail/mail.module.js';
@@ -106,6 +107,7 @@ const isTestRuntime =
 
 /** Bootstrap-stage gates (ConfigService is not ready before DI). */
 const isAdminApiEnabled = process.env[EnvKey.ADMIN_API_ENABLED] !== 'false';
+const isGraphqlEnabled = process.env[EnvKey.GRAPHQL_ENABLED] !== 'false';
 const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
 
 @Module({
@@ -163,6 +165,8 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ...(isAdminApiEnabled
       ? [AdminModule, AdminMetricsModule, AdminOpsModule]
       : []),
+    // GraphQL 用户面网关（/api/v1/graphql）：总开关关时不进入 DI 图。
+    ...(isGraphqlEnabled ? [GraphqlModule] : []),
     AccountModule,
     MedicinesModule,
     ContextModule,
