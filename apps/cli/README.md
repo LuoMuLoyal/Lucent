@@ -22,7 +22,9 @@ x-lucent-parent: /explanation/architecture.md
 - `core/`（`cli-core`）放不依赖 Codewhale 的纯逻辑（capabilities 目录解析、`init` 的
   `.env` 规划/密钥生成）；命令入口在 `src/lucent/`，`lucent` 目前先拦截 `init` 与
   `--init`，其余子命令继续转发给 vendored Codewhale：
-  `lucent init --preset lite|standard|full [--yes] [--output .env]`。
+  `lucent init --preset lite|standard|full [--yes] [--output .env]`；
+  `--web [--host 0.0.0.0] [--port N]` 起临时 axum 表单（默认所有接口，便于云服务器外部访问；可传
+  `--host 127.0.0.1` 仅本机）；页面为 Apple HIG 风格的预设分段选择，提交后写同一份文件并退出。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向

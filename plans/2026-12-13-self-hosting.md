@@ -134,8 +134,10 @@ BYO：不起 profile，只配 `SEMANTICA_BASE_URL` / `NEO4J_URI` / `HYPERGRAPH_G
 
 ### c. Web：`lucent init --web`
 
-同一个二进制在 `127.0.0.1` 上起一个临时表单，写完与 CLI 相同的文件后进程退出。
-表单只绑定回环。不另做安装器容器，不挂载 `docker.sock`。
+同一个二进制起一个临时表单，写完与 CLI 相同的文件后进程退出。
+默认监听 `0.0.0.0`、系统分配临时端口（`--host` / `--port` 可改；纯本机使用可传 `--host 127.0.0.1`）。
+云服务器上从外部访问时，使用打印的端口并在安全组/防火墙放行；表单无鉴权，完成后进程立即退出。
+不另做安装器容器，不挂载 `docker.sock`。
 
 ### 预设（写入目录的 `presets`，第 1 步编码）
 
@@ -175,7 +177,7 @@ Turborepo `experimentalCargoWorkspaces`），目标机器不需要 Node / Go / D
 | TUI 底座           | ratatui + crossterm                                                                                                                                                                                                    |
 | 对话 / diff / 渲染 | 以 Codewhale snapshot（MIT，vendored 在 `apps/cli/third_party/codewhale`）为主底座：`crates/tui` / `tui-kit` / `vendor/codewhale-ratatui`；Grok Build（Apache-2.0）的 `xai-grok-*` 只作渲染参考 / 局部补齐，不整仓引入 |
 | 交互问答           | inquire                                                                                                                                                                                                                |
-| Web 表单           | axum + 静态资源嵌入；`lucent init --web` 只绑定 `127.0.0.1`                                                                                                                                                            |
+| Web 表单           | axum + 静态资源嵌入；`lucent init --web [--host 0.0.0.0] [--port N]` 默认监听所有接口，写出后退出                                                                                                                      |
 | API 客户端         | progenitor 从 `docs/reference/generated/openapi.json` 生成；不手写模型（`apps/cli/xtask` 过滤 SSE / PDF operation，非 2xx 归一到 ProblemDetailsDto）                                                                   |
 | 登录 / 凭据        | oauth2 + keyring，access token 过期自动刷新，401 重试一次                                                                                                                                                              |
 | 发布               | cargo-dist：GitHub Releases + 多平台压缩包 + 一行 `install.sh`                                                                                                                                                         |

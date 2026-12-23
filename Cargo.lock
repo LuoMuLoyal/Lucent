@@ -5187,6 +5187,7 @@ dependencies = [
 name = "lucent-cli"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "chrono",
  "clap",
  "cli-core",
@@ -5198,6 +5199,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "tokio",
  "uuid",
 ]
 
