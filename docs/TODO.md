@@ -5,7 +5,7 @@ description: 延后项与缺口跟踪；完成即删行。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-20T00:00:00Z'
+  at: '2026-12-23T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -13,7 +13,7 @@ x-lucent-owner: backend
 
 本文件是唯一 TODO 台账,条目完成即删行。
 
-Last updated: 2026-12-20
+Last updated: 2026-12-23
 
 This file keeps active backend follow-up items that are intentionally deferred.
 Keep durable implementation context in the owning code comments when the TODO is tightly coupled to
@@ -229,7 +229,7 @@ prompt 耦合）。用户可见文案已走 i18n；改模型面语言需连带�
 
 ## 2026-12-20 健康搬运计划可选组件（未立项）
 
-健康组件与后端逻辑搬运计划（实施完毕，计划文件已删）中列为可选的 WaterPulse
-`water.drop_gauge`、mhabit `habit.progress_ring`、`day_arc.dart` / notice 内容卡与
-`trend_indicator.dart` / `vital_input_field.dart` 两个小 primitive 未搬运；mhabit 式
+健康组件与后端逻辑搬运计划（实施完毕，计划文件已删）中列为 mhabit
+`habit.progress_ring`、`day_arc.dart` / notice 内容卡未搬运；WaterPulse
+`water.drop_gauge` 与 `trend_indicator.dart` / `vital_input_field.dart` 已搬运；mhabit 式
 轻量习惯打卡模型若要做需新增后端表/接口与客户端同步。待产品按优先级决定后再立项。
