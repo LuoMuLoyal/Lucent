@@ -199,6 +199,46 @@ describe('RiskDetectionService.evaluateStaticRisk', () => {
     expect(f?.evidence).toContain('acetaminophen');
   });
 
+  it('does not flag different NSAIDs as duplicate via shared target synonyms', () => {
+    const ibuprofen = med({
+      source: 'drugbank',
+      sourceRefId: 'DB01050',
+      name: 'Ibuprofen',
+      detail: {
+        synonyms: ['COX-1', 'COX-2', 'Cyclooxygenase-2'],
+      },
+    });
+    const naproxen = med({
+      source: 'drugbank',
+      sourceRefId: 'DB00788',
+      name: 'Naproxen',
+      detail: {
+        synonyms: ['COX-1', 'COX-2', 'Cyclooxygenase-2'],
+      },
+    });
+    const result = svc.evaluateStaticRisk([ibuprofen, naproxen], [], []);
+    expect(result.findings.some((x) => x.type === 'duplicateIngredient')).toBe(
+      false,
+    );
+  });
+
+  it('does not match an allergy to a class-shared target synonym', () => {
+    const result = svc.evaluateStaticRisk(
+      [
+        med({
+          source: 'drugbank',
+          sourceRefId: 'DB01050',
+          name: 'Ibuprofen',
+          detail: { synonyms: ['COX-2', 'Cyclooxygenase-2'] },
+        }),
+      ],
+      [allergy({ label: 'COX-2', severity: 'severe' })],
+      [],
+    );
+    expect(result.findings.some((x) => x.type === 'allergy')).toBe(false);
+    expect(result.redFlags).toEqual([]);
+  });
+
   it('classifies coverage issues by source', () => {
     const manual = {
       id: 'm1',

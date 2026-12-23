@@ -125,6 +125,51 @@ describe('CnMedicinesService', () => {
       expect(findManyCall?.where.OR[1]?.OR).toHaveLength(5);
     });
 
+    it('tries exact identifier equality first for pure-digit queries', async () => {
+      const row = makeRow({ barcode: '6900000000001' });
+      prisma.cnMedicineProduct.findMany.mockResolvedValue([row]);
+      prisma.cnMedicineProduct.count.mockResolvedValue(1);
+
+      const result = await service.search({
+        q: '6900000000001',
+        page: 1,
+        pageSize: 10,
+      });
+
+      expect(result.items[0]!.matchedBy).toContain('barcode');
+      const firstCall = prisma.cnMedicineProduct.findMany.mock.calls[0]?.[0];
+      expect(firstCall?.where).toEqual({
+        OR: [
+          { approvalNumber: { equals: '6900000000001', mode: 'insensitive' } },
+          { barcode: { equals: '6900000000001', mode: 'insensitive' } },
+          {
+            nationalDrugCode: { equals: '6900000000001', mode: 'insensitive' },
+          },
+        ],
+      });
+      expect(prisma.cnMedicineProduct.count).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to substring discovery when a pure-digit query has no exact identifier', async () => {
+      prisma.cnMedicineProduct.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([makeRow({ name: '999 感冒灵' })]);
+      prisma.cnMedicineProduct.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
+
+      const result = await service.search({
+        q: '999',
+        page: 1,
+        pageSize: 10,
+      });
+
+      expect(result.items[0]!.name).toBe('999 感冒灵');
+      expect(prisma.cnMedicineProduct.findMany).toHaveBeenCalledTimes(2);
+      const fallbackCall = prisma.cnMedicineProduct.findMany.mock.calls[1]?.[0];
+      expect(fallbackCall?.where).toHaveProperty('OR');
+    });
+
     it('returns empty where for empty query', async () => {
       prisma.cnMedicineProduct.findMany.mockResolvedValue([]);
       prisma.cnMedicineProduct.count.mockResolvedValue(0);

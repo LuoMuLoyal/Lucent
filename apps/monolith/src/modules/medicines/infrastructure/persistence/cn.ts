@@ -28,9 +28,38 @@ export class CnMedicinesService implements MedicinesSourceReader<MedicineDetailV
   async search(
     criteria: MedicineSearchCriteria,
   ): Promise<MedicineSearchResultLike> {
-    const where = this.buildWhere(criteria.q);
     const skip = (criteria.page - 1) * criteria.pageSize;
+    const trimmed = criteria.q.trim();
+    const numeric = /^\d+$/.test(trimmed);
 
+    // Pure-digit queries are verified identifiers (barcode, national drug code,
+    // or an all-digit approval number): try exact equality first and only fall
+    // back to substring discovery when no identifier matches. This keeps a full
+    // barcode from returning every product that shares a leading segment.
+    if (numeric) {
+      const exactWhere = this.buildExactIdentifierWhere(trimmed);
+      const [exactRows, exactTotal] = await Promise.all([
+        this.prisma.cnMedicineProduct.findMany({
+          where: exactWhere,
+          orderBy: [{ name: 'asc' }],
+          skip,
+          take: criteria.pageSize,
+        }),
+        this.prisma.cnMedicineProduct.count({ where: exactWhere }),
+      ]);
+      if (exactTotal > 0) {
+        return {
+          items: exactRows.map((row) => this.toSearchItem(row, criteria.q)),
+          pagination: toPagination(
+            criteria.page,
+            criteria.pageSize,
+            exactTotal,
+          ),
+        };
+      }
+    }
+
+    const where = this.buildWhere(criteria.q);
     const [rows, total] = await Promise.all([
       this.prisma.cnMedicineProduct.findMany({
         where,
@@ -44,6 +73,18 @@ export class CnMedicinesService implements MedicinesSourceReader<MedicineDetailV
     return {
       items: rows.map((row) => this.toSearchItem(row, criteria.q)),
       pagination: toPagination(criteria.page, criteria.pageSize, total),
+    };
+  }
+
+  private buildExactIdentifierWhere(
+    q: string,
+  ): Prisma.CnMedicineProductWhereInput {
+    return {
+      OR: [
+        { approvalNumber: { equals: q, mode: 'insensitive' } },
+        { barcode: { equals: q, mode: 'insensitive' } },
+        { nationalDrugCode: { equals: q, mode: 'insensitive' } },
+      ],
     };
   }
 

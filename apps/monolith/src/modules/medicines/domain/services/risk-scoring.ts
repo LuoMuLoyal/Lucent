@@ -15,7 +15,6 @@ import {
   getDetailJson,
   getDrugbankIds,
   getDrugbankInteractionTargets,
-  getDrugbankSynonymTokens,
   normalizeToken,
   expandCanonicalIngredientTokens,
   asNonEmptyString,
@@ -117,7 +116,6 @@ export class RiskDetectionService {
       asNonEmptyString(json['ingredients']) ?? '',
       asNonEmptyString(json['contraindications']) ?? '',
       asNonEmptyString(json['precautions']) ?? '',
-      ...getDrugbankSynonymTokens(medicine),
     ];
     const normalizedHaystack = normalizeToken(haystacks.join(' '));
 

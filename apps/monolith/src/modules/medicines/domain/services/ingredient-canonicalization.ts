@@ -175,7 +175,16 @@ export function getNormalizedIngredientTokens(
     return extractIngredientTokens(ingredients);
   }
   if (medicine.item.source === 'drugbank') {
-    return getDrugbankSynonymTokens(medicine);
+    // DrugBank's `synonyms` column is an unfiltered mix of ingredient aliases
+    // and pharmacology target/gene names (COX-2, CYP2C9, transporters, ...).
+    // Those target names are shared by entire drug classes, so feeding them
+    // into ingredient matching flags different NSAIDs as the same ingredient
+    // and lets generic targets satisfy allergy matches. Use the canonical drug
+    // name only; drug interactions are matched through their own targets.
+    const tokens = new Set<string>();
+    const detailName = normalizeToken(medicine.detail.name);
+    if (detailName !== '') tokens.add(detailName);
+    return tokens;
   }
   return new Set();
 }
@@ -195,22 +204,6 @@ export function getCanonicalIngredientKeys(
   medicine: MedicineDetailWrapper,
 ): Set<string> {
   return canonicalIngredientKeysFor(getNormalizedIngredientTokens(medicine));
-}
-
-export function getDrugbankSynonymTokens(
-  medicine: MedicineDetailWrapper,
-): Set<string> {
-  if (medicine.item.source !== 'drugbank') return new Set();
-  const json = getDetailJson(medicine.detail);
-  const names = medicine.detail.name.trim();
-  const result = new Set<string>();
-  if (names !== '') result.add(normalizeToken(names));
-  const synonyms = (json['synonyms'] as unknown[] | undefined) ?? [];
-  for (const synonym of synonyms) {
-    const token = normalizeToken(String(synonym));
-    if (token !== '') result.add(token);
-  }
-  return result;
 }
 
 export function getDrugbankIds(medicine: MedicineDetailWrapper): Set<string> {

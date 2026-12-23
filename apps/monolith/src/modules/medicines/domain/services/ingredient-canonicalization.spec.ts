@@ -11,7 +11,6 @@ import {
   getDisplayName,
   getDrugbankIds,
   getDrugbankInteractionTargets,
-  getDrugbankSynonymTokens,
   normalizeToken,
   type MedicineDetailWrapper,
 } from './ingredient-canonicalization.js';
@@ -144,20 +143,19 @@ describe('getCanonicalIngredientKeys', () => {
   });
 });
 
-describe('getDrugbankSynonymTokens', () => {
-  it('returns name + synonyms for drugbank source', () => {
+describe('drugbank ingredient token scoping', () => {
+  it('uses the drug name but ignores class-shared target synonyms', () => {
     const med = wrapper({
       source: 'drugbank',
-      name: 'Aspirin',
-      detail: { synonyms: ['Acetylsalicylic Acid', '  '] },
+      name: 'Ibuprofen',
+      detail: {
+        synonyms: ['COX-2', 'Cyclooxygenase-2', 'PPAR-alpha'],
+      },
     });
-    const tokens = getDrugbankSynonymTokens(med);
-    expect(tokens.has('aspirin')).toBe(true);
-    expect(tokens.has(normalizeToken('acetylsalicylic acid'))).toBe(true);
-    expect(tokens.has('')).toBe(false);
-  });
-  it('returns empty set for non-drugbank sources', () => {
-    expect(getDrugbankSynonymTokens(wrapper({ source: 'cn' })).size).toBe(0);
+    const keys = getCanonicalIngredientKeys(med);
+    expect(keys.has('ibuprofen')).toBe(true);
+    expect(keys.has(normalizeToken('COX-2'))).toBe(false);
+    expect(keys.has(normalizeToken('Cyclooxygenase-2'))).toBe(false);
   });
 });
 
