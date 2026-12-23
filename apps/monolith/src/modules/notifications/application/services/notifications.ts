@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 
 import {
   createDomainFailure,
@@ -9,6 +9,7 @@ import {
   type DomainFailure,
   type ResultAsync,
 } from '../../../../common/result/index.js';
+import { GraphqlEvents } from '../../../../common/index.js';
 import type {
   NotificationDetail,
   NotificationItem,
@@ -42,7 +43,10 @@ export type { NotificationScope };
  */
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly notifications: Notifications) {}
+  constructor(
+    private readonly notifications: Notifications,
+    @Optional() private readonly graphqlEvents?: GraphqlEvents,
+  ) {}
 
   /** 创建一条通知。 */
   create(
@@ -51,7 +55,11 @@ export class NotificationsService {
   ): ResultAsync<NotificationItem, DomainFailure> {
     return fromPromise(this.notifications.create(userId, dto), (error) =>
       mapUnknownToDependencyFailure(error, 'Failed to create notification'),
-    ).map((row) => this.toListItemDto(row));
+    ).map((row) => {
+      const item = this.toListItemDto(row);
+      this.publishCreated(userId, item);
+      return item;
+    });
   }
 
   /**
@@ -72,7 +80,11 @@ export class NotificationsService {
           error,
           'Failed to create scoped notification',
         ),
-    ).map((row) => this.toListItemDto(row));
+    ).map((row) => {
+      const item = this.toListItemDto(row);
+      this.publishCreated(userId, item);
+      return item;
+    });
   }
 
   async findAll(
@@ -138,6 +150,10 @@ export class NotificationsService {
 
   getUnreadCount(userId: string): Promise<number> {
     return this.notifications.unreadCount(userId);
+  }
+
+  private publishCreated(userId: string, item: NotificationItem): void {
+    this.graphqlEvents?.publishNotificationCreated(userId, item);
   }
 
   private toListItemDto(row: NotificationRow): NotificationItem {

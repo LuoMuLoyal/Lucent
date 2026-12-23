@@ -1,10 +1,10 @@
 import { ReminderDeliveries } from '../../application/ports/delivery-services.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Cache } from 'cache-manager';
 import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import { now } from '../../../../common/index.js';
+import { GraphqlEvents, now } from '../../../../common/index.js';
 import {
   createDomainFailure,
   fromPromise,
@@ -61,6 +61,7 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
     private readonly ownershipService: RemindersOwnership,
     private readonly mapperService: RemindersMapper,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    @Optional() private readonly graphqlEvents?: GraphqlEvents,
   ) {
     super();
   }
@@ -95,7 +96,7 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
           },
         ).andThen((existing) => {
           if (existing != null) {
-            return okAsync(this.toItem(existing));
+            return okAsync(this.publishReceipt(userId, this.toItem(existing)));
           }
 
           return fromPrismaResult(
@@ -132,7 +133,7 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
                   }),
                 );
               }
-              return okAsync(this.toItem(created));
+              return okAsync(this.publishReceipt(userId, this.toItem(created)));
             });
         });
       });
@@ -177,6 +178,14 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
       },
       select: deliveryItemSelect,
     });
+  }
+
+  private publishReceipt(
+    userId: string,
+    item: ReminderDeliveryItemDto,
+  ): ReminderDeliveryItemDto {
+    this.graphqlEvents?.publishReminderDeliveryUpdated(userId, item);
+    return item;
   }
 
   private toItem(row: DeliveryItemRow): ReminderDeliveryItemDto {
