@@ -4,5 +4,6 @@
 //! the pure, testable parts independent from the vendored Codewhale CLI.
 
 pub mod capabilities;
+pub mod config;
 pub mod doctor;
 pub mod init;

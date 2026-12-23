@@ -27,6 +27,9 @@ x-lucent-parent: /explanation/architecture.md
   `--host 127.0.0.1` 仅本机）；页面为 Apple HIG 风格的预设分段选择，提交后写同一份文件并退出。
 - `lucent doctor [--env-file .env] [--server URL] [--json]`：检查 `.env` 占位值、密钥完整性、
   槽位取值与 `requires`/`COMPOSE_PROFILES` 一致性，可选探测服务端 `/api/v1/health/ready`。
+- `lucent login` / `logout` / `whoami` / `auth status`：`config.toml` profile 解析 server
+  （`--server` > `LUCENT_SERVER` > profile），Bearer 邮箱密码登录，tokens 存系统 keyring，
+  过期自动 refresh；`whoami` 调用 `/api/v1/account`。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向

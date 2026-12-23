@@ -11,5 +11,17 @@ fn main() -> std::process::ExitCode {
     if first == Some("doctor") {
         return lucent::doctor::run(&args[2..]);
     }
+    if first == Some("login") {
+        return lucent::auth::run_login(&args[2..]);
+    }
+    if first == Some("logout") {
+        return lucent::auth::run_logout(&args[2..]);
+    }
+    if first == Some("whoami") {
+        return lucent::auth::run_whoami(&args[2..]);
+    }
+    if first == Some("auth") && args.get(2).and_then(|arg| arg.to_str()) == Some("status") {
+        return lucent::auth::run_auth_status(&args[3..]);
+    }
     codewhale_cli::run_cli()
 }
