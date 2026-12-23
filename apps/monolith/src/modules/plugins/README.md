@@ -32,6 +32,17 @@ x-lucent-parent: /explanation/architecture.md
   `luminous.meds-kit` / `luminous.cycle-kit` 六个导入组件包闸）、declarative 与
   server 官方包
 
+## 官方插件边界
+
+- **builtin**：宿主编译代码；插件只声明 `components` id，由宿主注册表按开关注册，
+  不能靠包内 JSON 注册新 Widget 或执行代码。
+- **declarative**：skills / layoutTemplates / rules / connectors 在客户端按开关同步；
+  rules 只闸宿主已编译的 `ruleIds`。
+- **server**：`contributes.tools` 由 assistant 按用户启用状态暴露，`plugin_*` 在宿主
+  处理器派发；未知工具回错误信封。
+- 不下载或执行第三方 Dart / 原生二进制，社区 Marketplace 延期；外部 Flutter 应用只
+  作领域模型与交互参考，不 vendor 源码，新 UI 先进入宿主组件目录再挂 builtin 闸。
+
 ## 契约
 
 ```text
