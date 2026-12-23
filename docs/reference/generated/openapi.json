@@ -20519,24 +20519,30 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "example": "habit_123"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "example": "Drink water"
           },
           "targetPerDay": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "example": 8
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "example": true
           },
           "createdAt": {
-            "type": "string"
+            "type": "string",
+            "example": "2026-12-23T00:00:00.000Z"
           },
           "updatedAt": {
-            "type": "string"
+            "type": "string",
+            "example": "2026-12-23T00:00:00.000Z"
           }
         },
         "required": [
@@ -20571,15 +20577,18 @@
         "type": "object",
         "properties": {
           "habitId": {
-            "type": "string"
+            "type": "string",
+            "example": "habit_123"
           },
           "date": {
-            "type": "string"
+            "type": "string",
+            "example": "2026-12-23"
           },
           "count": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "example": 3
           }
         },
         "required": ["habitId", "date", "count"],
@@ -36239,24 +36248,30 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "example": "habit_123"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "example": "Drink water"
           },
           "targetPerDay": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "example": 8
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "example": true
           },
           "createdAt": {
-            "type": "string"
+            "type": "string",
+            "example": "2026-12-23T00:00:00.000Z"
           },
           "updatedAt": {
-            "type": "string"
+            "type": "string",
+            "example": "2026-12-23T00:00:00.000Z"
           }
         },
         "required": [
@@ -36273,15 +36288,18 @@
         "type": "object",
         "properties": {
           "habitId": {
-            "type": "string"
+            "type": "string",
+            "example": "habit_123"
           },
           "date": {
-            "type": "string"
+            "type": "string",
+            "example": "2026-12-23"
           },
           "count": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "example": 3
           }
         },
         "required": ["habitId", "date", "count"],

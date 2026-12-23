@@ -62,12 +62,12 @@ export const saveHabitCheckinSchema = z
 export type SaveHabitCheckinDto = z.infer<typeof saveHabitCheckinSchema>;
 
 export const habitResponseSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  targetPerDay: z.number().int(),
-  active: z.boolean(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
+  id: z.string().meta({ example: 'habit_123' }),
+  name: z.string().meta({ example: 'Drink water' }),
+  targetPerDay: z.number().int().meta({ example: 8 }),
+  active: z.boolean().meta({ example: true }),
+  createdAt: z.string().meta({ example: '2026-12-23T00:00:00.000Z' }),
+  updatedAt: z.string().meta({ example: '2026-12-23T00:00:00.000Z' }),
 }) satisfies z.ZodType<HabitView>;
 export type HabitResponseDto = z.infer<typeof habitResponseSchema>;
 
@@ -78,9 +78,9 @@ export const habitListResponseSchema = z.object({
 export type HabitListResponseDto = z.infer<typeof habitListResponseSchema>;
 
 export const habitCheckinResponseSchema = z.object({
-  habitId: z.string(),
-  date: z.string(),
-  count: z.number().int(),
+  habitId: z.string().meta({ example: 'habit_123' }),
+  date: z.string().meta({ example: '2026-12-23' }),
+  count: z.number().int().meta({ example: 3 }),
 }) satisfies z.ZodType<HabitCheckinView>;
 export type HabitCheckinResponseDto = z.infer<
   typeof habitCheckinResponseSchema
