@@ -142,8 +142,9 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   Turborepo（`turbo.json` 开 `experimentalPythonWorkspaces` / `experimentalGoWorkspaces` /
   `experimentalCargoWorkspaces` / `experimentalTaskCommand`）。根 `pnpm-workspace.yaml` 成员为
   `apps/*`、`packages/*`、`admin`；根 `Cargo.toml` 是虚拟 Cargo 工作区（`lucent-rust`），
-  `rust-toolchain.toml` 钉 Rust 1.100.0，成员为 `apps/cli`（`lucent-cli`）与 vendored
-  Codewhale 的 crates（`apps/cli/third_party/codewhale`，MIT，见 `apps/cli/VENDOR.md`）。
+  `rust-toolchain.toml` 钉 Rust 1.100.0，成员为 `apps/cli`（`lucent-cli`）、`apps/cli/core`
+  （`cli-core`）、`apps/cli/xtask` 与 vendored Codewhale 的 crates
+  （`apps/cli/third_party/codewhale`，MIT，见 `apps/cli/VENDOR.md`）。
 - **后端**（`apps/monolith`）：NestJS 12 (ESM, SWC builder), Prisma 7, PostgreSQL, Redis, JWT auth。
   `admin-console` 模块在进程内提供 `/admin` 静态托管与权限门禁，前端产物来自 `admin/`。
 - 请求/响应校验与序列化走 zod 4 + Standard Schema(`@Body/@Query/@Param({ schema })` 与

@@ -14,8 +14,11 @@ path = "src/main.rs"
 
 [dependencies]
 chrono.workspace = true
+clap.workspace = true
+cli-core = { path = "core" }
 codewhale-cli = { path = "third_party/codewhale/crates/cli" }
 futures = "0.3"
+inquire = "0.7"
 progenitor-client = "0.17.1"
 regress = "0.12"
 reqwest = { workspace = true, features = ["json", "query", "stream"] }

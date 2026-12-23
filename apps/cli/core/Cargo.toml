@@ -1,0 +1,17 @@
+[package]
+name = "cli-core"
+description = "Lucent CLI core logic: capabilities, self-host init planning, env rendering"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/LuoMuLoyal/Lucent"
+rust-version = "1.98"
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

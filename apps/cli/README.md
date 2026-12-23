@@ -19,6 +19,10 @@ x-lucent-parent: /explanation/architecture.md
 - 包名 `lucent-cli`，二进制名 `lucent`。
 - 纳入仓库根 Cargo 工作区（`lucent-rust`），由 Turborepo 的
   `futureFlags.experimentalCargoWorkspaces` 发现与调度；不单独建 Cargo 工作区。
+- `core/`（`cli-core`）放不依赖 Codewhale 的纯逻辑（capabilities 目录解析、`init` 的
+  `.env` 规划/密钥生成）；命令入口在 `src/lucent/`，`lucent` 目前先拦截 `init` 与
+  `--init`，其余子命令继续转发给 vendored Codewhale：
+  `lucent init --preset lite|standard|full [--yes] [--output .env]`。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向

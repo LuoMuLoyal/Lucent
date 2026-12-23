@@ -5,6 +5,7 @@
 [workspace]
 members = [
     "apps/cli",
+    "apps/cli/core",
     "apps/cli/xtask",
     "apps/cli/third_party/codewhale/crates/*",
     "apps/cli/third_party/codewhale/vendor/codewhale-ratatui",
