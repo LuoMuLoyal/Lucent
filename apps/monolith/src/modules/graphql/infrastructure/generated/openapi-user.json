@@ -187,6 +187,60 @@
         ]
       }
     },
+    "/api/v1/user/record/trends": {
+      "get": {
+        "operationId": "getDailyRecordTrends",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "description": "Anchor date in YYYY-MM-DD format; the window ends on this date.",
+            "schema": {
+              "type": "string",
+              "description": "Anchor date in YYYY-MM-DD format; the window ends on this date.",
+              "example": "2026-07-07"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Trailing window length: week (7 days) or month (30 days).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month"
+              ],
+              "description": "Trailing window length: week (7 days) or month (30 days).",
+              "example": "week"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-kind daily points, coverage, current/previous-window means and delta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyRecordTrendsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get daily record trend aggregates for a trailing week/month window",
+        "tags": [
+          "Daily Records"
+        ]
+      }
+    },
     "/api/v1/user/record/symptom-catalog": {
       "get": {
         "operationId": "getSymptomCatalog",
@@ -15582,6 +15636,51 @@
         ],
         "additionalProperties": false
       },
+      "DailyRecordTrendsResponse": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ],
+            "description": "Trailing window length that was aggregated."
+          },
+          "windowStart": {
+            "type": "string",
+            "description": "First day of the current window (YYYY-MM-DD)."
+          },
+          "windowEnd": {
+            "type": "string",
+            "description": "Anchor day / last day of the current window (YYYY-MM-DD)."
+          },
+          "previousWindowStart": {
+            "type": "string",
+            "description": "First day of the equal-length previous window (YYYY-MM-DD)."
+          },
+          "previousWindowEnd": {
+            "type": "string",
+            "description": "Last day of the equal-length previous window (YYYY-MM-DD)."
+          },
+          "aggregates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyRecordTrendsResponseAggregates"
+            },
+            "description": "Aggregates for the eight daily record kinds."
+          }
+        },
+        "required": [
+          "period",
+          "windowStart",
+          "windowEnd",
+          "previousWindowStart",
+          "previousWindowEnd",
+          "aggregates"
+        ],
+        "additionalProperties": false
+      },
       "SymptomCatalogResponse": {
         "type": "object",
         "properties": {
@@ -28851,6 +28950,82 @@
           "kind",
           "objectKey",
           "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DailyRecordTrendsResponseAggregates": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "water",
+              "meal",
+              "vital",
+              "mood",
+              "symptom",
+              "activity",
+              "note",
+              "sleep"
+            ],
+            "description": "Daily record kind in the canonical trend order."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyRecordTrendsResponseAggregatesPoints"
+            },
+            "description": "One point for every day of the current window, in order."
+          },
+          "recordedDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of days with at least one record of this kind."
+          },
+          "mean": {
+            "nullable": true,
+            "description": "Mean over recorded days with a numeric value.",
+            "type": "number"
+          },
+          "previousMean": {
+            "nullable": true,
+            "description": "Mean over the previous window, using the same rule.",
+            "type": "number"
+          },
+          "delta": {
+            "nullable": true,
+            "description": "mean minus previousMean when both windows have a valued day.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "points",
+          "recordedDays"
+        ],
+        "additionalProperties": false
+      },
+      "DailyRecordTrendsResponseAggregatesPoints": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Calendar day in YYYY-MM-DD format."
+          },
+          "recorded": {
+            "type": "boolean",
+            "description": "Whether at least one record of this kind exists on the day."
+          },
+          "value": {
+            "nullable": true,
+            "description": "Aggregated numeric value for the day; null for unrecorded days and for recorded days without a comparable value.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "recorded"
         ],
         "additionalProperties": false
       },

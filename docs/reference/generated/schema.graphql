@@ -62,6 +62,15 @@ type Query {
   """Get a daily record by id"""
   getDailyRecord(id: String!): DailyRecordResponse
 
+  """Get daily record trend aggregates for a trailing week/month window"""
+  getDailyRecordTrends(
+    """Anchor date in YYYY-MM-DD format; the window ends on this date."""
+    date: String!
+
+    """Trailing window length: week (7 days) or month (30 days)."""
+    period: Period2
+  ): DailyRecordTrendsResponse
+
   """Get authenticated user report dashboard"""
   getDashboard(
     """Required when range is "custom". ISO 8601 date string (YYYY-MM-DD)."""
@@ -327,7 +336,7 @@ type Query {
   listDailyRecords(
     """Date in YYYY-MM-DD format."""
     date: String!
-    kind: Kind24
+    kind: Kind25
 
     """Page number (1-based)."""
     page: Int
@@ -597,7 +606,7 @@ type HealthEventNullableResponse {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind7!
+  kind: Kind8!
   outcome: Outcome
   reasonRecordId: String
 
@@ -638,7 +647,7 @@ type HealthEventNullableResponseCoverage {
   lastCheckInDate: String
 }
 
-enum Kind7 {
+enum Kind8 {
   SYMPTOM
   OTHER
 }
@@ -902,7 +911,7 @@ type UserDataExportResponseHealthContextAllergies {
   isActive: Boolean!
 
   """Allergy kind."""
-  kind: Kind18!
+  kind: Kind19!
 
   """User-visible allergy label."""
   label: String!
@@ -923,7 +932,7 @@ type UserDataExportResponseHealthContextAllergies {
   updatedAt: String!
 }
 
-enum Kind18 {
+enum Kind19 {
   DRUG
   FOOD
   ENVIRONMENT
@@ -1627,7 +1636,7 @@ type ConnectorResponse {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind12!
+  kind: Kind13!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -1647,7 +1656,7 @@ enum AuthMode {
   OAUTH
 }
 
-enum Kind12 {
+enum Kind13 {
   MCP
 }
 
@@ -1797,7 +1806,7 @@ type EventReviewDataEvent {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind7!
+  kind: Kind8!
   outcome: Outcome
 
   """Start time in ISO 8601 format."""
@@ -2061,6 +2070,80 @@ enum MealCalorieBucket {
   HIGH
 }
 
+type DailyRecordTrendsResponse {
+  """Aggregates for the eight daily record kinds."""
+  aggregates: [DailyRecordTrendsResponseAggregates]!
+
+  """Trailing window length that was aggregated."""
+  period: Period!
+
+  """Last day of the equal-length previous window (YYYY-MM-DD)."""
+  previousWindowEnd: String!
+
+  """First day of the equal-length previous window (YYYY-MM-DD)."""
+  previousWindowStart: String!
+
+  """Anchor day / last day of the current window (YYYY-MM-DD)."""
+  windowEnd: String!
+
+  """First day of the current window (YYYY-MM-DD)."""
+  windowStart: String!
+}
+
+type DailyRecordTrendsResponseAggregates {
+  """mean minus previousMean when both windows have a valued day."""
+  delta: Float
+
+  """Daily record kind in the canonical trend order."""
+  kind: Kind5!
+
+  """Mean over recorded days with a numeric value."""
+  mean: Float
+
+  """One point for every day of the current window, in order."""
+  points: [DailyRecordTrendsResponseAggregatesPoints]!
+
+  """Mean over the previous window, using the same rule."""
+  previousMean: Float
+
+  """Number of days with at least one record of this kind."""
+  recordedDays: Int!
+}
+
+enum Kind5 {
+  WATER
+  MEAL
+  VITAL
+  MOOD
+  SYMPTOM
+  ACTIVITY
+  NOTE
+  SLEEP
+}
+
+type DailyRecordTrendsResponseAggregatesPoints {
+  """Calendar day in YYYY-MM-DD format."""
+  date: String!
+
+  """Whether at least one record of this kind exists on the day."""
+  recorded: Boolean!
+
+  """
+  Aggregated numeric value for the day; null for unrecorded days and for recorded days without a comparable value.
+  """
+  value: Float
+}
+
+enum Period {
+  WEEK
+  MONTH
+}
+
+enum Period2 {
+  WEEK
+  MONTH
+}
+
 type ReportDashboardResponse {
   digestEnabled: Boolean!
   endDate: String!
@@ -2086,7 +2169,7 @@ type ReportDashboardResponseFindings {
   Stable rule identifier of this finding, e.g. "hydration_low". Stable across requests and languages; safe to reference.
   """
   id: String!
-  kind: Kind15!
+  kind: Kind16!
   title: String!
 }
 
@@ -2095,7 +2178,7 @@ type ReportDashboardResponseFindingsEvidence {
   date: String!
 
   """Tracked dimension the evidence belongs to."""
-  kind: Kind16!
+  kind: Kind17!
 
   """
   Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots.
@@ -2103,7 +2186,7 @@ type ReportDashboardResponseFindingsEvidence {
   recordId: String
 }
 
-enum Kind16 {
+enum Kind17 {
   MEDICATION
   WATER
   SLEEP
@@ -2118,7 +2201,7 @@ enum Feedback3 {
   NOT_APPLICABLE
 }
 
-enum Kind15 {
+enum Kind16 {
   MEDICATION
   HYDRATION
   SLEEP
@@ -2128,7 +2211,7 @@ enum Kind15 {
 type ReportDashboardResponseMetrics {
   delta: String!
   direction: Direction!
-  kind: Kind14!
+  kind: Kind15!
   observedMetric: ReportDashboardResponseMetricsObservedMetric
   sparkline: [Float]!
   status: Status5!
@@ -2142,7 +2225,7 @@ enum Direction {
   FLAT
 }
 
-enum Kind14 {
+enum Kind15 {
   MEDICATION
   WATER
   SLEEP
@@ -2196,7 +2279,7 @@ type ReportDashboardResponsePatterns {
 
   """Stable identifier of this pattern, e.g. "hydration_trend"."""
   id: String!
-  kind: Kind15!
+  kind: Kind16!
   sparkline: [Float]!
   status: Status5!
   title: String!
@@ -2207,7 +2290,7 @@ type ReportDashboardResponsePatternsEvidence {
   date: String!
 
   """Tracked dimension the evidence belongs to."""
-  kind: Kind16!
+  kind: Kind17!
 
   """
   Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots.
@@ -2228,7 +2311,7 @@ enum Range {
 
 type ReportDashboardResponseTrends {
   currentValue: String!
-  kind: Kind14!
+  kind: Kind15!
   observedMetric: ReportDashboardResponseTrendsObservedMetric
 
   """
@@ -2320,7 +2403,7 @@ type DetailMember2 {
 
   """Ingredients."""
   ingredients: String
-  kind: Kind9!
+  kind: Kind10!
 
   """Manufacturer."""
   manufacturer: String
@@ -2356,7 +2439,7 @@ type DetailMember2 {
   validityPeriod: String
 }
 
-enum Kind9 {
+enum Kind10 {
   CNPRODUCT
 }
 
@@ -2399,7 +2482,7 @@ type DetailMember {
 
   """Approved indications."""
   indication: String
-  kind: Kind8!
+  kind: Kind9!
 
   """Mechanism of action."""
   mechanismOfAction: String
@@ -2464,7 +2547,7 @@ type MedicineDetailResponseExternalLinks {
   url: String!
 }
 
-enum Kind8 {
+enum Kind9 {
   DRUGBANK
 }
 
@@ -2737,7 +2820,7 @@ type EventReviewResponseEvent {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind7!
+  kind: Kind8!
   outcome: Outcome
 
   """Start time in ISO 8601 format."""
@@ -2950,7 +3033,7 @@ type HealthEventResponse {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind7!
+  kind: Kind8!
   outcome: Outcome
   reasonRecordId: String
 
@@ -3223,7 +3306,7 @@ type ExportRequestData {
 
   """Unique request identifier."""
   id: String!
-  kind: Kind23!
+  kind: Kind24!
   range: Range4!
 
   """ISO-8601 timestamp when the request was created."""
@@ -3235,7 +3318,7 @@ enum Format2 {
   PDF
 }
 
-enum Kind23 {
+enum Kind24 {
   HOSPITAL
   MONTHLY
   PRINT
@@ -3392,7 +3475,7 @@ type MedicineNetworkResponseEdges {
   actions: [String]!
 
   """Which fact this edge states."""
-  kind: Kind10!
+  kind: Kind11!
 
   """Matches the neighbour id this edge ends at."""
   neighbourId: String!
@@ -3401,7 +3484,7 @@ type MedicineNetworkResponseEdges {
   relationKind: String
 }
 
-enum Kind10 {
+enum Kind11 {
   INTERACTION
   TARGET
 }
@@ -3902,13 +3985,13 @@ type MedicineRiskCheckRecordsResponseLlmResultFindingsMechanismMechanisms {
   geneSymbol: String!
 
   """Pathway kind the evidence comes from."""
-  kind: Kind11!
+  kind: Kind12!
 
   """What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON)."""
   relation: String!
 }
 
-enum Kind11 {
+enum Kind12 {
   ENZYME
   TARGET
   TRANSPORTER
@@ -4077,7 +4160,7 @@ type MedicineRiskCheckRecordsResponseStaticResultFindingsMechanismMechanisms {
   geneSymbol: String!
 
   """Pathway kind the evidence comes from."""
-  kind: Kind11!
+  kind: Kind12!
 
   """What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON)."""
   relation: String!
@@ -5012,7 +5095,7 @@ type ContextResponseAllergies {
   isActive: Boolean!
 
   """Allergy kind."""
-  kind: Kind18!
+  kind: Kind19!
 
   """User-visible allergy label."""
   label: String!
@@ -5421,7 +5504,7 @@ type ConnectorListResponseItems {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind12!
+  kind: Kind13!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -5561,7 +5644,7 @@ type DailyRecordListResponseItemsAttachments {
   width: Int
 }
 
-enum Kind24 {
+enum Kind25 {
   WATER
   MEAL
   VITAL
@@ -5754,7 +5837,7 @@ type HealthEventListResponseItems {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind7!
+  kind: Kind8!
   outcome: Outcome
   reasonRecordId: String
 
@@ -6074,7 +6157,7 @@ type PluginDirectoryResponseItems {
   """Locale → display string map."""
   description: JSON
   id: String!
-  kind: Kind20!
+  kind: Kind21!
   minAppVersion: String!
 
   """Locale → display string map."""
@@ -6091,7 +6174,7 @@ type PluginDirectoryResponseItems {
   version: String!
 }
 
-enum Kind20 {
+enum Kind21 {
   BUILTIN
   DECLARATIVE
   SERVER
@@ -6230,7 +6313,7 @@ type EventReviewListResponseItems {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind7!
+  kind: Kind8!
   outcome: Outcome
 
   """Start time in ISO 8601 format."""
@@ -6478,16 +6561,16 @@ type AnalysisReadResponseAnalysis {
 }
 
 type AnalysisReadResponseAnalysisBullets {
-  kind: Kind15!
+  kind: Kind16!
   text: String!
 }
 
 type AnalysisReadResponseAnalysisMetrics {
-  kind: Kind21!
+  kind: Kind22!
   observedMetric: AnalysisReadResponseAnalysisMetricsObservedMetric!
 }
 
-enum Kind21 {
+enum Kind22 {
   MEDICATION
   WATER
   SLEEP
@@ -7322,7 +7405,7 @@ enum Decision2 {
 
 input CreateAllergyRequestInput {
   """Allergy kind."""
-  kind: Kind19!
+  kind: Kind20!
 
   """User-visible allergy label."""
   label: String!
@@ -7340,7 +7423,7 @@ input CreateAllergyRequestInput {
   severity: Severity4
 }
 
-enum Kind19 {
+enum Kind20 {
   DRUG
   FOOD
   ENVIRONMENT
@@ -7757,7 +7840,7 @@ input CreateHealthEventRequestInput {
   currentMedicineIds: [String]
 
   """Persisted semantic kind used for check-in routing."""
-  kind: Kind6
+  kind: Kind7
 
   """Optional daily-record id that prompted this event."""
   reasonRecordId: String
@@ -7766,7 +7849,7 @@ input CreateHealthEventRequestInput {
   title: String!
 }
 
-enum Kind6 {
+enum Kind7 {
   SYMPTOM
   OTHER
 }
@@ -8129,7 +8212,7 @@ type ExportRequestResponse {
 
   """Unique request identifier."""
   id: String!
-  kind: Kind23!
+  kind: Kind24!
   range: Range4!
 
   """ISO-8601 timestamp when the request was created."""
@@ -8142,7 +8225,7 @@ input CreateRequestRequestInput {
   format: Format
 
   """Requested export kind."""
-  kind: Kind22
+  kind: Kind23
 
   """当前密码（敏感操作再认证用）"""
   password: String!
@@ -8155,7 +8238,7 @@ enum Format {
   PDF
 }
 
-enum Kind22 {
+enum Kind23 {
   HOSPITAL
   MONTHLY
   PRINT
@@ -8248,7 +8331,7 @@ type DecideRunnerApprovalResponse {
   decision: Decision!
   fingerprint: String!
   id: String!
-  kind: Kind13!
+  kind: Kind14!
   summary: String!
   toolName: String!
 }
@@ -8259,7 +8342,7 @@ enum Decision {
   DENY
 }
 
-enum Kind13 {
+enum Kind14 {
   RUNNER
   CONNECTOR
 }
@@ -8591,12 +8674,12 @@ type ReportSummaryAsyncResponseDataResultLowRiskAction {
 At most one source-backed observed pattern. Null when data is insufficient.
 """
 type ReportSummaryAsyncResponseDataResultObservedPattern {
-  kind: Kind17!
+  kind: Kind18!
   source: String!
   text: String!
 }
 
-enum Kind17 {
+enum Kind18 {
   MEDICATION
   HYDRATION
   SLEEP
@@ -8675,12 +8758,12 @@ type AnalysisReadDataAnalysis {
 }
 
 type AnalysisReadDataAnalysisBullets {
-  kind: Kind15!
+  kind: Kind16!
   text: String!
 }
 
 type AnalysisReadDataAnalysisMetrics {
-  kind: Kind21!
+  kind: Kind22!
   observedMetric: AnalysisReadDataAnalysisMetricsObservedMetric!
 }
 
@@ -8709,12 +8792,12 @@ type AnalysisData {
 }
 
 type AnalysisDataBullets {
-  kind: Kind15!
+  kind: Kind16!
   text: String!
 }
 
 type AnalysisDataMetrics {
-  kind: Kind21!
+  kind: Kind22!
   observedMetric: AnalysisDataMetricsObservedMetric!
 }
 
@@ -8751,7 +8834,7 @@ type DailyRecordCandidateResponse {
 }
 
 type DailyRecordCandidateResponseItems {
-  kind: Kind5!
+  kind: Kind6!
 
   """Candidate free-text note."""
   note: String
@@ -8779,7 +8862,7 @@ type DailyRecordCandidateResponseItems {
   value: String
 }
 
-enum Kind5 {
+enum Kind6 {
   WATER
   MEAL
   SYMPTOM
@@ -8889,7 +8972,7 @@ type ReportSummaryResponseLowRiskAction {
 At most one source-backed observed pattern. Null when data is insufficient.
 """
 type ReportSummaryResponseObservedPattern {
-  kind: Kind17!
+  kind: Kind18!
   source: String!
   text: String!
 }
@@ -8954,7 +9037,7 @@ type ReportSummaryStreamResponseLowRiskAction {
 At most one source-backed observed pattern. Null when data is insufficient.
 """
 type ReportSummaryStreamResponseObservedPattern {
-  kind: Kind17!
+  kind: Kind18!
   source: String!
   text: String!
 }
@@ -8982,7 +9065,7 @@ type ConnectorImportResponseItems {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind12!
+  kind: Kind13!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -9319,7 +9402,7 @@ type ConnectorProbeResponseConnector {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind12!
+  kind: Kind13!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -9529,12 +9612,12 @@ type AnalysisRefreshReadyDataAnalysis {
 }
 
 type AnalysisRefreshReadyDataAnalysisBullets {
-  kind: Kind15!
+  kind: Kind16!
   text: String!
 }
 
 type AnalysisRefreshReadyDataAnalysisMetrics {
-  kind: Kind21!
+  kind: Kind22!
   observedMetric: AnalysisRefreshReadyDataAnalysisMetricsObservedMetric!
 }
 
@@ -9813,7 +9896,7 @@ type MedicineRiskCheckRecordResponseResultFindingsMechanismMechanisms {
   geneSymbol: String!
 
   """Pathway kind the evidence comes from."""
-  kind: Kind11!
+  kind: Kind12!
 
   """What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON)."""
   relation: String!
@@ -10240,7 +10323,7 @@ input UpdateAllergyRequestInput {
   isActive: Boolean
 
   """Allergy kind."""
-  kind: Kind19
+  kind: Kind20
 
   """User-visible allergy label."""
   label: String
