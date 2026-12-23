@@ -5,7 +5,7 @@ title: 终端用户自托管
 # 终端用户自托管
 
 > 状态：**待实施**。2026-12-13 起草。2026-12-23 更新第五节：CLI 改判为 Rust + ratatui，
-> 选定 Grok Build pager crate 与 Codewhale 等 harness 候选，并列出终端客户端命令面；
+> 选定 Codewhale 为主底座（整仓 vendor）并列出终端客户端命令面；Grok Build 仅作渲染参考。
 > 同日落地 Rust 工具链基线（根 Cargo 工作区 + `apps/cli` + Turborepo 集成）。
 >
 > **2026-12-13 修订**：仓库里此前没有独立的自托管执行计划。同日已落地的是能力目录
@@ -169,24 +169,26 @@ Turborepo `experimentalCargoWorkspaces`），目标机器不需要 Node / Go / D
 
 ### 选型（2026-12-23 改判）
 
-| 用途               | 采用                                                                                                                                                                                                     |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 命令               | clap（derive）                                                                                                                                                                                           |
-| TUI 底座           | ratatui + crossterm                                                                                                                                                                                      |
-| 对话 / diff / 渲染 | 复用 `xai-org/grok-build`（Apache-2.0）的 `xai-grok-pager-render` / `xai-grok-pager-diff` / `xai-grok-markdown`（`xai-grok-pager` 作为完整 TUI 参考）；pin git 依赖或 vendor 子集，保留 LICENSE / NOTICE |
-| 交互问答           | inquire                                                                                                                                                                                                  |
-| Web 表单           | axum + 静态资源嵌入；`lucent init --web` 只绑定 `127.0.0.1`                                                                                                                                              |
-| API 客户端         | progenitor 从 `docs/reference/generated/openapi.json` 生成；不手写模型                                                                                                                                   |
-| 登录 / 凭据        | oauth2 + keyring，access token 过期自动刷新，401 重试一次                                                                                                                                                |
-| 发布               | cargo-dist：GitHub Releases + 多平台压缩包 + 一行 `install.sh`                                                                                                                                           |
+| 用途               | 采用                                                                                                                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 命令               | clap（derive）                                                                                                                                                                                                         |
+| TUI 底座           | ratatui + crossterm                                                                                                                                                                                                    |
+| 对话 / diff / 渲染 | 以 Codewhale snapshot（MIT，vendored 在 `apps/cli/third_party/codewhale`）为主底座：`crates/tui` / `tui-kit` / `vendor/codewhale-ratatui`；Grok Build（Apache-2.0）的 `xai-grok-*` 只作渲染参考 / 局部补齐，不整仓引入 |
+| 交互问答           | inquire                                                                                                                                                                                                                |
+| Web 表单           | axum + 静态资源嵌入；`lucent init --web` 只绑定 `127.0.0.1`                                                                                                                                                            |
+| API 客户端         | progenitor 从 `docs/reference/generated/openapi.json` 生成；不手写模型                                                                                                                                                 |
+| 登录 / 凭据        | oauth2 + keyring，access token 过期自动刷新，401 重试一次                                                                                                                                                              |
+| 发布               | cargo-dist：GitHub Releases + 多平台压缩包 + 一行 `install.sh`                                                                                                                                                         |
 
 ### 开源 harness 调研（2026-12-23）
 
-没有单个开源 harness 同时覆盖 `init` / `doctor` / `login` / `agent` 与 `record` / `search` / `graph` /
-`today` / `review`。可作骨架或组件来源的候选：
+**主底座结论**：Codewhale（MIT）整仓 vendor 到 `apps/cli/third_party/codewhale`（upstream
+`4f134c53cc0b5feb6ed6c0f2586fe136c7fa4022`，见 `apps/cli/VENDOR.md`），其 crates 已合并进根
+Cargo 工作区；Grok Build 不整仓引入，只作渲染/TUI 组件参考来源。没有单个开源 harness 同时覆盖
+`init` / `doctor` / `login` / `agent` 与 `record` / `search` / `graph` / `today` / `review`。
 
-- **xai-org/grok-build（Apache-2.0）**：TUI 与渲染层首选。CLI 已有 `login/logout/doctor/setup/models/sessions/mcp/plugin/memory/completions`，支持自定义模型端点、ACP 与 headless。注意：不接受外部 PR，从 monorepo 同步（最近一次 2026-09-29），根 `Cargo.toml` 由生成器产出，Windows 为 best-effort；`pager-render` 还引用 `xai-grok-config` / `workspace` / `tools` 等内部 crate，按需 vendor 或裁剪，不整仓跟随。
-- **Codewhale（MIT）**：若要整仓 fork 一个活跃 harness，优先它。workspace 已有 `init/setup/doctor/auth/login/config/model/sessions/web/app-server/mcp/plugins`、keyring、ratatui TUI 与 loopback `--web`；代价是体量大、迭代快，需要把引擎/provider 接到 Lucent 并剥离遥测 / 桌面包。
+- **Codewhale（MIT）**：主底座。已含 `init/setup/doctor/auth/login/config/model/sessions/web/app-server/mcp/plugins`、keyring、ratatui TUI 与 loopback `--web`，Windows 有正式发布；代价是体量大、迭代快，需要把引擎/provider 接到 Lucent 并剥离遥测 / 桌面包。
+- **xai-org/grok-build（Apache-2.0）**：渲染参考来源，不做主底座。CLI 有 `login/logout/doctor/setup/models/sessions/mcp/plugin/memory/completions`，但 2026-09-29 后未同步、不接受外部 PR、根 `Cargo.toml` 生成、Windows 为 best-effort；其 `pager-render` / `pager-diff` / `markdown` 只在 Codewhale 渲染不足时定向 vendor（如 mermaid）。
 - **OpenAI Codex / OpenInterpreter（Apache-2.0）**：成熟但体量大、OpenAI 耦合重；OpenInterpreter 已有多协议与 harness 切换，可作参考或移植来源，不整仓跟。
 - **Goose（Apache-2.0）**：子命令骨架（`configure` / `doctor` / `recipe` / `schedule` / `acp`）与 ACP 分层可参考；新 TUI 是 TypeScript，Rust CLI 非 ratatui 全屏。
 - **排除**：OpenCode（Bun/TS）、DeepSeek Harness（TS）、Forge（termimad/rustyline 非全屏）、Ante（主 TUI 未开源）、Maka / thClaws / jcode（桌面 / 多 Agent daemon 形态）。
@@ -284,7 +286,7 @@ docker run --rm --env-file .env <lucent image> doctor
 1. 扩展 catalog（字段、预设、测试）、导出 `capabilities.json`、CI 与 compose profile / `.env` 模板对账，并生成 `.env.lite.example`。
 2. ~~图组件进入主站 compose 的 profile~~（已落地）；内置 Postgres 改为可关闭。
 3. `doctor` 命令（镜像入口，复用 zod）。到这里，直接改文件的路径闭合。
-4. Rust CLI 骨架（`apps/cli`）：`lucent init`（含 `--preset` / `--yes`、密钥幂等、端口与内存检查、可选 `compose up`），同批落 `login` / `doctor` 与 TUI 外壳。
+4. 在已 vendor 的 Codewhale 底座上改 `lucent`：重命名二进制与品牌、接 Lucent 客户端；`lucent init`（含 `--preset` / `--yes`、密钥幂等、端口与内存检查、可选 `compose up`），同批落 `login` / `doctor` 与 TUI 外壳。
 5. 首次创建管理员。
 6. `lucent init --web`；补齐终端客户端命令组：`agent`、`record`、`search`、`graph`、`today`、`review`、`setting`、`runner`。
 7. 公开多架构镜像；反代 profile 与自动 HTTPS。这一步之前，端到端路径只在能拉到私有镜像的环境里成立，入口仍是 HTTP。

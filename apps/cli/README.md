@@ -19,9 +19,10 @@ x-lucent-parent: /explanation/architecture.md
 - 包名 `lucent-cli`，二进制名 `lucent`。
 - 纳入仓库根 Cargo 工作区（`lucent-rust`），由 Turborepo 的
   `futureFlags.experimentalCargoWorkspaces` 发现与调度；不单独建 Cargo 工作区。
-- TUI 选用 ratatui + crossterm；渲染与 harness 复用 `xai-org/grok-build`（Apache-2.0）
-  的成熟 crate，vendor 到本目录 `third_party/` 时保留原始许可证与 NOTICE，并在
-  `VENDOR.md` 记录上游版本与本地补丁。
+- 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
+  `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
+- 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向
+  vendor，保留原始许可证与 NOTICE）。
 
 ## 常用命令
 

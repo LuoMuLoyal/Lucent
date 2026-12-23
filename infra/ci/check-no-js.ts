@@ -49,10 +49,17 @@ const files = STAGED
 const offenders = files
   .filter((f) => JS_PATTERN.test(f))
   .filter((f) => !ALLOWED.includes(f))
-  // Build outputs, dependencies and generated code are never committed, so any
-  // hit here means the ignore rules are wrong — report it as such rather than
-  // pretending the file itself is the problem.
-  .filter((f) => !/node_modules|(^|\/)dist\/|\.turbo\/|generated\//.test(f));
+  // Build outputs, dependencies, generated code and vendored upstream
+  // snapshots are never authored here, so any hit means the ignore rules are
+  // wrong — report it as such rather than pretending the file is the problem.
+  // `apps/cli/third_party/**` is a verbatim upstream snapshot (Codewhale) that
+  // ships its own JS assets; local edits are tracked in its VENDOR.md.
+  .filter(
+    (f) =>
+      !/node_modules|(^|\/)dist\/|\.turbo\/|generated\/|^apps\/cli\/third_party\//.test(
+        f,
+      ),
+  );
 
 if (offenders.length > 0) {
   console.error(
