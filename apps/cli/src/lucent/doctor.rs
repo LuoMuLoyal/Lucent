@@ -1,0 +1,149 @@
+use clap::Parser;
+use cli_core::capabilities::Capabilities;
+use cli_core::doctor::{DoctorReport, Level, diagnose};
+use serde::Serialize;
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::Duration;
+
+#[derive(Debug, Parser)]
+#[command(name = "lucent doctor", about = "检查 Lucent 配置与连接")]
+struct DoctorArgs {
+    /// 要检查的 .env 文件
+    #[arg(long, value_name = "PATH", default_value = ".env")]
+    env_file: PathBuf,
+
+    /// 额外检查 Lucent 服务端健康（如 http://127.0.0.1:3000）
+    #[arg(long, value_name = "URL")]
+    server: Option<String>,
+
+    /// 输出 JSON
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Serialize)]
+struct Report {
+    ok: bool,
+    issues: Vec<cli_core::doctor::Issue>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server: Option<ServerCheck>,
+}
+
+#[derive(Serialize)]
+struct ServerCheck {
+    url: String,
+    ok: bool,
+    detail: String,
+}
+
+pub fn run(args: &[OsString]) -> ExitCode {
+    let parsed = DoctorArgs::parse_from(
+        std::iter::once(OsString::from("lucent doctor")).chain(args.iter().cloned()),
+    );
+    match execute(parsed) {
+        Ok(ok) => {
+            if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        Err(message) => {
+            eprintln!("lucent doctor: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn execute(args: DoctorArgs) -> Result<bool, String> {
+    let caps = Capabilities::load().map_err(|e| format!("读取 capabilities.json 失败: {e}"))?;
+    let env_text = std::fs::read_to_string(&args.env_file).ok();
+    let report = match env_text {
+        Some(text) => diagnose(&caps, &text),
+        None => DoctorReport {
+            ok: false,
+            issues: vec![cli_core::doctor::Issue {
+                level: Level::Error,
+                code: "env_file_missing".into(),
+                message: format!("{} 不存在", args.env_file.display()),
+            }],
+        },
+    };
+
+    let server = args.server.map(|server| check_server(&server));
+    let ok = report.ok && server.as_ref().map(|s| s.ok).unwrap_or(true);
+    let result = Report {
+        ok,
+        issues: report.issues,
+        server,
+    };
+
+    if args.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?
+        );
+    } else {
+        print_human(&args.env_file, &result);
+    }
+    Ok(ok)
+}
+
+fn check_server(server: &str) -> ServerCheck {
+    let base = server.trim_end_matches('/');
+    let url = format!("{base}/api/v1/health/ready");
+    let client = match reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(4))
+        .build()
+    {
+        Ok(client) => client,
+        Err(err) => {
+            return ServerCheck {
+                url,
+                ok: false,
+                detail: err.to_string(),
+            };
+        }
+    };
+    match client.get(&url).send() {
+        Ok(response) if response.status().is_success() => ServerCheck {
+            url,
+            ok: true,
+            detail: format!("HTTP {}", response.status()),
+        },
+        Ok(response) => ServerCheck {
+            url,
+            ok: false,
+            detail: format!("HTTP {}", response.status()),
+        },
+        Err(err) => ServerCheck {
+            url,
+            ok: false,
+            detail: err.to_string(),
+        },
+    }
+}
+
+fn print_human(env_file: &std::path::Path, report: &Report) {
+    if report.ok {
+        println!("ok   {}", env_file.display());
+    }
+    for issue in &report.issues {
+        let tag = match issue.level {
+            Level::Error => "FAIL",
+            Level::Warn => "WARN",
+        };
+        println!(
+            "{tag} {} [{}] {}",
+            env_file.display(),
+            issue.code,
+            issue.message
+        );
+    }
+    if let Some(server) = &report.server {
+        let tag = if server.ok { "ok  " } else { "FAIL" };
+        println!("{tag} {} ({})", server.url, server.detail);
+    }
+}
