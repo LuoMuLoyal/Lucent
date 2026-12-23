@@ -316,7 +316,7 @@ describe('ReportsAiSummaryService', () => {
     expect(result.disclaimer).toContain('近 30 天');
   });
 
-  it('abstains when all three dimensions have zero tracked days', async () => {
+  it('rejects with 409 conflict when all three dimensions have zero tracked days', async () => {
     const service = createService({
       facts: {
         ...baseFacts,
@@ -334,17 +334,17 @@ describe('ReportsAiSummaryService', () => {
       },
     });
 
-    modelGenerateSpy(service).mockRejectedValue(new Error('model failed'));
+    const generate = modelGenerateSpy(service);
+    const error = await service
+      .generate('u1', { range: REPORT_RANGE_LAST_7_DAYS }, 'zh-CN')
+      .catch((caught: unknown) => caught);
 
-    const result = await service.generate(
-      'u1',
-      { range: REPORT_RANGE_LAST_7_DAYS },
-      'zh-CN',
-    );
-
-    expect(result.observedPattern).toBeNull();
-    expect(result.lowRiskAction).toBeNull();
-    expect(result.summary).toContain('暂不生成');
+    expect(error).toBeInstanceOf(DomainFailureException);
+    const failure = (error as DomainFailureException).failure;
+    expect(failure.kind).toBe('conflict');
+    expect(failure.code).toBe('RESOURCE_CONFLICT');
+    expect(failure.detail).toContain('暂不生成');
+    expect(generate).not.toHaveBeenCalled();
   });
 
   function createService(options?: {
@@ -385,6 +385,12 @@ describe('ReportsAiSummaryService', () => {
         locale === 'zh-CN'
           ? '该用户已关闭 AI 总结'
           : 'AI summaries are disabled for this user',
+      ),
+      insufficientData: vi.fn(
+        (context: typeof baseAiContext, locale: string) =>
+          locale === 'zh-CN'
+            ? `近 ${context.coverage.medication.totalDays} 天三项指标均无足够记录数据，暂不生成洞察总结。`
+            : `Insufficient data across all three dimensions in the last ${context.coverage.medication.totalDays} days. No insight is generated.`,
       ),
       buildPromptCopy: vi.fn((locale: string) => ({
         userIntro:

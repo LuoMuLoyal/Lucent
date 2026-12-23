@@ -48,7 +48,7 @@ export class ReportsAiSummaryService extends BaseLlmSummaryService<
     private readonly reportsContextService: DashboardContextPort,
     private readonly reportsComputationService: ReportsComputationService,
     private readonly reportsAiSummaryContextService: ReportsAiSummaryContextService,
-    reportsLlmSummaryCopyService: ReportsLlmSummaryCopyService,
+    private readonly reportsLlmSummaryCopyService: ReportsLlmSummaryCopyService,
     @Inject(REPORT_SUMMARY_GENERATOR)
     reportsAiSummaryGeneratorService: SummaryGeneratorContract<
       ReportsAiSummaryContext,
@@ -73,6 +73,26 @@ export class ReportsAiSummaryService extends BaseLlmSummaryService<
     const facts = await this.reportsContextService.build(userId, query);
     const computed = this.reportsComputationService.compute(facts, locale);
     const context = this.reportsAiSummaryContextService.build(facts, computed);
+
+    // Server-side double guard: the client hides the action when all three
+    // dimensions have no observations, but a direct API call must not reach
+    // the model and persist an "abstain" summary for empty data.
+    const allInsufficient =
+      context.coverage.medication.trackedDays === 0 &&
+      context.coverage.water.trackedDays === 0 &&
+      context.coverage.sleep.trackedDays === 0;
+    if (allInsufficient) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'conflict',
+          code: 'RESOURCE_CONFLICT',
+          detail: this.reportsLlmSummaryCopyService.insufficientData(
+            context,
+            locale,
+          ),
+        }),
+      );
+    }
 
     return {
       locale,

@@ -12,6 +12,13 @@ export class ReportsLlmSummaryCopyService extends LocalizedCopyService<PromptCop
     return this.t(locale, 'summaries_disabled');
   }
 
+  /** Localized 409 detail for a report window with no observations at all. */
+  insufficientData(context: ReportsAiSummaryContext, locale: string): string {
+    return this.t(locale, 'fallback.abstain', {
+      dayCount: context.coverage.medication.totalDays,
+    });
+  }
+
   buildFallback(
     context: ReportsAiSummaryContext,
     locale: string,
