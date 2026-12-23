@@ -67,6 +67,7 @@ export class RuntimeConfigService
   private snapshot: RuntimeConfigSnapshot;
   private seq = 0;
   private stopWatching: (() => void) | null = null;
+  private bootstrapTask: NodeJS.Immediate | null = null;
 
   constructor(
     @Optional()
@@ -85,42 +86,63 @@ export class RuntimeConfigService
   }
 
   /**
-   * Reads the published document once, then subscribes to pushes. Runs only
-   * when a source is configured — with `RNACOS_ENABLED` unset there is no
-   * source, so this is a no-op and no native module is loaded.
+   * Schedules the first document load after bootstrap returns. The native
+   * binding's constructor is synchronous and can block for tens of seconds
+   * while the center is unreachable, so the process starts on the environment
+   * baseline and overlays the remote document once it arrives.
    */
-  async onApplicationBootstrap(): Promise<void> {
+  onApplicationBootstrap(): void {
     if (this.source === null) {
       return;
     }
-
-    const loaded = await this.source.load();
-    if (!loaded.ok) {
-      this.logger.warn(
-        `Runtime config center load failed (${loaded.reason}): ${loaded.message}`,
-      );
-    } else if (loaded.document === null) {
-      this.logger.warn(
-        'Runtime config center has no document at the configured dataId; using the environment baseline',
-      );
-    } else {
-      this.applyDocumentFrom(loaded.document.content, loaded.document.origin);
-    }
-
-    const watching = await this.source.watch((document) => {
-      this.applyDocumentFrom(document.content, document.origin);
+    this.bootstrapTask = setImmediate(() => {
+      this.bootstrapTask = null;
+      void this.startSource();
     });
-    if (!watching.ok) {
+  }
+
+  private async startSource(): Promise<void> {
+    const source = this.source;
+    if (source === null) return;
+    try {
+      const loaded = await source.load();
+      if (!loaded.ok) {
+        this.logger.warn(
+          `Runtime config center load failed (${loaded.reason}): ${loaded.message}`,
+        );
+      } else if (loaded.document === null) {
+        this.logger.warn(
+          'Runtime config center has no document at the configured dataId; using the environment baseline',
+        );
+      } else {
+        this.applyDocumentFrom(loaded.document.content, loaded.document.origin);
+      }
+
+      const watching = await source.watch((document) => {
+        this.applyDocumentFrom(document.content, document.origin);
+      });
+      if (!watching.ok) {
+        this.logger.warn(
+          `Runtime config center subscription failed (${watching.reason}): ${watching.message}`,
+        );
+        return;
+      }
+      this.stopWatching = watching.stop;
+    } catch (error) {
       this.logger.warn(
-        `Runtime config center subscription failed (${watching.reason}): ${watching.message}`,
+        `Runtime config center bootstrap failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
       );
-      return;
     }
-    this.stopWatching = watching.stop;
   }
 
   /** Stops dispatching pushes and releases the source's local state. */
   async onModuleDestroy(): Promise<void> {
+    if (this.bootstrapTask !== null) {
+      clearImmediate(this.bootstrapTask);
+      this.bootstrapTask = null;
+    }
     this.stopWatching?.();
     this.stopWatching = null;
     await this.source?.close();

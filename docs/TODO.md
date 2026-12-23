@@ -45,23 +45,6 @@ today's `Lucent/docs/logs/migration-log/YYYY-MM-DD.md`(跨仓事项在各自仓�
   容器 stdout 一旦进日志栈，口令就随访问日志扩散。缓解方向（未裁决，属部署面）：
   在采集侧过滤 `/nacos/v1/auth/login` 行，或把控制台口令与其它系统彻底解耦并定期轮换，
   或给 rnacos 自带日志单独挂轮转与访问控制。安全组限源不消除这条。
-- **启用但中心不在线时，启动被阻塞构造拖慢**：binding 的 `new NacosConfigClient(...)`
-  是同步阻塞调用（实测无缓存约 19s、有缓存约 38s），`RNACOS_REQUEST_TIMEOUT_MS` 管不到
-  它，而它跑在 `onApplicationBootstrap` 里。待裁决方向：把首次加载挪到监听端口之后
-  （启动先走 env 基线，值到了再叠加）或放进 worker 线程隔离，二者都换来额外复杂度；
-  当前实现按「一次告警 + 沿用基线/缓存」处理，未做上述隔离。
-
-## 2026-09-19 英文侧 OAG（Semantica）剩余项
-
-决策见 `docs/reference/adr/0021-semantica-english-side-oag.md`，代码相邻的约束与非目标见
-`src/modules/assistant/README.md`（英文侧 OAG 小节）。尚未闭环的条目：
-
-- **导出阶段的读取不受推理预算约束**：`REASONING_TIMEOUT_S` 覆盖不动点推理，不覆盖
-  `load_from_graph` 的导出读取。导出侧已从 57s 降到 12.7s（50,000 边），但在更小的
-  调用方预算下仍可能击穿超时预期（依据见 `semantica-oag-pilot/CORRECTIONS-r3.md`）。
-  **注**：Neo4j 迁移已完成（见 `plans/README.md` 所述删除的计划与 ADR-0022），
-  P4 已把三条推理规则改写为 Cypher 并删除 Oxigraph 接线；但"导出侧读取"路径
-  **仍在**（`/reason` 之外仍有导出路径），故本条**依然成立**，未随迁移消失。
 
 ## 2026-09-18 LightRAG 中文散文检索（剩余为生产核对）
 
@@ -109,11 +92,6 @@ schema 校验又会让 v1 的 `mealAnalysis` 被判为形状不匹配并置 null
 
 验收：若产品要求旧记录可见，方案是**重新分析**（用户对该记录点一次「重新分析」即得 v2 数据）
 而非数据迁移；需要时把这条口径写进对用户可见的说明。
-
-### B3：多实例限流验证（P3）
-
-`ThrottlerConfigService` 已实现 Redis-backed 限流存储（`REDIS_URL` 存在时启用）。
-v2.0.0 水平扩展时需验证多实例限流计数器在 Redis 中的正确性。
 
 ### 高级可观测性进阶项
 

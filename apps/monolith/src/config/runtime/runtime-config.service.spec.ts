@@ -47,6 +47,14 @@ function sortedChanged(result: unknown): string[] {
   return [...changed].sort();
 }
 
+function flushBootstrap(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(() => {
+      setImmediate(resolve);
+    });
+  });
+}
+
 describe('RuntimeConfigService', () => {
   let restoreEnv: () => void = () => undefined;
 
@@ -344,7 +352,8 @@ describe('RuntimeConfigService', () => {
       });
       const service = new RuntimeConfigService(fake.source);
 
-      await service.onApplicationBootstrap();
+      service.onApplicationBootstrap();
+      await flushBootstrap();
       expect(service.getSnapshot().version).toBe('test.1#1');
       expect(service.getSnapshot().source).toBe('remote');
 
@@ -363,7 +372,8 @@ describe('RuntimeConfigService', () => {
       const empty = new RuntimeConfigService(
         fakeSource({ ok: true, document: null }).source,
       );
-      await expect(empty.onApplicationBootstrap()).resolves.toBeUndefined();
+      empty.onApplicationBootstrap();
+      await flushBootstrap();
       expect(empty.getSnapshot().version).toBe('env#0');
       expect(empty.getSnapshot().values[EnvKey.THROTTLE_LIMIT]).toBe(250);
 
@@ -374,7 +384,8 @@ describe('RuntimeConfigService', () => {
           message: 'connection refused',
         }).source,
       );
-      await expect(broken.onApplicationBootstrap()).resolves.toBeUndefined();
+      broken.onApplicationBootstrap();
+      await flushBootstrap();
       expect(broken.getSnapshot().source).toBe('env');
 
       const unwatchable = new RuntimeConfigService(
@@ -383,9 +394,8 @@ describe('RuntimeConfigService', () => {
           { ok: false, reason: 'unreachable', message: 'stream closed' },
         ).source,
       );
-      await expect(
-        unwatchable.onApplicationBootstrap(),
-      ).resolves.toBeUndefined();
+      unwatchable.onApplicationBootstrap();
+      await flushBootstrap();
       expect(unwatchable.getSnapshot().version).toBe('env#0');
     });
 
@@ -399,7 +409,8 @@ describe('RuntimeConfigService', () => {
         },
       });
       const service = new RuntimeConfigService(fake.source);
-      await service.onApplicationBootstrap();
+      service.onApplicationBootstrap();
+      await flushBootstrap();
 
       await service.onModuleDestroy();
       fake.pushed({
@@ -417,7 +428,8 @@ describe('RuntimeConfigService', () => {
       restoreEnv = withEnv({});
       const service = new RuntimeConfigService(null);
 
-      await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
+      service.onApplicationBootstrap();
+      await flushBootstrap();
       await expect(service.onModuleDestroy()).resolves.toBeUndefined();
       expect(service.getSnapshot().source).toBe('env');
     });
@@ -433,7 +445,8 @@ describe('RuntimeConfigService', () => {
       });
       const service = new RuntimeConfigService(fake.source);
 
-      await service.onApplicationBootstrap();
+      service.onApplicationBootstrap();
+      await flushBootstrap();
 
       expect(service.getSnapshot().source).toBe('local-cache');
     });
