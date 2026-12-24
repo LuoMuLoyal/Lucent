@@ -2,6 +2,7 @@ pub mod agent;
 pub mod auth;
 pub mod doctor;
 pub mod graph;
+pub mod help;
 pub mod init;
 pub mod record;
 pub mod review;

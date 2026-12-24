@@ -20,8 +20,9 @@ x-lucent-parent: /explanation/architecture.md
 - 纳入仓库根 Cargo 工作区（`lucent-rust`），由 Turborepo 的
   `futureFlags.experimentalCargoWorkspaces` 发现与调度；不单独建 Cargo 工作区。
 - `core/`（`cli-core`）放不依赖 Codewhale 的纯逻辑（capabilities 目录解析、`init` 的
-  `.env` 规划/密钥生成）；命令入口在 `src/lucent/`，`lucent` 目前先拦截 `init` 与
-  `--init`，其余子命令继续转发给 vendored Codewhale：
+  `.env` 规划/密钥生成）；命令入口在 `src/lucent/`。`lucent --help` / `-h` / `help` 与
+  `--version` / `-V` / `version` 输出 Lucent 命令面（`src/lucent/help.rs`）；
+  `init` / `--init` 等已实现子命令由 `lucent` 拦截，其余子命令继续转发给 vendored Codewhale：
   `lucent init --preset lite|standard|full [--yes] [--output .env]`；
   `--web [--host 0.0.0.0] [--port N]` 起临时 axum 表单（默认所有接口，便于云服务器外部访问；可传
   `--host 127.0.0.1` 仅本机）；页面为 Apple HIG 风格的预设分段选择，提交后写同一份文件并退出。
