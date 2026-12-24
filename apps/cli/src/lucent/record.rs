@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
@@ -99,7 +100,11 @@ enum RecordCommand {
         json: bool,
     },
     /// Delete a record
-    Delete { id: String },
+    Delete {
+        id: String,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn default_date() -> String {
@@ -110,13 +115,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = RecordArgs::parse_from(
         std::iter::once(OsString::from("lucent record")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent record: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent record",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 fn execute(args: RecordArgs) -> Result<(), String> {
@@ -154,8 +157,8 @@ fn execute(args: RecordArgs) -> Result<(), String> {
                     .map_err(|e| format!("failed to list records: {e}"))?;
                 Ok::<_, String>(result)
             })?;
-            if as_json {
-                print_json(&result)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &result)?;
             } else {
                 println!("{} ({} records)", date, result.total);
                 for item in &result.items {
@@ -190,8 +193,8 @@ fn execute(args: RecordArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to get record: {e}"))
             })?;
-            if as_json {
-                print_json(&record)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &record)?;
             } else {
                 print_record(&record);
             }
@@ -209,8 +212,8 @@ fn execute(args: RecordArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to get summary: {e}"))
             })?;
-            if as_json {
-                print_json(&summary)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &summary)?;
             } else {
                 println!("{date}");
                 for item in &summary.summaries {
@@ -258,8 +261,8 @@ fn execute(args: RecordArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to create record: {e}"))
             })?;
-            if as_json {
-                print_json(&record)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &record)?;
             } else {
                 println!("Created record {}", record.id);
                 print_record(&record);
@@ -304,14 +307,14 @@ fn execute(args: RecordArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to update record: {e}"))
             })?;
-            if as_json {
-                print_json(&record)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &record)?;
             } else {
                 println!("Updated record {}", record.id);
                 print_record(&record);
             }
         }
-        RecordCommand::Delete { id } => {
+        RecordCommand::Delete { id, json: as_json } => {
             rt.block_on(async {
                 let (_, client) = open_session(&profile, server.as_deref()).await?;
                 client
@@ -320,7 +323,11 @@ fn execute(args: RecordArgs) -> Result<(), String> {
                     .map(|_| ())
                     .map_err(|e| format!("failed to delete record: {e}"))
             })?;
-            println!("Deleted record {id}");
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &json!({ "deleted": true, "id": id }))?;
+            } else {
+                println!("Deleted record {id}");
+            }
         }
     }
     Ok(())
@@ -348,15 +355,6 @@ fn parse_payload(payload: &str) -> Result<Value, String> {
         return Err("--payload must be a JSON object".into());
     }
     Ok(value)
-}
-
-fn print_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
-    println!(
-        "{}",
-        serde_json::to_string_pretty(value)
-            .map_err(|e| format!("failed to serialize output: {e}"))?
-    );
-    Ok(())
 }
 
 fn print_record(record: &api::types::DailyRecordResponse) {

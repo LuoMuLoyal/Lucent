@@ -1,3 +1,4 @@
+use crate::lucent::output;
 use clap::Parser;
 use flate2::read::{DeflateDecoder, GzDecoder};
 use serde_json::{Value, json};
@@ -33,13 +34,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = UpdateArgs::parse_from(
         std::iter::once(OsString::from("lucent update")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent update: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent update",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 struct ReleaseAsset {
@@ -90,16 +89,15 @@ fn execute(args: UpdateArgs) -> Result<(), String> {
 
     let newer = cli_core::update::compare_versions(&latest, current) == Ordering::Greater;
     if args.check {
-        if args.json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&json!({
+        if let Some(format) = output::machine(args.json) {
+            output::print_machine(
+                format,
+                &json!({
                     "current": current,
                     "latest": latest,
                     "updateAvailable": newer,
-                }))
-                .map_err(|e| format!("failed to serialize output: {e}"))?
-            );
+                }),
+            )?;
         } else {
             println!("Current version: {current}");
             println!("Latest release: {latest}");
@@ -112,16 +110,15 @@ fn execute(args: UpdateArgs) -> Result<(), String> {
         return Ok(());
     }
     if !newer && !args.force {
-        if args.json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&json!({
+        if let Some(format) = output::machine(args.json) {
+            output::print_machine(
+                format,
+                &json!({
                     "current": current,
                     "latest": latest,
                     "updated": false,
-                }))
-                .map_err(|e| format!("failed to serialize output: {e}"))?
-            );
+                }),
+            )?;
         } else {
             println!("lucent {current} is up to date (latest release {latest}).");
         }
@@ -194,18 +191,17 @@ fn execute(args: UpdateArgs) -> Result<(), String> {
     }
     let binary = extract_binary(&asset.name, &archive)?;
     let installed = install_binary(&binary)?;
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json!({
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(
+            format,
+            &json!({
                 "current": current,
                 "latest": latest,
                 "updated": true,
                 "asset": asset.name,
                 "path": installed.display().to_string(),
-            }))
-            .map_err(|e| format!("failed to serialize output: {e}"))?
-        );
+            }),
+        )?;
     } else {
         println!("Updated lucent from {current} to {latest}.");
         println!("Installed: {}", installed.display());

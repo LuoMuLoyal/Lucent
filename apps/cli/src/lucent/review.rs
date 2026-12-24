@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use serde_json::Value;
@@ -35,13 +36,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = ReviewArgs::parse_from(
         std::iter::once(OsString::from("lucent review")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent review: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent review",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 fn execute(args: ReviewArgs) -> Result<(), String> {
@@ -70,8 +69,8 @@ fn execute(args: ReviewArgs) -> Result<(), String> {
                 .map(|response| response.into_inner())
                 .map_err(|e| format!("failed to list reviews: {e}"))
         })?;
-        if args.json {
-            print_json(&response)?;
+        if let Some(format) = output::machine(args.json) {
+            output::print_machine(format, &response)?;
         } else {
             println!("{} reviews", response.total);
             for item in &response.items {
@@ -106,8 +105,8 @@ fn execute(args: ReviewArgs) -> Result<(), String> {
         }
     })?;
 
-    if args.json {
-        print_json(&value)?;
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(format, &value)?;
     } else {
         render_review(&value);
     }
@@ -181,15 +180,6 @@ fn render_section(label: &str, section: &Value) {
         let args = serde_json::to_string(&facts["arguments"]).unwrap_or_default();
         println!("  {code} {args}");
     }
-}
-
-fn print_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
-    println!(
-        "{}",
-        serde_json::to_string_pretty(value)
-            .map_err(|e| format!("failed to serialize output: {e}"))?
-    );
-    Ok(())
 }
 
 pub fn command() -> clap::Command {

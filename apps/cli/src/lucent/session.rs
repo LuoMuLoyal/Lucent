@@ -141,6 +141,14 @@ pub(crate) async fn open_http(
     server_override: Option<&str>,
 ) -> Result<(String, reqwest::Client, StoredTokens), String> {
     let server = resolve_server(profile, server_override);
+    if crate::lucent::output::verbose() {
+        let source = if env_token().is_some() {
+            "LUCENT_TOKEN"
+        } else {
+            "keyring"
+        };
+        eprintln!("lucent: profile={profile} server={server} auth={source}");
+    }
     if let Some(token) = env_token() {
         let http = authorized_http(&token)?;
         let tokens = StoredTokens {

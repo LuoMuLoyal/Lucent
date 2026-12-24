@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_http, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -40,13 +41,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = AgentArgs::parse_from(
         std::iter::once(OsString::from("lucent agent")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent agent: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish("lucent agent", output::has_json_flag(args), execute(parsed))
 }
 
 struct TurnRequest {
@@ -166,6 +161,7 @@ fn run_once(args: AgentArgs, prompt: String) -> Result<(), String> {
     };
     let mut result = None;
     let mut stream_error = None;
+    let format = output::machine(args.json);
     let profile = resolve_profile(args.profile.as_deref());
     stream_events(
         &profile,
@@ -173,7 +169,7 @@ fn run_once(args: AgentArgs, prompt: String) -> Result<(), String> {
         &request,
         |event| match event {
             StreamEvent::Chunk(content) => {
-                if !args.json {
+                if format.is_none() {
                     print!("{content}");
                     use std::io::Write;
                     let _ = io::stdout().flush();
@@ -184,19 +180,15 @@ fn run_once(args: AgentArgs, prompt: String) -> Result<(), String> {
             StreamEvent::Error(message) => stream_error = Some(message),
         },
     )?;
-    if !args.json {
+    if format.is_none() {
         println!();
     }
     if let Some(message) = stream_error {
         return Err(message);
     }
-    if args.json {
+    if let Some(format) = format {
         let value = result.unwrap_or(Value::Null);
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&value)
-                .map_err(|e| format!("failed to serialize output: {e}"))?
-        );
+        output::print_machine(format, &value)?;
     } else if result.is_none() {
         return Err("assistant stream ended without a result event".into());
     }

@@ -1,3 +1,4 @@
+use crate::lucent::output;
 use crate::lucent::session::resolve_profile;
 use clap::{Parser, Subcommand};
 use cli_core::config::{Config, DEFAULT_SERVER, normalize_server};
@@ -41,13 +42,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = ConfigArgs::parse_from(
         std::iter::once(OsString::from("lucent config")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent config: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent config",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 fn validate_server(value: &str) -> Result<String, String> {
@@ -66,12 +65,8 @@ fn execute(args: ConfigArgs) -> Result<(), String> {
         ConfigCommand::List => print_list(&config, args.json),
         ConfigCommand::Path => {
             let path = Config::config_path();
-            if args.json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&json!({ "path": path }))
-                        .map_err(|e| e.to_string())?
-                );
+            if let Some(format) = output::machine(args.json) {
+                output::print_machine(format, &json!({ "path": path }))?;
             } else {
                 println!("{}", path.display());
             }
@@ -84,14 +79,11 @@ fn execute(args: ConfigArgs) -> Result<(), String> {
             let mut config = config;
             let message = set_value(&mut config, args.profile.as_deref(), &key, &value)?;
             config.save()?;
-            if args.json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(
-                        &json!({ "key": key, "value": value, "message": message })
-                    )
-                    .map_err(|e| e.to_string())?
-                );
+            if let Some(format) = output::machine(args.json) {
+                output::print_machine(
+                    format,
+                    &json!({ "key": key, "value": value, "message": message }),
+                )?;
             } else {
                 println!("{message}");
             }
@@ -103,7 +95,7 @@ fn execute(args: ConfigArgs) -> Result<(), String> {
 fn print_list(config: &Config, as_json: bool) -> Result<(), String> {
     let path = Config::config_path();
     let current = config.current_profile.clone();
-    if as_json {
+    if let Some(format) = output::machine(as_json) {
         let profiles: Vec<Value> = config
             .profiles
             .iter()
@@ -115,15 +107,14 @@ fn print_list(config: &Config, as_json: bool) -> Result<(), String> {
                 })
             })
             .collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json!({
+        output::print_machine(
+            format,
+            &json!({
                 "path": path,
                 "currentProfile": current,
                 "profiles": profiles,
-            }))
-            .map_err(|e| e.to_string())?
-        );
+            }),
+        )?;
         return Ok(());
     }
     println!("config: {}", path.display());
@@ -184,12 +175,8 @@ fn print_value(
             "unknown config key `{key}`; supported: profile, server, profiles.<name>.server"
         ));
     };
-    if as_json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json!({ "key": key, "value": value }))
-                .map_err(|e| e.to_string())?
-        );
+    if let Some(format) = output::machine(as_json) {
+        output::print_machine(format, &json!({ "key": key, "value": value }))?;
     } else {
         println!("{value}");
     }

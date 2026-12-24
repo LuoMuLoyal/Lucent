@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use std::ffi::OsString;
@@ -32,13 +33,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = SearchArgs::parse_from(
         std::iter::once(OsString::from("lucent search")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent search: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent search",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 fn execute(args: SearchArgs) -> Result<(), String> {
@@ -57,12 +56,8 @@ fn execute(args: SearchArgs) -> Result<(), String> {
             .map_err(|e| format!("search failed: {e}"))
     })?;
 
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&response)
-                .map_err(|e| format!("failed to serialize output: {e}"))?
-        );
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(format, &response)?;
         return Ok(());
     }
 

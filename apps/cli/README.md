@@ -39,9 +39,15 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent config list|get|set|path`：`list` 查看 config.toml 路径、当前 profile 与全部 profile
   server（`--json`）；`get profile|server|profiles.<name>.server` 读取；`set profile <name>` /
   `set server <url>` / `set profiles.<name>.server <url>` 写入（校验 http/https 并规范化尾部斜杠）。
-- 根级（子命令之前）支持 `--profile <NAME>`、`--server <URL>`、`--config <PATH>`；
+- 根级（子命令之前）支持 `--profile <NAME>`、`--server <URL>`、`--config <PATH>`、
+  `-o/--output table|json|yaml`、`--json`、`--verbose`、`--yes/-y`、`--no-input`；
   `lucent help` 打印命令面，`lucent help <command> [subcommand]` 或 `<command> --help` 查看
   子命令帮助（`auth` 另有自身帮助）。`LUCENT_CONFIG_PATH` 可直接指定 config.toml。
+  `--output json|yaml` 对所有读命令生效（`--json` 等价于 `--output json`），机器模式下错误
+  以 `{"error":{"scope","message"}}`（YAML 同构）写到 stderr 并返回非零；`--verbose` 在
+  stderr 打印实际 profile/server/auth 来源；`--yes`/`--no-input` 对 `init` 自动非交互，
+  `--no-input` 要求 `login` 显式提供 `--email`+`--password-stdin` 或 `--with-token`。
+  `record delete --json`、`setting --json`（含无子命令的默认 get）与 `init --json` 均输出结构化结果。
 - `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，
   复用共享认证会话（自动 refresh），文本/JSON 输出。
 - `lucent record list|get|summary|add|update|delete`：健康记录 CRUD；`list` 支持日期/类型/分页，

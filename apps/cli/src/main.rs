@@ -10,6 +10,7 @@ struct GlobalOptions {
     profile: Option<String>,
     server: Option<String>,
     config: Option<PathBuf>,
+    yes: bool,
     rest: Vec<OsString>,
 }
 
@@ -17,6 +18,10 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
     let mut profile = None;
     let mut server = None;
     let mut config = None;
+    let mut format = None;
+    let mut verbose = false;
+    let mut no_input = false;
+    let mut yes = false;
     let mut index = 0usize;
     while index < raw.len() {
         let text = raw[index].to_string_lossy().to_string();
@@ -44,6 +49,17 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
             "--profile" => profile = Some(value(&mut index)?),
             "--server" => server = Some(value(&mut index)?),
             "--config" => config = Some(PathBuf::from(value(&mut index)?)),
+            "--output" | "-o" => {
+                let raw = value(&mut index)?;
+                let parsed = lucent::output::OutputFormat::parse(&raw).ok_or_else(|| {
+                    format!("invalid --output `{raw}` (expected table|json|yaml)")
+                })?;
+                format = Some(parsed);
+            }
+            "--json" => format = Some(lucent::output::OutputFormat::Json),
+            "--verbose" => verbose = true,
+            "--no-input" => no_input = true,
+            "--yes" | "-y" => yes = true,
             "--help" | "-h" | "--version" | "-V" => break,
             other => {
                 return Err(format!(
@@ -53,15 +69,21 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
         }
         index += 1;
     }
+    if let Some(format) = format {
+        lucent::output::set_global_format(Some(format));
+    }
+    lucent::output::set_verbose(verbose);
+    lucent::output::set_no_input(no_input);
     Ok(GlobalOptions {
         profile,
         server,
         config,
+        yes,
         rest: raw[index..].to_vec(),
     })
 }
 
-fn dispatch(first: &str, args: &[OsString]) -> Option<ExitCode> {
+fn dispatch(first: &str, args: &[OsString], yes: bool) -> Option<ExitCode> {
     use lucent::*;
     match first {
         "--help" | "-h" => {
@@ -72,7 +94,15 @@ fn dispatch(first: &str, args: &[OsString]) -> Option<ExitCode> {
             help::print_version();
             Some(ExitCode::SUCCESS)
         }
-        "init" | "--init" => Some(init::run(args)),
+        "init" | "--init" => {
+            let mut init_args = args.to_vec();
+            if (yes || output::no_input())
+                && !init_args.iter().any(|arg| arg == OsString::from("--yes"))
+            {
+                init_args.push(OsString::from("--yes"));
+            }
+            Some(init::run(&init_args))
+        }
         "completion" | "completions" => Some(completion::run(args)),
         "update" => Some(update::run(args)),
         "doctor" => Some(doctor::run(args)),
@@ -141,12 +171,12 @@ fn main() -> ExitCode {
         let topic = topic_arg.to_string_lossy().to_string();
         let mut help_args = args[1..].to_vec();
         help_args.push(OsString::from("--help"));
-        if let Some(code) = dispatch(&topic, &help_args) {
+        if let Some(code) = dispatch(&topic, &help_args, false) {
             return code;
         }
         return codewhale_cli::run_cli();
     }
-    if let Some(code) = dispatch(&first, args) {
+    if let Some(code) = dispatch(&first, args, globals.yes) {
         return code;
     }
     codewhale_cli::run_cli()

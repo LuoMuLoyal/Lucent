@@ -1,3 +1,4 @@
+use crate::lucent::output;
 use axum::Router;
 use axum::extract::{Form, State};
 use axum::response::Html;
@@ -255,24 +256,29 @@ struct InitArgs {
     /// --web bind port (default 0 lets the OS pick a free port)
     #[arg(long, default_value_t = 0)]
     port: u16,
+
+    /// Print the result as JSON
+    #[arg(long)]
+    json: bool,
 }
 
 pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = InitArgs::parse_from(
         std::iter::once(OsString::from("lucent init")).chain(args.iter().cloned()),
     );
-    let result = if parsed.web {
-        run_web(parsed)
+    let cli_json = output::has_json_flag(args);
+    let web = parsed.web;
+    let json_flag = parsed.json;
+    let result = if web {
+        if json_flag {
+            Err("--web cannot be combined with --json".to_string())
+        } else {
+            run_web(parsed)
+        }
     } else {
         execute(parsed)
     };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent init: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish("lucent init", cli_json, result)
 }
 
 fn execute(args: InitArgs) -> Result<(), String> {
@@ -305,11 +311,27 @@ fn execute(args: InitArgs) -> Result<(), String> {
     }
 
     write_env(&args.output, &output).map_err(|e| e.to_string())?;
-    print_result(&args.output, &output);
+    print_result(&args.output, &output, args.json);
     Ok(())
 }
 
-fn print_result(path: &std::path::Path, output: &cli_core::init::InitOutput) {
+fn print_result(
+    path: &std::path::Path,
+    output: &cli_core::init::InitOutput,
+    as_json: bool,
+) -> Result<(), String> {
+    if let Some(format) = output::machine(as_json) {
+        output::print_machine(
+            format,
+            &serde_json::json!({
+                "path": path.display().to_string(),
+                "preset": output.preset_id,
+                "composeProfiles": output.compose_profiles,
+                "changed": output.changed,
+            }),
+        )?;
+        return Ok(());
+    }
     if output.changed {
         println!(
             "Wrote {} (preset={}, COMPOSE_PROFILES={})",
@@ -320,6 +342,7 @@ fn print_result(path: &std::path::Path, output: &cli_core::init::InitOutput) {
     } else {
         println!("{} is already up to date.", path.display());
     }
+    Ok(())
 }
 
 fn profile_summary(profiles: &[String]) -> String {

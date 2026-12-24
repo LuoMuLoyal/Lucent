@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -33,13 +34,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
         std::iter::once(OsString::from("lucent tui")).chain(args.iter().cloned()),
     );
     let profile = resolve_profile(parsed.profile.as_deref());
-    match run_settings(&profile, parsed.server.as_deref()) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent tui: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent tui",
+        output::has_json_flag(args),
+        run_settings(&profile, parsed.server.as_deref()),
+    )
 }
 
 struct SettingsState {

@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind};
@@ -46,13 +47,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = GraphArgs::parse_from(
         std::iter::once(OsString::from("lucent graph")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent graph: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish("lucent graph", output::has_json_flag(args), execute(parsed))
 }
 
 fn execute(args: GraphArgs) -> Result<(), String> {
@@ -104,12 +99,8 @@ fn execute(args: GraphArgs) -> Result<(), String> {
             .map_err(|e| format!("failed to load graph: {e}"))
     })?;
 
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&network)
-                .map_err(|e| format!("failed to serialize output: {e}"))?
-        );
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(format, &network)?;
         return Ok(());
     }
     if args.tui && io::stdout().is_terminal() {

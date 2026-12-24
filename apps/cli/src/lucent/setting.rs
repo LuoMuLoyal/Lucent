@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
@@ -17,26 +18,20 @@ struct SettingArgs {
     profile: Option<String>,
     #[arg(long, global = true)]
     server: Option<String>,
+    #[arg(long, global = true)]
+    json: bool,
 }
 
 #[derive(Debug, Subcommand)]
 enum SettingCommand {
     /// Show current settings
-    Get {
-        #[arg(long)]
-        json: bool,
-    },
+    Get,
     /// Alias of get
-    List {
-        #[arg(long)]
-        json: bool,
-    },
+    List,
     /// Update settings with key=value assignments
     Set {
         /// Assignments such as digestEnabled=false or waterTargetCount=8
         assignments: Vec<String>,
-        #[arg(long)]
-        json: bool,
     },
 }
 
@@ -44,24 +39,23 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = SettingArgs::parse_from(
         std::iter::once(OsString::from("lucent setting")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent setting: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent setting",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 fn execute(args: SettingArgs) -> Result<(), String> {
     let profile = resolve_profile(args.profile.as_deref());
+    let as_json = args.json;
     if args.tui {
         return crate::lucent::tui::run_settings(&profile, args.server.as_deref());
     }
-    let command = args.command.unwrap_or(SettingCommand::Get { json: false });
+    let command = args.command.unwrap_or(SettingCommand::Get);
     let rt = runtime()?;
     match command {
-        SettingCommand::Get { json: as_json } | SettingCommand::List { json: as_json } => {
+        SettingCommand::Get | SettingCommand::List => {
             let settings = rt.block_on(async {
                 let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
@@ -72,10 +66,7 @@ fn execute(args: SettingArgs) -> Result<(), String> {
             })?;
             output_settings(&settings, as_json)
         }
-        SettingCommand::Set {
-            assignments,
-            json: as_json,
-        } => {
+        SettingCommand::Set { assignments } => {
             if assignments.is_empty() {
                 return Err("provide at least one key=value assignment".into());
             }
@@ -152,12 +143,8 @@ fn output_settings(
     settings: &api::types::UserSettingsResponse,
     as_json: bool,
 ) -> Result<(), String> {
-    if as_json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(settings)
-                .map_err(|e| format!("failed to serialize output: {e}"))?
-        );
+    if let Some(format) = output::machine(as_json) {
+        output::print_machine(format, settings)?;
     } else {
         println!("digestEnabled={}", settings.digest_enabled);
         println!("dataSharingConsent={}", settings.data_sharing_consent);

@@ -1,3 +1,4 @@
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use std::ffi::OsString;
@@ -27,13 +28,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = TodayArgs::parse_from(
         std::iter::once(OsString::from("lucent today")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent today: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish("lucent today", output::has_json_flag(args), execute(parsed))
 }
 
 fn execute(args: TodayArgs) -> Result<(), String> {
@@ -54,16 +49,15 @@ fn execute(args: TodayArgs) -> Result<(), String> {
         Ok::<_, String>((server, analysis, suggestions))
     })?;
 
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(
+            format,
+            &serde_json::json!({
                 "server": server,
                 "analysis": analysis,
                 "suggestions": suggestions,
-            }))
-            .map_err(|e| format!("failed to serialize output: {e}"))?
-        );
+            }),
+        )?;
         return Ok(());
     }
 

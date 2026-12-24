@@ -1,3 +1,4 @@
+use crate::lucent::output;
 use clap::Parser;
 use cli_core::capabilities::Capabilities;
 use cli_core::doctor::{DoctorReport, Level, diagnose};
@@ -45,7 +46,15 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = DoctorArgs::parse_from(
         std::iter::once(OsString::from("lucent doctor")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
+    finish_error(
+        "lucent doctor",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
+}
+
+fn finish_error(scope: &str, cli_json: bool, result: Result<bool, String>) -> ExitCode {
+    match result {
         Ok(ok) => {
             if ok {
                 ExitCode::SUCCESS
@@ -53,10 +62,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
                 ExitCode::FAILURE
             }
         }
-        Err(message) => {
-            eprintln!("lucent doctor: {message}");
-            ExitCode::FAILURE
-        }
+        Err(message) => output::finish(scope, cli_json, Err(message)),
     }
 }
 
@@ -84,11 +90,8 @@ fn execute(args: DoctorArgs) -> Result<bool, String> {
         server,
     };
 
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?
-        );
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(format, &result)?;
     } else {
         print_human(&args.env_file, &result);
     }

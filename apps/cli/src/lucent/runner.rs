@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
@@ -74,13 +75,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = RunnerArgs::parse_from(
         std::iter::once(OsString::from("lucent runner")).chain(args.iter().cloned()),
     );
-    match execute(parsed) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("lucent runner: {message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent runner",
+        output::has_json_flag(args),
+        execute(parsed),
+    )
 }
 
 fn execute(args: RunnerArgs) -> Result<(), String> {
@@ -96,8 +95,8 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to list runners: {e}"))
             })?;
-            if as_json {
-                print_json(&response)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &response)?;
             } else {
                 if response.items.is_empty() {
                     println!("No paired runners.");
@@ -135,8 +134,8 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to create pairing code: {e}"))
             })?;
-            if as_json {
-                print_json(&response)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &response)?;
             } else {
                 println!("Pairing code: {}", response.code);
                 println!("Expires at: {}", response.expires_at);
@@ -177,8 +176,8 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to update runner: {e}"))
             })?;
-            if as_json {
-                print_json(&response)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &response)?;
             } else {
                 println!(
                     "Updated runner {} ({}, {}): tier={} memory={} pack={}",
@@ -200,8 +199,8 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to revoke runner: {e}"))
             })?;
-            if as_json {
-                print_json(&response)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &response)?;
             } else {
                 println!("Revoked runner {id}");
             }
@@ -237,8 +236,8 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                     .map(|response| response.into_inner())
                     .map_err(|e| format!("failed to invoke runner: {e}"))
             })?;
-            if as_json {
-                print_json(&response)?;
+            if let Some(format) = output::machine(as_json) {
+                output::print_machine(format, &response)?;
             } else if response.ok {
                 println!(
                     "ok {}",
@@ -261,15 +260,6 @@ fn insert_opt(body: &mut Map<String, Value>, key: &str, value: Option<String>) {
     if let Some(value) = value {
         body.insert(key.into(), json!(value));
     }
-}
-
-fn print_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
-    println!(
-        "{}",
-        serde_json::to_string_pretty(value)
-            .map_err(|e| format!("failed to serialize output: {e}"))?
-    );
-    Ok(())
 }
 
 pub fn command() -> clap::Command {

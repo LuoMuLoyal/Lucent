@@ -1,4 +1,5 @@
 use crate::api;
+use crate::lucent::output;
 use crate::lucent::session::{
     StoredTokens, client_with_token, delete_tokens, env_token, load_tokens, now_unix, open_session,
     refresh_tokens, resolve_profile, resolve_server, runtime, save_tokens,
@@ -97,52 +98,66 @@ pub fn run_login(args: &[OsString]) -> ExitCode {
     let parsed = LoginArgs::parse_from(
         std::iter::once(OsString::from("lucent login")).chain(args.iter().cloned()),
     );
-    finish(execute_login(parsed))
+    output::finish(
+        "lucent login",
+        output::has_json_flag(args),
+        execute_login(parsed),
+    )
 }
 
 pub fn run_logout(args: &[OsString]) -> ExitCode {
     let parsed = LogoutArgs::parse_from(
         std::iter::once(OsString::from("lucent logout")).chain(args.iter().cloned()),
     );
-    finish(execute_logout(parsed))
+    output::finish(
+        "lucent logout",
+        output::has_json_flag(args),
+        execute_logout(parsed),
+    )
 }
 
 pub fn run_whoami(args: &[OsString]) -> ExitCode {
     let parsed = WhoamiArgs::parse_from(
         std::iter::once(OsString::from("lucent whoami")).chain(args.iter().cloned()),
     );
-    finish(execute_whoami(parsed))
+    output::finish(
+        "lucent whoami",
+        output::has_json_flag(args),
+        execute_whoami(parsed),
+    )
 }
 
 pub fn run_auth_status(args: &[OsString]) -> ExitCode {
     let parsed = StatusArgs::parse_from(
         std::iter::once(OsString::from("lucent auth status")).chain(args.iter().cloned()),
     );
-    finish(execute_status(parsed))
+    output::finish(
+        "lucent auth status",
+        output::has_json_flag(args),
+        execute_status(parsed),
+    )
 }
 
 pub fn run_auth_token(args: &[OsString]) -> ExitCode {
     let parsed = TokenArgs::parse_from(
         std::iter::once(OsString::from("lucent auth token")).chain(args.iter().cloned()),
     );
-    finish(execute_token(parsed))
+    output::finish(
+        "lucent auth token",
+        output::has_json_flag(args),
+        execute_token(parsed),
+    )
 }
 
 pub fn run_auth_refresh(args: &[OsString]) -> ExitCode {
     let parsed = RefreshArgs::parse_from(
         std::iter::once(OsString::from("lucent auth refresh")).chain(args.iter().cloned()),
     );
-    finish(execute_refresh(parsed))
-}
-
-fn finish(result: Result<(), String>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("{message}");
-            ExitCode::FAILURE
-        }
-    }
+    output::finish(
+        "lucent auth refresh",
+        output::has_json_flag(args),
+        execute_refresh(parsed),
+    )
 }
 
 fn execute_login(args: LoginArgs) -> Result<(), String> {
@@ -150,6 +165,11 @@ fn execute_login(args: LoginArgs) -> Result<(), String> {
     let server = resolve_server(&profile, args.server.as_deref());
     if args.with_token {
         return login_with_token(&profile, &server);
+    }
+    if output::no_input() && (args.email.is_none() || !args.password_stdin) {
+        return Err(
+            "--no-input requires --email and --password-stdin (or use --with-token)".into(),
+        );
     }
     let email = match args.email {
         Some(email) => email,
@@ -312,7 +332,7 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
     let full_token = env
         .as_deref()
         .or_else(|| tokens.as_ref().map(|tokens| tokens.access_token.as_str()));
-    if args.json {
+    if let Some(format) = output::machine(args.json) {
         let status = StatusJson {
             profile: &profile,
             logged_in: source.is_some(),
@@ -324,10 +344,7 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
                 .map(|tokens| now_unix() >= tokens.expires_at),
             token: if args.show_token { full_token } else { None },
         };
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&status).map_err(|e| e.to_string())?
-        );
+        output::print_machine(format, &status)?;
         return Ok(());
     }
     let mask = |token: &str| -> String {
@@ -402,16 +419,15 @@ fn execute_refresh(args: RefreshArgs) -> Result<(), String> {
     let server = resolve_server(&profile, None);
     let rt = runtime()?;
     let updated = rt.block_on(refresh_tokens(&profile, &tokens, &server))?;
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(
+            format,
+            &serde_json::json!({
                 "profile": profile,
                 "server": server,
                 "expiresAt": updated.expires_at,
-            }))
-            .map_err(|e| e.to_string())?
-        );
+            }),
+        )?;
     } else {
         let remaining = updated.expires_at - now_unix();
         println!(
@@ -434,17 +450,16 @@ fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
         Ok::<_, String>((server, account))
     })?;
 
-    if args.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({
+    if let Some(format) = output::machine(args.json) {
+        output::print_machine(
+            format,
+            &serde_json::json!({
                 "id": account.id,
                 "email": account.email,
                 "nickname": account.nickname,
                 "server": server,
-            }))
-            .map_err(|e| e.to_string())?
-        );
+            }),
+        )?;
     } else {
         let name = account
             .nickname
