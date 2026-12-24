@@ -32,7 +32,8 @@ x-lucent-owner: backend
 - `POST summary/generate`（同步；队列不可用时直接返回摘要）/
   `POST summary/generate/async`（返回 jobId）/ `GET summary/generate/status/:jobId`
   / `POST summary/generate/stream`（SSE）。AI 摘要受用户设置
-  `aiSummariesEnabled` 门禁。
+  `aiSummariesEnabled` 门禁。用药、饮水、睡眠三个维度在窗口内都没有观测时返回
+  `409 RESOURCE_CONFLICT`，不调用模型、不落一条弃权摘要。
 - `POST clinic-summary/preview` / `POST clinic-summary/preview/pdf`（同步，
   `pdfBase64`）/ `POST clinic-summary/share` / `GET clinic-summary/shares` /
   `GET clinic-summary/shared/:token`（无鉴权公开访问）/ `DELETE
