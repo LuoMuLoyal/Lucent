@@ -381,3 +381,8 @@ fn print_record(record: &api::types::DailyRecordResponse) {
         println!("  {note}");
     }
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <RecordArgs as CommandFactory>::command().name("record")
+}

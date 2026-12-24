@@ -270,3 +270,8 @@ fn print_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
     );
     Ok(())
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <RunnerArgs as CommandFactory>::command().name("runner")
+}

@@ -96,3 +96,8 @@ fn optional_nonzero(value: Option<u64>, flag: &str) -> Result<Option<NonZeroU64>
         None => Ok(None),
     }
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <SearchArgs as CommandFactory>::command().name("search")
+}

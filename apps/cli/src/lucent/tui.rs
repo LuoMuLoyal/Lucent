@@ -284,3 +284,8 @@ fn draw_settings(frame: &mut Frame, state: &SettingsState, profile: &str) {
 fn on_off(value: bool) -> String {
     if value { "On".into() } else { "Off".into() }
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <TuiArgs as CommandFactory>::command().name("tui")
+}

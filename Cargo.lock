@@ -5192,6 +5192,7 @@ dependencies = [
  "axum",
  "chrono",
  "clap",
+ "clap_complete",
  "cli-core",
  "codewhale-cli",
  "crossterm 0.29.0",

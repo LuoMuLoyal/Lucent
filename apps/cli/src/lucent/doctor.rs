@@ -151,3 +151,8 @@ fn print_human(env_file: &std::path::Path, report: &Report) {
         println!("{tag} {} ({})", server.url, server.detail);
     }
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <DoctorArgs as CommandFactory>::command().name("doctor")
+}

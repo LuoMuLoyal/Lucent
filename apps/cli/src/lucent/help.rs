@@ -20,6 +20,7 @@ Lucent commands:\n\
   graph       Query a medicine knowledge graph (--tui)\n\
   review      Show health event reviews\n\
   runner      Manage runner devices\n\
+  completion  Generate shell completions (bash|zsh|fish|powershell|elvish)\n\
   version     Print version information\n\
 \n\
 Lucent options:\n\
@@ -36,4 +37,30 @@ remain available; inspect them with `lucent <command> --help`.",
 
 pub fn print_version() {
     println!("lucent {}", env!("CARGO_PKG_VERSION"));
+}
+
+/// clap command tree matching the Lucent-owned subcommands; used for shell completions.
+pub fn root_command() -> clap::Command {
+    let auth = clap::Command::new("auth")
+        .about("Inspect authentication status")
+        .subcommand(crate::lucent::auth::command_status());
+    clap::Command::new("lucent")
+        .about("Lucent terminal CLI — self-hosting installer and terminal client")
+        .version(env!("CARGO_PKG_VERSION"))
+        .subcommand(crate::lucent::init::command())
+        .subcommand(crate::lucent::doctor::command())
+        .subcommand(crate::lucent::auth::command_login())
+        .subcommand(crate::lucent::auth::command_logout())
+        .subcommand(crate::lucent::auth::command_whoami())
+        .subcommand(auth)
+        .subcommand(crate::lucent::today::command())
+        .subcommand(crate::lucent::record::command())
+        .subcommand(crate::lucent::search::command())
+        .subcommand(crate::lucent::graph::command())
+        .subcommand(crate::lucent::review::command())
+        .subcommand(crate::lucent::setting::command())
+        .subcommand(crate::lucent::runner::command())
+        .subcommand(crate::lucent::agent::command())
+        .subcommand(crate::lucent::tui::command())
+        .subcommand(crate::lucent::completion::command())
 }

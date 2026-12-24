@@ -328,3 +328,8 @@ fn draw_graph(
     };
     frame.render_widget(Paragraph::new(help).style(Style::default()), chunks[2]);
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <GraphArgs as CommandFactory>::command().name("graph")
+}

@@ -16,6 +16,9 @@ fn main() -> std::process::ExitCode {
     if matches!(first, Some("init" | "--init")) {
         return lucent::init::run(&args[2..]);
     }
+    if matches!(first, Some("completion" | "completions")) {
+        return lucent::completion::run(&args[2..]);
+    }
     if first == Some("doctor") {
         return lucent::doctor::run(&args[2..]);
     }

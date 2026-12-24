@@ -496,3 +496,8 @@ fn html_escape(input: &str) -> String {
         .replace('>', "&gt;")
         .replace('"', "&quot;")
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <InitArgs as CommandFactory>::command().name("init")
+}

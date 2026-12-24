@@ -16,6 +16,7 @@ path = "src/main.rs"
 axum.workspace = true
 chrono.workspace = true
 clap.workspace = true
+clap_complete.workspace = true
 cli-core = { path = "core" }
 codewhale-cli = { path = "third_party/codewhale/crates/cli" }
 crossterm = "0.29"

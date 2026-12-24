@@ -54,6 +54,9 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent agent [-p PROMPT] [--conversation ID] [--json]`：`-p` 通过 assistant SSE 流式输出；
   终端下进入 ratatui 对话 TUI（Enter 发送，PgUp/PgDn 滚动，Ctrl+C 退出，状态行显示工具/提案数量）；
   历史消息随每轮请求发送，可附加持久化 conversationId。
+- `lucent completion <bash|zsh|fish|powershell|elvish>`（alias `completions`）：用 clap_complete
+  基于各命令的 clap `CommandFactory` 生成 `lucent` 自有命令面的补全脚本（转发的 Codewhale
+  harness 命令不在其中）。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向

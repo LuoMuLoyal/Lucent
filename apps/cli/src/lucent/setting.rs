@@ -177,3 +177,8 @@ fn output_settings(
     }
     Ok(())
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <SettingArgs as CommandFactory>::command().name("setting")
+}

@@ -257,3 +257,23 @@ fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
     }
     Ok(())
 }
+
+pub fn command_login() -> clap::Command {
+    use clap::CommandFactory;
+    <LoginArgs as CommandFactory>::command().name("login")
+}
+
+pub fn command_logout() -> clap::Command {
+    use clap::CommandFactory;
+    <LogoutArgs as CommandFactory>::command().name("logout")
+}
+
+pub fn command_whoami() -> clap::Command {
+    use clap::CommandFactory;
+    <WhoamiArgs as CommandFactory>::command().name("whoami")
+}
+
+pub fn command_status() -> clap::Command {
+    use clap::CommandFactory;
+    <StatusArgs as CommandFactory>::command().name("status")
+}

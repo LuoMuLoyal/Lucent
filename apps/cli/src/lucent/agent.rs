@@ -443,3 +443,8 @@ fn draw_chat(frame: &mut Frame, state: &ChatState, conversation: Option<&str>) {
         chunks[3],
     );
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <AgentArgs as CommandFactory>::command().name("agent")
+}

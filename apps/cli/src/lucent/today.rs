@@ -103,3 +103,8 @@ fn execute(args: TodayArgs) -> Result<(), String> {
     }
     Ok(())
 }
+
+pub fn command() -> clap::Command {
+    use clap::CommandFactory;
+    <TodayArgs as CommandFactory>::command().name("today")
+}
