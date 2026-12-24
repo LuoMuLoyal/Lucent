@@ -29,5 +29,8 @@ fn main() -> std::process::ExitCode {
     if first == Some("record") {
         return lucent::record::run(&args[2..]);
     }
+    if first == Some("search") {
+        return lucent::search::run(&args[2..]);
+    }
     codewhale_cli::run_cli()
 }
