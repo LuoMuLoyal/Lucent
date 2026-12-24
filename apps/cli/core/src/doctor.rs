@@ -103,14 +103,14 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
                 message: format!("{}={raw} must be true or false", slot.env_key),
             }),
             "choice" => {
-                if let Some(choices) = &slot.choices {
-                    if !choices.iter().any(|choice| choice == raw) {
-                        issues.push(Issue {
-                            level: Level::Error,
-                            code: "invalid_choice".into(),
-                            message: format!("{}={raw} is not an allowed choice", slot.env_key),
-                        });
-                    }
+                if let Some(choices) = &slot.choices
+                    && !choices.iter().any(|choice| choice == raw)
+                {
+                    issues.push(Issue {
+                        level: Level::Error,
+                        code: "invalid_choice".into(),
+                        message: format!("{}={raw} is not an allowed choice", slot.env_key),
+                    });
                 }
             }
             _ => {}
@@ -305,10 +305,10 @@ fn expected_profiles(caps: &Capabilities, env: &BTreeMap<String, String>) -> Vec
         if let Some(Some(profile)) = slot.profiles_by_choice.get(raw) {
             profiles.push(profile.clone());
         }
-        if raw == "true" {
-            if let Some(profile) = &slot.compose_profile {
-                profiles.push(profile.clone());
-            }
+        if raw == "true"
+            && let Some(profile) = &slot.compose_profile
+        {
+            profiles.push(profile.clone());
         }
     }
     profiles.sort();

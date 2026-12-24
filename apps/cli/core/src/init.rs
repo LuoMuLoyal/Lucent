@@ -161,15 +161,15 @@ fn collect_profiles(
     value: &serde_json::Value,
     profiles: &mut Vec<String>,
 ) {
-    if let Some(text) = value.as_str() {
-        if let Some(Some(profile)) = slot.profiles_by_choice.get(text) {
-            profiles.push(profile.clone());
-        }
+    if let Some(text) = value.as_str()
+        && let Some(Some(profile)) = slot.profiles_by_choice.get(text)
+    {
+        profiles.push(profile.clone());
     }
-    if value.as_bool() == Some(true) {
-        if let Some(profile) = &slot.compose_profile {
-            profiles.push(profile.clone());
-        }
+    if value.as_bool() == Some(true)
+        && let Some(profile) = &slot.compose_profile
+    {
+        profiles.push(profile.clone());
     }
 }
 

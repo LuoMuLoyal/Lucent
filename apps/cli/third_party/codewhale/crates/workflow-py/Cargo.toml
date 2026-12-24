@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Dynamic Workflow runtime: pure-Rust sandboxed Monty Python scripts that dispatch Codewhale subagents"
+autotests = false
 
 [lints]
 workspace = true

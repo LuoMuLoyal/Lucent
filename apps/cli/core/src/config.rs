@@ -31,10 +31,10 @@ impl Config {
         if let Some(path) = CONFIG_PATH_OVERRIDE.get() {
             return path.clone();
         }
-        if let Some(path) = std::env::var_os("LUCENT_CONFIG_PATH") {
-            if !path.is_empty() {
-                return PathBuf::from(path);
-            }
+        if let Some(path) = std::env::var_os("LUCENT_CONFIG_PATH")
+            && !path.is_empty()
+        {
+            return PathBuf::from(path);
         }
         if let Some(dir) = std::env::var_os("LUCENT_CONFIG_DIR") {
             return PathBuf::from(dir).join("config.toml");

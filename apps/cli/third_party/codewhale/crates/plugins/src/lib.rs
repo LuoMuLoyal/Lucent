@@ -1,3 +1,5 @@
+#![allow(clippy::permissions_set_readonly_false)]
+
 pub mod activation;
 pub mod agent_plugin;
 pub mod builtin;

@@ -32,6 +32,12 @@ repository = "https://github.com/LuoMuLoyal/Lucent"
 [workspace.lints.rust]
 warnings = "deny"
 
+# Match Codewhale's upstream CI allowances for the vendored snapshot.
+[workspace.lints.clippy]
+uninlined_format_args = "allow"
+too_many_arguments = "allow"
+unnecessary_map_or = "allow"
+
 [workspace.dependencies]
 agent-client-protocol = { version = "=5.2.0", default-features = false }
 agent-client-protocol-schema = { version = "=1.17.0", default-features = false }

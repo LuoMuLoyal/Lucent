@@ -1,3 +1,5 @@
+#![allow(clippy::result_large_err)]
+
 //! Sandbox module for secure command execution.
 //!
 //! This module provides sandboxing capabilities for shell commands executed by

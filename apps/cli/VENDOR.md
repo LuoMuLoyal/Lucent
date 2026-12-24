@@ -29,6 +29,23 @@ no crate compiles.
   `serial_test` and `temp-env` used by its unit tests, and both patch crates set
   `[lib] test = false` / `doctest = false` to keep workspace test scope bounded.
   Upstream patch status: local manifest trim only (sources unchanged).
+- Restored compile-time fixtures from the upstream commit so the vendored snapshot
+  builds and tests offline: `docs/KEYBINDINGS.md`,
+  `docs/skills/contributor-onboarding/SKILL.md`, `docs/skills/feedback/SKILL.md`
+  and `.codewhale/workflows/{stopship,operate_best_of_n,operate_evolution_search}.workflow.py`
+  (referenced via `include_str!` by `crates/engine` and `crates/skills`).
+- `crates/workflow-py/Cargo.toml`: `autotests = false`; its integration tests
+  reference additional `.codewhale/workflows/*.workflow.py` files not needed by
+  the CLI build. Upstream patch status: local manifest guard.
+- Clippy 1.100 compatibility for vendored sources:
+  - `crates/runtime/src/child_env.rs`: `chunks_exact(2)` -> `as_chunks::<2>()`
+    (`clippy::chunks_exact_to_as_chunks`).
+  - `crates/sandbox/src/lib.rs`: crate-level `allow(clippy::result_large_err)`.
+  - `crates/plugins/src/lib.rs`: crate-level
+    `allow(clippy::permissions_set_readonly_false)`.
+  - Root `[workspace.lints.clippy]` allows `uninlined_format_args`,
+    `too_many_arguments` and `unnecessary_map_or` to match Codewhale upstream CI.
+    Upstream patch status: local lint/build-fix only.
 - `crates/cli/src/lib.rs`: clap root command `name` / `bin_name` / top-level
   `override_usage` renamed `codewhale` -> `lucent`. Reason: the shipped binary is
   `lucent`; the rest of the user-facing strings are still upstream and will be
