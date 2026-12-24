@@ -35,8 +35,16 @@ fn main() -> std::process::ExitCode {
     if first == Some("whoami") {
         return lucent::auth::run_whoami(&args[2..]);
     }
-    if first == Some("auth") && args.get(2).and_then(|arg| arg.to_str()) == Some("status") {
-        return lucent::auth::run_auth_status(&args[3..]);
+    if first == Some("auth") {
+        match args.get(2).and_then(|arg| arg.to_str()) {
+            Some("login") => return lucent::auth::run_login(&args[3..]),
+            Some("logout") => return lucent::auth::run_logout(&args[3..]),
+            Some("whoami") => return lucent::auth::run_whoami(&args[3..]),
+            Some("status") => return lucent::auth::run_auth_status(&args[3..]),
+            Some("token") => return lucent::auth::run_auth_token(&args[3..]),
+            Some("refresh") => return lucent::auth::run_auth_refresh(&args[3..]),
+            _ => {}
+        }
     }
     if first == Some("today") {
         return lucent::today::run(&args[2..]);

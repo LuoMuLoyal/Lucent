@@ -162,6 +162,12 @@ pub(crate) async fn open_http(
     Ok((server, http, tokens))
 }
 
+/// Build an API client for an explicit bearer token (for example `LUCENT_TOKEN` or `--with-token`).
+pub(crate) fn client_with_token(server: &str, token: &str) -> Result<api::Client, String> {
+    let http = authorized_http(token)?;
+    Ok(api::Client::new_with_client(server, http))
+}
+
 /// Open an authenticated Lucent API client, refreshing the access token when needed.
 pub(crate) async fn open_session(
     profile: &str,

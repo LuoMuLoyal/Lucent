@@ -28,9 +28,12 @@ x-lucent-parent: /explanation/architecture.md
   `--host 127.0.0.1` 仅本机）；页面为 Apple HIG 风格的预设分段选择，提交后写同一份文件并退出。
 - `lucent doctor [--env-file .env] [--server URL] [--json]`：检查 `.env` 占位值、密钥完整性、
   槽位取值与 `requires`/`COMPOSE_PROFILES` 一致性，可选探测服务端 `/api/v1/health/ready`。
-- `lucent login` / `logout` / `whoami` / `auth status`：`config.toml` profile 解析 server
-  （`--server` > `LUCENT_SERVER` > profile），Bearer 邮箱密码登录，tokens 存系统 keyring，
-  过期自动 refresh；`whoami` 调用 `/api/v1/account`。profile 解析顺序为 `--profile` >
+- `lucent login` / `logout` / `whoami` / `auth login|logout|whoami|status|token|refresh`：
+  `config.toml` profile 解析 server（`--server` > `LUCENT_SERVER` > profile），Bearer 邮箱密码
+  登录（或 `login --with-token` 从 stdin 读取 token 并调用 `/account` 校验），tokens 存系统
+  keyring，过期自动 refresh；`whoami` 调用 `/api/v1/account`；`auth token` 输出当前 access
+  token（过期自动刷新）；`auth refresh` 强制刷新；`auth status --show-token` 打印完整 token；
+  `logout --all` 清理 config 中所有 profile 的凭据。profile 解析顺序为 `--profile` >
   根级 `--profile` > `LUCENT_PROFILE` > `config.current_profile` > `default`；设置
   `LUCENT_TOKEN` 时直接作为 Bearer token 使用，绕过 keyring 与 refresh。
 - `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，

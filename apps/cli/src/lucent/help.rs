@@ -43,8 +43,13 @@ pub fn print_version() {
 /// clap command tree matching the Lucent-owned subcommands; used for shell completions.
 pub fn root_command() -> clap::Command {
     let auth = clap::Command::new("auth")
-        .about("Inspect authentication status")
-        .subcommand(crate::lucent::auth::command_status());
+        .about("Authenticate with Lucent")
+        .subcommand(crate::lucent::auth::command_login())
+        .subcommand(crate::lucent::auth::command_logout())
+        .subcommand(crate::lucent::auth::command_whoami())
+        .subcommand(crate::lucent::auth::command_status())
+        .subcommand(crate::lucent::auth::command_token())
+        .subcommand(crate::lucent::auth::command_refresh());
     clap::Command::new("lucent")
         .about("Lucent terminal CLI — self-hosting installer and terminal client")
         .version(env!("CARGO_PKG_VERSION"))

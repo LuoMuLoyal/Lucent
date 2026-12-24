@@ -1,12 +1,14 @@
 use crate::api;
 use crate::lucent::session::{
-    StoredTokens, delete_tokens, env_token, load_tokens, now_unix, open_session, resolve_profile,
-    resolve_server, runtime, save_tokens,
+    StoredTokens, client_with_token, delete_tokens, env_token, load_tokens, now_unix, open_session,
+    refresh_tokens, resolve_profile, resolve_server, runtime, save_tokens,
 };
 use clap::Parser;
 use cli_core::config::Config;
 use serde::Serialize;
+use std::collections::BTreeSet;
 use std::ffi::OsString;
+use std::io::Read;
 use std::process::ExitCode;
 use std::str::FromStr;
 
@@ -23,8 +25,11 @@ struct LoginArgs {
     #[arg(long)]
     email: Option<String>,
     /// Read password from stdin (non-interactive)
-    #[arg(long)]
+    #[arg(long, conflicts_with_all = ["email", "with_token"])]
     password_stdin: bool,
+    /// Read an access token from stdin instead of email/password (non-interactive)
+    #[arg(long, conflicts_with_all = ["email", "password_stdin"])]
+    with_token: bool,
 }
 
 #[derive(Debug, Parser)]
@@ -35,6 +40,9 @@ struct LoginArgs {
 struct LogoutArgs {
     #[arg(long)]
     profile: Option<String>,
+    /// Sign out of every profile stored in config.toml
+    #[arg(long, conflicts_with = "profile")]
+    all: bool,
 }
 
 #[derive(Debug, Parser)]
@@ -54,6 +62,31 @@ struct WhoamiArgs {
     about = "Show local authentication status"
 )]
 struct StatusArgs {
+    #[arg(long)]
+    profile: Option<String>,
+    #[arg(long)]
+    json: bool,
+    /// Print the full access token instead of only the last characters
+    #[arg(long)]
+    show_token: bool,
+}
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "lucent auth token",
+    about = "Print the access token for the active profile"
+)]
+struct TokenArgs {
+    #[arg(long)]
+    profile: Option<String>,
+}
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "lucent auth refresh",
+    about = "Refresh the stored access token"
+)]
+struct RefreshArgs {
     #[arg(long)]
     profile: Option<String>,
     #[arg(long)]
@@ -88,6 +121,20 @@ pub fn run_auth_status(args: &[OsString]) -> ExitCode {
     finish(execute_status(parsed))
 }
 
+pub fn run_auth_token(args: &[OsString]) -> ExitCode {
+    let parsed = TokenArgs::parse_from(
+        std::iter::once(OsString::from("lucent auth token")).chain(args.iter().cloned()),
+    );
+    finish(execute_token(parsed))
+}
+
+pub fn run_auth_refresh(args: &[OsString]) -> ExitCode {
+    let parsed = RefreshArgs::parse_from(
+        std::iter::once(OsString::from("lucent auth refresh")).chain(args.iter().cloned()),
+    );
+    finish(execute_refresh(parsed))
+}
+
 fn finish(result: Result<(), String>) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -101,6 +148,9 @@ fn finish(result: Result<(), String>) -> ExitCode {
 fn execute_login(args: LoginArgs) -> Result<(), String> {
     let profile = resolve_profile(args.profile.as_deref());
     let server = resolve_server(&profile, args.server.as_deref());
+    if args.with_token {
+        return login_with_token(&profile, &server);
+    }
     let email = match args.email {
         Some(email) => email,
         None => inquire::Text::new("Email")
@@ -161,7 +211,58 @@ fn execute_login(args: LoginArgs) -> Result<(), String> {
     Ok(())
 }
 
+fn login_with_token(profile: &str, server: &str) -> Result<(), String> {
+    let mut token = String::new();
+    std::io::stdin()
+        .read_to_string(&mut token)
+        .map_err(|e| format!("failed to read token from stdin: {e}"))?;
+    let token = token.trim().to_string();
+    if token.is_empty() {
+        return Err("no token provided on stdin".into());
+    }
+    let rt = runtime()?;
+    let who = rt.block_on(async {
+        let client = client_with_token(server, &token)?;
+        let account = client
+            .get_account()
+            .await
+            .map(|response| response.into_inner())
+            .map_err(|e| format!("token verification failed: {e}"))?;
+        Ok::<_, String>(account.email.or(account.nickname).unwrap_or(account.id))
+    })?;
+    let tokens = StoredTokens {
+        server: server.to_string(),
+        access_token: token,
+        refresh_token: String::new(),
+        expires_at: i64::MAX,
+    };
+    save_tokens(profile, &tokens)?;
+    let mut config = Config::load();
+    config.upsert_profile(profile, server);
+    config.current_profile = Some(profile.to_string());
+    config.save()?;
+    println!("Signed in as {who} @ {server} (profile {profile}, token)");
+    Ok(())
+}
+
 fn execute_logout(args: LogoutArgs) -> Result<(), String> {
+    if args.all {
+        let config = Config::load();
+        let mut profiles: BTreeSet<String> = config.profiles.keys().cloned().collect();
+        if let Some(current) = &config.current_profile {
+            profiles.insert(current.clone());
+        }
+        profiles.insert(resolve_profile(None));
+        profiles.insert("default".to_string());
+        let mut removed = 0;
+        for profile in &profiles {
+            if delete_tokens(profile)? {
+                removed += 1;
+            }
+        }
+        println!("Signed out of {removed} profile(s)");
+        return Ok(());
+    }
     let profile = resolve_profile(args.profile.as_deref());
     let removed = delete_tokens(&profile)?;
     if removed {
@@ -185,6 +286,8 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
         expires_at: Option<i64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         expired: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        token: Option<&'a str>,
     }
 
     let profile = resolve_profile(args.profile.as_deref());
@@ -206,6 +309,9 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
     } else {
         tokens.as_ref().map(|tokens| tokens.server.clone())
     };
+    let full_token = env
+        .as_deref()
+        .or_else(|| tokens.as_ref().map(|tokens| tokens.access_token.as_str()));
     if args.json {
         let status = StatusJson {
             profile: &profile,
@@ -216,6 +322,7 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
             expired: tokens
                 .as_ref()
                 .map(|tokens| now_unix() >= tokens.expires_at),
+            token: if args.show_token { full_token } else { None },
         };
         println!(
             "{}",
@@ -223,18 +330,25 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
         );
         return Ok(());
     }
+    let mask = |token: &str| -> String {
+        if args.show_token {
+            token.to_string()
+        } else {
+            token
+                .chars()
+                .rev()
+                .take(6)
+                .collect::<String>()
+                .chars()
+                .rev()
+                .collect()
+        }
+    };
     if let Some(token) = env {
-        let tail: String = token
-            .chars()
-            .rev()
-            .take(6)
-            .collect::<String>()
-            .chars()
-            .rev()
-            .collect();
         println!(
-            "Signed in via LUCENT_TOKEN: profile={profile} server={} token_tail={tail}",
-            server.unwrap_or_default()
+            "Signed in via LUCENT_TOKEN: profile={profile} server={} token_tail={}",
+            server.unwrap_or_default(),
+            mask(&token)
         );
         return Ok(());
     }
@@ -249,15 +363,60 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
             println!(
                 "Signed in: profile={profile} server={} token_tail={} ({expiry})",
                 tokens.server,
-                tokens
-                    .access_token
-                    .chars()
-                    .rev()
-                    .take(6)
-                    .collect::<String>()
+                mask(&tokens.access_token)
             );
         }
         None => println!("Not signed in (profile {profile})"),
+    }
+    Ok(())
+}
+
+fn execute_token(args: TokenArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
+    let token = if let Some(token) = env_token() {
+        token
+    } else {
+        let tokens = load_tokens(&profile)?.ok_or_else(|| {
+            format!("not signed in (profile {profile}); run `lucent login` first")
+        })?;
+        if now_unix() + 30 >= tokens.expires_at {
+            let server = resolve_server(&profile, None);
+            let rt = runtime()?;
+            rt.block_on(refresh_tokens(&profile, &tokens, &server))?
+                .access_token
+        } else {
+            tokens.access_token
+        }
+    };
+    println!("{token}");
+    Ok(())
+}
+
+fn execute_refresh(args: RefreshArgs) -> Result<(), String> {
+    if env_token().is_some() {
+        return Err("cannot refresh a LUCENT_TOKEN session".into());
+    }
+    let profile = resolve_profile(args.profile.as_deref());
+    let tokens = load_tokens(&profile)?
+        .ok_or_else(|| format!("not signed in (profile {profile}); run `lucent login` first"))?;
+    let server = resolve_server(&profile, None);
+    let rt = runtime()?;
+    let updated = rt.block_on(refresh_tokens(&profile, &tokens, &server))?;
+    if args.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "profile": profile,
+                "server": server,
+                "expiresAt": updated.expires_at,
+            }))
+            .map_err(|e| e.to_string())?
+        );
+    } else {
+        let remaining = updated.expires_at - now_unix();
+        println!(
+            "Refreshed access token for profile {profile} @ {server} (expires in ~{remaining}s)"
+        );
     }
     Ok(())
 }
@@ -314,4 +473,14 @@ pub fn command_whoami() -> clap::Command {
 pub fn command_status() -> clap::Command {
     use clap::CommandFactory;
     <StatusArgs as CommandFactory>::command().name("status")
+}
+
+pub fn command_token() -> clap::Command {
+    use clap::CommandFactory;
+    <TokenArgs as CommandFactory>::command().name("token")
+}
+
+pub fn command_refresh() -> clap::Command {
+    use clap::CommandFactory;
+    <RefreshArgs as CommandFactory>::command().name("refresh")
 }
