@@ -54,6 +54,8 @@ async function expectErr(
 }
 
 describe('WechatBaseOAuthProvider', () => {
+  const originalFetch = globalThis.fetch;
+
   let provider: TestWechatProvider;
 
   beforeEach(() => {
@@ -61,6 +63,10 @@ describe('WechatBaseOAuthProvider', () => {
   });
 
   afterEach(() => {
+    // Direct assignment is not a spy, so restoreAllMocks would leave the stub
+    // in place and later files that call the real fetch would see a mock
+    // without Response.headers.
+    globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
   });
 

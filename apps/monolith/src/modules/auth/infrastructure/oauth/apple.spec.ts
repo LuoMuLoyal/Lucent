@@ -8,7 +8,7 @@ import type {
 
 import * as commonUtils from '../../../../common/index.js';
 
-vi.mock('../../../../common', async (importOriginal) => {
+void vi.mock('../../../../common', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
@@ -36,9 +36,17 @@ async function expectErr(
 }
 
 describe('AppleOAuthProvider', () => {
+  const originalFetch = globalThis.fetch;
   let provider: AppleOAuthProvider;
   let configService: vi.Mocked<ConfigService>;
   let jwtService: vi.Mocked<JwtService>;
+
+  afterEach(() => {
+    // Direct assignment is not a spy, so restoreAllMocks would leave the stub
+    // in place and later files that call the real fetch would see a mock
+    // without Response.headers.
+    globalThis.fetch = originalFetch;
+  });
 
   const fullConfig = {
     apple: {
