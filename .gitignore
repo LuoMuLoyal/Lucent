@@ -19,6 +19,12 @@ build/
 # not work, because Git never descends into an excluded directory.
 !apps/site/scripts/build/
 
+# Same trap for vendored Codewhale sources/fixtures that happen to sit under
+# directories named like build outputs. Git never descends into an excluded
+# directory, so re-include the directory itself, not just its files.
+!apps/cli/third_party/codewhale/crates/engine/src/fleet/build/
+!apps/cli/third_party/codewhale/crates/engine/tests/fixtures/extension_host/*/source/node_modules/
+
 # TypeScript incremental build cache
 *.tsbuildinfo
 
