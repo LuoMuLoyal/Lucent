@@ -45,6 +45,9 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent setting [get|list|set k=v ...] [--json]`：读取或更新用户设置（digestEnabled、
   dataSharingConsent、assistantEnabled、assistantMemoryEnabled、assistantAgentMode、
   waterTargetCount）；键名兼容 kebab/snake 输入。
+- `lucent runner list|pair|patch|revoke|invoke`：runner 设备列表（alias status）、创建配对码
+  （`--capability`）、修改策略/名称、吊销（alias logout）、向在线 runner 发送 `--command` /
+  `--params` / `--timeout-ms` 调用；均支持 `--json`。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向
