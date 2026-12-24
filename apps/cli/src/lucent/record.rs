@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
 use std::ffi::OsString;
@@ -13,8 +13,8 @@ struct RecordArgs {
     #[command(subcommand)]
     command: RecordCommand,
     /// Config profile
-    #[arg(long, default_value = "default", global = true)]
-    profile: String,
+    #[arg(long, global = true)]
+    profile: Option<String>,
     /// Lucent server URL
     #[arg(long, global = true)]
     server: Option<String>,
@@ -126,6 +126,7 @@ fn execute(args: RecordArgs) -> Result<(), String> {
         profile,
         server,
     } = args;
+    let profile = resolve_profile(profile.as_deref());
     match command {
         RecordCommand::List {
             date,

@@ -1,4 +1,4 @@
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -7,8 +7,8 @@ use std::process::ExitCode;
 #[command(name = "lucent today", about = "Show today's briefing and suggestions")]
 struct TodayArgs {
     /// Config profile
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     /// Lucent server URL
     #[arg(long)]
     server: Option<String>,
@@ -37,9 +37,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: TodayArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     let rt = runtime()?;
     let (server, analysis, suggestions) = rt.block_on(async {
-        let (server, client) = open_session(&args.profile, args.server.as_deref()).await?;
+        let (server, client) = open_session(&profile, args.server.as_deref()).await?;
         let analysis = client
             .read(args.date.as_deref())
             .await

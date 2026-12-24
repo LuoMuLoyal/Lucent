@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::execute;
@@ -22,8 +22,8 @@ const AGENT_MODES: [&str; 3] = ["default", "graph", "deepagents"];
 #[derive(Debug, Parser)]
 #[command(name = "lucent tui", about = "Open the settings TUI")]
 struct TuiArgs {
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     #[arg(long)]
     server: Option<String>,
 }
@@ -32,7 +32,8 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let parsed = TuiArgs::parse_from(
         std::iter::once(OsString::from("lucent tui")).chain(args.iter().cloned()),
     );
-    match run_settings(&parsed.profile, parsed.server.as_deref()) {
+    let profile = resolve_profile(parsed.profile.as_deref());
+    match run_settings(&profile, parsed.server.as_deref()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("lucent tui: {message}");

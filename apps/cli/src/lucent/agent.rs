@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_http, runtime};
+use crate::lucent::session::{open_http, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::execute;
@@ -27,8 +27,8 @@ struct AgentArgs {
     /// Persisted conversation id (optional)
     #[arg(long)]
     conversation: Option<String>,
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     #[arg(long)]
     server: Option<String>,
     /// With --prompt, print the final result as JSON
@@ -166,8 +166,9 @@ fn run_once(args: AgentArgs, prompt: String) -> Result<(), String> {
     };
     let mut result = None;
     let mut stream_error = None;
+    let profile = resolve_profile(args.profile.as_deref());
     stream_events(
-        &args.profile,
+        &profile,
         args.server.as_deref(),
         &request,
         |event| match event {
@@ -228,6 +229,7 @@ struct ChatState {
 }
 
 fn run_tui(args: AgentArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     let _guard = TuiGuard::enter().map_err(|e| format!("failed to enter TUI: {e}"))?;
     let mut terminal: Terminal<CrosstermBackend<Stdout>> =
         Terminal::new(CrosstermBackend::new(io::stdout()))
@@ -330,12 +332,13 @@ fn run_tui(args: AgentArgs) -> Result<(), String> {
                     conversation: args.conversation.clone(),
                 };
                 let tx = tx.clone();
-                let profile = args.profile.clone();
+                let thread_profile = profile.clone();
                 let server = args.server.clone();
                 std::thread::spawn(move || {
-                    let result = stream_events(&profile, server.as_deref(), &request, |event| {
-                        let _ = tx.send(event);
-                    });
+                    let result =
+                        stream_events(&thread_profile, server.as_deref(), &request, |event| {
+                            let _ = tx.send(event);
+                        });
                     if let Err(message) = result {
                         let _ = tx.send(StreamEvent::Error(message));
                         let _ = tx.send(StreamEvent::Done);

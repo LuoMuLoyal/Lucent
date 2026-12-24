@@ -30,7 +30,9 @@ x-lucent-parent: /explanation/architecture.md
   槽位取值与 `requires`/`COMPOSE_PROFILES` 一致性，可选探测服务端 `/api/v1/health/ready`。
 - `lucent login` / `logout` / `whoami` / `auth status`：`config.toml` profile 解析 server
   （`--server` > `LUCENT_SERVER` > profile），Bearer 邮箱密码登录，tokens 存系统 keyring，
-  过期自动 refresh；`whoami` 调用 `/api/v1/account`。
+  过期自动 refresh；`whoami` 调用 `/api/v1/account`。profile 解析顺序为 `--profile` >
+  根级 `--profile` > `LUCENT_PROFILE` > `config.current_profile` > `default`；设置
+  `LUCENT_TOKEN` 时直接作为 Bearer token 使用，绕过 keyring 与 refresh。
 - `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，
   复用共享认证会话（自动 refresh），文本/JSON 输出。
 - `lucent record list|get|summary|add|update|delete`：健康记录 CRUD；`list` 支持日期/类型/分页，

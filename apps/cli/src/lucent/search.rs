@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use std::ffi::OsString;
 use std::num::NonZeroU64;
@@ -19,8 +19,8 @@ struct SearchArgs {
     #[arg(long)]
     page_size: Option<u64>,
     /// Config profile
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     /// Lucent server URL
     #[arg(long)]
     server: Option<String>,
@@ -46,9 +46,10 @@ fn execute(args: SearchArgs) -> Result<(), String> {
         api::types::SearchQ::from_str(&args.query).map_err(|e| format!("invalid query: {e}"))?;
     let page = optional_nonzero(args.page, "--page")?;
     let page_size = optional_nonzero(args.page_size, "--page-size")?;
+    let profile = resolve_profile(args.profile.as_deref());
     let rt = runtime()?;
     let response = rt.block_on(async {
-        let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+        let (_, client) = open_session(&profile, args.server.as_deref()).await?;
         client
             .search(page, page_size, Some(&query), args.source.as_deref(), None)
             .await

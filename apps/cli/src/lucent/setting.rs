@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
 use std::ffi::OsString;
@@ -13,8 +13,8 @@ struct SettingArgs {
     /// Open the interactive settings TUI
     #[arg(long)]
     tui: bool,
-    #[arg(long, default_value = "default", global = true)]
-    profile: String,
+    #[arg(long, global = true)]
+    profile: Option<String>,
     #[arg(long, global = true)]
     server: Option<String>,
 }
@@ -54,15 +54,16 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: SettingArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     if args.tui {
-        return crate::lucent::tui::run_settings(&args.profile, args.server.as_deref());
+        return crate::lucent::tui::run_settings(&profile, args.server.as_deref());
     }
     let command = args.command.unwrap_or(SettingCommand::Get { json: false });
     let rt = runtime()?;
     match command {
         SettingCommand::Get { json: as_json } | SettingCommand::List { json: as_json } => {
             let settings = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .get_settings()
                     .await
@@ -98,7 +99,7 @@ fn execute(args: SettingArgs) -> Result<(), String> {
                 serde_json::from_value(Value::Object(body))
                     .map_err(|e| format!("invalid settings values: {e}"))?;
             let settings = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .update_settings(&request)
                     .await

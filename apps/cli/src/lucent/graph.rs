@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind};
 use crossterm::execute;
@@ -34,8 +34,8 @@ struct GraphArgs {
     /// Render an interactive terminal graph view
     #[arg(long)]
     tui: bool,
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     #[arg(long)]
     server: Option<String>,
     #[arg(long)]
@@ -56,6 +56,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: GraphArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     let source = api::types::GetMedicineNetworkSource::from_str(&args.source)
         .map_err(|e| format!("invalid --source (drugbank|cn): {e}"))?;
     if args.depth != 1 {
@@ -72,7 +73,7 @@ fn execute(args: GraphArgs) -> Result<(), String> {
 
     let rt = runtime()?;
     let network = rt.block_on(async {
-        let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+        let (_, client) = open_session(&profile, args.server.as_deref()).await?;
         let id = if args.source == "drugbank" && args.query.to_ascii_uppercase().starts_with("DB") {
             args.query.to_ascii_uppercase()
         } else {

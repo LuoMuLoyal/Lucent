@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::Parser;
 use serde_json::Value;
 use std::ffi::OsString;
@@ -23,8 +23,8 @@ struct ReviewArgs {
     cursor: Option<String>,
     #[arg(long)]
     limit: Option<u64>,
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     #[arg(long)]
     server: Option<String>,
     #[arg(long)]
@@ -45,6 +45,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: ReviewArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     let rt = runtime()?;
     if args.list {
         let status = match args.status.as_deref() {
@@ -62,7 +63,7 @@ fn execute(args: ReviewArgs) -> Result<(), String> {
             None => None,
         };
         let response = rt.block_on(async {
-            let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+            let (_, client) = open_session(&profile, args.server.as_deref()).await?;
             client
                 .list_reviews(args.cursor.as_deref(), limit, status)
                 .await
@@ -87,7 +88,7 @@ fn execute(args: ReviewArgs) -> Result<(), String> {
     }
 
     let value = rt.block_on(async {
-        let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+        let (_, client) = open_session(&profile, args.server.as_deref()).await?;
         if let Some(event_id) = args.event.as_deref() {
             client
                 .get_event_review(event_id)

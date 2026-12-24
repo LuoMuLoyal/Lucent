@@ -1,5 +1,5 @@
 use crate::api;
-use crate::lucent::session::{open_session, runtime};
+use crate::lucent::session::{open_session, resolve_profile, runtime};
 use clap::{Parser, Subcommand};
 use serde_json::{Map, Value, json};
 use std::ffi::OsString;
@@ -10,8 +10,8 @@ use std::process::ExitCode;
 struct RunnerArgs {
     #[command(subcommand)]
     command: RunnerCommand,
-    #[arg(long, default_value = "default", global = true)]
-    profile: String,
+    #[arg(long, global = true)]
+    profile: Option<String>,
     #[arg(long, global = true)]
     server: Option<String>,
 }
@@ -84,11 +84,12 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: RunnerArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     let rt = runtime()?;
     match args.command {
         RunnerCommand::List { json: as_json } => {
             let response = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .list_runners()
                     .await
@@ -127,7 +128,7 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                 serde_json::from_value(Value::Object(body))
                     .map_err(|e| format!("invalid pairing options: {e}"))?;
             let response = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .create_runner_pairing_code(&request)
                     .await
@@ -169,7 +170,7 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                 serde_json::from_value(Value::Object(body))
                     .map_err(|e| format!("invalid runner fields: {e}"))?;
             let response = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .patch_runner(&id, &request)
                     .await
@@ -192,7 +193,7 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
         }
         RunnerCommand::Revoke { id, json: as_json } => {
             let response = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .revoke_runner(&id)
                     .await
@@ -229,7 +230,7 @@ fn execute(args: RunnerArgs) -> Result<(), String> {
                 serde_json::from_value(Value::Object(body))
                     .map_err(|e| format!("invalid invoke options: {e}"))?;
             let response = rt.block_on(async {
-                let (_, client) = open_session(&args.profile, args.server.as_deref()).await?;
+                let (_, client) = open_session(&profile, args.server.as_deref()).await?;
                 client
                     .invoke_runner(&id, &request)
                     .await

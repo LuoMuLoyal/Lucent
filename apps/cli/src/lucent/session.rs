@@ -1,9 +1,57 @@
 use crate::api;
 use cli_core::config::Config;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const KEYRING_SERVICE: &str = "lucent-cli";
+
+static CLI_PROFILE: OnceLock<Option<String>> = OnceLock::new();
+static CLI_SERVER: OnceLock<Option<String>> = OnceLock::new();
+
+/// Record `--profile` / `--server` given before the subcommand.
+pub(crate) fn set_cli_overrides(profile: Option<String>, server: Option<String>) {
+    let clean = |value: Option<String>| {
+        value
+            .map(|text| text.trim().to_string())
+            .filter(|text| !text.is_empty())
+    };
+    let _ = CLI_PROFILE.set(clean(profile));
+    let _ = CLI_SERVER.set(clean(server));
+}
+
+fn cli_override(cell: &OnceLock<Option<String>>) -> Option<String> {
+    cell.get().cloned().flatten()
+}
+
+/// Resolve the active profile: `--profile` > root `--profile` > `LUCENT_PROFILE`
+/// > `config.current_profile` > `default`.
+pub(crate) fn resolve_profile(profile_arg: Option<&str>) -> String {
+    if let Some(profile) = profile_arg.map(str::trim).filter(|p| !p.is_empty()) {
+        return profile.to_string();
+    }
+    if let Some(profile) = cli_override(&CLI_PROFILE) {
+        return profile;
+    }
+    if let Some(profile) = std::env::var("LUCENT_PROFILE")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    {
+        return profile;
+    }
+    Config::load()
+        .current_profile
+        .unwrap_or_else(|| "default".to_string())
+}
+
+/// Access token from `LUCENT_TOKEN`, bypassing the keyring when set.
+pub(crate) fn env_token() -> Option<String> {
+    std::env::var("LUCENT_TOKEN")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct StoredTokens {
@@ -60,9 +108,12 @@ pub(crate) fn delete_tokens(profile: &str) -> Result<bool, String> {
 }
 
 pub(crate) fn env_server() -> Option<String> {
-    std::env::var("LUCENT_SERVER")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
+    cli_override(&CLI_SERVER).or_else(|| {
+        std::env::var("LUCENT_SERVER")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|s| !s.is_empty())
+    })
 }
 
 pub(crate) fn resolve_server(profile: &str, server_override: Option<&str>) -> String {
@@ -89,16 +140,19 @@ pub(crate) async fn open_http(
     profile: &str,
     server_override: Option<&str>,
 ) -> Result<(String, reqwest::Client, StoredTokens), String> {
+    let server = resolve_server(profile, server_override);
+    if let Some(token) = env_token() {
+        let http = authorized_http(&token)?;
+        let tokens = StoredTokens {
+            server: server.clone(),
+            access_token: token,
+            refresh_token: String::new(),
+            expires_at: i64::MAX,
+        };
+        return Ok((server, http, tokens));
+    }
     let tokens = load_tokens(profile)?
         .ok_or_else(|| format!("not signed in (profile {profile}); run `lucent login` first"))?;
-    let server = server_override
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(cli_core::config::normalize_server)
-        .unwrap_or_else(|| {
-            let config = Config::load();
-            config.resolve_server(Some(profile), None, env_server().as_deref())
-        });
     let tokens = if now_unix() + 30 >= tokens.expires_at {
         refresh_tokens(profile, &tokens, &server).await?
     } else {

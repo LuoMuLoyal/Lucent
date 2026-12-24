@@ -3,6 +3,7 @@ mod api;
 mod lucent;
 
 fn main() -> std::process::ExitCode {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     let first = args.get(1).and_then(|arg| arg.to_str());
     if matches!(first, Some("--help" | "-h")) || (first == Some("help") && args.len() == 2) {

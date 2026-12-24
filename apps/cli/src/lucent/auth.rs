@@ -1,7 +1,7 @@
 use crate::api;
 use crate::lucent::session::{
-    StoredTokens, delete_tokens, load_tokens, now_unix, open_session, resolve_server, runtime,
-    save_tokens,
+    StoredTokens, delete_tokens, env_token, load_tokens, now_unix, open_session, resolve_profile,
+    resolve_server, runtime, save_tokens,
 };
 use clap::Parser;
 use cli_core::config::Config;
@@ -14,8 +14,8 @@ use std::str::FromStr;
 #[command(name = "lucent login", about = "Sign in to your Lucent account")]
 struct LoginArgs {
     /// Config profile
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     /// Lucent server URL
     #[arg(long)]
     server: Option<String>,
@@ -33,15 +33,15 @@ struct LoginArgs {
     about = "Sign out and remove local credentials"
 )]
 struct LogoutArgs {
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
 }
 
 #[derive(Debug, Parser)]
 #[command(name = "lucent whoami", about = "Show the signed-in account")]
 struct WhoamiArgs {
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     #[arg(long)]
     server: Option<String>,
     #[arg(long)]
@@ -54,8 +54,8 @@ struct WhoamiArgs {
     about = "Show local authentication status"
 )]
 struct StatusArgs {
-    #[arg(long, default_value = "default")]
-    profile: String,
+    #[arg(long)]
+    profile: Option<String>,
     #[arg(long)]
     json: bool,
 }
@@ -99,7 +99,8 @@ fn finish(result: Result<(), String>) -> ExitCode {
 }
 
 fn execute_login(args: LoginArgs) -> Result<(), String> {
-    let server = resolve_server(&args.profile, args.server.as_deref());
+    let profile = resolve_profile(args.profile.as_deref());
+    let server = resolve_server(&profile, args.server.as_deref());
     let email = match args.email {
         Some(email) => email,
         None => inquire::Text::new("Email")
@@ -144,11 +145,11 @@ fn execute_login(args: LoginArgs) -> Result<(), String> {
         refresh_token: response.tokens.refresh_token,
         expires_at: now_unix() + response.tokens.expires_in as i64,
     };
-    save_tokens(&args.profile, &tokens)?;
+    save_tokens(&profile, &tokens)?;
 
     let mut config = Config::load();
-    config.upsert_profile(&args.profile, &server);
-    config.current_profile = Some(args.profile.clone());
+    config.upsert_profile(&profile, &server);
+    config.current_profile = Some(profile.clone());
     config.save()?;
 
     let who = response
@@ -156,16 +157,17 @@ fn execute_login(args: LoginArgs) -> Result<(), String> {
         .email
         .or(response.user.nickname)
         .unwrap_or(response.user.id);
-    println!("Signed in as {who} @ {server} (profile {})", args.profile);
+    println!("Signed in as {who} @ {server} (profile {profile})");
     Ok(())
 }
 
 fn execute_logout(args: LogoutArgs) -> Result<(), String> {
-    let removed = delete_tokens(&args.profile)?;
+    let profile = resolve_profile(args.profile.as_deref());
+    let removed = delete_tokens(&profile)?;
     if removed {
-        println!("Signed out (profile {})", args.profile);
+        println!("Signed out (profile {profile})");
     } else {
-        println!("Profile {} is not signed in", args.profile);
+        println!("Profile {profile} is not signed in");
     }
     Ok(())
 }
@@ -176,6 +178,8 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
         profile: &'a str,
         logged_in: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
+        source: Option<&'a str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         server: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         expires_at: Option<i64>,
@@ -183,12 +187,31 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
         expired: Option<bool>,
     }
 
-    let tokens = load_tokens(&args.profile)?;
+    let profile = resolve_profile(args.profile.as_deref());
+    let env = env_token();
+    let tokens = if env.is_some() {
+        None
+    } else {
+        load_tokens(&profile)?
+    };
+    let source = if env.is_some() {
+        Some("env")
+    } else if tokens.is_some() {
+        Some("keyring")
+    } else {
+        None
+    };
+    let server = if env.is_some() {
+        Some(resolve_server(&profile, None))
+    } else {
+        tokens.as_ref().map(|tokens| tokens.server.clone())
+    };
     if args.json {
         let status = StatusJson {
-            profile: &args.profile,
-            logged_in: tokens.is_some(),
-            server: tokens.as_ref().map(|tokens| tokens.server.clone()),
+            profile: &profile,
+            logged_in: source.is_some(),
+            source,
+            server,
             expires_at: tokens.as_ref().map(|tokens| tokens.expires_at),
             expired: tokens
                 .as_ref()
@@ -197,6 +220,21 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
         println!(
             "{}",
             serde_json::to_string_pretty(&status).map_err(|e| e.to_string())?
+        );
+        return Ok(());
+    }
+    if let Some(token) = env {
+        let tail: String = token
+            .chars()
+            .rev()
+            .take(6)
+            .collect::<String>()
+            .chars()
+            .rev()
+            .collect();
+        println!(
+            "Signed in via LUCENT_TOKEN: profile={profile} server={} token_tail={tail}",
+            server.unwrap_or_default()
         );
         return Ok(());
     }
@@ -209,8 +247,7 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
                 "access token expired (will refresh on next request)".to_string()
             };
             println!(
-                "Signed in: profile={} server={} token_tail={} ({expiry})",
-                args.profile,
+                "Signed in: profile={profile} server={} token_tail={} ({expiry})",
                 tokens.server,
                 tokens
                     .access_token
@@ -220,15 +257,16 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
                     .collect::<String>()
             );
         }
-        None => println!("Not signed in (profile {})", args.profile),
+        None => println!("Not signed in (profile {profile})"),
     }
     Ok(())
 }
 
 fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
     let rt = runtime()?;
     let (server, account) = rt.block_on(async {
-        let (server, client) = open_session(&args.profile, args.server.as_deref()).await?;
+        let (server, client) = open_session(&profile, args.server.as_deref()).await?;
         let account = client
             .get_account()
             .await
