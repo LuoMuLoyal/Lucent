@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod api_cmd;
 pub mod auth;
 pub mod completion;
 pub mod config;

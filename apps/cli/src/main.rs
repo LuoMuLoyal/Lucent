@@ -107,6 +107,7 @@ fn dispatch(first: &str, args: &[OsString], yes: bool) -> Option<ExitCode> {
         "update" => Some(update::run(args)),
         "doctor" => Some(doctor::run(args)),
         "config" => Some(config::run(args)),
+        "api" => Some(api_cmd::run(args)),
         "login" => Some(auth::run_login(args)),
         "logout" => Some(auth::run_logout(args)),
         "whoami" => Some(auth::run_whoami(args)),

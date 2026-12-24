@@ -48,6 +48,11 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent config list|get|set|path`：`list` 查看 config.toml 路径、当前 profile 与全部 profile
   server（`--json`）；`get profile|server|profiles.<name>.server` 读取；`set profile <name>` /
   `set server <url>` / `set profiles.<name>.server <url>` 写入（校验 http/https 并规范化尾部斜杠）。
+- `lucent api <endpoint> [-X|--method METHOD] [-f|--field KEY=VALUE ...] [--input FILE|-]
+[--include] [--json]`：带认证调用任意 Lucent REST 路径（默认 GET，带 body 时默认 POST；
+  `--field` 构造 JSON 字符串字段，`--input` 读文件/stdin JSON 并与字段合并；绝对 URL 必须
+  指向当前配置的 server）；成功响应自动解析 JSON 美化输出（可用全局 `-o yaml`），非 2xx
+  以 `HTTP <status>: <body>` 失败；`--include` 先打印状态行与响应头。
 - 根级（子命令之前）支持 `--profile <NAME>`、`--server <URL>`、`--config <PATH>`、
   `-o/--output table|json|yaml`、`--json`、`--verbose`、`--yes/-y`、`--no-input`；
   `lucent help` 打印命令面，`lucent help <command> [subcommand]` 或 `<command> --help` 查看

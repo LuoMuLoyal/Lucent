@@ -8,6 +8,7 @@ Lucent commands:\n\
   init        Generate a self-hosting .env (--preset, --web)\n\
   doctor      Check .env, secrets and server connectivity\n\
   config      Inspect or update profiles and server URLs\n\
+  api         Make an authenticated REST API request (-X, -f, --input)\n\
   login       Sign in with email and password or --with-token\n\
   logout      Remove local credentials (--all for every profile)\n\
   whoami      Show the signed-in account\n\
@@ -79,6 +80,7 @@ pub fn root_command() -> clap::Command {
         .subcommand(crate::lucent::init::command())
         .subcommand(crate::lucent::doctor::command())
         .subcommand(crate::lucent::config::command())
+        .subcommand(crate::lucent::api_cmd::command())
         .subcommand(crate::lucent::auth::command_login())
         .subcommand(crate::lucent::auth::command_logout())
         .subcommand(crate::lucent::auth::command_whoami())
