@@ -44,5 +44,8 @@ fn main() -> std::process::ExitCode {
     if first == Some("runner") {
         return lucent::runner::run(&args[2..]);
     }
+    if first == Some("agent") {
+        return lucent::agent::run(&args[2..]);
+    }
     codewhale_cli::run_cli()
 }

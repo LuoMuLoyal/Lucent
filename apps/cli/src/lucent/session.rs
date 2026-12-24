@@ -70,26 +70,25 @@ pub(crate) fn resolve_server(profile: &str, server_override: Option<&str>) -> St
     config.resolve_server(Some(profile), server_override, env_server().as_deref())
 }
 
-fn authorized_client(server: &str, access_token: &str) -> Result<api::Client, String> {
+fn authorized_http(access_token: &str) -> Result<reqwest::Client, String> {
     let mut headers = reqwest::header::HeaderMap::new();
     headers.insert(
         reqwest::header::AUTHORIZATION,
         reqwest::header::HeaderValue::from_str(&format!("Bearer {access_token}"))
             .map_err(|e| format!("token cannot be converted to header: {e}"))?,
     );
-    let http = reqwest::Client::builder()
+    reqwest::Client::builder()
         .default_headers(headers)
         .timeout(Duration::from_secs(15))
         .build()
-        .map_err(|e| format!("failed to create HTTP client: {e}"))?;
-    Ok(api::Client::new_with_client(server, http))
+        .map_err(|e| format!("failed to create HTTP client: {e}"))
 }
 
-/// Open an authenticated Lucent API client, refreshing the access token when needed.
-pub(crate) async fn open_session(
+/// Open an authenticated raw HTTP client (for SSE endpoints not covered by the generated client).
+pub(crate) async fn open_http(
     profile: &str,
     server_override: Option<&str>,
-) -> Result<(String, api::Client), String> {
+) -> Result<(String, reqwest::Client, StoredTokens), String> {
     let tokens = load_tokens(profile)?
         .ok_or_else(|| format!("not signed in (profile {profile}); run `lucent login` first"))?;
     let server = server_override
@@ -105,7 +104,17 @@ pub(crate) async fn open_session(
     } else {
         tokens
     };
-    let client = authorized_client(&server, &tokens.access_token)?;
+    let http = authorized_http(&tokens.access_token)?;
+    Ok((server, http, tokens))
+}
+
+/// Open an authenticated Lucent API client, refreshing the access token when needed.
+pub(crate) async fn open_session(
+    profile: &str,
+    server_override: Option<&str>,
+) -> Result<(String, api::Client), String> {
+    let (server, http, _) = open_http(profile, server_override).await?;
+    let client = api::Client::new_with_client(&server, http);
     Ok((server, client))
 }
 
