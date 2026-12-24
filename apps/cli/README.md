@@ -73,9 +73,11 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent runner list|pair|patch|revoke|invoke`：runner 设备列表（alias status）、创建配对码
   （`--capability`）、修改策略/名称、吊销（alias logout）、向在线 runner 发送 `--command` /
   `--params` / `--timeout-ms` 调用；均支持 `--json`。
-- `lucent agent [-p PROMPT] [--conversation ID] [--json]`：`-p` 通过 assistant SSE 流式输出；
-  终端下进入 ratatui 对话 TUI（Enter 发送，PgUp/PgDn 滚动，Ctrl+C 退出，状态行显示工具/提案数量）；
-  历史消息随每轮请求发送，可附加持久化 conversationId。
+- `lucent agent [-p PROMPT] [--conversation ID | --resume] [--json]`：`-p` 通过 assistant SSE
+  流式输出；终端下进入 ratatui 对话 TUI（Enter 发送，PgUp/PgDn 滚动，Ctrl+C 退出，状态行显示工具/提案数量）；
+  历史消息随每轮请求发送，可附加持久化 conversationId；`--resume` 通过
+  `/api/v1/user/assistant/latest` 载入最近会话的历史消息与 id 继续对话（无历史时 TUI 开新会话，
+  `-p --resume` 报错）。
 - `lucent completion <bash|zsh|fish|powershell|elvish>`（alias `completions`）：用 clap_complete
   基于各命令的 clap `CommandFactory` 生成 `lucent` 自有命令面的补全脚本（转发的 Codewhale
   harness 命令不在其中）。

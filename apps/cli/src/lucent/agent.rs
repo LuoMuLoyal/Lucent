@@ -1,6 +1,6 @@
 use crate::api;
 use crate::lucent::output;
-use crate::lucent::session::{open_http, resolve_profile, runtime};
+use crate::lucent::session::{open_http, open_session, resolve_profile, runtime};
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::execute;
@@ -28,6 +28,9 @@ struct AgentArgs {
     /// Persisted conversation id (optional)
     #[arg(long)]
     conversation: Option<String>,
+    /// Resume the latest persisted conversation
+    #[arg(long, conflicts_with = "conversation")]
+    resume: bool,
     #[arg(long)]
     profile: Option<String>,
     #[arg(long)]
@@ -154,15 +157,51 @@ fn dispatch_event(event: &str, data_lines: &[String], on_event: &mut impl FnMut(
     }
 }
 
+fn load_latest_conversation(
+    profile: &str,
+    server: Option<&str>,
+) -> Result<(Option<String>, Vec<(String, String)>), String> {
+    let rt = runtime()?;
+    rt.block_on(async {
+        let (_, client) = open_session(profile, server).await?;
+        let response = client
+            .get_latest_conversation()
+            .await
+            .map(|response| response.into_inner())
+            .map_err(|e| format!("failed to load latest conversation: {e}"))?;
+        let Some(inner) = response.0 else {
+            return Ok((None, Vec::new()));
+        };
+        let id = inner.id;
+        let history = inner
+            .messages
+            .into_iter()
+            .map(|message| (message.role.to_string(), message.content))
+            .collect();
+        Ok((Some(id), history))
+    })
+}
+
 fn run_once(args: AgentArgs, prompt: String) -> Result<(), String> {
+    let profile = resolve_profile(args.profile.as_deref());
+    let mut history = Vec::new();
+    let mut conversation = args.conversation.clone();
+    if args.resume {
+        let (id, prior) = load_latest_conversation(&profile, args.server.as_deref())?;
+        let Some(id) = id else {
+            return Err("no previous conversation to resume".into());
+        };
+        conversation = Some(id);
+        history = prior;
+    }
+    history.push(("user".into(), prompt));
     let request = TurnRequest {
-        history: vec![("user".into(), prompt)],
-        conversation: args.conversation,
+        history,
+        conversation,
     };
     let mut result = None;
     let mut stream_error = None;
     let format = output::machine(args.json);
-    let profile = resolve_profile(args.profile.as_deref());
     stream_events(
         &profile,
         args.server.as_deref(),
@@ -222,15 +261,28 @@ struct ChatState {
 
 fn run_tui(args: AgentArgs) -> Result<(), String> {
     let profile = resolve_profile(args.profile.as_deref());
+    let mut initial_history = Vec::new();
+    let mut conversation = args.conversation.clone();
+    let mut initial_status = "Ready. Enter to send, Ctrl+C to quit.".to_string();
+    if args.resume {
+        let (id, prior) = load_latest_conversation(&profile, args.server.as_deref())?;
+        if let Some(id) = id {
+            initial_history = prior;
+            initial_status = format!("Resumed conversation {id} · Enter to send, Ctrl+C to quit.");
+            conversation = Some(id);
+        } else {
+            initial_status = "No previous conversation; starting a new one.".into();
+        }
+    }
     let _guard = TuiGuard::enter().map_err(|e| format!("failed to enter TUI: {e}"))?;
     let mut terminal: Terminal<CrosstermBackend<Stdout>> =
         Terminal::new(CrosstermBackend::new(io::stdout()))
             .map_err(|e| format!("failed to create terminal: {e}"))?;
     let mut state = ChatState {
-        history: Vec::new(),
+        history: initial_history,
         input: String::new(),
         streaming: false,
-        status: "Ready. Enter to send, Ctrl+C to quit.".into(),
+        status: initial_status,
         scroll: 0,
     };
     let (tx, rx) = mpsc::channel::<StreamEvent>();
@@ -285,7 +337,7 @@ fn run_tui(args: AgentArgs) -> Result<(), String> {
         }
 
         terminal
-            .draw(|frame| draw_chat(frame, &state, args.conversation.as_deref()))
+            .draw(|frame| draw_chat(frame, &state, conversation.as_deref()))
             .map_err(|e| format!("failed to draw TUI: {e}"))?;
 
         if !event::poll(std::time::Duration::from_millis(80))
@@ -321,7 +373,7 @@ fn run_tui(args: AgentArgs) -> Result<(), String> {
                 state.scroll = u16::MAX;
                 let request = TurnRequest {
                     history: state.history[..state.history.len() - 1].to_vec(),
-                    conversation: args.conversation.clone(),
+                    conversation: conversation.clone(),
                 };
                 let tx = tx.clone();
                 let thread_profile = profile.clone();
