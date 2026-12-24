@@ -6,4 +6,5 @@ pub mod record;
 pub mod review;
 pub mod search;
 pub mod session;
+pub mod setting;
 pub mod today;
