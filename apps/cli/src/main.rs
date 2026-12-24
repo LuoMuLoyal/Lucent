@@ -23,5 +23,8 @@ fn main() -> std::process::ExitCode {
     if first == Some("auth") && args.get(2).and_then(|arg| arg.to_str()) == Some("status") {
         return lucent::auth::run_auth_status(&args[3..]);
     }
+    if first == Some("today") {
+        return lucent::today::run(&args[2..]);
+    }
     codewhale_cli::run_cli()
 }

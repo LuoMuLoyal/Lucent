@@ -30,6 +30,8 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent login` / `logout` / `whoami` / `auth status`：`config.toml` profile 解析 server
   （`--server` > `LUCENT_SERVER` > profile），Bearer 邮箱密码登录，tokens 存系统 keyring，
   过期自动 refresh；`whoami` 调用 `/api/v1/account`。
+- `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，
+  复用共享认证会话（自动 refresh），文本/JSON 输出。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向

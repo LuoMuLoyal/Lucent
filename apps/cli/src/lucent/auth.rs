@@ -1,21 +1,14 @@
 use crate::api;
+use crate::lucent::session::{
+    StoredTokens, delete_tokens, load_tokens, now_unix, open_session, resolve_server, runtime,
+    save_tokens,
+};
 use clap::Parser;
 use cli_core::config::Config;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::ffi::OsString;
 use std::process::ExitCode;
 use std::str::FromStr;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
-const KEYRING_SERVICE: &str = "lucent-cli";
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct StoredTokens {
-    server: String,
-    access_token: String,
-    refresh_token: String,
-    expires_at: i64,
-}
 
 #[derive(Debug, Parser)]
 #[command(name = "lucent login", about = "Sign in to your Lucent account")]
@@ -105,65 +98,8 @@ fn finish(result: Result<(), String>) -> ExitCode {
     }
 }
 
-fn runtime() -> Result<tokio::runtime::Runtime, String> {
-    tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| format!("failed to create async runtime: {e}"))
-}
-
-fn now_unix() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
-}
-
-fn keyring_entry(profile: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, profile)
-        .map_err(|e| format!("failed to initialize keyring: {e}"))
-}
-
-fn load_tokens(profile: &str) -> Result<Option<StoredTokens>, String> {
-    let entry = keyring_entry(profile)?;
-    match entry.get_password() {
-        Ok(raw) => serde_json::from_str(&raw)
-            .map(Some)
-            .map_err(|e| format!("failed to parse stored credentials: {e}")),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(format!("failed to read stored credentials: {e}")),
-    }
-}
-
-fn save_tokens(profile: &str, tokens: &StoredTokens) -> Result<(), String> {
-    let raw = serde_json::to_string(tokens)
-        .map_err(|e| format!("failed to serialize credentials: {e}"))?;
-    keyring_entry(profile)?
-        .set_password(&raw)
-        .map_err(|e| format!("failed to write to keyring: {e}"))
-}
-
-fn delete_tokens(profile: &str) -> Result<bool, String> {
-    match keyring_entry(profile)?.delete_credential() {
-        Ok(()) => Ok(true),
-        Err(keyring::Error::NoEntry) => Ok(false),
-        Err(e) => Err(format!("failed to delete stored credentials: {e}")),
-    }
-}
-
-fn env_server() -> Option<String> {
-    std::env::var("LUCENT_SERVER")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-}
-
 fn execute_login(args: LoginArgs) -> Result<(), String> {
-    let config = Config::load();
-    let server = config.resolve_server(
-        Some(&args.profile),
-        args.server.as_deref(),
-        env_server().as_deref(),
-    );
+    let server = resolve_server(&args.profile, args.server.as_deref());
     let email = match args.email {
         Some(email) => email,
         None => inquire::Text::new("Email")
@@ -235,23 +171,32 @@ fn execute_logout(args: LogoutArgs) -> Result<(), String> {
 }
 
 fn execute_status(args: StatusArgs) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct StatusJson<'a> {
+        profile: &'a str,
+        logged_in: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        server: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        expires_at: Option<i64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        expired: Option<bool>,
+    }
+
     let tokens = load_tokens(&args.profile)?;
     if args.json {
-        let value = tokens.as_ref().map(|tokens| {
-            serde_json::json!({
-                "profile": args.profile,
-                "logged_in": true,
-                "server": tokens.server,
-                "expires_at": tokens.expires_at,
-                "expired": now_unix() >= tokens.expires_at,
-            })
-        });
+        let status = StatusJson {
+            profile: &args.profile,
+            logged_in: tokens.is_some(),
+            server: tokens.as_ref().map(|tokens| tokens.server.clone()),
+            expires_at: tokens.as_ref().map(|tokens| tokens.expires_at),
+            expired: tokens
+                .as_ref()
+                .map(|tokens| now_unix() >= tokens.expires_at),
+        };
         println!(
             "{}",
-            serde_json::to_string_pretty(&value.unwrap_or_else(|| {
-                serde_json::json!({"profile": args.profile, "logged_in": false})
-            }))
-            .map_err(|e| e.to_string())?
+            serde_json::to_string_pretty(&status).map_err(|e| e.to_string())?
         );
         return Ok(());
     }
@@ -281,41 +226,15 @@ fn execute_status(args: StatusArgs) -> Result<(), String> {
 }
 
 fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
-    let tokens = load_tokens(&args.profile)?.ok_or_else(|| {
-        format!(
-            "not signed in (profile {}); run `lucent login` first",
-            args.profile
-        )
-    })?;
-    let server = args
-        .server
-        .or_else(env_server)
-        .unwrap_or_else(|| tokens.server.clone());
-
     let rt = runtime()?;
-    let account = rt.block_on(async {
-        let tokens = if now_unix() + 30 >= tokens.expires_at {
-            refresh_tokens(&args.profile, &tokens, &server).await?
-        } else {
-            tokens
-        };
-        let mut headers = reqwest::header::HeaderMap::new();
-        headers.insert(
-            reqwest::header::AUTHORIZATION,
-            reqwest::header::HeaderValue::from_str(&format!("Bearer {}", tokens.access_token))
-                .map_err(|e| format!("token cannot be converted to header: {e}"))?,
-        );
-        let http = reqwest::Client::builder()
-            .default_headers(headers)
-            .timeout(Duration::from_secs(15))
-            .build()
-            .map_err(|e| format!("failed to create HTTP client: {e}"))?;
-        let client = api::Client::new_with_client(&server, http);
-        client
+    let (server, account) = rt.block_on(async {
+        let (server, client) = open_session(&args.profile, args.server.as_deref()).await?;
+        let account = client
             .get_account()
             .await
             .map(|response| response.into_inner())
-            .map_err(|e| format!("failed to fetch account: {e}"))
+            .map_err(|e| format!("failed to fetch account: {e}"))?;
+        Ok::<_, String>((server, account))
     })?;
 
     if args.json {
@@ -337,32 +256,4 @@ fn execute_whoami(args: WhoamiArgs) -> Result<(), String> {
         println!("{name} ({}) @ {server}", account.id);
     }
     Ok(())
-}
-
-async fn refresh_tokens(
-    profile: &str,
-    tokens: &StoredTokens,
-    server: &str,
-) -> Result<StoredTokens, String> {
-    let client =
-        api::Client::new(server).map_err(|e| format!("failed to create HTTP client: {e}"))?;
-    let body = api::types::RefreshSessionRequest {
-        refresh_token: api::types::RefreshSessionRequestRefreshToken::from_str(
-            &tokens.refresh_token,
-        )
-        .map_err(|e| format!("invalid refresh token: {e}"))?,
-    };
-    let response = client
-        .refresh_session(&body)
-        .await
-        .map(|response| response.into_inner())
-        .map_err(|e| format!("failed to refresh session: {e}"))?;
-    let updated = StoredTokens {
-        server: server.to_string(),
-        access_token: response.access_token,
-        refresh_token: response.refresh_token,
-        expires_at: now_unix() + response.expires_in as i64,
-    };
-    save_tokens(profile, &updated)?;
-    Ok(updated)
 }
