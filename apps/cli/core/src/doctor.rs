@@ -2,7 +2,7 @@
 
 use crate::capabilities::{Capabilities, Slot};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const SECRET_KEYS: &[&str] = &[
     "JWT_ACCESS_SECRET",
@@ -172,6 +172,96 @@ pub fn diagnose(caps: &Capabilities, env_text: &str) -> DoctorReport {
     DoctorReport::from_issues(issues)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RepairResult {
+    pub contents: String,
+    pub changes: Vec<String>,
+}
+
+/// Repair what can be fixed safely: missing/placeholder secrets are regenerated
+/// (existing values are preserved) and `COMPOSE_PROFILES` is recomputed from the
+/// capability catalog. Other issues need user input and are left untouched.
+pub fn repair_env(caps: &Capabilities, env_text: &str) -> RepairResult {
+    let mut lines: Vec<String> = env_text.lines().map(str::to_string).collect();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut changes = Vec::new();
+    for line in &mut lines {
+        let replacement = {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                None
+            } else if let Some((key, value)) = trimmed.split_once('=') {
+                let key = key.trim();
+                let value = value.trim();
+                if SECRET_KEYS.contains(&key) {
+                    Some((
+                        key.to_string(),
+                        value.is_empty() || value.contains("replace_with_strong_"),
+                    ))
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        };
+        if let Some((key, needs_secret)) = replacement {
+            seen.insert(key.clone());
+            if needs_secret {
+                let secret = crate::init::generate_secret();
+                *line = format!("{key}={secret}");
+                changes.push(format!("{key} regenerated"));
+            }
+        }
+    }
+    for key in SECRET_KEYS {
+        if !seen.contains(*key) {
+            let secret = crate::init::generate_secret();
+            lines.push(format!("{key}={secret}"));
+            changes.push(format!("{key} added"));
+        }
+    }
+
+    let joined = format!("{}\n", lines.join("\n"));
+    let env = parse_env(&joined);
+    let expected = expected_profiles(caps, &env);
+    let mut actual: Vec<String> = env
+        .get("COMPOSE_PROFILES")
+        .map(|value| {
+            value
+                .split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    actual.sort();
+    actual.dedup();
+    if actual != expected {
+        let value = expected.join(",");
+        let mut replaced = false;
+        for line in &mut lines {
+            let is_profile = line
+                .trim()
+                .split_once('=')
+                .map(|(key, _)| key.trim() == "COMPOSE_PROFILES")
+                .unwrap_or(false);
+            if is_profile {
+                *line = format!("COMPOSE_PROFILES={value}");
+                replaced = true;
+                break;
+            }
+        }
+        if !replaced {
+            lines.push(format!("COMPOSE_PROFILES={value}"));
+        }
+        changes.push("COMPOSE_PROFILES updated".into());
+    }
+    let contents = format!("{}\n", lines.join("\n"));
+    RepairResult { contents, changes }
+}
+
 fn slot_active(slot: &Slot, raw: &str) -> bool {
     match slot.kind.as_str() {
         "toggle" => raw == "true",
@@ -281,6 +371,59 @@ mod tests {
             "{:?}",
             report.issues
         );
+    }
+
+    #[test]
+    fn repair_env_fixes_secrets_and_profiles() {
+        let caps = caps();
+        let out = crate::init::prepare_init(&caps, "lite", None).unwrap();
+        let broken = out
+            .env_contents
+            .replace(
+                "JWT_ACCESS_SECRET=",
+                "JWT_ACCESS_SECRET=replace_with_strong_jwt\n#JWT_ACCESS_SECRET=",
+            )
+            .replace("REDIS_PASSWORD=", "REDIS_PASSWORD=\n#REDIS_PASSWORD=")
+            .replace("COMPOSE_PROFILES=\n", "COMPOSE_PROFILES=lightrag\n");
+        // Keep only the first occurrence of each corrupted key clean by rebuilding lines.
+        let mut lines: Vec<String> = Vec::new();
+        for line in broken.lines() {
+            if line.starts_with('#')
+                && (line.contains("JWT_ACCESS_SECRET") || line.contains("REDIS_PASSWORD"))
+            {
+                continue;
+            }
+            if line.starts_with("JWT_ACCESS_SECRET=") && !line.contains("replace_with_strong_jwt") {
+                continue;
+            }
+            if line.starts_with("REDIS_PASSWORD=") && line != "REDIS_PASSWORD=" {
+                continue;
+            }
+            lines.push(line.to_string());
+        }
+        let broken = format!("{}\n", lines.join("\n"));
+        let repaired = repair_env(&caps, &broken);
+        assert!(
+            repaired
+                .changes
+                .iter()
+                .any(|c| c.contains("JWT_ACCESS_SECRET"))
+        );
+        assert!(
+            repaired
+                .changes
+                .iter()
+                .any(|c| c.contains("REDIS_PASSWORD"))
+        );
+        assert!(
+            repaired
+                .changes
+                .iter()
+                .any(|c| c.contains("COMPOSE_PROFILES"))
+        );
+        let report = diagnose(&caps, &repaired.contents);
+        assert!(report.ok, "unexpected issues: {:?}", report.issues);
+        assert!(repaired.contents.contains("COMPOSE_PROFILES=\n"));
     }
 
     #[test]

@@ -149,7 +149,7 @@ fn collect_profiles(
     }
 }
 
-fn generate_secret() -> String {
+pub(crate) fn generate_secret() -> String {
     // 256 bits of randomness, rendered as 64 hex chars (matches openssl rand -hex 32);
     // two v4 UUIDs supply the 32 random bytes.
     let a = Uuid::new_v4();

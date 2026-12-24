@@ -26,8 +26,12 @@ x-lucent-parent: /explanation/architecture.md
   `lucent init --preset lite|standard|full [--yes] [--output .env]`；
   `--web [--host 0.0.0.0] [--port N]` 起临时 axum 表单（默认所有接口，便于云服务器外部访问；可传
   `--host 127.0.0.1` 仅本机）；页面为 Apple HIG 风格的预设分段选择，提交后写同一份文件并退出。
-- `lucent doctor [--env-file .env] [--server URL] [--json]`：检查 `.env` 占位值、密钥完整性、
-  槽位取值与 `requires`/`COMPOSE_PROFILES` 一致性，可选探测服务端 `/api/v1/health/ready`。
+- `lucent doctor [--env-file .env] [--server URL] [--profile NAME] [--fix] [--json]`：
+  校验 `.env` 占位值、密钥完整性、槽位取值与 `requires`/`COMPOSE_PROFILES` 一致性，并报告
+  version、config 路径、profile/server 解析、登录来源（keyring 或 `LUCENT_TOKEN`）与 keyring
+  错误；`--server` 探测 `/api/v1/health/ready`，已登录且 ready 时继续请求 `/api/v1/runners`
+  汇总在线 runner；`--fix` 仅重生成缺失/占位密钥并重算 `COMPOSE_PROFILES`，随后按修复后
+  内容重新诊断。
 - `lucent login` / `logout` / `whoami` / `auth login|logout|whoami|status|token|refresh`：
   `config.toml` profile 解析 server（`--server` > `LUCENT_SERVER` > profile），Bearer 邮箱密码
   登录（或 `login --with-token` 从 stdin 读取 token 并调用 `/account` 校验），tokens 存系统

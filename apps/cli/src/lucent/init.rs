@@ -311,7 +311,7 @@ fn execute(args: InitArgs) -> Result<(), String> {
     }
 
     write_env(&args.output, &output).map_err(|e| e.to_string())?;
-    print_result(&args.output, &output, args.json);
+    print_result(&args.output, &output, args.json)?;
     Ok(())
 }
 
