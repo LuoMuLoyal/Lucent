@@ -137,7 +137,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 
 ## Current Baseline
 
-- **Workspace**：Node `>=26 <27`（`.node-version` 钉 26.13.0）、pnpm `>=11 <13`、
+- **Workspace**：Node `>=26 <27`（`.node-version` 钉 26.13.0）、Bun `1.5.x`（`.bun-version` 钉 1.5.0）、pnpm `>=11 <13`、
   Turborepo（`turbo.json` 开 `experimentalPythonWorkspaces` / `experimentalGoWorkspaces` /
   `experimentalTaskCommand`）。根 `pnpm-workspace.yaml` 成员为 `apps/*`、`packages/*`、`admin`。
 - **后端**（`apps/monolith`）：NestJS 12 (ESM, SWC builder), Prisma 7, PostgreSQL, Redis, JWT auth。
