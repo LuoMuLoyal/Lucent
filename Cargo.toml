@@ -8,6 +8,7 @@ members = [
     "apps/cli/core",
     "apps/cli/xtask",
     "apps/cli/third_party/codewhale/crates/*",
+    "apps/cli/third_party/codewhale/patches/*",
     "apps/cli/third_party/codewhale/vendor/codewhale-ratatui",
     "apps/cli/third_party/codewhale/tests/portable-session",
     "apps/cli/third_party/codewhale/tests/portable-config",

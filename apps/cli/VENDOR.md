@@ -22,6 +22,13 @@ no crate compiles.
 
 ## Local changes to upstream code
 
+- `patches/*` are Cargo workspace members: Turborepo `experimentalCargoWorkspaces`
+  refuses path-patched packages that are not members ("cannot be hashed or pruned
+  safely"). `patches/crossterm-0.29.0/Cargo.toml` drops unused dev-dependencies
+  (`async-std`, `futures`, `futures-timer`, `tokio`) while keeping `serde_json`,
+  `serial_test` and `temp-env` used by its unit tests, and both patch crates set
+  `[lib] test = false` / `doctest = false` to keep workspace test scope bounded.
+  Upstream patch status: local manifest trim only (sources unchanged).
 - `crates/cli/src/lib.rs`: clap root command `name` / `bin_name` / top-level
   `override_usage` renamed `codewhale` -> `lucent`. Reason: the shipped binary is
   `lucent`; the rest of the user-facing strings are still upstream and will be

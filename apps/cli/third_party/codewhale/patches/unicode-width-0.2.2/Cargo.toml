@@ -56,6 +56,8 @@ rustc-dep-of-std = [
 [lib]
 name = "unicode_width"
 path = "src/lib.rs"
+test = false
+doctest = false
 
 [dependencies.core]
 version = "1.0"
