@@ -42,9 +42,11 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent review [--list | --event ID] [--status active|ended] [--cursor] [--limit] [--json]`：
   读取当前/指定事件回顾，文本渲染事件、四个 section 的 state/facts、覆盖度与可用动作；
   `--list` 浏览回顾列表。
-- `lucent setting [get|list|set k=v ...] [--json]`：读取或更新用户设置（digestEnabled、
+- `lucent setting [get|list|set k=v ...] [--tui] [--json]`：读取或更新用户设置（digestEnabled、
   dataSharingConsent、assistantEnabled、assistantMemoryEnabled、assistantAgentMode、
   waterTargetCount）；键名兼容 kebab/snake 输入。
+- `lucent tui`：设置页 TUI（与 `setting --tui` 等价）；↑/↓ 选择、空格/回车切换或循环、←/→
+  调整水目标、s 保存、q 退出；选中行反色+粗体+`›` 标记，不依赖颜色。
 - `lucent runner list|pair|patch|revoke|invoke`：runner 设备列表（alias status）、创建配对码
   （`--capability`）、修改策略/名称、吊销（alias logout）、向在线 runner 发送 `--command` /
   `--params` / `--timeout-ms` 调用；均支持 `--json`。

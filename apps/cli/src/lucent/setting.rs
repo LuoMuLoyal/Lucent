@@ -10,6 +10,9 @@ use std::process::ExitCode;
 struct SettingArgs {
     #[command(subcommand)]
     command: Option<SettingCommand>,
+    /// Open the interactive settings TUI
+    #[arg(long)]
+    tui: bool,
     #[arg(long, default_value = "default", global = true)]
     profile: String,
     #[arg(long, global = true)]
@@ -51,6 +54,9 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn execute(args: SettingArgs) -> Result<(), String> {
+    if args.tui {
+        return crate::lucent::tui::run_settings(&args.profile, args.server.as_deref());
+    }
     let command = args.command.unwrap_or(SettingCommand::Get { json: false });
     let rt = runtime()?;
     match command {
