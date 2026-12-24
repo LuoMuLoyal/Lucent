@@ -8,7 +8,7 @@ import type {
 
 import * as commonUtils from '../../../../common/index.js';
 
-void vi.mock('../../../../common', async (importOriginal) => {
+await vi.mock('../../../../common', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
