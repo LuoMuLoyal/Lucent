@@ -5,8 +5,9 @@ use axum::response::Html;
 use axum::routing::{get, post};
 use clap::Parser;
 use cli_core::capabilities::Capabilities;
-use cli_core::init::{prepare_init, write_env};
-use serde::Deserialize;
+use cli_core::init::{prepare_init, prepare_init_values, write_env};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -257,6 +258,14 @@ struct InitArgs {
     #[arg(long, default_value_t = 0)]
     port: u16,
 
+    /// Show what would be written and run checks without writing .env or starting containers
+    #[arg(long)]
+    dry_run: bool,
+
+    /// Run `docker compose up -d` after writing .env
+    #[arg(long)]
+    up: bool,
+
     /// Print the result as JSON
     #[arg(long)]
     json: bool,
@@ -284,22 +293,43 @@ pub fn run(args: &[OsString]) -> ExitCode {
 fn execute(args: InitArgs) -> Result<(), String> {
     let caps =
         Capabilities::load().map_err(|e| format!("failed to load capabilities.json: {e}"))?;
+    let existing = std::fs::read_to_string(&args.output).ok();
 
-    let preset_id = match args.preset {
-        Some(id) => id,
-        None if args.yes => "lite".to_string(),
-        None => prompt_preset(&caps)?,
+    let init_output = match args.preset.clone() {
+        Some(id) => prepare_init(&caps, &id, existing.as_deref()).map_err(|e| e.to_string())?,
+        None if args.yes => {
+            prepare_init(&caps, "lite", existing.as_deref()).map_err(|e| e.to_string())?
+        }
+        None => {
+            if args.json {
+                return Err("--json requires --preset or --yes".into());
+            }
+            match prompt_selection(&caps)? {
+                PresetChoice::Preset(id) => {
+                    prepare_init(&caps, &id, existing.as_deref()).map_err(|e| e.to_string())?
+                }
+                PresetChoice::Custom => {
+                    let (values, extra_env) = prompt_custom(&caps)?;
+                    prepare_init_values(
+                        &caps,
+                        "custom",
+                        &values,
+                        &[],
+                        &extra_env,
+                        existing.as_deref(),
+                    )
+                    .map_err(|e| e.to_string())?
+                }
+            }
+        }
     };
 
-    let existing = std::fs::read_to_string(&args.output).ok();
-    let output = prepare_init(&caps, &preset_id, existing.as_deref()).map_err(|e| e.to_string())?;
-
-    if !args.yes {
+    if !args.yes && !args.dry_run {
         let confirmed = inquire::Confirm::new(&format!(
             "Write {} to {} (COMPOSE_PROFILES={})?",
-            output.preset_id,
+            init_output.preset_id,
             args.output.display(),
-            profile_summary(&output.compose_profiles)
+            profile_summary(&init_output.compose_profiles)
         ))
         .with_default(true)
         .prompt()
@@ -310,37 +340,174 @@ fn execute(args: InitArgs) -> Result<(), String> {
         }
     }
 
-    write_env(&args.output, &output).map_err(|e| e.to_string())?;
-    print_result(&args.output, &output, args.json)?;
+    if !args.dry_run {
+        write_env(&args.output, &init_output).map_err(|e| e.to_string())?;
+    }
+    let checks = environment_checks();
+    print_result(&args.output, &init_output, args.json, args.dry_run, &checks)?;
+    if !args.dry_run {
+        let should_prompt = !args.yes && !args.json && !output::no_input();
+        let start = if args.up {
+            true
+        } else if should_prompt {
+            inquire::Confirm::new("Run `docker compose up -d` now?")
+                .with_default(false)
+                .prompt()
+                .map_err(|e| format!("confirmation failed: {e}"))?
+        } else {
+            false
+        };
+        if start {
+            run_docker_compose(&args.output)?;
+        }
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct Checks {
+    busy_ports: Vec<u16>,
+    available_memory_gib: Option<f64>,
+    warnings: Vec<String>,
+}
+
+fn environment_checks() -> Checks {
+    let busy_ports: Vec<u16> = [3000u16, 5432, 6379]
+        .into_iter()
+        .filter(|port| std::net::TcpListener::bind(("127.0.0.1", *port)).is_err())
+        .collect();
+    let available_memory_gib =
+        available_memory_bytes().map(|bytes| bytes as f64 / (1024.0 * 1024.0 * 1024.0));
+    let mut warnings = Vec::new();
+    for port in &busy_ports {
+        warnings.push(format!("port {port} is already in use"));
+    }
+    if let Some(gib) = available_memory_gib
+        && gib < 2.0
+    {
+        warnings.push(format!(
+            "only {gib:.1} GiB memory available (2.0 GiB recommended)"
+        ));
+    }
+    Checks {
+        busy_ports,
+        available_memory_gib,
+        warnings,
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn available_memory_bytes() -> Option<u64> {
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("MemAvailable:") {
+            let kb: u64 = rest.trim().trim_end_matches(" kB").trim().parse().ok()?;
+            return Some(kb * 1024);
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn available_memory_bytes() -> Option<u64> {
+    #[repr(C)]
+    struct MemoryStatusEx {
+        length: u32,
+        memory_load: u32,
+        total_phys: u64,
+        avail_phys: u64,
+        total_page_file: u64,
+        avail_page_file: u64,
+        total_virtual: u64,
+        avail_virtual: u64,
+        avail_extended_virtual: u64,
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+    }
+    let mut status = MemoryStatusEx {
+        length: std::mem::size_of::<MemoryStatusEx>() as u32,
+        memory_load: 0,
+        total_phys: 0,
+        avail_phys: 0,
+        total_page_file: 0,
+        avail_page_file: 0,
+        total_virtual: 0,
+        avail_virtual: 0,
+        avail_extended_virtual: 0,
+    };
+    let ok = unsafe { GlobalMemoryStatusEx(&mut status) };
+    if ok != 0 {
+        Some(status.avail_phys)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn available_memory_bytes() -> Option<u64> {
+    None
+}
+
+fn run_docker_compose(env_file: &std::path::Path) -> Result<(), String> {
+    let status = std::process::Command::new("docker")
+        .arg("compose")
+        .arg("--env-file")
+        .arg(env_file)
+        .args(["up", "-d"])
+        .status()
+        .map_err(|e| format!("failed to run `docker compose up -d`: {e}"))?;
+    if !status.success() {
+        return Err(format!("`docker compose up -d` exited with {status}"));
+    }
+    println!("Started containers with `docker compose up -d`.");
     Ok(())
 }
 
 fn print_result(
     path: &std::path::Path,
-    output: &cli_core::init::InitOutput,
+    init_output: &cli_core::init::InitOutput,
     as_json: bool,
+    dry_run: bool,
+    checks: &Checks,
 ) -> Result<(), String> {
     if let Some(format) = output::machine(as_json) {
         output::print_machine(
             format,
             &serde_json::json!({
                 "path": path.display().to_string(),
-                "preset": output.preset_id,
-                "composeProfiles": output.compose_profiles,
-                "changed": output.changed,
+                "preset": init_output.preset_id,
+                "composeProfiles": init_output.compose_profiles,
+                "changed": init_output.changed,
+                "dryRun": dry_run,
+                "checks": checks,
             }),
         )?;
         return Ok(());
     }
-    if output.changed {
+    if dry_run {
+        println!(
+            "Would write {} (preset={}, COMPOSE_PROFILES={})",
+            path.display(),
+            init_output.preset_id,
+            profile_summary(&init_output.compose_profiles)
+        );
+    } else if init_output.changed {
         println!(
             "Wrote {} (preset={}, COMPOSE_PROFILES={})",
             path.display(),
-            output.preset_id,
-            profile_summary(&output.compose_profiles)
+            init_output.preset_id,
+            profile_summary(&init_output.compose_profiles)
         );
     } else {
         println!("{} is already up to date.", path.display());
+    }
+    if let Some(gib) = checks.available_memory_gib {
+        println!("Memory available: {gib:.1} GiB");
+    }
+    for warning in &checks.warnings {
+        println!("WARN {warning}");
     }
     Ok(())
 }
@@ -353,19 +520,147 @@ fn profile_summary(profiles: &[String]) -> String {
     }
 }
 
-fn prompt_preset(caps: &Capabilities) -> Result<String, String> {
-    let labels: Vec<String> = caps
+enum PresetChoice {
+    Preset(String),
+    Custom,
+}
+
+fn prompt_selection(caps: &Capabilities) -> Result<PresetChoice, String> {
+    let mut labels: Vec<String> = caps
         .presets
         .iter()
         .map(|p| format!("{} — {}", p.id, p.label))
         .collect();
-    let choice = inquire::Select::new("Select a self-hosting preset", labels)
+    labels.push("Customize...".to_string());
+    let choice = inquire::Select::new("Select a self-hosting preset or customize", labels)
         .prompt()
         .map_err(|e| format!("preset selection failed: {e}"))?;
-    Ok(choice
-        .split_once(" — ")
-        .map(|(id, _)| id.to_string())
-        .unwrap_or(choice))
+    if choice == "Customize..." {
+        return Ok(PresetChoice::Custom);
+    }
+    Ok(PresetChoice::Preset(
+        choice
+            .split_once(" — ")
+            .map(|(id, _)| id.to_string())
+            .unwrap_or(choice),
+    ))
+}
+
+fn prompt_custom(
+    caps: &Capabilities,
+) -> Result<(BTreeMap<String, serde_json::Value>, Vec<(String, String)>), String> {
+    let lite = caps
+        .preset("lite")
+        .ok_or_else(|| "capabilities.json has no lite preset".to_string())?;
+    let mut values = lite.values.clone();
+
+    let storage_choices = vec!["local", "s3"];
+    let current_storage = values
+        .get("storage")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("local");
+    let storage_cursor = if current_storage == "s3" { 1 } else { 0 };
+    let storage = inquire::Select::new(
+        "Object storage (s3 adds the rustfs profile)",
+        storage_choices,
+    )
+    .with_starting_cursor(storage_cursor)
+    .prompt()
+    .map_err(|e| format!("storage selection failed: {e}"))?;
+    values.insert("storage".into(), serde_json::json!(storage));
+
+    let ai_slot = caps
+        .slot("ai")
+        .ok_or_else(|| "capabilities.json has no ai slot".to_string())?;
+    let ai_choices = ai_slot.choices.clone().unwrap_or_default();
+    let ai_labels: Vec<String> = ai_choices
+        .iter()
+        .map(|choice| {
+            if choice.is_empty() {
+                "(disabled)".to_string()
+            } else {
+                choice.clone()
+            }
+        })
+        .collect();
+    let current_ai = values
+        .get("ai")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    let ai_cursor = ai_choices
+        .iter()
+        .position(|choice| choice == current_ai)
+        .unwrap_or(0);
+    let ai_label = inquire::Select::new("AI provider (operator roles)", ai_labels.clone())
+        .with_starting_cursor(ai_cursor)
+        .prompt()
+        .map_err(|e| format!("AI provider selection failed: {e}"))?;
+    let ai_index = ai_labels
+        .iter()
+        .position(|label| *label == ai_label)
+        .unwrap_or(0);
+    let ai = ai_choices.get(ai_index).cloned().unwrap_or_default();
+    let ai_enabled = !ai.is_empty();
+    values.insert("ai".into(), serde_json::json!(ai));
+
+    for (slot_id, question) in [
+        ("lightrag", "Enable LightRAG retrieval?"),
+        ("semantica", "Enable Semantica ontology graph?"),
+        ("hypergraph", "Enable Hypergraph Bolt?"),
+        ("mem0", "Enable Mem0 memory?"),
+    ] {
+        let default = values
+            .get(slot_id)
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
+        let answer = inquire::Confirm::new(question)
+            .with_default(default)
+            .prompt()
+            .map_err(|e| format!("{slot_id} selection failed: {e}"))?;
+        values.insert(slot_id.into(), serde_json::json!(answer));
+    }
+    if values.get("lightrag").and_then(serde_json::Value::as_bool) == Some(true) && !ai_enabled {
+        return Err("LightRAG requires an AI provider; re-run and select one".into());
+    }
+
+    let proxy_choices = caps
+        .slot("reverse_proxy")
+        .and_then(|slot| slot.choices.clone())
+        .unwrap_or_else(|| {
+            vec![
+                "none".to_string(),
+                "caddy".to_string(),
+                "traefik".to_string(),
+                "nginx".to_string(),
+            ]
+        });
+    let current_proxy = values
+        .get("reverse_proxy")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("none");
+    let proxy_cursor = proxy_choices
+        .iter()
+        .position(|choice| choice == current_proxy)
+        .unwrap_or(0);
+    let proxy = inquire::Select::new("Reverse proxy (adds its compose profile)", proxy_choices)
+        .with_starting_cursor(proxy_cursor)
+        .prompt()
+        .map_err(|e| format!("reverse proxy selection failed: {e}"))?;
+    values.insert("reverse_proxy".into(), serde_json::json!(proxy));
+
+    let mut extra_env = Vec::new();
+    if ai_enabled {
+        let key = inquire::Text::new(
+            "AI API key (optional, sets AI_CHAT_API_KEY; leave blank to configure later)",
+        )
+        .prompt()
+        .map_err(|e| format!("AI key prompt failed: {e}"))?;
+        let key = key.trim().to_string();
+        if !key.is_empty() {
+            extra_env.push(("AI_CHAT_API_KEY".to_string(), key));
+        }
+    }
+    Ok((values, extra_env))
 }
 
 #[derive(Clone)]

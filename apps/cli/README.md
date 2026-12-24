@@ -23,7 +23,12 @@ x-lucent-parent: /explanation/architecture.md
   `.env` 规划/密钥生成）；命令入口在 `src/lucent/`。`lucent --help` / `-h` / `help` 与
   `--version` / `-V` / `version` 输出 Lucent 命令面（`src/lucent/help.rs`）；
   `init` / `--init` 等已实现子命令由 `lucent` 拦截，其余子命令继续转发给 vendored Codewhale：
-  `lucent init --preset lite|standard|full [--yes] [--output .env]`；
+  `lucent init [--preset lite|standard|full] [--yes] [--output .env] [--dry-run] [--up] [--json]`：
+  交互模式可选预设或 `Customize...` 逐项选择存储（local/s3）、AI provider、LightRAG /
+  Semantica / Hypergraph / Mem0、反代与水目标外的 optional AI key（LightRAG 要求非空 AI
+  provider）；写出后检查 3000/5432/6379 端口占用与可用内存并汇总 warning，`--dry-run`
+  不写文件、`--up` 写后执行 `docker compose --env-file <path> up -d`（交互模式会询问，
+  `--yes`/`--no-input`/`--json` 不询问）。
   `--web [--host 0.0.0.0] [--port N]` 起临时 axum 表单（默认所有接口，便于云服务器外部访问；可传
   `--host 127.0.0.1` 仅本机）；页面为 Apple HIG 风格的预设分段选择，提交后写同一份文件并退出。
 - `lucent doctor [--env-file .env] [--server URL] [--profile NAME] [--fix] [--json]`：
