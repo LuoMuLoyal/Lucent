@@ -39,6 +39,9 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent graph <query> [--source drugbank|cn] [--depth 1] [--limit] [--tui] [--json]`：
   按 id 或搜索首项解析中心药品，读取药物网络；`--tui` 进入 ratatui 交互视图
   （↑/↓ j/k 选择，q 退出；无颜色依赖）。
+- `lucent review [--list | --event ID] [--status active|ended] [--cursor] [--limit] [--json]`：
+  读取当前/指定事件回顾，文本渲染事件、四个 section 的 state/facts、覆盖度与可用动作；
+  `--list` 浏览回顾列表。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向

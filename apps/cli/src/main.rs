@@ -35,5 +35,8 @@ fn main() -> std::process::ExitCode {
     if first == Some("graph") {
         return lucent::graph::run(&args[2..]);
     }
+    if first == Some("review") {
+        return lucent::review::run(&args[2..]);
+    }
     codewhale_cli::run_cli()
 }

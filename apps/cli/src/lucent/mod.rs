@@ -3,6 +3,7 @@ pub mod doctor;
 pub mod graph;
 pub mod init;
 pub mod record;
+pub mod review;
 pub mod search;
 pub mod session;
 pub mod today;
