@@ -56,14 +56,15 @@ x-lucent-parent: /explanation/architecture.md
   复用共享认证会话（自动 refresh），文本/JSON 输出。
 - `lucent record list|get|summary|add|update|delete`：健康记录 CRUD；`list` 支持日期/类型/分页，
   `add`/`update` 支持标题、值/单位、备注、来源、healthEventId 与 JSON `payload`，均支持 `--json`。
-- `lucent search <query> [--source drugbank|cn] [--page] [--page-size] [--json]`：搜索药品/知识，
-  输出结果总数与分页信息。
+- `lucent search <query> [--source drugbank|cn] [-L|--limit N] [--page] [--page-size] [--json]`：
+  搜索药品/知识，输出结果总数与分页信息；`--limit` 按需翻页累计并截断到上限。
 - `lucent graph <query> [--source drugbank|cn] [--depth 1] [--limit] [--tui] [--json]`：
   按 id 或搜索首项解析中心药品，读取药物网络；`--tui` 进入 ratatui 交互视图
   （↑/↓ j/k 选择，q 退出；无颜色依赖）。
-- `lucent review [--list | --event ID] [--status active|ended] [--cursor] [--limit] [--json]`：
-  读取当前/指定事件回顾，文本渲染事件、四个 section 的 state/facts、覆盖度与可用动作；
-  `--list` 浏览回顾列表。
+- `lucent review [--list | --event ID | --week | --month] [--status active|ended] [--cursor]
+[-L|--limit] [--json]`：读取当前/指定事件回顾，文本渲染事件、四个 section 的 state/facts、
+  覆盖度与可用动作；`--list` 浏览回顾列表；`--week`/`--month` 调用 reports dashboard
+  （last_7_days/last_30_days）并渲染 metrics/trends/findings/patterns。
 - `lucent setting [get|list|set k=v ...] [--tui] [--json]`：读取或更新用户设置（digestEnabled、
   dataSharingConsent、assistantEnabled、assistantMemoryEnabled、assistantAgentMode、
   waterTargetCount）；键名兼容 kebab/snake 输入。
