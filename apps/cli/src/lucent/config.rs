@@ -1,5 +1,5 @@
 use crate::lucent::output;
-use crate::lucent::session::resolve_profile;
+use crate::lucent::session::{resolve_profile, resolve_server};
 use clap::{Parser, Subcommand};
 use cli_core::config::{Config, DEFAULT_SERVER, normalize_server};
 use serde_json::{Value, json};
@@ -163,7 +163,7 @@ fn print_value(
         resolve_profile(profile_arg)
     } else if normalized_key == "server" {
         let profile = resolve_profile(profile_arg);
-        config.resolve_server(Some(&profile), None, None)
+        resolve_server(&profile, None)
     } else if let Some(name) = split_profile_key(key)? {
         config
             .profiles

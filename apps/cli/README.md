@@ -62,6 +62,10 @@ x-lucent-parent: /explanation/architecture.md
   stderr 打印实际 profile/server/auth 来源；`--yes`/`--no-input` 对 `init` 自动非交互，
   `--no-input` 要求 `login` 显式提供 `--email`+`--password-stdin` 或 `--with-token`。
   `record delete --json`、`setting --json`（含无子命令的默认 get）与 `init --json` 均输出结构化结果。
+  `-q/--jq <EXPR>` 与 `-t/--template <TPL>` 还可在子命令之后给出：jq 支持 `.`、`.key`、
+  `.[]`、`.[N]`、`.["key"]`、链式与 `|` 管道（字符串原样输出，其余值单行 JSON）；模板支持
+  `{{ .path }}` 与单层 `{{range .items}}...{{end}}`；两者互斥且自动启用 JSON 输出。
+  `config get server` 返回生效 server（含 `--server`/`LUCENT_SERVER` 覆盖）。
 - `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，
   复用共享认证会话（自动 refresh），文本/JSON 输出。
 - `lucent record list|get|summary|add|update|delete`：健康记录 CRUD；`list` 支持日期/类型/分页，

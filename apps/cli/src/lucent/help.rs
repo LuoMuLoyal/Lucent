@@ -26,10 +26,17 @@ Lucent commands:\n\
   update      Update lucent from GitHub Releases\n\
   version     Print version information\n\
 \n\
-Global options (before or after the command):\n\
-  --profile <NAME>  Config profile (default: LUCENT_PROFILE or config current_profile)\n\
-  --server <URL>    Lucent server URL (overrides LUCENT_SERVER)\n\
-  --config <PATH>   Path to config.toml (overrides LUCENT_CONFIG_DIR)\n\
+Global options (before the command; --output, --jq, --template, --verbose also after):\n\
+  --profile <NAME>   Config profile (default: LUCENT_PROFILE or config current_profile)\n\
+  --server <URL>     Lucent server URL (overrides LUCENT_SERVER)\n\
+  --config <PATH>    Path to config.toml (overrides LUCENT_CONFIG_DIR)\n\
+  -o, --output <FMT> Output format: table (default), json, or yaml\n\
+  --json             Shorthand for --output json\n\
+  -q, --jq <EXPR>    Filter JSON output (paths, [], [N] and | pipes)\n\
+  -t, --template <T> Render output with {{ .path }} / {{range .items}}...{{end}}\n\
+  --verbose          Print resolved profile/server/auth source to stderr\n\
+  --yes, -y          Assume yes for prompts (init)\n\
+  --no-input         Never prompt (login requires explicit credentials)\n\
 \n\
 Run `lucent help <COMMAND>` or `lucent <COMMAND> --help` for details.\n\
 Embedded harness commands such as model, sessions, web, mcp and plugins\n\

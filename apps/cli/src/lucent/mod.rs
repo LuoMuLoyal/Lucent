@@ -8,6 +8,7 @@ pub mod graph;
 pub mod help;
 pub mod init;
 pub mod output;
+pub mod query;
 pub mod record;
 pub mod review;
 pub mod runner;

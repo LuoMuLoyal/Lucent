@@ -2,7 +2,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::ffi::OsString;
 use std::process::ExitCode;
-use std::sync::OnceLock;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,16 +29,43 @@ pub enum MachineFormat {
     Yaml,
 }
 
-static GLOBAL_FORMAT: OnceLock<Option<OutputFormat>> = OnceLock::new();
+static GLOBAL_FORMAT: Mutex<Option<OutputFormat>> = Mutex::new(None);
+static JQ_EXPR: Mutex<Option<String>> = Mutex::new(None);
+static TEMPLATE_EXPR: Mutex<Option<String>> = Mutex::new(None);
 static VERBOSE: AtomicBool = AtomicBool::new(false);
 static NO_INPUT: AtomicBool = AtomicBool::new(false);
 
 pub fn set_global_format(format: Option<OutputFormat>) {
-    let _ = GLOBAL_FORMAT.set(format);
+    if let Ok(mut guard) = GLOBAL_FORMAT.lock() {
+        *guard = format;
+    }
 }
 
 pub fn global_format() -> Option<OutputFormat> {
-    GLOBAL_FORMAT.get().copied().flatten()
+    GLOBAL_FORMAT.lock().ok().and_then(|guard| *guard)
+}
+
+pub fn set_jq(expression: String) {
+    if let Ok(mut guard) = JQ_EXPR.lock() {
+        *guard = Some(expression);
+    }
+}
+
+pub fn set_template(template: String) {
+    if let Ok(mut guard) = TEMPLATE_EXPR.lock() {
+        *guard = Some(template);
+    }
+}
+
+fn current_query() -> (Option<String>, Option<String>) {
+    let jq = JQ_EXPR.lock().ok().and_then(|guard| guard.clone());
+    let template = TEMPLATE_EXPR.lock().ok().and_then(|guard| guard.clone());
+    (jq, template)
+}
+
+pub fn query_conflict() -> bool {
+    let (jq, template) = current_query();
+    jq.is_some() && template.is_some()
 }
 
 pub fn set_verbose(value: bool) {
@@ -74,33 +101,34 @@ pub fn machine(cli_json: bool) -> Option<MachineFormat> {
 }
 
 pub fn print_machine<T: Serialize>(format: MachineFormat, value: &T) -> Result<(), String> {
+    let value =
+        serde_json::to_value(value).map_err(|e| format!("failed to serialize output: {e}"))?;
+    let (jq, template) = current_query();
+    if jq.is_some() && template.is_some() {
+        return Err("--jq and --template cannot be combined".into());
+    }
+    if let Some(template) = template {
+        let rendered = crate::lucent::query::apply_template(&value, &template)?;
+        print!("{rendered}");
+        if !rendered.ends_with('\n') && !rendered.is_empty() {
+            println!();
+        }
+        return Ok(());
+    }
+    if let Some(expression) = jq {
+        let values = crate::lucent::query::apply_jq(&value, &expression)?;
+        print!("{}", crate::lucent::query::format_jq_values(&values));
+        return Ok(());
+    }
     match format {
         MachineFormat::Json => println!(
             "{}",
-            serde_json::to_string_pretty(value)
+            serde_json::to_string_pretty(&value)
                 .map_err(|e| format!("failed to serialize output: {e}"))?
         ),
-        MachineFormat::Yaml => {
-            let value = serde_json::to_value(value)
-                .map_err(|e| format!("failed to serialize output: {e}"))?;
-            print!("{}", to_yaml(&value));
-        }
+        MachineFormat::Yaml => print!("{}", to_yaml(&value)),
     }
     Ok(())
-}
-
-/// Print JSON/YAML when requested, otherwise call the table/text renderer.
-pub fn print_or<T: Serialize>(
-    cli_json: bool,
-    value: &T,
-    table: impl FnOnce(),
-) -> Result<(), String> {
-    if let Some(format) = machine(cli_json) {
-        print_machine(format, value)
-    } else {
-        table();
-        Ok(())
-    }
 }
 
 /// Convert a command result into an exit code, emitting structured errors in machine mode.

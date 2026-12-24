@@ -19,6 +19,8 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
     let mut server = None;
     let mut config = None;
     let mut format = None;
+    let mut jq = None;
+    let mut template = None;
     let mut verbose = false;
     let mut no_input = false;
     let mut yes = false;
@@ -57,6 +59,8 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
                 format = Some(parsed);
             }
             "--json" => format = Some(lucent::output::OutputFormat::Json),
+            "--jq" | "-q" => jq = Some(value(&mut index)?),
+            "--template" | "-t" => template = Some(value(&mut index)?),
             "--verbose" => verbose = true,
             "--no-input" => no_input = true,
             "--yes" | "-y" => yes = true,
@@ -68,6 +72,21 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
             }
         }
         index += 1;
+    }
+    if jq.is_some() && template.is_some() {
+        return Err("--jq and --template cannot be combined".into());
+    }
+    if let Some(jq) = jq {
+        lucent::output::set_jq(jq);
+        if format.is_none() {
+            format = Some(lucent::output::OutputFormat::Json);
+        }
+    }
+    if let Some(template) = template {
+        lucent::output::set_template(template);
+        if format.is_none() {
+            format = Some(lucent::output::OutputFormat::Json);
+        }
     }
     if let Some(format) = format {
         lucent::output::set_global_format(Some(format));
@@ -81,6 +100,74 @@ fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
         yes,
         rest: raw[index..].to_vec(),
     })
+}
+
+/// Pull global output/query flags that appear after the subcommand.
+fn extract_global_args(args: &[OsString]) -> Result<Vec<OsString>, String> {
+    let mut out = Vec::new();
+    let mut index = 0usize;
+    let mut stop = false;
+    while index < args.len() {
+        let text = args[index].to_string_lossy().to_string();
+        if stop {
+            out.push(args[index].clone());
+            index += 1;
+            continue;
+        }
+        if text == "--" {
+            stop = true;
+            out.push(args[index].clone());
+            index += 1;
+            continue;
+        }
+        let (name, inline) = match text.split_once('=') {
+            Some((name, value)) => (name.to_string(), Some(value.to_string())),
+            None => (text.clone(), None),
+        };
+        let value = |index: &mut usize| -> Result<String, String> {
+            if let Some(inline) = inline.clone() {
+                return Ok(inline);
+            }
+            *index += 1;
+            args.get(*index)
+                .map(|value| value.to_string_lossy().to_string())
+                .ok_or_else(|| format!("option `{name}` requires a value"))
+        };
+        match name.as_str() {
+            "--jq" | "-q" => {
+                let expression = value(&mut index)?;
+                lucent::output::set_jq(expression);
+                if lucent::output::global_format().is_none() {
+                    lucent::output::set_global_format(Some(lucent::output::OutputFormat::Json));
+                }
+            }
+            "--template" | "-t" => {
+                let template = value(&mut index)?;
+                lucent::output::set_template(template);
+                if lucent::output::global_format().is_none() {
+                    lucent::output::set_global_format(Some(lucent::output::OutputFormat::Json));
+                }
+            }
+            "--output" | "-o" => {
+                let raw = value(&mut index)?;
+                let parsed = lucent::output::OutputFormat::parse(&raw).ok_or_else(|| {
+                    format!("invalid --output `{raw}` (expected table|json|yaml)")
+                })?;
+                lucent::output::set_global_format(Some(parsed));
+            }
+            "--verbose" => lucent::output::set_verbose(true),
+            _ => {
+                out.push(args[index].clone());
+                index += 1;
+                continue;
+            }
+        }
+        index += 1;
+    }
+    if lucent::output::query_conflict() {
+        return Err("--jq and --template cannot be combined".into());
+    }
+    Ok(out)
 }
 
 fn dispatch(first: &str, args: &[OsString], yes: bool) -> Option<ExitCode> {
@@ -97,7 +184,7 @@ fn dispatch(first: &str, args: &[OsString], yes: bool) -> Option<ExitCode> {
         "init" | "--init" => {
             let mut init_args = args.to_vec();
             if (yes || output::no_input())
-                && !init_args.iter().any(|arg| arg == OsString::from("--yes"))
+                && !init_args.iter().any(|arg| arg.to_str() == Some("--yes"))
             {
                 init_args.push(OsString::from("--yes"));
             }
@@ -163,7 +250,14 @@ fn main() -> ExitCode {
         return codewhale_cli::run_cli();
     };
     let first = first_arg.to_string_lossy().to_string();
-    let args = &rest[1..];
+    let args_owned = match extract_global_args(&rest[1..]) {
+        Ok(args) => args,
+        Err(message) => {
+            eprintln!("lucent: {message}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let args = args_owned.as_slice();
     if first == "help" {
         let Some(topic_arg) = args.first() else {
             lucent::help::print_root_help();
