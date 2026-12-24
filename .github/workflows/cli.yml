@@ -1,0 +1,74 @@
+name: CLI
+
+# Rust CLI domain gate: format / clippy / tests / build.
+#
+# Split out of ci.yml by domain so a Rust failure does not mix with backend
+# monolith jobs and so docs/backend-only changes do not trigger a long Rust
+# build. Triggers use GitHub Actions `paths` filters (see workflow syntax docs):
+# `apps/cli/**` covers the Lucent CLI crate, core, xtask and vendored Codewhale
+# snapshot; the workspace manifests and toolchain pin are included as shared
+# inputs. The workflow file itself is listed so pipeline edits are verified.
+#
+# Note: when a path filter does not match, GitHub does not run the workflow and
+# its checks are not reported as success. If this workflow becomes a required
+# status check, either keep it always-triggered or mirror this filter in branch
+# protection.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/cli/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/cli.yml'
+  push:
+    paths:
+      - 'apps/cli/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/cli.yml'
+
+concurrency:
+  group: lucent-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+
+      - name: Format check
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Build
+        run: cargo build --workspace --locked

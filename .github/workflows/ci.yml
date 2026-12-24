@@ -1,8 +1,13 @@
 name: CI
 
-# 代码门禁：lint / typecheck / 单测 / e2e + OpenAPI 契约。
-# 镜像构建与漏洞扫描在 docker.yml；发布在 release.yml；文档门禁在 docs.yml。
-# 拆分理由见 .github/workflows/README.md。
+# 后端 monolith 代码门禁：lint / typecheck / 单测 / e2e + OpenAPI 契约校验。
+# 领域拆分（见 .github/workflows/README.md 与 GitHub Actions 官方文档）：
+# - Rust CLI 在 cli.yml（按 apps/cli 等领域路径触发）
+# - 镜像构建与漏洞扫描在 docker.yml；发布在 release.yml
+# - 文档门禁在 docs-governance.yml
+#
+# 本 workflow 保持全量触发（不设 paths 过滤）：它是主门禁，避免文档/前端改动
+# 以外的事件因过滤跳过而让必需状态检查停在 pending。
 
 on:
   workflow_dispatch:
@@ -31,39 +36,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        # version is read from package.json#packageManager (pnpm@12.0.0)
-        with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
-      # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm --filter monolith prisma:generate
-
-      - name: Cache SWC
-        uses: actions/cache@v6
-        with:
-          path: apps/monolith/.swc
-          key: swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/monolith/src/**/*.ts') }}
-          restore-keys: |
-            swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            swc-${{ runner.os }}-
+      - name: Setup monolith workspace
+        uses: ./.github/actions/setup-monolith
 
       - name: Format check
         run: pnpm --filter monolith format:check
@@ -91,76 +65,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        # version is read from package.json#packageManager (pnpm@12.0.0)
-        with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
-      # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm --filter monolith prisma:generate
-
-      - name: Cache SWC
-        uses: actions/cache@v6
-        with:
-          path: apps/monolith/.swc
-          key: swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/monolith/src/**/*.ts') }}
-          restore-keys: |
-            swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            swc-${{ runner.os }}-
+      - name: Setup monolith workspace
+        uses: ./.github/actions/setup-monolith
 
       - name: Unit tests
         run: pnpm --filter monolith test:ci
-
-  rust:
-    name: Rust CLI
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-
-      - name: Cache cargo
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: |
-            cargo-${{ runner.os }}-
-
-      - name: Format check
-        run: cargo fmt --all --check
-
-      - name: Clippy
-        run: cargo clippy --workspace --locked --all-targets -- -D warnings
-
-      - name: Test
-        run: cargo test --workspace --locked
-
-      - name: Build
-        run: cargo build --workspace --locked
 
   e2e:
     name: E2E Tests + Build + OpenAPI
@@ -225,42 +134,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        # version is read from package.json#packageManager (pnpm@12.0.0)
-        with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
-      # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm --filter monolith prisma:generate
+      - name: Setup monolith workspace
+        uses: ./.github/actions/setup-monolith
 
       - name: Apply test migrations
         run: pnpm --filter monolith exec prisma migrate deploy
-
-      - name: Cache SWC
-        uses: actions/cache@v6
-        with:
-          path: apps/monolith/.swc
-          key: swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/monolith/src/**/*.ts') }}
-          restore-keys: |
-            swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            swc-${{ runner.os }}-
 
       - name: Build
         run: pnpm --filter monolith build

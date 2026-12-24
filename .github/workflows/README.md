@@ -4,24 +4,42 @@
 （默认 `contents: read`，写权限只给需要的 job）、独立触发与并发组、失败隔离
 （镜像构建挂了不等于门禁挂了）、小 diff。
 
-| 文件              | `name:`       | 职责                                                    | 触发           |
-| ----------------- | ------------- | ------------------------------------------------------- | -------------- |
-| `ci.yml`          | `CI`          | lint / typecheck / 单测 / e2e / Rust CLI + OpenAPI 契约 | push, PR, 手动 |
-| `docker.yml`      | `Docker`      | 双架构构建 + Trivy（**不推送**）                        | push, PR, 手动 |
-| `release.yml`     | `Release`     | **发布** `lucent` multi-arch 镜像                       | 手动（main）   |
-| `release-db.yml`  | `Release DB`  | **发布** `lucent-db` multi-arch 镜像                    | 手动（main）   |
-| `codeql.yml`      | `CodeQL`      | 代码安全分析（数据流级漏洞）                            | push, PR, 周度 |
-| `osv-scanner.yml` | `OSV-Scanner` | 依赖漏洞扫描（含传递依赖）                              | push, PR, 周度 |
-| `scorecard.yml`   | `Scorecard`   | 供应链安全评分                                          | push, 周度     |
+| 文件              | `name:`       | 职责                                                    | 触发                                |
+| ----------------- | ------------- | ------------------------------------------------------- | ----------------------------------- |
+| `ci.yml`          | `CI`          | 后端 monolith：lint / typecheck / 单测 / e2e + 契约校验 | push, PR, 手动（全量）              |
+| `cli.yml`         | `CLI`         | Rust CLI：fmt / clippy / test / build                   | push, PR（`apps/cli` 等路径），手动 |
+| `docker.yml`      | `Docker`      | 双架构构建 + Trivy（**不推送**）                        | push, PR, 手动                      |
+| `release.yml`     | `Release`     | **发布** `lucent` multi-arch 镜像                       | 手动（main）                        |
+| `release-db.yml`  | `Release DB`  | **发布** `lucent-db` multi-arch 镜像                    | 手动（main）                        |
+| `codeql.yml`      | `CodeQL`      | 代码安全分析（数据流级漏洞）                            | push, PR, 周度                      |
+| `osv-scanner.yml` | `OSV-Scanner` | 依赖漏洞扫描（含传递依赖）                              | push, PR, 周度                      |
+| `scorecard.yml`   | `Scorecard`   | 供应链安全评分                                          | push, 周度                          |
 
 文档门禁（`docs:verify` / `docs:links`）在本地 `pre-push` 与 `pnpm check` 里跑，
-不占 Actions 配额，故没有 `docs.yml`。
+不占 Actions 配额，故没有 `docs.yml`（`docs-governance.yml` 只跑服务端补充门禁）。
 
-## `ci.yml` 的四个 job 互不 `needs`
+## 领域拆分与官方文档约定
 
-`lint-typecheck` / `unit` / `e2e` / `rust` 四者并行且互不阻断：lint 挂掉不影响单测、e2e
-与 Rust job 跑完，一次 push 就能同时拿到结论。代价是 `pnpm install` + `prisma:generate`
-各跑一遍（靠 pnpm store 与 SWC 缓存摊薄），但失败定位比「全塞进一个 job」清楚得多。
+按 GitHub Actions 官方文档的 [workflow syntax / `paths` 过滤](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+与 [Avoiding duplication](https://docs.github.com/en/actions/how-tos/sharing-automations/avoiding-duplication)：
+
+- **按领域分文件**：后端 monolith 门禁留在 `ci.yml`（保持文件名与 CI badge 不断档），
+  Rust CLI 独立为 `cli.yml`，两者独立并发组、失败与步骤日志互不混淆。
+- **`cli.yml` 使用 `paths` 过滤**：`apps/cli/**`、`Cargo.toml`、`Cargo.lock`、
+  `rust-toolchain.toml` 与 workflow 自身；文档或纯后端改动不会触发 Rust 全量构建。
+  注意官方文档的约束：路径过滤未命中时 workflow 不运行、不会报告成功；若把 CLI
+  设为必需状态检查，需要同步调整分支保护（或改为全量触发）。
+- **`ci.yml` 不设 `paths` 过滤**：它是主门禁，全量触发保证必需检查始终有结论。
+- **复合 Action 去重**：`setup-monolith`（`.github/actions/setup-monolith/action.yml`）
+  封装 pnpm / Node / Bun / `pnpm install` / Prisma client / SWC 缓存，供 `ci.yml`
+  的三个后端 job 复用（调用前由各 job 执行 `actions/checkout`）。
+
+## `ci.yml` 的三个后端 job 互不 `needs`
+
+`lint-typecheck` / `unit` / `e2e` 三者并行且互不阻断：lint 挂掉不影响单测与 e2e，
+一次 push 就能同时拿到结论。代价是 `pnpm install` + `prisma:generate` 各跑一遍
+（靠复合 Action 统一维护、pnpm store 与 SWC 缓存摊薄），失败定位比「全塞进一个 job」
+清楚得多。
 
 `e2e` job 内部的步骤顺序有一个不显然的约束：`Verify OpenAPI spec is committed` 排在
 `E2E tests` **之后**。它只是 `git diff --exit-code`，与 e2e 无数据依赖——排在前面的话，
@@ -118,4 +136,4 @@ after 5 retries`）。
 GitHub 用工作流**文件名**关联历史运行记录。重命名文件会与该 workflow 的历史脱钩
 （`ci.yml` / `docker.yml` / `release.yml` 即由 `lucent-ci.yml` /
 `lucent-production.yml` 演进而来）。`README.md` 顶部的 CI badge 指向
-`ci.yml`，改名时要同步。
+`ci.yml`、CLI badge 指向 `cli.yml`，改名时要同步。

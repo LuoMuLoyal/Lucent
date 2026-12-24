@@ -1,6 +1,7 @@
 # Lucent
 
 [![CI](https://github.com/LuoMuLoyal/Lucent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoMuLoyal/Lucent/actions/workflows/ci.yml)
+[![CLI](https://github.com/LuoMuLoyal/Lucent/actions/workflows/cli.yml/badge.svg)](https://github.com/LuoMuLoyal/Lucent/actions/workflows/cli.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Frontend: Luminous](https://img.shields.io/badge/frontend-LuoMuLoyal%2FLuminous-16a34a?logo=github)](https://github.com/LuoMuLoyal/Luminous)
 
