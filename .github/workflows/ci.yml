@@ -43,6 +43,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
+      # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -95,6 +102,13 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
+
+      # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
+      # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -188,6 +202,13 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
+
+      # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
+      # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

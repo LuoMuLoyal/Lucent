@@ -198,6 +198,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `GOOGLE_CLIENT_ID`                        | 否   | —                           | Google OAuth 客户端 ID                                                                                                                  |
 | `GOOGLE_CLIENT_SECRET`                    | 否   | —                           | Google OAuth 客户端密钥                                                                                                                 |
 | `GOOGLE_REDIRECT_URI`                     | 否   | —                           | Google 登录回调地址                                                                                                                     |
+| `GRAPHQL_ENABLED`                         | 否   | `true`                      | 是否装载 GraphQL 用户面 API（/api/v1/graphql）                                                                                          |
 | `HOST`                                    | 否   | `0.0.0.0`                   | 应用监听地址；容器内默认 0.0.0.0                                                                                                        |
 | `HYPERGRAPH_API_TOKEN`                    | 否   | —                           | 超图服务接入令牌                                                                                                                        |
 | `HYPERGRAPH_ENABLED`                      | 否   | `false`                     | 是否启用知识超图谱侧车                                                                                                                  |

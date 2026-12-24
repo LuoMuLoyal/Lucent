@@ -93,7 +93,7 @@ pnpm db:migrate:all     # dev and test databases
 pnpm dev                # start dev server
 ```
 
-Prerequisites: Node.js `26.x`, pnpm `11.x` or `12.x`, Docker (for `dev:stack`).
+Prerequisites: Node.js `26.x`, pnpm `11.x` or `12.x`, Bun `1.5.x`, Docker (for `dev:stack`).
 
 For the mobile full-stack E2E lane, run Lucent against the test database so the test-only support
 route is available:
@@ -201,6 +201,7 @@ Local toolchain baseline:
 
 - Node.js `26.x` (`.node-version` pins the exact patch)
 - pnpm `11.x` / `12.x` compatible (`12.0.0` is the pinned CI baseline; `11.9.0` also accepted)
+- Bun `1.5.x` (`.bun-version` pins `1.5.0`; lint, format, typecheck, and tests invoke it)
 
 Local infrastructure note:
 

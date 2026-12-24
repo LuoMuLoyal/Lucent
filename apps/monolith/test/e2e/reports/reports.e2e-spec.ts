@@ -128,7 +128,30 @@ describe('Reports API (e2e)', () => {
         .expect(401);
     });
 
+    it('should reject generate when medication, water, and sleep have no observations', async () => {
+      const response = await request(app.getHttpServer())
+        .post(SUMMARY_GENERATE_PATH)
+        .set('Authorization', bearer(accessToken))
+        .send({ range: 'last_7_days' })
+        .expect(409);
+
+      const body = response.body as { code?: string };
+      expect(body.code).toBe('RESOURCE_CONFLICT');
+    });
+
     it('should accept generate request and return response (may be fallback)', async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      await request(app.getHttpServer())
+        .post('/api/v1/user/record')
+        .set('Authorization', bearer(accessToken))
+        .send({
+          kind: 'water',
+          occurredAt: today,
+          value: '500',
+          unit: 'ml',
+        })
+        .expect(201);
+
       const response = await request(app.getHttpServer())
         .post(SUMMARY_GENERATE_PATH)
         .set('Authorization', bearer(accessToken))
@@ -159,6 +182,18 @@ describe('Reports API (e2e)', () => {
     });
 
     it('should return SSE stream with result and done events', async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      await request(app.getHttpServer())
+        .post('/api/v1/user/record')
+        .set('Authorization', bearer(accessToken))
+        .send({
+          kind: 'water',
+          occurredAt: today,
+          value: '500',
+          unit: 'ml',
+        })
+        .expect(201);
+
       const response = await request(app.getHttpServer())
         .post(SUMMARY_STREAM_PATH)
         .set('Authorization', bearer(accessToken))
