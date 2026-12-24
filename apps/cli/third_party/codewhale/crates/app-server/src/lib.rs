@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 #![allow(clippy::too_many_arguments)]
+#![allow(clippy::needless_bool)]
 
 pub mod acp_server;
 pub mod atif;

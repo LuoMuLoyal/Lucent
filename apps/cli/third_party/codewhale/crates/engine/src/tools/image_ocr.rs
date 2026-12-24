@@ -119,6 +119,7 @@ fn is_ocr_image(bytes: &[u8]) -> bool {
             ))
 }
 
+#[allow(clippy::large_enum_variant)]
 enum CaptureSource {
     Plan(crate::tools::file::ReadOpenPlan),
     Bytes {

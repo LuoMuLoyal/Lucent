@@ -43,6 +43,13 @@ no crate compiles.
   - `crates/sandbox/src/lib.rs`: crate-level `allow(clippy::result_large_err)`.
   - `crates/plugins/src/lib.rs`: crate-level
     `allow(clippy::permissions_set_readonly_false)`.
+  - `crates/engine/src/extension_host/windows.rs`: `pointer % align == 0` ->
+    `pointer.is_multiple_of(align)` (`clippy::manual_is_multiple_of`).
+  - `crates/engine/src/mcp.rs`: remove a `needless_return` in the Windows path.
+  - `crates/engine/src/tools/image_ocr.rs`: `allow(clippy::large_enum_variant)`
+    on `CaptureSource`.
+  - `crates/app-server/src/lib.rs`: crate-level `allow(clippy::needless_bool)`
+    for Windows-only cfg branches.
   - Root `[workspace.lints.clippy]` allows `uninlined_format_args`,
     `too_many_arguments` and `unnecessary_map_or` to match Codewhale upstream CI.
     Upstream patch status: local lint/build-fix only.
