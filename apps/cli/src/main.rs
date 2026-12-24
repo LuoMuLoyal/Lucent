@@ -26,5 +26,8 @@ fn main() -> std::process::ExitCode {
     if first == Some("today") {
         return lucent::today::run(&args[2..]);
     }
+    if first == Some("record") {
+        return lucent::record::run(&args[2..]);
+    }
     codewhale_cli::run_cli()
 }

@@ -32,6 +32,8 @@ x-lucent-parent: /explanation/architecture.md
   过期自动 refresh；`whoami` 调用 `/api/v1/account`。
 - `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，
   复用共享认证会话（自动 refresh），文本/JSON 输出。
+- `lucent record list|get|summary|add|update|delete`：健康记录 CRUD；`list` 支持日期/类型/分页，
+  `add`/`update` 支持标题、值/单位、备注、来源、healthEventId 与 JSON `payload`，均支持 `--json`。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向
