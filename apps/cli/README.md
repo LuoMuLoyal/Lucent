@@ -36,6 +36,12 @@ x-lucent-parent: /explanation/architecture.md
   `logout --all` 清理 config 中所有 profile 的凭据。profile 解析顺序为 `--profile` >
   根级 `--profile` > `LUCENT_PROFILE` > `config.current_profile` > `default`；设置
   `LUCENT_TOKEN` 时直接作为 Bearer token 使用，绕过 keyring 与 refresh。
+- `lucent config list|get|set|path`：`list` 查看 config.toml 路径、当前 profile 与全部 profile
+  server（`--json`）；`get profile|server|profiles.<name>.server` 读取；`set profile <name>` /
+  `set server <url>` / `set profiles.<name>.server <url>` 写入（校验 http/https 并规范化尾部斜杠）。
+- 根级（子命令之前）支持 `--profile <NAME>`、`--server <URL>`、`--config <PATH>`；
+  `lucent help` 打印命令面，`lucent help <command> [subcommand]` 或 `<command> --help` 查看
+  子命令帮助（`auth` 另有自身帮助）。`LUCENT_CONFIG_PATH` 可直接指定 config.toml。
 - `lucent today [--date YYYY-MM-DD] [--lang zh-CN] [--json]`：读取今日分析与建议，
   复用共享认证会话（自动 refresh），文本/JSON 输出。
 - `lucent record list|get|summary|add|update|delete`：健康记录 CRUD；`list` 支持日期/类型/分页，

@@ -3,6 +3,14 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+static CONFIG_PATH_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Override the config file path (from root `--config`).
+pub fn set_path_override(path: PathBuf) {
+    let _ = CONFIG_PATH_OVERRIDE.set(path);
+}
 
 pub const DEFAULT_SERVER: &str = "http://127.0.0.1:3000";
 
@@ -20,6 +28,14 @@ pub struct Profile {
 
 impl Config {
     pub fn config_path() -> PathBuf {
+        if let Some(path) = CONFIG_PATH_OVERRIDE.get() {
+            return path.clone();
+        }
+        if let Some(path) = std::env::var_os("LUCENT_CONFIG_PATH") {
+            if !path.is_empty() {
+                return PathBuf::from(path);
+            }
+        }
         if let Some(dir) = std::env::var_os("LUCENT_CONFIG_DIR") {
             return PathBuf::from(dir).join("config.toml");
         }

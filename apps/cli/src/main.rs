@@ -2,76 +2,152 @@
 mod api;
 mod lucent;
 
-fn main() -> std::process::ExitCode {
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
-    let first = args.get(1).and_then(|arg| arg.to_str());
-    if matches!(first, Some("--help" | "-h")) || (first == Some("help") && args.len() == 2) {
-        lucent::help::print_root_help();
-        return std::process::ExitCode::SUCCESS;
-    }
-    if matches!(first, Some("--version" | "-V" | "version")) {
-        lucent::help::print_version();
-        return std::process::ExitCode::SUCCESS;
-    }
-    if matches!(first, Some("init" | "--init")) {
-        return lucent::init::run(&args[2..]);
-    }
-    if matches!(first, Some("completion" | "completions")) {
-        return lucent::completion::run(&args[2..]);
-    }
-    if first == Some("update") {
-        return lucent::update::run(&args[2..]);
-    }
-    if first == Some("doctor") {
-        return lucent::doctor::run(&args[2..]);
-    }
-    if first == Some("login") {
-        return lucent::auth::run_login(&args[2..]);
-    }
-    if first == Some("logout") {
-        return lucent::auth::run_logout(&args[2..]);
-    }
-    if first == Some("whoami") {
-        return lucent::auth::run_whoami(&args[2..]);
-    }
-    if first == Some("auth") {
-        match args.get(2).and_then(|arg| arg.to_str()) {
-            Some("login") => return lucent::auth::run_login(&args[3..]),
-            Some("logout") => return lucent::auth::run_logout(&args[3..]),
-            Some("whoami") => return lucent::auth::run_whoami(&args[3..]),
-            Some("status") => return lucent::auth::run_auth_status(&args[3..]),
-            Some("token") => return lucent::auth::run_auth_token(&args[3..]),
-            Some("refresh") => return lucent::auth::run_auth_refresh(&args[3..]),
-            _ => {}
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+struct GlobalOptions {
+    profile: Option<String>,
+    server: Option<String>,
+    config: Option<PathBuf>,
+    rest: Vec<OsString>,
+}
+
+fn parse_globals(raw: &[OsString]) -> Result<GlobalOptions, String> {
+    let mut profile = None;
+    let mut server = None;
+    let mut config = None;
+    let mut index = 0usize;
+    while index < raw.len() {
+        let text = raw[index].to_string_lossy().to_string();
+        if text == "--" {
+            index += 1;
+            break;
         }
+        if !text.starts_with('-') || text == "-" {
+            break;
+        }
+        let (name, inline) = match text.split_once('=') {
+            Some((name, value)) => (name.to_string(), Some(value.to_string())),
+            None => (text.clone(), None),
+        };
+        let value = |index: &mut usize| -> Result<String, String> {
+            if let Some(inline) = inline.clone() {
+                return Ok(inline);
+            }
+            *index += 1;
+            raw.get(*index)
+                .map(|value| value.to_string_lossy().to_string())
+                .ok_or_else(|| format!("option `{name}` requires a value"))
+        };
+        match name.as_str() {
+            "--profile" => profile = Some(value(&mut index)?),
+            "--server" => server = Some(value(&mut index)?),
+            "--config" => config = Some(PathBuf::from(value(&mut index)?)),
+            "--help" | "-h" | "--version" | "-V" => break,
+            other => {
+                return Err(format!(
+                    "unknown global option `{other}`; run `lucent --help` for usage"
+                ));
+            }
+        }
+        index += 1;
     }
-    if first == Some("today") {
-        return lucent::today::run(&args[2..]);
+    Ok(GlobalOptions {
+        profile,
+        server,
+        config,
+        rest: raw[index..].to_vec(),
+    })
+}
+
+fn dispatch(first: &str, args: &[OsString]) -> Option<ExitCode> {
+    use lucent::*;
+    match first {
+        "--help" | "-h" => {
+            help::print_root_help();
+            Some(ExitCode::SUCCESS)
+        }
+        "--version" | "-V" | "version" => {
+            help::print_version();
+            Some(ExitCode::SUCCESS)
+        }
+        "init" | "--init" => Some(init::run(args)),
+        "completion" | "completions" => Some(completion::run(args)),
+        "update" => Some(update::run(args)),
+        "doctor" => Some(doctor::run(args)),
+        "config" => Some(config::run(args)),
+        "login" => Some(auth::run_login(args)),
+        "logout" => Some(auth::run_logout(args)),
+        "whoami" => Some(auth::run_whoami(args)),
+        "auth" => {
+            let sub = args.first().and_then(|arg| arg.to_str());
+            let rest = if args.is_empty() { args } else { &args[1..] };
+            match sub {
+                Some("login") => Some(auth::run_login(rest)),
+                Some("logout") => Some(auth::run_logout(rest)),
+                Some("whoami") => Some(auth::run_whoami(rest)),
+                Some("status") => Some(auth::run_auth_status(rest)),
+                Some("token") => Some(auth::run_auth_token(rest)),
+                Some("refresh") => Some(auth::run_auth_refresh(rest)),
+                Some("--help") | Some("-h") | None => {
+                    if help::print_subcommand_help(&["auth"]) {
+                        Some(ExitCode::SUCCESS)
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            }
+        }
+        "today" => Some(today::run(args)),
+        "record" => Some(record::run(args)),
+        "search" => Some(search::run(args)),
+        "graph" => Some(graph::run(args)),
+        "review" => Some(review::run(args)),
+        "setting" => Some(setting::run(args)),
+        "runner" => Some(runner::run(args)),
+        "agent" => Some(agent::run(args)),
+        "tui" => Some(tui::run(args)),
+        _ => None,
     }
-    if first == Some("record") {
-        return lucent::record::run(&args[2..]);
+}
+
+fn main() -> ExitCode {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let raw: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let globals = match parse_globals(&raw) {
+        Ok(globals) => globals,
+        Err(message) => {
+            eprintln!("lucent: {message}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Some(config) = globals.config {
+        cli_core::config::set_path_override(config);
     }
-    if first == Some("search") {
-        return lucent::search::run(&args[2..]);
+    lucent::session::set_cli_overrides(globals.profile, globals.server);
+    let rest = globals.rest;
+    let Some(first_arg) = rest.first() else {
+        return codewhale_cli::run_cli();
+    };
+    let first = first_arg.to_string_lossy().to_string();
+    let args = &rest[1..];
+    if first == "help" {
+        let Some(topic_arg) = args.first() else {
+            lucent::help::print_root_help();
+            return ExitCode::SUCCESS;
+        };
+        let topic = topic_arg.to_string_lossy().to_string();
+        let mut help_args = args[1..].to_vec();
+        help_args.push(OsString::from("--help"));
+        if let Some(code) = dispatch(&topic, &help_args) {
+            return code;
+        }
+        return codewhale_cli::run_cli();
     }
-    if first == Some("graph") {
-        return lucent::graph::run(&args[2..]);
-    }
-    if first == Some("review") {
-        return lucent::review::run(&args[2..]);
-    }
-    if first == Some("setting") {
-        return lucent::setting::run(&args[2..]);
-    }
-    if first == Some("runner") {
-        return lucent::runner::run(&args[2..]);
-    }
-    if first == Some("agent") {
-        return lucent::agent::run(&args[2..]);
-    }
-    if first == Some("tui") {
-        return lucent::tui::run(&args[2..]);
+    if let Some(code) = dispatch(&first, args) {
+        return code;
     }
     codewhale_cli::run_cli()
 }

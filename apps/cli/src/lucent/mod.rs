@@ -1,6 +1,7 @@
 pub mod agent;
 pub mod auth;
 pub mod completion;
+pub mod config;
 pub mod doctor;
 pub mod graph;
 pub mod help;

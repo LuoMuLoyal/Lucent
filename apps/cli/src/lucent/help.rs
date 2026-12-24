@@ -7,10 +7,11 @@ Usage: lucent <COMMAND> [OPTIONS]\n\
 Lucent commands:\n\
   init        Generate a self-hosting .env (--preset, --web)\n\
   doctor      Check .env, secrets and server connectivity\n\
-  login       Sign in with email and password\n\
-  logout      Remove local credentials\n\
+  config      Inspect or update profiles and server URLs\n\
+  login       Sign in with email and password or --with-token\n\
+  logout      Remove local credentials (--all for every profile)\n\
   whoami      Show the signed-in account\n\
-  auth status Show local authentication status\n\
+  auth        Authentication subcommands (login/logout/whoami/status/token/refresh)\n\
   setting     Show or update user settings (--tui)\n\
   tui         Open the settings TUI\n\
   agent       Chat with the assistant (-p for one-shot)\n\
@@ -24,13 +25,13 @@ Lucent commands:\n\
   update      Update lucent from GitHub Releases\n\
   version     Print version information\n\
 \n\
-Lucent options:\n\
-  --profile <NAME>  Config profile (default: default)\n\
-  --server <URL>    Lucent server URL\n\
-  --json            Machine-readable output where supported\n\
+Global options (before or after the command):\n\
+  --profile <NAME>  Config profile (default: LUCENT_PROFILE or config current_profile)\n\
+  --server <URL>    Lucent server URL (overrides LUCENT_SERVER)\n\
+  --config <PATH>   Path to config.toml (overrides LUCENT_CONFIG_DIR)\n\
 \n\
-Run `lucent <COMMAND> --help` for command details.\n\
-Embedded harness commands such as completion, config, model, sessions, web, mcp and plugins\n\
+Run `lucent help <COMMAND>` or `lucent <COMMAND> --help` for details.\n\
+Embedded harness commands such as model, sessions, web, mcp and plugins\n\
 remain available; inspect them with `lucent <command> --help`.",
         version = env!("CARGO_PKG_VERSION")
     );
@@ -38,6 +39,28 @@ remain available; inspect them with `lucent <command> --help`.",
 
 pub fn print_version() {
     println!("lucent {}", env!("CARGO_PKG_VERSION"));
+}
+
+/// Render clap help for a Lucent subcommand path; returns false when unknown.
+pub fn print_subcommand_help(path: &[&str]) -> bool {
+    let mut command = root_command();
+    let Some((first, rest)) = path.split_first() else {
+        print_root_help();
+        return true;
+    };
+    let Some(sub) = command.find_subcommand_mut(first) else {
+        return false;
+    };
+    let mut target = sub;
+    for part in rest {
+        let Some(next) = target.find_subcommand_mut(part) else {
+            return false;
+        };
+        target = next;
+    }
+    let help = target.render_help();
+    print!("{help}");
+    true
 }
 
 /// clap command tree matching the Lucent-owned subcommands; used for shell completions.
@@ -55,6 +78,7 @@ pub fn root_command() -> clap::Command {
         .version(env!("CARGO_PKG_VERSION"))
         .subcommand(crate::lucent::init::command())
         .subcommand(crate::lucent::doctor::command())
+        .subcommand(crate::lucent::config::command())
         .subcommand(crate::lucent::auth::command_login())
         .subcommand(crate::lucent::auth::command_logout())
         .subcommand(crate::lucent::auth::command_whoami())
