@@ -21,6 +21,7 @@ Lucent commands:\n\
   review      Show health event reviews\n\
   runner      Manage runner devices\n\
   completion  Generate shell completions (bash|zsh|fish|powershell|elvish)\n\
+  update      Update lucent from GitHub Releases\n\
   version     Print version information\n\
 \n\
 Lucent options:\n\
@@ -63,4 +64,5 @@ pub fn root_command() -> clap::Command {
         .subcommand(crate::lucent::agent::command())
         .subcommand(crate::lucent::tui::command())
         .subcommand(crate::lucent::completion::command())
+        .subcommand(crate::lucent::update::command())
 }

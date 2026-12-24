@@ -5195,7 +5195,9 @@ dependencies = [
  "clap_complete",
  "cli-core",
  "codewhale-cli",
+ "crc32fast",
  "crossterm 0.29.0",
+ "flate2",
  "futures",
  "inquire",
  "keyring",
@@ -5206,6 +5208,8 @@ dependencies = [
  "rpassword",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "tar",
  "tokio",
  "uuid",
 ]

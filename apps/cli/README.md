@@ -57,6 +57,10 @@ x-lucent-parent: /explanation/architecture.md
 - `lucent completion <bash|zsh|fish|powershell|elvish>`（alias `completions`）：用 clap_complete
   基于各命令的 clap `CommandFactory` 生成 `lucent` 自有命令面的补全脚本（转发的 Codewhale
   harness 命令不在其中）。
+- `lucent update [--check] [--force] [--json]`：从 GitHub Releases（`LuoMuLoyal/Lucent`，可用
+  `LUCENT_UPDATE_API` 覆盖接口地址）读取最新 tag，按宿主 target triple 选择 `.tar.gz` / `.zip`
+  / 裸可执行文件，强制校验发布附带的 SHA-256 清单后原子替换当前二进制（保留 `.old-*` 备份并在
+  下次运行时清理）；`--check` 只报告是否有更新，`--force` 重装同版本。
 - 主底座：Codewhale（MIT）快照已 vendor 到 `third_party/codewhale`，详见 `VENDOR.md`；
   `codewhale` 重命名为 `lucent` 并接 Lucent 后端在后续提交完成。
 - 渲染与 harness 参考仍可取自 `xai-org/grok-build`（Apache-2.0）的成熟 crate（按需定向
