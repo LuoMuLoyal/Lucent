@@ -228,7 +228,7 @@ pnpm import:lightrag --workspace=qa
 
 `--reset` 按稳定 doc id 清空该 workspace 后再灌（幂等）；`--dry-run` 只打印
 首个 doc id。灌入的 doc id 段序是跨进程契约（查询侧靠它反解溯源），详见
-`src/modules/assistant/README.md`。
+`src/modules/corpus/README.md`。
 
 ### 按说明书灌入（可断点续传）
 

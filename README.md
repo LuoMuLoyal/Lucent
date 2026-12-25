@@ -270,7 +270,7 @@ without writing directly into the final daily-record table.
 Today and Report AI summaries also expose SSE variants:
 
 - `POST /api/v1/user/analysis/generate/stream`
-- `POST /api/v1/user/reports/summary/generate/stream`
+- `POST /api/v1/user/summary/generate/stream`
 
 They stream safe partial `summary` text first, then finish with the final structured payload.
 
@@ -324,9 +324,9 @@ Documentation gates: `pnpm docs:verify` (structure, freshness, append-only) and 
 ## Source Layout
 
 - `apps/monolith/src/modules/` contains business feature modules: auth, account, user, settings,
-  context, record, analysis, suggestion, reports, events, clinic, safety, skills, mcp, medicine
-  knowledge, dose, reminder, notifications, export, layouts, assistant, models, tickets, admin, and
-  supporting modules. Each
+  context, record, meal, analysis, suggestion, reports, reviews, summary, events, clinic, safety,
+  skills, mcp, medicine knowledge, dose, reminder, notifications, export, layouts, assistant,
+  corpus, models, tickets, admin, and supporting modules. Each
   module's intent and boundaries live in its code-adjacent `README.md`.
 - Top-level `src/` keeps app bootstrap and infrastructure/runtime support: `common`, `config`,
   `i18n`, `mail`, `prisma`, `llm-runtime`.

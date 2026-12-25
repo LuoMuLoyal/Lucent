@@ -53,7 +53,7 @@ headline(≤18 字，列表条目那一行), detail(一句话，详情/助手用
    `analyzing` 有 10 分钟过期回收；详情页对 `analysis_failed` 提供「重新分析」（重新入队 + revision 递增）。
 6. **读路径分两层**：列表/聚合/助手只读投影列（`meal_analysis_status` / `meal_headline` /
    `meal_calorie_min|max|bucket` / `meal_analysis_failure_reason`，跨模块读模型 `DailyRecordFact`
-   同样携带），详情接口与需要 `items`/`dishes` 明细的消费方才回读 `payload.mealAnalysis`。
+   同样携带），完整分析走 `GET /api/v1/user/meal/:recordId`。
 7. **删除对照成分表那条链**：`meal-dish/decomposition`、`meal-ingredient/grounding`、
    `meal-analysis/matcher`、`template-learning` 与食物成分表在餐食链路上的使用一并去掉
    （重复餐食的成本由「每餐一次多模态调用」本身承担）。产品未上线：不做数据迁移、不留兼容读取。

@@ -28,11 +28,11 @@ x-lucent-depends-on: adr-0024
 | Medication Safety   | supporting | `safety`                          | `RiskAssessment`                                          |
 | AI Assistant        | core       | `assistant`                       | `Conversation`、`Memory`、`Proposal`、`Summary`           |
 | Daily Guidance      | core       | `suggestion`                      | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
-| Health Log          | core       | `record`                          | `DailyRecord`                                             |
+| Health Log          | core       | `record`、`meal`                  | `DailyRecord`                                             |
 | Medication Tracking | core       | `dose`、`reminder`                | `DoseLog`、`Reminder`                                     |
 | User Profile        | supporting | `context`、`settings`             | `HealthProfile`、`UserSettings`                           |
 | Notifications       | supporting | `notifications`                   | `Notification`（投递记录）                                |
-| Content/Ontology    | supporting | 检索语料、`deploy/semantica`      | `KnowledgeDocument`、`OntologyAssertion`                  |
+| Content/Ontology    | supporting | `corpus`、`deploy/semantica`      | `KnowledgeDocument`、`OntologyAssertion`                  |
 | Admin BFF           | generic    | `admin`                           | 无（命令/查询编排）                                       |
 
 Medicine Catalog 由 `medicines` 承载，Medication Safety 由 `safety` 承载。两者不共享聚合；
