@@ -3429,7 +3429,7 @@ type MealAnalysisResponseAnalysis {
   model: String
   promptVersion: String!
   sourceRevision: Int!
-  version: Version!
+  version: Int!
 }
 
 enum AnalysisStatus {
@@ -3507,10 +3507,6 @@ type MealAnalysisResponseAnalysisMacros {
   fatG: Float
   fiberG: Float
   proteinG: Float
-}
-
-enum Version {
-  _2
 }
 
 type MedicationOverviewResponse {

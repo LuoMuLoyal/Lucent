@@ -21243,9 +21243,9 @@ components:
       type: object
       properties:
         version:
-          type: number
-          enum:
-            - 2
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
         analysisStatus:
           type: string
           enum:

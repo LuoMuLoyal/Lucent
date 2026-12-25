@@ -9356,8 +9356,7 @@ export type components = {
             model: string | null;
             promptVersion: string;
             sourceRevision: number;
-            /** @enum {number} */
-            version: 2;
+            version: number;
         } | null;
         MealAnalysisResponseAnalysisCalorieRange: {
             /** @enum {string} */
