@@ -5,7 +5,7 @@ description: 限界上下文清单与集成契约。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-01T00:00:00Z'
+  at: '2026-12-25T00:00:00Z'
 x-lucent-id: lucent-context-map
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -25,7 +25,7 @@ x-lucent-depends-on: adr-0024
 | ------------------- | ---------- | --------------------------------- | --------------------------------------------------------- |
 | Identity & Access   | supporting | `auth`                            | `Account`、`Session`、`VerificationChallenge`             |
 | Medicine Catalog    | core       | `medicines`（目录/导入/安全贴士） | `Medicine`、`ImportBatch`、`SafetyTip`                    |
-| Medication Safety   | supporting | `medicines`（风险检查）           | `RiskAssessment`                                          |
+| Medication Safety   | supporting | `safety`                          | `RiskAssessment`                                          |
 | AI Assistant        | core       | `assistant`                       | `Conversation`、`Memory`、`Proposal`、`Summary`           |
 | Daily Guidance      | core       | `suggestion`                      | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
 | Health Log          | core       | `record`                          | `DailyRecord`                                             |
@@ -35,8 +35,8 @@ x-lucent-depends-on: adr-0024
 | Content/Ontology    | supporting | 检索语料、`deploy/semantica`      | `KnowledgeDocument`、`OntologyAssertion`                  |
 | Admin BFF           | generic    | `admin`                           | 无（命令/查询编排）                                       |
 
-`medicines` 模块当前承载两个上下文：Medicine Catalog 与 Medication Safety。它们在模块内
-分包，不共享聚合；拆分服务时按上下文边界走。
+Medicine Catalog 由 `medicines` 承载，Medication Safety 由 `safety` 承载。两者不共享聚合；
+`safety` 只经 `medicines` barrel 读取目录事实。
 
 ## 上下文映射
 

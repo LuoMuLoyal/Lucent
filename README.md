@@ -324,8 +324,9 @@ Documentation gates: `pnpm docs:verify` (structure, freshness, append-only) and 
 ## Source Layout
 
 - `apps/monolith/src/modules/` contains business feature modules: auth, account, user, settings,
-  context, record, analysis, suggestion, reports, health-events, medicine knowledge, dose, reminder,
-  notifications, export, layouts, assistant, models, tickets, admin, and supporting modules. Each
+  context, record, analysis, suggestion, reports, events, clinic, safety, skills, mcp, medicine
+  knowledge, dose, reminder, notifications, export, layouts, assistant, models, tickets, admin, and
+  supporting modules. Each
   module's intent and boundaries live in its code-adjacent `README.md`.
 - Top-level `src/` keeps app bootstrap and infrastructure/runtime support: `common`, `config`,
   `i18n`, `mail`, `prisma`, `llm-runtime`.

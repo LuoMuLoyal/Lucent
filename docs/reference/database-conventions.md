@@ -5,7 +5,7 @@ description: 数据模型与表约定。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-11-08T00:00:00Z'
+  at: '2026-12-25T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -52,11 +52,11 @@ x-lucent-owner: backend
 **关于 `user_` 前缀的边界**（重要，容易误用）：
 
 `user_` 表示**这条记录属于某个用户**。它**不**表示「表里有 user_id 列」——43 张无前缀的
-表里也有带 `user_id` 的（`accounts`、`health_events`）。判断标准是**语义**：这条数据
+表里也有带 `user_id` 的（`accounts`、`events`）。判断标准是**语义**：这条数据
 离开用户是否还存在？
 
 - `user_settings` / `user_layouts` → 不存在 → 带前缀
-- `accounts` / `health_events` → 存在（账号是身份，事件是客观事实） → 不带
+- `accounts` / `events` → 存在（账号是身份，事件是客观事实） → 不带
 
 根实体 `users` 不需要前缀。
 

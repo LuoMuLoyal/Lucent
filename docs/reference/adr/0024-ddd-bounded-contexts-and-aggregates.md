@@ -5,7 +5,7 @@ description: 决定采用标准 DDD 的限界上下文与聚合边界。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-01T00:00:00Z'
+  at: '2026-12-25T00:00:00Z'
 x-lucent-id: adr-0024
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -61,12 +61,12 @@ infrastructure/  Prisma、Redis、LLM、检索、OAuth、通知等实现
 | ----------------- | --------------------------------- | ---------- | --------------------------------------------------------- |
 | Identity & Access | `auth`                            | supporting | `Account`、`Session`、`VerificationChallenge`             |
 | Medicine Catalog  | `medicines`（目录/导入/安全贴士） | core       | `Medicine`、`ImportBatch`、`SafetyTip`                    |
-| Medication Safety | `medicines`（风险检查）           | supporting | `RiskAssessment`                                          |
+| Medication Safety | `safety`                          | supporting | `RiskAssessment`                                          |
 | AI Assistant      | `assistant`                       | core       | `Conversation`、`Memory`、`Proposal`、`Summary`           |
 | Daily Guidance    | `suggestion`                      | core       | `DailySuggestion`、`SuggestionFeedback`、`RuleDefinition` |
 
-`medicines` 模块当前同时承载 Medicine Catalog 与 Medication Safety。重构时先在模块内
-按上下文分包，等事件与发布语言稳定后再评估拆服务；不在本 ADR 中拆进程。
+Medicine Catalog 由 `medicines` 承载，Medication Safety 由 `safety` 承载。本 ADR
+不拆进程；模块拆分沿上下文边界走。
 
 上游 supporting 上下文（Health Log、Medication Tracking、User Profile、
 Notifications、Content/Ontology）不在首批，但它们的发布语言与事件契约在本 ADR 中先固定。
