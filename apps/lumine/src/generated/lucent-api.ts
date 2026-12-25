@@ -305,40 +305,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/qa-chunks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the assistant's open medical Q&A corpus chunks */
-        get: operations["listAdminQaChunks"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/content/qa-chunks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update a QA corpus chunk */
-        put: operations["updateAdminQaChunk"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/safety-tips": {
         parameters: {
             query?: never;
@@ -370,6 +336,40 @@ export type paths = {
         post?: never;
         /** Delete a medication safety tip */
         delete: operations["deleteAdminSafetyTip"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/corpus/qa-chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the assistant's open medical Q&A corpus chunks */
+        get: operations["listAdminQaChunks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/corpus/qa-chunks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update a QA corpus chunk */
+        put: operations["updateAdminQaChunk"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3432,6 +3432,40 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/meal/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get meal analysis for a daily record */
+        get: operations["getMealAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/meal/{recordId}/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue meal analysis for a daily record */
+        post: operations["analyzeMeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/models/catalog": {
         parameters: {
             query?: never;
@@ -4133,7 +4167,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/reviews": {
+    "/api/v1/user/reviews": {
         parameters: {
             query?: never;
             header?: never;
@@ -4150,7 +4184,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/reviews/{eventId}": {
+    "/api/v1/user/reviews/{eventId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4167,7 +4201,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/reviews/current": {
+    "/api/v1/user/reviews/current": {
         parameters: {
             query?: never;
             header?: never;
@@ -4178,77 +4212,6 @@ export type paths = {
         get: operations["getCurrentReview"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate authenticated user AI summary for report */
-        post: operations["generateSummary"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate/async": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enqueue AI report summary generation (async) */
-        post: operations["enqueueSummaryGeneration"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate/status/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Poll AI report summary generation status */
-        get: operations["generateSummaryStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stream AI report summary generation events (SSE)
-         * @description Progress events (`progress`), LLM partials (`chunk`), a final `result` when ready, and an `error` event on failure.
-         */
-        post: operations["generateSummaryStream"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4369,6 +4332,77 @@ export type paths = {
         get: operations["getHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate authenticated user AI summary for report */
+        post: operations["generateSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate/async": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue AI report summary generation (async) */
+        post: operations["enqueueSummaryGeneration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate/status/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll AI report summary generation status */
+        get: operations["generateSummaryStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stream AI report summary generation events (SSE)
+         * @description Progress events (`progress`), LLM partials (`chunk`), a final `result` when ready, and an `error` event on failure.
+         */
+        post: operations["generateSummaryStream"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7549,7 +7583,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7623,7 +7657,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7708,7 +7742,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -9300,6 +9334,60 @@ export type components = {
             /** @enum {string} */
             status: "taken" | "skipped" | "missed" | "planned";
         };
+        MealAnalysisResponse: {
+            analysis: components["schemas"]["MealAnalysisResponseAnalysis"];
+            recordId: string;
+        };
+        MealAnalysisResponseAnalysis: {
+            /** @enum {string} */
+            analysisStatus: "analyzing" | "analyzed" | "analysis_failed";
+            analyzedAt: string | null;
+            calorieRange: components["schemas"]["MealAnalysisResponseAnalysisCalorieRange"];
+            dishes: components["schemas"]["MealAnalysisResponseAnalysisDishes"][];
+            facets: {
+                [key: string]: "low" | "ok" | "high";
+            };
+            /** @enum {string|null} */
+            failureReason: "image_count_invalid" | "vision_unavailable" | "model_failed" | "model_timeout" | "job_lost" | "invalid_output" | null;
+            items: components["schemas"]["MealAnalysisResponseAnalysisItems"][];
+            locale: string | null;
+            /** @default null */
+            macros: components["schemas"]["MealAnalysisResponseAnalysisMacros"];
+            model: string | null;
+            promptVersion: string;
+            sourceRevision: number;
+            /** @enum {number} */
+            version: 2;
+        } | null;
+        MealAnalysisResponseAnalysisCalorieRange: {
+            /** @enum {string} */
+            bucket: "low" | "medium" | "high";
+            max: number;
+            min: number;
+            /** @enum {string} */
+            unit: "kcal";
+        } | null;
+        MealAnalysisResponseAnalysisDishes: {
+            name: string;
+            /** @enum {string} */
+            source: "model" | "user";
+        };
+        MealAnalysisResponseAnalysisItems: {
+            detail: string;
+            headline: string;
+            /** @enum {string} */
+            kind: "carb" | "fat" | "protein" | "vegetable" | "fruit" | "fried" | "sugar" | "sodium" | "portion" | "balance" | "other";
+            /** @enum {string} */
+            polarity: "good" | "watch" | "neutral";
+            rank: number;
+        };
+        /** @default null */
+        MealAnalysisResponseAnalysisMacros: {
+            carbsG: number | null;
+            fatG: number | null;
+            fiberG: number | null;
+            proteinG: number | null;
+        } | null;
         MedicationOverviewResponse: {
             /** @description One entry per shared ingredient; empty when nothing overlaps. */
             duplicates: components["schemas"]["MedicationOverviewResponseDuplicates"][];
@@ -14476,57 +14564,6 @@ export interface operations {
             };
         };
     };
-    listAdminQaChunks: {
-        parameters: {
-            query?: {
-                limit?: number;
-                page?: number;
-                q?: string;
-                safetyLabel?: "safe" | "caution" | "blocked";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Paginated QA corpus chunks. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminQaChunkListResponse"];
-                };
-            };
-        };
-    };
-    updateAdminQaChunk: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAdminQaChunkRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated QA corpus chunk. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminQaChunk"];
-                };
-            };
-        };
-    };
     listAdminSafetyTips: {
         parameters: {
             query?: never;
@@ -14611,6 +14648,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listAdminQaChunks: {
+        parameters: {
+            query?: {
+                limit?: number;
+                page?: number;
+                q?: string;
+                safetyLabel?: "safe" | "caution" | "blocked";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated QA corpus chunks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQaChunkListResponse"];
+                };
+            };
+        };
+    };
+    updateAdminQaChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminQaChunkRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated QA corpus chunk. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQaChunk"];
+                };
             };
         };
     };
@@ -21257,6 +21345,50 @@ export interface operations {
             };
         };
     };
+    getMealAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meal analysis resource. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealAnalysisResponse"];
+                };
+            };
+        };
+    };
+    analyzeMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meal analysis queued; resource is analyzing. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealAnalysisResponse"];
+                };
+            };
+        };
+    };
     listModelCatalogTemplates: {
         parameters: {
             query?: {
@@ -22866,97 +22998,6 @@ export interface operations {
             };
         };
     };
-    generateSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateSummaryRequest"];
-            };
-        };
-        responses: {
-            /** @description AI report summary resource. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummaryResponse"];
-                };
-            };
-        };
-    };
-    enqueueSummaryGeneration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnqueueSummaryGenerationRequest"];
-            };
-        };
-        responses: {
-            /** @description When a queue is configured, accepted with a `jobId` for polling; otherwise the summary is generated synchronously and returned. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummaryAsyncResponseData"];
-                };
-            };
-        };
-    };
-    generateSummaryStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    generateSummaryStream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateSummaryStreamRequest"];
-            };
-        };
-        responses: {
-            /** @description SSE stream of summary events. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummaryStreamResponse"];
-                };
-            };
-        };
-    };
     getSettings: {
         parameters: {
             query?: never;
@@ -23168,6 +23209,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionHistoryResponse"];
+                };
+            };
+        };
+    };
+    generateSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description AI report summary resource. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryResponse"];
+                };
+            };
+        };
+    };
+    enqueueSummaryGeneration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnqueueSummaryGenerationRequest"];
+            };
+        };
+        responses: {
+            /** @description When a queue is configured, accepted with a `jobId` for polling; otherwise the summary is generated synchronously and returned. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryAsyncResponseData"];
+                };
+            };
+        };
+    };
+    generateSummaryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    generateSummaryStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateSummaryStreamRequest"];
+            };
+        };
+        responses: {
+            /** @description SSE stream of summary events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryStreamResponse"];
                 };
             };
         };
