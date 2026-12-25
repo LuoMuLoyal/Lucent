@@ -13,7 +13,7 @@ export interface AccessLogEntry {
 
 /**
  * Builds one access-log entry per completed request. The Fastify route
- * pattern (e.g. `/api/v1/user/reports/summary/stream`) is preferred over the
+ * pattern (e.g. `/api/v1/user/summary/generate/stream`) is preferred over the
  * raw URL so entries aggregate cleanly; the raw URL is the fallback for
  * unmatched routes (404s), where Fastify reports no route pattern.
  * 5xx responses are logged at `error` level, everything else at `info`.

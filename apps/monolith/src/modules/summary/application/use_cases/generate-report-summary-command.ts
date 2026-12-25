@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   refineReportRangeDates,
   REPORT_SUPPORTED_RANGES,
-} from '../read_models/dashboard/report-dashboard-query.js';
+} from '../../../reports/index.js';
 
 /**
  * Report-summary request body fields. Same shape and custom-range rule as
@@ -33,7 +33,7 @@ const generateReportSummaryFields = z
   .superRefine(refineReportRangeDates);
 
 /**
- * Standard Schema (zod 4) for the `POST /reports/summary/generate*` bodies.
+ * Standard Schema (zod 4) for the `POST /summary/generate*` bodies.
  *
  * The former class-validator pipe instantiated the DTO class, so a POST with
  * no payload arrived as an empty object (empty scope). Nest hands an absent
@@ -46,7 +46,7 @@ export const generateReportSummarySchema = generateReportSummaryFields.default(
   {},
 );
 
-/** Strongly typed body of `POST /reports/summary/generate*`. */
+/** Strongly typed body of `POST /summary/generate*`. */
 export type GenerateReportSummaryDto = z.infer<
   typeof generateReportSummarySchema
 >;

@@ -3,14 +3,14 @@ import type { LlmConfig } from '../../../../config/services/llm.config.js';
 import {
   REPORT_RANGE_LAST_30_DAYS,
   REPORT_RANGE_LAST_7_DAYS,
-} from '../../application/read_models/dashboard/report-dashboard-query.js';
+} from '../../../reports/index.js';
 import type { ReportsAiSummaryContextService } from '../read_models/ai-summary/summary-context.js';
 import type { ReportsLlmSummaryCopyService } from '../services/summary-copy.js';
 import { LlmSafetyPolicyService } from '../../../../common/llm/safety/llm-safety-policy.service.js';
 import { ReportsAiSummaryService } from './generate-report-summary.js';
 import { okAsync } from '../../../../common/result/index.js';
-import type { ReportsComputationService } from '../../application/read_models/dashboard/dashboard-computation.js';
-import type { DashboardContextPort } from '../ports/dashboard.js';
+import type { ReportsComputationService } from '../../../reports/index.js';
+import type { DashboardContextPort } from '../../../reports/index.js';
 
 function modelGenerateSpy(service: ReportsAiSummaryService) {
   return vi.spyOn(

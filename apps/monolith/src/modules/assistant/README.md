@@ -488,7 +488,7 @@ Imports：Auth、LlmCommon、LlmRuntime、Medicines、UserSettings、
 UserHealthContext、DailyRecords、MedicineReminders。Port DI（ADR-0009）：
 `MEDICINE_REMINDER_READER`、`DAILY_RECORD_READER`、
 `DAILY_RECORD_CANDIDATE_GENERATOR`，以及类令牌 `DailyRecordReaderPort`
-（餐食 digest 的范围读）。Barrel 导出 `HistoricalAiSummaryService`（reports 消费）
+（餐食 digest 的范围读）。Barrel 导出 `HistoricalAiSummaryService`（summary 消费）
 与 `QaChunksAdminService`（admin 内容管理消费）。
 
 ## Tests

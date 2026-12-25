@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * SSE event-frame documentation schemas for
- * `POST /reports/summary/generate/stream`.
+ * `POST /summary/generate/stream`.
  *
  * The HTTP body of the stream endpoint itself is `text/event-stream`, not
  * JSON — these schemas document/type the JSON `data` payloads of the frames
@@ -20,7 +20,7 @@ export type ReportSummaryStreamSummaryDto = z.infer<
 >;
 
 /**
- * Parsed SSE event frame of `POST /reports/summary/generate/stream`.
+ * Parsed SSE event frame of `POST /summary/generate/stream`.
  * Documentation/typing only: event=summary => { summary }, event=result =>
  * ReportSummaryDataDto-like object, event=error => { type, title, detail,
  * code, retryable?, retryAfter?, status }, event=done => {}.

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { REPORT_SUPPORTED_RANGES } from './dashboard/report-dashboard-query.js';
+import { REPORT_SUPPORTED_RANGES } from '../../../reports/index.js';
 
 /**
  * AI report summary response schemas.
@@ -76,7 +76,7 @@ export const reportSummaryDataSchema = z.object({
 export type ReportSummaryDataDto = z.infer<typeof reportSummaryDataSchema>;
 
 /**
- * Response schema of `POST /reports/summary/generate` — wire-identical to
+ * Response schema of `POST /summary/generate` — wire-identical to
  * {@link reportSummaryDataSchema}. Replaces the former response class
  * `ReportSummaryResponseDto` (which extended `ReportSummaryDataDto` without
  * adding fields).
@@ -89,7 +89,7 @@ export type ReportSummaryResponseDto = z.infer<
 >;
 
 /**
- * Response schema of `POST /reports/summary/generate/async` — either a queued
+ * Response schema of `POST /summary/generate/async` — either a queued
  * `jobId` or the inline summary `result`. Replaces the former response class
  * `ReportSummaryAsyncResponseDto`.
  */

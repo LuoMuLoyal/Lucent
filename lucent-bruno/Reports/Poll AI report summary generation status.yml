@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/summary/generate/status/:jobId'
+  url: '{{baseUrl}}/api/v1/user/summary/generate/status/:jobId'
   params:
     - name: jobId
       value: ''
@@ -23,7 +23,7 @@ settings:
 examples:
   - name: 200 Response
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/summary/generate/status/:jobId'
+      url: '{{baseUrl}}/api/v1/user/summary/generate/status/:jobId'
       method: GET
       params:
         - name: jobId

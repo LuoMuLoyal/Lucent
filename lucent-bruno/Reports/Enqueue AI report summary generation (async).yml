@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/reports/summary/generate/async'
+  url: '{{baseUrl}}/api/v1/user/summary/generate/async'
   body:
     type: json
     data: |-
@@ -28,7 +28,7 @@ examples:
   - name: 201 Response
     description: When a queue is configured, accepted with a `jobId` for polling; otherwise the summary is generated synchronously and returned.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/summary/generate/async'
+      url: '{{baseUrl}}/api/v1/user/summary/generate/async'
       method: POST
       body:
         type: json

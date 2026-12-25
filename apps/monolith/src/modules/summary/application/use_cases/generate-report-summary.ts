@@ -9,11 +9,11 @@ import { LlmSafetyPolicyService } from '../../../../common/llm/safety/llm-safety
 import type { PromptCopy } from '../../../../common/index.js';
 import type { GenerateReportSummaryDto } from '../../application/use_cases/generate-report-summary-command.js';
 
-import { REPORT_DASHBOARD_CONTEXT } from '../ports/dashboard.js';
+import { REPORT_DASHBOARD_CONTEXT } from '../../../reports/index.js';
 import type {
   DashboardContextPort,
   ReportDashboardQuery,
-} from '../ports/dashboard.js';
+} from '../../../reports/index.js';
 import type { ReportSummaryDataDto } from '../../application/read_models/report-summary-response.js';
 import {
   ReportsAiSummaryContextService,
@@ -25,7 +25,7 @@ import {
   type SummaryGeneratorContract,
 } from '../ports/summary.js';
 import type { ReportSummaryStructuredOutput } from '../ports/report-summary-output.js';
-import { ReportsComputationService } from '../read_models/dashboard/dashboard-computation.js';
+import { ReportsComputationService } from '../../../reports/index.js';
 
 interface PreparedReportSummary {
   context: ReportsAiSummaryContext;

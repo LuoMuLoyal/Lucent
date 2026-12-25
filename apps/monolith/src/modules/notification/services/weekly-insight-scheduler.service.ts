@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../../../prisma/index.js';
 import { INotificationSender } from '../../notifications/index.js';
 import { PushDeliveryService } from '../../notifications/index.js';
-import { IReportSummaryReader } from '../../reports/index.js';
+import { IReportSummaryReader } from '../../summary/index.js';
 import { NotificationService } from './notification.service.js';
 
 const WEEKLY_INSIGHT_SOURCE = 'ai_weekly_insight';

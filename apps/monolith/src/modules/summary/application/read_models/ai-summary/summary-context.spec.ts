@@ -2,8 +2,8 @@ import { ReportsAiSummaryContextService } from './summary-context.js';
 import type {
   ReportDashboardComputed,
   ReportDashboardFacts,
-} from '../dashboard/metrics.types.js';
-import { REPORT_RANGE_LAST_7_DAYS } from '../../../application/read_models/dashboard/report-dashboard-query.js';
+} from '../../../../reports/index.js';
+import { REPORT_RANGE_LAST_7_DAYS } from '../../../../reports/index.js';
 
 describe('ReportsAiSummaryContextService', () => {
   const service = new ReportsAiSummaryContextService();

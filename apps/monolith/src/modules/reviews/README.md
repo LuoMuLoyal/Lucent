@@ -14,7 +14,7 @@ x-lucent-owner: backend
 # reviews
 
 按健康事件窗口组装回顾读模型：当前事件、历史列表与单事件回顾。
-仪表盘与 AI 周期摘要归 `reports`。
+仪表盘归 `reports`，AI 周期摘要归 `summary`。
 
 ## 边界
 

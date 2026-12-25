@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/reports/summary/generate'
+  url: '{{baseUrl}}/api/v1/user/summary/generate'
   body:
     type: json
     data: |-
@@ -28,7 +28,7 @@ examples:
   - name: 200 Response
     description: AI report summary resource.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/summary/generate'
+      url: '{{baseUrl}}/api/v1/user/summary/generate'
       method: POST
       body:
         type: json

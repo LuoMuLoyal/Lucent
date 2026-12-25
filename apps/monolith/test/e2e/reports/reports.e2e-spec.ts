@@ -15,8 +15,8 @@ import type {
 } from '../../helpers/e2e-helpers.js';
 
 const DASHBOARD_PATH = '/api/v1/user/reports/dashboard';
-const SUMMARY_GENERATE_PATH = '/api/v1/user/reports/summary/generate';
-const SUMMARY_STREAM_PATH = '/api/v1/user/reports/summary/generate/stream';
+const SUMMARY_GENERATE_PATH = '/api/v1/user/summary/generate';
+const SUMMARY_STREAM_PATH = '/api/v1/user/summary/generate/stream';
 const CLINIC_PREVIEW_PATH = '/api/v1/user/clinic/preview';
 const CLINIC_SHARE_PATH = '/api/v1/user/clinic/share';
 const CLINIC_SHARES_PATH = '/api/v1/user/clinic/shares';
@@ -119,10 +119,10 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('POST /api/v1/user/reports/summary/generate', () => {
+  describe('POST /api/v1/user/summary/generate', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer())
-        .post('/api/v1/user/reports/summary/generate')
+        .post('/api/v1/user/summary/generate')
         .expect(401);
     });
 
@@ -163,7 +163,7 @@ describe('Reports API (e2e)', () => {
 
   // ── Summary Generate Stream (SSE) ──────────────────────────
 
-  describe('POST /api/v1/user/reports/summary/generate/stream', () => {
+  describe('POST /api/v1/user/summary/generate/stream', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer()).post(SUMMARY_STREAM_PATH).expect(401);
     });

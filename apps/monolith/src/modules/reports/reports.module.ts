@@ -1,30 +1,15 @@
 import { Module } from '@nestjs/common';
-import { AssistantModule } from '../assistant/assistant.module.js';
 import { RecordModule } from '../record/record.module.js';
 import { EventsModule } from '../events/events.module.js';
-import { LlmCommonModule } from '../../common/index.js';
-import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { SafetyModule } from '../safety/safety.module.js';
 import { DoseModule } from '../dose/dose.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { ContextModule } from '../context/context.module.js';
 import { ReminderModule } from '../reminder/reminder.module.js';
 import { ProductModule } from '../product/product.module.js';
-import { ReportsAiSummaryContextService } from './application/read_models/ai-summary/summary-context.js';
-
-import { ReportsLlmSummaryCopyService } from './application/services/summary-copy.js';
-
-import { ReportsAiSummaryGeneratorService } from './infrastructure/llm/summary-generator.js';
-
-import { ReportsAiSummaryService } from './application/use_cases/generate-report-summary.js';
-
-import { ReportSummaryQueueService } from './adapters/queue/summary.js';
 import { ReportsComputationService } from './application/read_models/dashboard/dashboard-computation.js';
-
 import { ReportsContextService } from './adapters/acl/dashboard-context.js';
-
 import { ReportsPresenterService } from './application/read_models/dashboard/dashboard-presenter.js';
-
 import { ReportsService } from './application/use_cases/get-dashboard.js';
 import { RecordInsightFeedbackUseCase } from './application/use_cases/record-insight-feedback.js';
 import { ReportInsightFeedbackStore } from './application/ports/insight-feedback.js';
@@ -32,15 +17,10 @@ import { PrismaReportInsightFeedbackStore } from './infrastructure/persistence/i
 import { ReportsCacheInvalidationQueueService } from './adapters/queue/cache-invalidation.js';
 import { REPORTS_CACHE_INVALIDATION } from './application/ports/cache-invalidation-events.js';
 import { ReportsController } from './adapters/http/controllers/reports.controller.js';
-import { IReportSummaryReader } from './application/ports/report-summary-reader.js';
 import { REPORT_DASHBOARD_CONTEXT } from './application/ports/dashboard.js';
-import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
 
 @Module({
   imports: [
-    LlmRuntimeModule,
-    LlmCommonModule,
-    AssistantModule,
     RecordModule,
     EventsModule,
     SafetyModule,
@@ -52,11 +32,6 @@ import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
   ],
   controllers: [ReportsController],
   providers: [
-    ReportsAiSummaryContextService,
-    ReportsLlmSummaryCopyService,
-    ReportsAiSummaryGeneratorService,
-    ReportsAiSummaryService,
-    ReportSummaryQueueService,
     ReportsComputationService,
     ReportsContextService,
     ReportsPresenterService,
@@ -76,13 +51,11 @@ import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
       provide: REPORT_DASHBOARD_CONTEXT,
       useExisting: ReportsContextService,
     },
-    {
-      provide: REPORT_SUMMARY_GENERATOR,
-      useExisting: ReportsAiSummaryGeneratorService,
-    },
-    { provide: IReportSummaryReader, useExisting: ReportsAiSummaryService },
   ],
-
-  exports: [ReportsService, ReportsAiSummaryService, IReportSummaryReader],
+  exports: [
+    ReportsService,
+    ReportsComputationService,
+    REPORT_DASHBOARD_CONTEXT,
+  ],
 })
 export class ReportsModule {}
