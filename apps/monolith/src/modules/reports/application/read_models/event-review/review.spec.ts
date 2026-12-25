@@ -3,11 +3,11 @@ import { err, ok } from '../../../../../common/result/index.js';
 import {
   RecordKind,
   DoseLogStatus,
-  HealthEventKind,
-  HealthEventOutcome,
-  HealthEventStatus,
+  EventKind,
+  EventOutcome,
+  EventStatus,
 } from '#generated/prisma/client.js';
-import type { HealthEventsOwnershipService } from '../../../../health-events/index.js';
+import type { EventsOwnershipService } from '../../../../events/index.js';
 import type { DailyRecordReaderPort } from '../../../../record/index.js';
 import type { DoseLogEntryReaderPort } from '../../../../dose/index.js';
 import type { MedicineRiskCheckService } from '../../../../safety/index.js';
@@ -28,8 +28,8 @@ function activeEventFixture() {
     id: 'evt-active',
     userId: USER_ID,
     title: '头痛观察',
-    kind: HealthEventKind.symptom,
-    status: HealthEventStatus.active,
+    kind: EventKind.symptom,
+    status: EventStatus.active,
     startedAt: STARTED_AT,
     endedAt: null,
     outcome: null,
@@ -43,20 +43,20 @@ function endedEventFixture() {
   return {
     ...activeEventFixture(),
     id: 'evt-ended',
-    status: HealthEventStatus.ended,
+    status: EventStatus.ended,
     endedAt: new Date('2026-08-10T20:00:00.000Z'),
-    outcome: HealthEventOutcome.improved,
+    outcome: EventOutcome.improved,
   };
 }
 
 function checkInFixture(
   date: Date,
-  outcome: HealthEventOutcome,
+  outcome: EventOutcome,
 ): {
   id: string;
   eventId: string;
   date: Date;
-  outcome: HealthEventOutcome;
+  outcome: EventOutcome;
   createdAt: Date;
   updatedAt: Date;
 } {
@@ -129,7 +129,7 @@ function buildService() {
     getRecords: vi.fn().mockResolvedValue({ static: null, llm: null }),
   };
   const service = new EventReviewService(
-    ownership as unknown as HealthEventsOwnershipService,
+    ownership as unknown as EventsOwnershipService,
     dailyRecordReader as unknown as DailyRecordReaderPort,
     doseLogReader as unknown as DoseLogEntryReaderPort,
     new EventReviewFactsService(),
@@ -157,7 +157,7 @@ describe('EventReviewService', () => {
         id: 'ci-1',
         eventId: 'evt-active',
         date: new Date('2026-08-13T00:00:00.000Z'),
-        outcome: HealthEventOutcome.unchanged,
+        outcome: EventOutcome.unchanged,
         createdAt: new Date('2026-08-13T09:00:00.000Z'),
         updatedAt: new Date('2026-08-13T09:30:00.000Z'),
       });
@@ -169,15 +169,15 @@ describe('EventReviewService', () => {
       ownership.findCheckIns.mockResolvedValue([
         checkInFixture(
           new Date('2026-08-10T00:00:00.000Z'),
-          HealthEventOutcome.worsened,
+          EventOutcome.worsened,
         ),
         checkInFixture(
           new Date('2026-08-11T00:00:00.000Z'),
-          HealthEventOutcome.unchanged,
+          EventOutcome.unchanged,
         ),
         checkInFixture(
           new Date('2026-08-13T00:00:00.000Z'),
-          HealthEventOutcome.unchanged,
+          EventOutcome.unchanged,
         ),
       ]);
       dailyRecordReader.listFactsInRange.mockResolvedValue([
@@ -203,9 +203,9 @@ describe('EventReviewService', () => {
 
       expect(review.event).toEqual({
         id: 'evt-active',
-        kind: HealthEventKind.symptom,
+        kind: EventKind.symptom,
         title: '头痛观察',
-        status: HealthEventStatus.active,
+        status: EventStatus.active,
         startedAt: '2026-08-01T08:00:00.000Z',
         endedAt: null,
         outcome: null,
@@ -216,7 +216,7 @@ describe('EventReviewService', () => {
         facts: {
           code: 'health_event',
           arguments: {
-            kind: HealthEventKind.symptom,
+            kind: EventKind.symptom,
             title: '头痛观察',
             startedAt: '2026-08-01T08:00:00.000Z',
             medicineIds: ['med-1'],
@@ -232,8 +232,8 @@ describe('EventReviewService', () => {
           arguments: {
             checkIns: {
               direction: 'improved',
-              fromOutcome: HealthEventOutcome.worsened,
-              toOutcome: HealthEventOutcome.unchanged,
+              fromOutcome: EventOutcome.worsened,
+              toOutcome: EventOutcome.unchanged,
               firstDate: '2026-08-10',
               lastDate: '2026-08-13',
               count: 3,
@@ -248,9 +248,9 @@ describe('EventReviewService', () => {
           arguments: {
             doseSlots: { confirmed: 1, skipped: 0, unconfirmed: 1 },
             checkIns: [
-              { date: '2026-08-10', outcome: HealthEventOutcome.worsened },
-              { date: '2026-08-11', outcome: HealthEventOutcome.unchanged },
-              { date: '2026-08-13', outcome: HealthEventOutcome.unchanged },
+              { date: '2026-08-10', outcome: EventOutcome.worsened },
+              { date: '2026-08-11', outcome: EventOutcome.unchanged },
+              { date: '2026-08-13', outcome: EventOutcome.unchanged },
             ],
           },
         },
@@ -275,7 +275,7 @@ describe('EventReviewService', () => {
       });
       expect(review.coverage.checkIns.todayCheckIn).toEqual({
         date: '2026-08-13',
-        outcome: HealthEventOutcome.unchanged,
+        outcome: EventOutcome.unchanged,
         updatedAt: '2026-08-13T09:30:00.000Z',
       });
       expect(review.coverage.records).toMatchObject({
@@ -349,11 +349,11 @@ describe('EventReviewService', () => {
       ownership.findCheckIns.mockResolvedValue([
         checkInFixture(
           new Date('2026-08-08T00:00:00.000Z'),
-          HealthEventOutcome.unchanged,
+          EventOutcome.unchanged,
         ),
         checkInFixture(
           new Date('2026-08-10T00:00:00.000Z'),
-          HealthEventOutcome.improved,
+          EventOutcome.improved,
         ),
       ]);
 
@@ -361,9 +361,9 @@ describe('EventReviewService', () => {
 
       expect(review.event).toMatchObject({
         id: 'evt-ended',
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         endedAt: '2026-08-10T20:00:00.000Z',
-        outcome: HealthEventOutcome.improved,
+        outcome: EventOutcome.improved,
       });
       expect(review.sections.keyChanges).toEqual({
         state: 'available',
@@ -372,8 +372,8 @@ describe('EventReviewService', () => {
           arguments: {
             checkIns: {
               direction: 'improved',
-              fromOutcome: HealthEventOutcome.unchanged,
-              toOutcome: HealthEventOutcome.improved,
+              fromOutcome: EventOutcome.unchanged,
+              toOutcome: EventOutcome.improved,
               firstDate: '2026-08-08',
               lastDate: '2026-08-10',
               count: 2,
@@ -385,7 +385,7 @@ describe('EventReviewService', () => {
         state: 'available',
         facts: {
           code: 'event_ended',
-          arguments: { outcome: HealthEventOutcome.improved },
+          arguments: { outcome: EventOutcome.improved },
         },
       });
       expect(review.sections.completedActions).toEqual({
@@ -395,8 +395,8 @@ describe('EventReviewService', () => {
           arguments: {
             doseSlots: { confirmed: 0, skipped: 0, unconfirmed: 0 },
             checkIns: [
-              { date: '2026-08-08', outcome: HealthEventOutcome.unchanged },
-              { date: '2026-08-10', outcome: HealthEventOutcome.improved },
+              { date: '2026-08-08', outcome: EventOutcome.unchanged },
+              { date: '2026-08-10', outcome: EventOutcome.improved },
             ],
           },
         },
@@ -441,7 +441,7 @@ describe('EventReviewService', () => {
         facts: {
           code: 'health_event',
           arguments: {
-            kind: HealthEventKind.symptom,
+            kind: EventKind.symptom,
             title: '头痛观察',
             startedAt: '2026-08-01T08:00:00.000Z',
             medicineIds: ['med-1'],
@@ -756,12 +756,12 @@ describe('EventReviewService', () => {
 
       expect(review).not.toBeNull();
       expect(review?.event.id).toBe('evt-ended');
-      expect(review?.event.status).toBe(HealthEventStatus.ended);
+      expect(review?.event.status).toBe(EventStatus.ended);
       expect(review?.sections.nextStep).toEqual({
         state: 'available',
         facts: {
           code: 'event_ended',
-          arguments: { outcome: HealthEventOutcome.improved },
+          arguments: { outcome: EventOutcome.improved },
         },
       });
       expect(ownership.ensureOwnedByUser).toHaveBeenCalledWith(
@@ -814,7 +814,7 @@ describe('EventReviewService', () => {
         });
 
       const firstPage = await service.list(USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         limit: 2,
       });
 
@@ -825,13 +825,13 @@ describe('EventReviewService', () => {
       expect(firstPage.total).toBe(3);
       expect(firstPage.nextCursor).toBe('2026-08-05T08:00:00.000Z|evt-2');
       expect(ownership.findPageByUser).toHaveBeenNthCalledWith(1, USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         cursor: null,
         limit: 2,
       });
 
       const secondPage = await service.list(USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         ...(firstPage.nextCursor == null
           ? {}
           : { cursor: firstPage.nextCursor }),
@@ -842,7 +842,7 @@ describe('EventReviewService', () => {
       expect(secondPage.total).toBe(3);
       expect(secondPage.nextCursor).toBeNull();
       expect(ownership.findPageByUser).toHaveBeenNthCalledWith(2, USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         cursor: {
           startedAt: new Date('2026-08-05T08:00:00.000Z'),
           id: 'evt-2',
@@ -878,7 +878,7 @@ describe('EventReviewService', () => {
         });
 
       const firstPage = await service.list(USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         limit: 2,
       });
 
@@ -889,7 +889,7 @@ describe('EventReviewService', () => {
       expect(firstPage.nextCursor).toBe('2026-08-05T08:00:00.000Z|evt-a');
 
       const secondPage = await service.list(USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         ...(firstPage.nextCursor == null
           ? {}
           : { cursor: firstPage.nextCursor }),
@@ -900,7 +900,7 @@ describe('EventReviewService', () => {
       expect(secondPage.total).toBe(3);
       expect(secondPage.nextCursor).toBeNull();
       expect(ownership.findPageByUser).toHaveBeenNthCalledWith(2, USER_ID, {
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         cursor: { startedAt: sharedStartedAt, id: 'evt-a' },
         limit: 2,
       });

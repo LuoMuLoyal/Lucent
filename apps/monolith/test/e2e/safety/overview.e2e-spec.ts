@@ -8,7 +8,7 @@ import request from 'supertest';
 import { AppModule } from '../../../src/app.module.js';
 import { setupApp } from '../../../src/setup-app.js';
 import { PrismaService } from '../../../src/prisma/index.js';
-import { HealthEventKind, MedicineSource } from '#generated/prisma/client.js';
+import { EventKind, MedicineSource } from '#generated/prisma/client.js';
 import { ConfigKey } from '../../../src/config/env/config-keys.enum.js';
 import {
   bearer,
@@ -196,11 +196,11 @@ describe('Medication Overview API (e2e)', () => {
   it('groups medicines by the health event that links them', async () => {
     // 有事件关联的条目按事件分组；这是全景区别于条目列表的关键——
     // 它回答「这几个药是同一个病程开的，还是不同时期自己加的」。
-    const event = await prisma.healthEvent.create({
+    const event = await prisma.event.create({
       data: {
         userId: user.id,
         title: 'Flu',
-        kind: HealthEventKind.symptom,
+        kind: EventKind.symptom,
         startedAt: new Date('2026-10-01'),
       },
     });
@@ -212,7 +212,7 @@ describe('Medication Overview API (e2e)', () => {
         isCurrent: true,
       },
     });
-    await prisma.healthEventMedicine.create({
+    await prisma.eventMedicine.create({
       data: { eventId: event.id, currentMedicineId: linked.id },
     });
 

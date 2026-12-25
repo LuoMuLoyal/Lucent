@@ -19,7 +19,7 @@ const REASON_CODES: Readonly<Record<string, MaterializationReasonCode>> = {
   'reminder.changed': 'reminder_changed',
   'context.changed': 'context_changed',
   'settings.changed': 'settings_changed',
-  'health-event.changed': 'health_event_changed',
+  'event.changed': 'event_changed',
 };
 
 /** Events whose change also invalidates the per-user baseline cache. */
@@ -134,7 +134,7 @@ export class RecomputeEventTriggerService {
    * a recompute. Mirrors the guard the old recompute listener applied.
    */
   private shouldRecompute(data: DomainEventJobData): boolean {
-    if (data.eventType !== 'health-event.changed') {
+    if (data.eventType !== 'event.changed') {
       return true;
     }
     return !(data['change'] === 'check-in' && data['kind'] === 'other');

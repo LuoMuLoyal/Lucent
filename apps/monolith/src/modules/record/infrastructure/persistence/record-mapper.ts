@@ -34,7 +34,7 @@ export function toRecordRow(row: RecordDbRow): RecordRow {
   return {
     id: row.id,
     userId: row.userId,
-    healthEventId: row.healthEventId,
+    eventId: row.eventId,
     kind: asDailyRecordKind(row.kind) ?? 'note',
     occurredAt: row.occurredAt,
     occurredTime: row.occurredTime,

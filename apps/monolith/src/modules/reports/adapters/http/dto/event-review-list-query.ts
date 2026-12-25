@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { HealthEventStatus } from '#generated/prisma/client.js';
+import { EventStatus } from '#generated/prisma/client.js';
 
 /**
  * Standard Schema (zod 4) for the `GET /reports/reviews` query parameters.
  *
  * Replaces the former class-validator DTO:
  * - `@IsOptional` → `.optional()` (absent keys stay `undefined`);
- * - `@IsEnum(HealthEventStatus)` → `z.enum(HealthEventStatus)` (zod 4 merges
+ * - `@IsEnum(EventStatus)` → `z.enum(EventStatus)` (zod 4 merges
  *   native-enum handling into `z.enum`; Prisma exports the enum as a const
  *   object whose values equal its keys);
  * - `@Type(() => Number)` + `@IsInt` + `@Min(1)` + `@Max(100)` →
@@ -23,7 +23,7 @@ import { HealthEventStatus } from '#generated/prisma/client.js';
 export const eventReviewListQuerySchema = z
   .object({
     status: z
-      .enum(HealthEventStatus)
+      .enum(EventStatus)
       .describe('Filter events by status. No time range is required.')
       .optional(),
     cursor: z

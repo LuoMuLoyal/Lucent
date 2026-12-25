@@ -33,7 +33,7 @@ const recordAttachmentSchema = z.object({
 const dailyRecordSchema = z.object({
   id: z.string().describe('Record id.'),
   kind: z.string().describe('Record kind.'),
-  healthEventId: z.string().nullable().describe('Linked health event id.'),
+  eventId: z.string().nullable().describe('Linked health event id.'),
   occurredAt: z.string().describe('Occurred date (YYYY-MM-DD).'),
   occurredTime: z.string().nullable().describe('Occurred time (HH:mm).'),
   title: z.string().nullable().describe('Record title.'),
@@ -92,7 +92,7 @@ const reminderSchema = z.object({
 
 const doseLogSchema = z.object({
   id: z.string().describe('Dose log id.'),
-  healthEventId: z.string().nullable().describe('Linked health event id.'),
+  eventId: z.string().nullable().describe('Linked health event id.'),
   currentMedicineId: z
     .string()
     .nullable()
@@ -117,7 +117,7 @@ const checkInSchema = z.object({
   updatedAt: z.string().describe('Update time (ISO 8601).'),
 });
 
-const healthEventSchema = z.object({
+const eventSchema = z.object({
   id: z.string().describe('Health event id.'),
   title: z.string().describe('Event title.'),
   kind: z.string().describe('Event kind.'),
@@ -182,8 +182,8 @@ const userDataExportShape = z
     doseLogs: z
       .array(doseLogSchema)
       .describe('All non-deleted medication dose logs.'),
-    healthEvents: z
-      .array(healthEventSchema)
+    events: z
+      .array(eventSchema)
       .describe('All non-deleted health events with check-ins.'),
     settings: settingsSchema.describe(
       'User settings and assistant preferences.',

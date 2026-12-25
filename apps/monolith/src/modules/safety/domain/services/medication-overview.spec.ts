@@ -20,7 +20,7 @@ function fact(overrides: Partial<MedicationFact> = {}): MedicationFact {
     displayName: '药品 A',
     drugbankId: 'DB00001',
     ingredientKeys: ['ibuprofen'],
-    healthEventIds: [],
+    eventIds: [],
     ...overrides,
   };
 }
@@ -124,9 +124,9 @@ describe('findDuplicateIngredients', () => {
 describe('groupBySource', () => {
   it('groups by health event and buckets unattributed entries separately', () => {
     const groups = groupBySource([
-      fact({ entryId: 'e1', healthEventIds: ['event-a'], displayName: 'A' }),
-      fact({ entryId: 'e2', healthEventIds: ['event-a'], displayName: 'B' }),
-      fact({ entryId: 'e3', healthEventIds: [], displayName: 'C' }),
+      fact({ entryId: 'e1', eventIds: ['event-a'], displayName: 'A' }),
+      fact({ entryId: 'e2', eventIds: ['event-a'], displayName: 'B' }),
+      fact({ entryId: 'e3', eventIds: [], displayName: 'C' }),
     ]);
 
     expect(groups).toEqual([
@@ -136,15 +136,15 @@ describe('groupBySource', () => {
   });
 
   it('counts one entry under each event it belongs to', () => {
-    // HealthEventMedicine 是多对多：一个药可以同时挂在两条病程下。
+    // EventMedicine 是多对多：一个药可以同时挂在两条病程下。
     // 用单值字段会把这个「同时属于两个病程」的信号掩盖掉。
     const groups = groupBySource([
       fact({
         entryId: 'e1',
-        healthEventIds: ['event-a', 'event-b'],
+        eventIds: ['event-a', 'event-b'],
         displayName: 'A',
       }),
-      fact({ entryId: 'e2', healthEventIds: ['event-b'], displayName: 'B' }),
+      fact({ entryId: 'e2', eventIds: ['event-b'], displayName: 'B' }),
     ]);
 
     expect(groups).toEqual([
@@ -155,9 +155,9 @@ describe('groupBySource', () => {
 
   it('sorts by count descending', () => {
     const groups = groupBySource([
-      fact({ entryId: 'e1', healthEventIds: [] }),
-      fact({ entryId: 'e2', healthEventIds: ['event-a'] }),
-      fact({ entryId: 'e3', healthEventIds: ['event-a'] }),
+      fact({ entryId: 'e1', eventIds: [] }),
+      fact({ entryId: 'e2', eventIds: ['event-a'] }),
+      fact({ entryId: 'e3', eventIds: ['event-a'] }),
     ]);
 
     expect(groups[0]?.source).toBe('event-a');

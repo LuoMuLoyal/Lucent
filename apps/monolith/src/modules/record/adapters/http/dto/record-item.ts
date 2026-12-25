@@ -19,7 +19,7 @@ import { dailyRecordAttachmentSchema } from './record-attachment.js';
 export const dailyRecordItemSchema = z.object({
   id: z.string().describe('Record id.'),
   kind: z.enum(RecordKind),
-  healthEventId: z.string().describe('Linked health event id.').nullable(),
+  eventId: z.string().describe('Linked health event id.').nullable(),
   occurredAt: z.string().describe('Date in YYYY-MM-DD format.'),
   occurredTime: z
     .string()

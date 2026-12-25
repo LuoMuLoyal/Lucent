@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RecordKind, HealthEventOutcome } from '#generated/prisma/client.js';
+import { RecordKind, EventOutcome } from '#generated/prisma/client.js';
 import {
   formatDateOnly,
   summarizeWaterMetrics,
@@ -11,7 +11,7 @@ import { compactFactArguments } from './fact-arguments.js';
 /** Check-in rows ordered by date ascending within the event window. */
 export interface ReviewChangeCheckIn {
   date: Date;
-  outcome: HealthEventOutcome;
+  outcome: EventOutcome;
 }
 
 /** Daily-record facts inside the event window (reader-port shape). */
@@ -32,8 +32,8 @@ export interface ReviewChangeFacts {
 /** Factual outcome trend between the first and last check-in. */
 export interface ReviewOutcomeTrend {
   direction: 'improved' | 'unchanged' | 'worsened';
-  fromOutcome: HealthEventOutcome;
-  toOutcome: HealthEventOutcome;
+  fromOutcome: EventOutcome;
+  toOutcome: EventOutcome;
   firstDate: string;
   lastDate: string;
   count: number;
@@ -52,7 +52,7 @@ export interface ReviewNumericTrend {
   observedDays: number;
 }
 
-const OUTCOME_RANK: Record<HealthEventOutcome, number> = {
+const OUTCOME_RANK: Record<EventOutcome, number> = {
   worsened: 0,
   unchanged: 1,
   improved: 2,

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import {
-  HealthEventKind,
-  HealthEventOutcome,
-  HealthEventStatus,
+  EventKind,
+  EventOutcome,
+  EventStatus,
 } from '#generated/prisma/client.js';
 
 /**
@@ -88,15 +88,15 @@ export type EventReviewSectionsDto = z.infer<typeof eventReviewSectionsSchema>;
 /** Replaces `EventReviewEventDto`. */
 export const eventReviewEventSchema = z.object({
   id: z.string(),
-  kind: z.enum(HealthEventKind),
+  kind: z.enum(EventKind),
   title: z.string(),
-  status: z.enum(HealthEventStatus),
+  status: z.enum(EventStatus),
   startedAt: z.string().describe('Start time in ISO 8601 format.'),
   endedAt: z
     .string()
     .nullable()
     .describe('End time in ISO 8601 format, or null while active.'),
-  outcome: z.enum(HealthEventOutcome).nullable(),
+  outcome: z.enum(EventOutcome).nullable(),
   currentMedicineIds: z.array(z.string()),
 });
 
@@ -106,7 +106,7 @@ export type EventReviewEventDto = z.infer<typeof eventReviewEventSchema>;
 /** Replaces `EventReviewTodayCheckInDto`. */
 export const eventReviewTodayCheckInSchema = z.object({
   date: z.string().describe('Calendar date in YYYY-MM-DD format.'),
-  outcome: z.enum(HealthEventOutcome),
+  outcome: z.enum(EventOutcome),
   updatedAt: z.string().describe('Last update time in ISO 8601 format.'),
 });
 

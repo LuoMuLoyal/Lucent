@@ -1,0 +1,120 @@
+import { Injectable } from '@nestjs/common';
+import {
+  DEFAULT_USER_TIMEZONE,
+  formatDateOnlyInTimezone,
+  now,
+} from '../../../../common/index.js';
+import type {
+  DomainFailure,
+  ResultAsync,
+} from '../../../../common/result/index.js';
+import { EventsService } from '../use_cases/events.js';
+import {
+  EventRepositoryPort,
+  type EventCheckInRecord,
+  type EventCoverageRecord,
+  type EventPage,
+  type EventPageQuery,
+  type EventRecord,
+} from '../ports/events.js';
+
+/**
+ * Cross-module ownership + read façade for health-event data (ADR-0009).
+ * Write paths and the business service stay inside the module; consumers
+ * reach the repository reads (already filtered by `userId` and
+ * `deletedAt: null`) through the exported read-only methods below.
+ *
+ * `ensureOwnedByUser` / `ensureActiveOwnedByUser` expose the events service's
+ * `ResultAsync` directly so out-of-scope consumers (reports, medicine-dose-
+ * logs, record) keep the owning context's failure values without a throwing
+ * shim. Consumers decide how their own boundary folds a failure.
+ */
+@Injectable()
+export class EventsOwnershipService {
+  constructor(
+    private readonly eventsService: EventsService,
+    private readonly repository: EventRepositoryPort,
+  ) {}
+
+  ensureOwnedByUser(
+    userId: string,
+    eventId: string,
+  ): ResultAsync<EventRecord, DomainFailure> {
+    return this.eventsService.ensureOwnedByUser(userId, eventId);
+  }
+
+  ensureActiveOwnedByUser(
+    userId: string,
+    eventId: string,
+  ): ResultAsync<EventRecord, DomainFailure> {
+    return this.eventsService.ensureActiveOwnedByUser(userId, eventId);
+  }
+
+  /** Read-only: the user's active event, or null when none exists. */
+  findActive(userId: string): Promise<EventRecord | null> {
+    return this.repository.findActiveByUserId(userId);
+  }
+
+  /**
+   * Read-only: the user's most recently started ended event, or null when
+   * none exists. Backed by a targeted repository query instead of an
+   * in-memory filter over the full event list.
+   */
+  findMostRecentEnded(userId: string): Promise<EventRecord | null> {
+    return this.repository.findMostRecentEndedByUserId(userId);
+  }
+
+  /** Read-only: all of the user's non-deleted events, newest started first. */
+  findManyByUser(userId: string): Promise<EventRecord[]> {
+    return this.repository.findManyByUserId(userId);
+  }
+
+  /**
+   * Read-only: one page of the user's non-deleted events, newest started
+   * first, with the total matching the status filter and a has-more probe.
+   */
+  findPageByUser(userId: string, query: EventPageQuery): Promise<EventPage> {
+    return this.repository.findPageByUserId(userId, query);
+  }
+
+  /**
+   * Read-only: the event's check-ins ordered by date ascending (used by the
+   * review changes/actions sections).
+   */
+  findCheckIns(userId: string, eventId: string): Promise<EventCheckInRecord[]> {
+    return this.repository.findCheckIns(userId, eventId);
+  }
+
+  /**
+   * Read-only: the user's profile timezone, or null when unset. Exposed so
+   * consumers can align calendar-day window boundaries (e.g. the event
+   * review start day) with the user's local date.
+   */
+  findUserTimezone(userId: string): Promise<string | null> {
+    return this.repository.findUserTimezone(userId);
+  }
+
+  /**
+   * Read-only: the event's check-in for today in the user's timezone, or
+   * null when the event has no check-in today.
+   */
+  async findTodayCheckIn(
+    userId: string,
+    eventId: string,
+  ): Promise<EventCheckInRecord | null> {
+    const timezone = await this.repository.findUserTimezone(userId);
+    const today = formatDateOnlyInTimezone(
+      now(),
+      timezone ?? DEFAULT_USER_TIMEZONE,
+    );
+    return this.repository.findCheckIn(userId, eventId, today);
+  }
+
+  /** Read-only: the event's check-in coverage summary. */
+  findCheckInCoverage(
+    userId: string,
+    eventId: string,
+  ): Promise<EventCoverageRecord> {
+    return this.repository.findCheckInCoverage(userId, eventId);
+  }
+}

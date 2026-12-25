@@ -1,4 +1,4 @@
-import { DoseLogStatus, HealthEventOutcome } from '#generated/prisma/client.js';
+import { DoseLogStatus, EventOutcome } from '#generated/prisma/client.js';
 import {
   EventReviewActionsService,
   type ReviewActionCheckIn,
@@ -22,7 +22,7 @@ function doseLog(
   };
 }
 
-function checkIn(date: Date, outcome: HealthEventOutcome): ReviewActionCheckIn {
+function checkIn(date: Date, outcome: EventOutcome): ReviewActionCheckIn {
   return { date, outcome };
 }
 
@@ -54,8 +54,8 @@ describe('EventReviewActionsService', () => {
         }),
       ],
       checkIns: [
-        checkIn(DAY_05, HealthEventOutcome.worsened),
-        checkIn(DAY_06, HealthEventOutcome.unchanged),
+        checkIn(DAY_05, EventOutcome.worsened),
+        checkIn(DAY_06, EventOutcome.unchanged),
       ],
     };
 
@@ -66,8 +66,8 @@ describe('EventReviewActionsService', () => {
         arguments: {
           doseSlots: { confirmed: 3, skipped: 1, unconfirmed: 1 },
           checkIns: [
-            { date: '2026-08-05', outcome: HealthEventOutcome.worsened },
-            { date: '2026-08-06', outcome: HealthEventOutcome.unchanged },
+            { date: '2026-08-05', outcome: EventOutcome.worsened },
+            { date: '2026-08-06', outcome: EventOutcome.unchanged },
           ],
         },
       },
@@ -180,7 +180,7 @@ describe('EventReviewActionsService', () => {
     const service = buildService();
     const input: ReviewActionFacts = {
       doseLogs: [],
-      checkIns: [checkIn(DAY_05, HealthEventOutcome.unchanged)],
+      checkIns: [checkIn(DAY_05, EventOutcome.unchanged)],
     };
 
     expect(service.build(input)).toEqual({
@@ -189,9 +189,7 @@ describe('EventReviewActionsService', () => {
         code: 'completed_actions',
         arguments: {
           doseSlots: { confirmed: 0, skipped: 0, unconfirmed: 0 },
-          checkIns: [
-            { date: '2026-08-05', outcome: HealthEventOutcome.unchanged },
-          ],
+          checkIns: [{ date: '2026-08-05', outcome: EventOutcome.unchanged }],
         },
       },
     });

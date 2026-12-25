@@ -8,7 +8,7 @@ import { AssistantQaChunksRepository } from './infrastructure/persistence/qa-chu
  * Content-admin capability of the assistant context, split out of
  * `AssistantModule` on purpose.
  *
- * `AssistantModule` imports `RecordModule` → `HealthEventsModule` →
+ * `AssistantModule` imports `RecordModule` → `EventsModule` →
  * `ProductModule` → `AdminModule`. The admin console is the only
  * consumer of the QA-corpus editorial surface, so registering it in
  * `AssistantModule` made `admin` import a graph that imports `admin` back —

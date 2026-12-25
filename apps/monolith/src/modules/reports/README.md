@@ -115,7 +115,7 @@ x-lucent-owner: backend
 ## Dependencies
 
 - 引用：`assistant`（`HistoricalAiSummaryService` 历史摘要）、
-  `record`、`health-events`、`medicines`、`dose`、
+  `record`、`events`、`medicines`、`dose`、
   `settings`、`context`、`product`、
   LlmRuntime/LlmCommon、`export`（PDF 绘制工具）。
 - 被引用：`notification`（经 `IReportSummaryReader` 生成周报洞察）、

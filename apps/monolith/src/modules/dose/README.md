@@ -24,11 +24,11 @@ x-lucent-owner: backend
 - 管:剂量日志 CRUD、按提醒的日志查询、`GET /dose/stats` 当日已到期槽位统计
   (`ObservedMetric` 口径 + 明细分计数)、`dose-log.changed` 领域事件发布。
 - 不管:提醒计划与推送调度(reminder);健康事件上下文(经 ACL 端口
-  向 `HealthEventsModule` 校验,不直接依赖其服务)。
+  向 `EventsModule` 校验,不直接依赖其服务)。
 
 ## 依赖方向
 
-- imports:`HealthEventsModule`(经 `adapters/acl` 包装成 `HealthEventGuard`)、
+- imports:`EventsModule`(经 `adapters/acl` 包装成 `EventGuard`)、
   `ReminderModule` / `ContextModule`(槽位统计读取提醒计划与用户时区)。
 - 被引用:barrel 导出 `MedicineDoseLogReaderPort`(跨上下文只读端口)与纯函数
   `buildMedicationSlotStats`;消费方 `reports`(dashboard、event-review)、`analysis`、
@@ -50,10 +50,10 @@ application/
   use_cases/failures.ts    领域失败 + fromFailure（异常 → Result 单点折叠）
   read_models/dose-log.ts / dose-logs-for-date.ts / dose-slot-stats.ts
   services/dose.ts       门面（每个端点一个方法）
-  ports/dose-log-resource.ts / dose-log-events.ts / health-event-guard.ts
+  ports/dose-log-resource.ts / dose-log-events.ts / event-guard.ts
 adapters/http/dose.controller.ts + dto/
 adapters/events/dose-log-changed.ts      best-effort 发布
-adapters/acl/health-events-guard.ts      健康事件归属校验
+adapters/acl/events-guard.ts      健康事件归属校验
 infrastructure/persistence/dose-logs.ts  PrismaDoseLogs（同时实现两个端口）
 ```
 
@@ -63,7 +63,7 @@ infrastructure/persistence/dose-logs.ts  PrismaDoseLogs（同时实现两个端�
   提醒/药品配对不一致)时返回独立码 **`DOSE_LOG_TARGET_UNRESOLVED`**,而不是
   笼统的 `RESOURCE_NOT_FOUND`/`VALIDATION_FAILED`:客户端同步队列据此判定
   "原样重试永远不会成功"(payload 的身份有问题),与"记录不存在"区分开。
-- `healthEventId` 经 `HealthEventGuard` 校验:只接受本人 **active** 事件(已结束
+- `eventId` 经 `EventGuard` 校验:只接受本人 **active** 事件(已结束
   的事件不能挂新的服药记录);不传则跳过事件校验。
 - **槽位身份** = `(reminderId, scheduledFor, scheduledTime)`,只匹配未删除行:
   软删除的行不会被 `mark` 复活;临时日志(无 reminder)永不合并,每次插入。

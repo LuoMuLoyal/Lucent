@@ -9,7 +9,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { NotificationModule } from '../notification/notification.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { ProductModule } from '../product/product.module.js';
-import { HealthEventsModule } from '../health-events/health-events.module.js';
+import { EventsModule } from '../events/events.module.js';
 import { ContextModule } from '../context/context.module.js';
 import { ReminderModule } from '../reminder/reminder.module.js';
 import { PluginsModule } from '../plugins/plugins.module.js';
@@ -38,7 +38,7 @@ import { MedicationTimeResolverService } from './adapters/acl/collectors/medicat
 import { SleepTrendBuilderService } from './adapters/acl/collectors/sleep-trend-builder.js';
 import { ProfileCollectorService } from './adapters/acl/collectors/profile.js';
 import { RecordCollectorService } from './adapters/acl/collectors/record.js';
-import { HealthEventCollectorService } from './adapters/acl/collectors/health-event.js';
+import { EventCollectorService } from './adapters/acl/collectors/event.js';
 import { SuggestionCopyLlmService } from './infrastructure/llm/copy-generator.js';
 import { COPY_GENERATOR } from './adapters/queue/copy/writer.js';
 import {
@@ -92,7 +92,7 @@ import { buildSuggestionRules } from './domain/rule/rule-catalog.js';
     DoseModule,
     SettingsModule,
     ProductModule,
-    HealthEventsModule,
+    EventsModule,
     // The collectors inject these two reader ports; the owning modules must be
     // imported for their exported tokens to resolve.
     ContextModule,
@@ -117,7 +117,7 @@ import { buildSuggestionRules } from './domain/rule/rule-catalog.js';
     SleepTrendBuilderService,
     RecordCollectorService,
     ProfileCollectorService,
-    HealthEventCollectorService,
+    EventCollectorService,
     // Rule registries (stateful; the rules themselves are plain objects)
     RegistryService,
     RuleVersionRegistry,
@@ -158,7 +158,7 @@ import { buildSuggestionRules } from './domain/rule/rule-catalog.js';
     { provide: PROFILE_COLLECTOR_PORT, useExisting: ProfileCollectorService },
     {
       provide: HEALTH_EVENT_COLLECTOR_PORT,
-      useExisting: HealthEventCollectorService,
+      useExisting: EventCollectorService,
     },
     { provide: ESCALATION_PORT, useExisting: EscalationService },
     // Recompute trigger and materialization state

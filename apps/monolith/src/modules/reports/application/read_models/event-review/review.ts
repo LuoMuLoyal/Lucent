@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createDomainFailure } from '../../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../../common/result/domain-failure.exception.js';
-import { RecordKind, HealthEventStatus } from '#generated/prisma/client.js';
+import { RecordKind, EventStatus } from '#generated/prisma/client.js';
 import {
   DEFAULT_USER_TIMEZONE,
   formatDateOnly,
@@ -12,11 +12,11 @@ import {
 } from '../../../../../common/index.js';
 import type { ObservedMetricSource } from '../../../../../common/index.js';
 import {
-  HealthEventsOwnershipService,
-  type HealthEventCheckInRecord,
-  type HealthEventCoverageRecord,
-  type HealthEventRecord,
-} from '../../../../health-events/index.js';
+  EventsOwnershipService,
+  type EventCheckInRecord,
+  type EventCoverageRecord,
+  type EventRecord,
+} from '../../../../events/index.js';
 import {
   DailyRecordReaderPort,
   type DailyRecordFact,
@@ -58,9 +58,9 @@ interface ReviewCursor {
 /** Raw facts the assembler passes to the section services. */
 interface ReviewWindowFacts {
   windowEnd: Date;
-  checkInCoverage: HealthEventCoverageRecord;
+  checkInCoverage: EventCoverageRecord;
   /** Check-ins ordered by date ascending (changes/actions sections). */
-  checkIns: HealthEventCheckInRecord[];
+  checkIns: EventCheckInRecord[];
   /** Exact symptom-record count in the window (dedicated count query). */
   symptomRecordCount: number;
   /** Window records for trend computation (capped reader list). */
@@ -85,7 +85,7 @@ interface ReviewWindowFacts {
 /**
  * Event Review read model.
  *
- * Reads health-event facts through the health-events ownership façade and
+ * Reads health-event facts through the events ownership façade and
  * window observations through the daily-record / dose-log reader ports,
  * then assembles the four sections via the dedicated section services
  * (Task 2). Counts and latest timestamps come from uncapped dedicated
@@ -97,7 +97,7 @@ export class EventReviewService {
   private readonly logger = new Logger(EventReviewService.name);
 
   constructor(
-    private readonly healthEvents: HealthEventsOwnershipService,
+    private readonly events: EventsOwnershipService,
     private readonly dailyRecordReader: DailyRecordReaderPort,
     private readonly doseLogReader: DoseLogEntryReaderPort,
     private readonly factsSection: EventReviewFactsService,
@@ -111,10 +111,7 @@ export class EventReviewService {
     userId: string,
     eventId: string,
   ): Promise<EventReviewData> {
-    const ownership = await this.healthEvents.ensureOwnedByUser(
-      userId,
-      eventId,
-    );
+    const ownership = await this.events.ensureOwnedByUser(userId, eventId);
     if (ownership.isErr()) {
       throw new DomainFailureException(ownership.error);
     }
@@ -125,7 +122,7 @@ export class EventReviewService {
     // timezone. Daily records and dose logs are stored as calendar dates
     // (UTC midnight), so a midday `startedAt` would otherwise exclude the
     // whole start day.
-    const timezone = await this.healthEvents.findUserTimezone(userId);
+    const timezone = await this.events.findUserTimezone(userId);
     const windowStart = this.toWindowStart(event.startedAt, timezone);
 
     const [
@@ -142,9 +139,9 @@ export class EventReviewService {
       redFlags,
       reasonRecordTitle,
     ] = await Promise.all([
-      this.healthEvents.findTodayCheckIn(userId, eventId),
-      this.healthEvents.findCheckInCoverage(userId, eventId),
-      this.healthEvents.findCheckIns(userId, eventId),
+      this.events.findTodayCheckIn(userId, eventId),
+      this.events.findCheckInCoverage(userId, eventId),
+      this.events.findCheckIns(userId, eventId),
       this.dailyRecordReader.listFactsInRange(userId, windowStart, windowEnd),
       this.dailyRecordReader.countFactsInRange(userId, windowStart, windowEnd, [
         RecordKind.symptom,
@@ -231,11 +228,11 @@ export class EventReviewService {
     // 2026-08-13): the selected event is read here and again inside
     // buildForEvent, which re-validates ownership. An internal assembler
     // taking the record directly can collapse this into a single read.
-    const active = await this.healthEvents.findActive(userId);
+    const active = await this.events.findActive(userId);
     if (active != null) {
       return this.buildForEvent(userId, active.id);
     }
-    const mostRecentEnded = await this.healthEvents.findMostRecentEnded(userId);
+    const mostRecentEnded = await this.events.findMostRecentEnded(userId);
     if (mostRecentEnded != null) {
       return this.buildForEvent(userId, mostRecentEnded.id);
     }
@@ -254,7 +251,7 @@ export class EventReviewService {
   ): Promise<EventReviewListData> {
     const limit = query.limit ?? DEFAULT_REVIEW_LIST_LIMIT;
     const cursor = this.resolveCursor(query.cursor);
-    const page = await this.healthEvents.findPageByUser(userId, {
+    const page = await this.events.findPageByUser(userId, {
       status: query.status ?? null,
       cursor,
       limit,
@@ -375,7 +372,7 @@ export class EventReviewService {
         doseLogs: facts.latestDoseLogScheduledFor?.toISOString() ?? null,
       },
       availableActions:
-        event.status === HealthEventStatus.active
+        event.status === EventStatus.active
           ? ['check_in', 'end_event']
           : ['clinic_summary', 'export'],
       generatedAt: nowIsoString(),
@@ -397,7 +394,7 @@ export class EventReviewService {
     return hasReminderLinkedDoseLog ? ['reminder_plan'] : ['manual'];
   }
 
-  private toEventDto(event: HealthEventRecord): EventReviewEvent {
+  private toEventDto(event: EventRecord): EventReviewEvent {
     // `kind` is optional on the repository record only for legacy ports; the
     // Prisma-backed read always populates it. Fail loudly on a missing value
     // instead of silently defaulting to `symptom` and mislabeling the event.
@@ -465,13 +462,11 @@ export class EventReviewService {
     return { startedAt, id };
   }
 
-  private encodeCursor(event: HealthEventRecord): string {
+  private encodeCursor(event: EventRecord): string {
     return `${event.startedAt.toISOString()}${REVIEW_CURSOR_SEPARATOR}${event.id}`;
   }
 
-  private toTodayCheckIn(
-    checkIn: HealthEventCheckInRecord,
-  ): EventReviewTodayCheckIn {
+  private toTodayCheckIn(checkIn: EventCheckInRecord): EventReviewTodayCheckIn {
     return {
       date: formatDateOnly(checkIn.date),
       outcome: checkIn.outcome,

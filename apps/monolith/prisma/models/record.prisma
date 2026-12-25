@@ -53,12 +53,12 @@ model UserRecord {
   mealCalorieBucket         MealCalorieBucket?     @map("meal_calorie_bucket")
   mealSourceRevision        Int                    @default(0) @map("meal_source_revision")
   deletedAt                 DateTime?              @map("deleted_at") @db.Timestamptz(3)
-  healthEventId             String?                @map("health_event_id")
+  eventId                   String?                @map("event_id")
   createdAt                 DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                 DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   user                      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  healthEvent               HealthEvent?           @relation("HealthEventDailyRecords", fields: [healthEventId], references: [id], onDelete: SetNull)
-  reasonForHealthEvents     HealthEvent[]          @relation("HealthEventReasonRecord")
+  event                     Event?                 @relation("EventDailyRecords", fields: [eventId], references: [id], onDelete: SetNull)
+  reasonForEvents           Event[]                @relation("EventReasonRecord")
   attachments               UserRecordAttachment[]
   trail                     Trail?
 
@@ -72,7 +72,7 @@ model UserRecord {
   @@index([userId, mealAnalysisStatus])
   @@index([userId, mealAnalysisUpdatedAt])
   @@index([userId, deletedAt])
-  @@index([userId, healthEventId])
+  @@index([userId, eventId])
   @@map("records")
 }
 

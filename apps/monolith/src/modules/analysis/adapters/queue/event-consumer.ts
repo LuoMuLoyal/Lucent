@@ -8,7 +8,7 @@ import {
 import { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
 import { QUEUE_NAMES } from '../../../../common/queue/queue-names.js';
 import { TRIGGER_DIMENSIONS } from '../../domain/analysis/trigger-gate.js';
-import { RecordKind, HealthEventKind } from '#generated/prisma/client.js';
+import { RecordKind, EventKind } from '#generated/prisma/client.js';
 import {
   ANALYSIS_MATERIALIZATION,
   type AnalysisMaterialization,
@@ -117,8 +117,8 @@ export class AnalysisEventConsumerService implements OnModuleInit {
             this.triggerKey(data, date),
           );
           return;
-        case 'health-event.changed':
-          await this.handleHealthEventChanged(userId, date, data);
+        case 'event.changed':
+          await this.handleEventChanged(userId, date, data);
           return;
         case 'suggestion.materialization.changed':
           await this.handleMaterializationChanged(userId, date, data);
@@ -183,24 +183,21 @@ export class AnalysisEventConsumerService implements OnModuleInit {
    * A check-in of kind `other` records the user's own outcome and carries no
    * signal, so it invalidates the context without recomputing.
    */
-  private async handleHealthEventChanged(
+  private async handleEventChanged(
     userId: string,
     date: string,
     data: DomainEventJobData,
   ): Promise<void> {
     await this.contextService.invalidateContext(userId, date);
-    if (
-      data['change'] === 'check-in' &&
-      data['kind'] !== HealthEventKind.symptom
-    ) {
+    if (data['change'] === 'check-in' && data['kind'] !== EventKind.symptom) {
       return;
     }
     const change = data['change'];
     await this.trigger(
       userId,
       date,
-      'health_event_changed',
-      `health-event:${data.eventId}:${typeof change === 'string' ? change : ''}:${date}`,
+      'event_changed',
+      `event:${data.eventId}:${typeof change === 'string' ? change : ''}:${date}`,
     );
   }
 

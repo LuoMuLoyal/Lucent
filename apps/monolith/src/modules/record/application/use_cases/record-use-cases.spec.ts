@@ -5,10 +5,10 @@ import { errAsync, okAsync } from '../../../../common/result/index.js';
 import { CreateRecord } from './create-record.js';
 import { DeleteRecord } from './delete-record.js';
 import { UpdateRecord } from './update-record.js';
-import { HealthEventLink } from '../services/health-event-link.js';
+import { EventLink } from '../services/event-link.js';
 import { RecordOwnership } from '../services/record-ownership.js';
 import { RecordWriteEffects } from '../services/record-write-effects.js';
-import { HealthEventOwnership } from '../ports/health-events.js';
+import { EventOwnership } from '../ports/events.js';
 import { MealAnalysisJobs } from '../ports/meal-analysis-jobs.js';
 import { RecordChangeEvents } from '../ports/record-change-events.js';
 
@@ -18,7 +18,7 @@ function recordRow(overrides: Partial<RecordRow> = {}): RecordRow {
   return {
     id: 'rec-1',
     userId,
-    healthEventId: null,
+    eventId: null,
     kind: 'water',
     occurredAt: new Date('2026-07-01T00:00:00.000Z'),
     occurredTime: '08:00',
@@ -123,24 +123,24 @@ function memoryRecords(row: RecordRow | null = recordRow()) {
 describe('record write use cases', () => {
   let records: ReturnType<typeof memoryRecords>;
   let jobs: { enqueue: ReturnType<typeof vi.fn> };
-  let events: { publish: ReturnType<typeof vi.fn> };
-  let healthEvents: { ensureActive: ReturnType<typeof vi.fn> };
+  let changeEvents: { publish: ReturnType<typeof vi.fn> };
+  let eventOwnership: { ensureActive: ReturnType<typeof vi.fn> };
   let testingModule: TestingModule;
 
   beforeEach(async () => {
     records = memoryRecords();
     jobs = { enqueue: vi.fn(() => Promise.resolve(undefined)) };
-    events = { publish: vi.fn(() => Promise.resolve(undefined)) };
-    healthEvents = { ensureActive: vi.fn(() => okAsync(undefined)) };
+    changeEvents = { publish: vi.fn(() => Promise.resolve(undefined)) };
+    eventOwnership = { ensureActive: vi.fn(() => okAsync(undefined)) };
 
     testingModule = await Test.createTestingModule({
       providers: [
         { provide: Records, useValue: records },
         { provide: MealAnalysisJobs, useValue: jobs },
-        { provide: RecordChangeEvents, useValue: events },
-        { provide: HealthEventOwnership, useValue: healthEvents },
+        { provide: RecordChangeEvents, useValue: changeEvents },
+        { provide: EventOwnership, useValue: eventOwnership },
         RecordOwnership,
-        HealthEventLink,
+        EventLink,
         RecordWriteEffects,
         CreateRecord,
         UpdateRecord,
@@ -157,7 +157,7 @@ describe('record write use cases', () => {
 
       expect(result.isOk()).toBe(true);
       expect(records.insert).toHaveBeenCalledTimes(1);
-      expect(events.publish).toHaveBeenCalledWith({
+      expect(changeEvents.publish).toHaveBeenCalledWith({
         userId,
         date: '2026-07-01',
         kind: 'water',
@@ -260,7 +260,7 @@ describe('record write use cases', () => {
     });
 
     it('propagates a health-event ownership failure as a domain failure', async () => {
-      healthEvents.ensureActive.mockReturnValueOnce(
+      eventOwnership.ensureActive.mockReturnValueOnce(
         errAsync({
           _tag: 'DomainFailure',
           kind: 'not_found',
@@ -271,7 +271,7 @@ describe('record write use cases', () => {
       const result = await testingModule.get(CreateRecord).execute(userId, {
         kind: 'water',
         occurredAt: '2026-07-01',
-        healthEventId: 'event-1',
+        eventId: 'event-1',
       });
 
       expect(result.isErr()).toBe(true);
@@ -355,7 +355,7 @@ describe('record write use cases', () => {
         .get(UpdateRecord)
         .execute(userId, 'rec-1', { occurredAt: '2026-07-02' });
 
-      const dates = events.publish.mock.calls.map(
+      const dates = changeEvents.publish.mock.calls.map(
         (call) => (call[0] as { date: string }).date,
       );
       expect(new Set(dates)).toEqual(new Set(['2026-07-01', '2026-07-02']));
@@ -373,7 +373,7 @@ describe('record write use cases', () => {
         'rec-1',
         expect.any(Date),
       );
-      expect(events.publish).toHaveBeenCalledWith(
+      expect(changeEvents.publish).toHaveBeenCalledWith(
         expect.objectContaining({ date: '2026-07-01' }),
       );
     });

@@ -4,7 +4,7 @@
  * ## 流程
  *
  * 1. 归属校验（拿到旧值快照）
- * 2. 关联健康事件的归属 / 活跃校验（仅在提交了 `healthEventId` 且非 null 时）
+ * 2. 关联健康事件的归属 / 活跃校验（仅在提交了 `eventId` 且非 null 时）
  * 3. payload 终态校验（睡眠记录：起止成对、时长为正）
  * 4. 组装写数据：餐食按「客户端只能改菜名」重算 payload + 投影列；
  *    带附件时附件集**整体替换**（先清空再写入，与记录更新同一个事务）
@@ -36,7 +36,7 @@ import { Records } from '../../domain/record/records.js';
 import type { RecordItem } from '../read_models/record-list.js';
 import { toRecordItem } from '../read_models/record-item.js';
 import { validationFailed } from '../services/domain-failures.js';
-import { HealthEventLink } from '../services/health-event-link.js';
+import { EventLink } from '../services/event-link.js';
 import { RecordOwnership } from '../services/record-ownership.js';
 import {
   toAttachmentWrites,
@@ -50,7 +50,7 @@ export class UpdateRecord {
   constructor(
     private readonly records: Records,
     private readonly ownership: RecordOwnership,
-    private readonly healthEvents: HealthEventLink,
+    private readonly events: EventLink,
     private readonly effects: RecordWriteEffects,
   ) {}
 
@@ -65,8 +65,8 @@ export class UpdateRecord {
         asDailyRecordKind(existing.kind) ??
         'note';
 
-      return this.healthEvents
-        .requireActive(userId, dto.healthEventId ?? null)
+      return this.events
+        .requireActive(userId, dto.eventId ?? null)
         .andThen(() => {
           const problem = DailyRecord.validateFinalState({
             kind: targetKind,

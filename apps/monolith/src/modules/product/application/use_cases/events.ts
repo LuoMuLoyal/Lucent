@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import {
-  type HealthEventStatus,
+  type EventStatus,
   type ProductEventLogName,
   type ProductEventLogResult,
   type ProductEventLogSurface,
@@ -50,7 +50,7 @@ export interface ServerProductEventInput {
   surface: ProductEventLogSurface;
   result: ProductEventLogResult;
   /** Lifecycle status — health_event_started (active) / health_event_ended (ended). */
-  eventStatus?: HealthEventStatus | null;
+  eventStatus?: EventStatus | null;
   /** Known server-side suggestion rule code (allowlisted). */
   suggestionRuleCode?: string | null;
   /** Event time; defaults to now. */

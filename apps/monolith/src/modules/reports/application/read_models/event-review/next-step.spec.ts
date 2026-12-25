@@ -1,7 +1,7 @@
 import {
-  HealthEventKind,
-  HealthEventOutcome,
-  HealthEventStatus,
+  EventKind,
+  EventOutcome,
+  EventStatus,
 } from '#generated/prisma/client.js';
 import type { EventReviewEvent } from '../../ports/event-review.js';
 import {
@@ -14,9 +14,9 @@ function eventFixture(
 ): EventReviewEvent {
   return {
     id: 'evt-1',
-    kind: HealthEventKind.symptom,
+    kind: EventKind.symptom,
     title: '头痛观察',
-    status: HealthEventStatus.active,
+    status: EventStatus.active,
     startedAt: '2026-08-01T08:00:00.000Z',
     endedAt: null,
     outcome: null,
@@ -68,9 +68,9 @@ describe('EventReviewNextStepService', () => {
     const service = buildService();
     const input: ReviewNextStepInput = {
       event: eventFixture({
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         endedAt: '2026-08-10T20:00:00.000Z',
-        outcome: HealthEventOutcome.improved,
+        outcome: EventOutcome.improved,
       }),
       hasTodayCheckIn: false,
       redFlags: [],
@@ -80,7 +80,7 @@ describe('EventReviewNextStepService', () => {
       state: 'available',
       facts: {
         code: 'event_ended',
-        arguments: { outcome: HealthEventOutcome.improved },
+        arguments: { outcome: EventOutcome.improved },
       },
     });
   });
@@ -123,9 +123,9 @@ describe('EventReviewNextStepService', () => {
     const service = buildService();
     const input: ReviewNextStepInput = {
       event: eventFixture({
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         endedAt: '2026-08-10T20:00:00.000Z',
-        outcome: HealthEventOutcome.worsened,
+        outcome: EventOutcome.worsened,
       }),
       hasTodayCheckIn: false,
       redFlags: [{ rule: 'severeAllergy', medicineName: '阿司匹林' }],
@@ -136,7 +136,7 @@ describe('EventReviewNextStepService', () => {
       facts: {
         code: 'event_ended',
         arguments: {
-          outcome: HealthEventOutcome.worsened,
+          outcome: EventOutcome.worsened,
           redFlags: [{ rule: 'severeAllergy', medicineName: '阿司匹林' }],
         },
       },

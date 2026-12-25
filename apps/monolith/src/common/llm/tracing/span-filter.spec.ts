@@ -79,11 +79,9 @@ describe('shouldDropRootSpan', () => {
     ).toBe(false);
   });
 
-  it('keeps /health-events, which is a business resource not a probe', () => {
+  it('keeps /events, which is a business resource not a probe', () => {
     expect(
-      shouldDropRootSpan(
-        span('GET', { urlPath: '/api/v1/user/health-events' }),
-      ),
+      shouldDropRootSpan(span('GET', { urlPath: '/api/v1/user/events' })),
     ).toBe(false);
   });
 

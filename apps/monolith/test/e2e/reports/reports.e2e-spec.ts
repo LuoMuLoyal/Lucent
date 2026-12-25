@@ -25,7 +25,7 @@ const CLINIC_EXPORT_ASYNC_PATH = '/api/v1/user/clinic/export/async';
 const CLINIC_PREVIEW_PDF_PATH = '/api/v1/user/clinic/preview/pdf';
 const REVIEWS_CURRENT_PATH = '/api/v1/user/reports/reviews/current';
 const REVIEWS_PATH = '/api/v1/user/reports/reviews';
-const HEALTH_EVENTS_PATH = '/api/v1/user/health-events';
+const HEALTH_EVENTS_PATH = '/api/v1/user/events';
 
 describe('Reports API (e2e)', () => {
   let ctx: E2eTestContext;

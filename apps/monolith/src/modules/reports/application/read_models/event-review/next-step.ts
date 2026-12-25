@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { HealthEventStatus } from '#generated/prisma/client.js';
+import { EventStatus } from '#generated/prisma/client.js';
 import type {
   EventReviewEvent,
   EventReviewSection,
@@ -60,7 +60,7 @@ export class EventReviewNextStepService {
           : {}),
       }));
 
-    if (input.event.status === HealthEventStatus.active) {
+    if (input.event.status === EventStatus.active) {
       return {
         state: 'available',
         facts: {

@@ -1,5 +1,5 @@
 import {
-  HealthEventStatus,
+  EventStatus,
   Prisma,
   ProductEventLogName,
   ProductEventLogResult,
@@ -134,7 +134,7 @@ describe('ProductEventLogService', () => {
         event({
           name: ProductEventLogName.suggestion_actioned,
           surface: ProductEventLogSurface.today,
-          eventStatus: HealthEventStatus.active,
+          eventStatus: EventStatus.active,
           suggestionRuleCode: 'water_behind_target',
           platform: UserDevicePlatform.android,
         }),
@@ -148,7 +148,7 @@ describe('ProductEventLogService', () => {
         name: ProductEventLogName.suggestion_actioned,
         surface: ProductEventLogSurface.today,
         result: ProductEventLogResult.success,
-        eventStatus: HealthEventStatus.active,
+        eventStatus: EventStatus.active,
         suggestionRuleCode: 'water_behind_target',
         appVersion: '1.2.0',
         platform: UserDevicePlatform.android,
@@ -321,7 +321,7 @@ describe('ProductEventLogService', () => {
           serverEvent({
             name: ProductEventLogName.health_event_ended,
             result: ProductEventLogResult.improved,
-            eventStatus: HealthEventStatus.ended,
+            eventStatus: EventStatus.ended,
             suggestionRuleCode: 'water_behind_target',
             occurredAt: new Date('2026-08-14T08:30:00.000Z'),
           }),
@@ -334,7 +334,7 @@ describe('ProductEventLogService', () => {
       >[];
       expect(data[0]).toMatchObject({
         result: ProductEventLogResult.improved,
-        eventStatus: HealthEventStatus.ended,
+        eventStatus: EventStatus.ended,
         suggestionRuleCode: 'water_behind_target',
       });
       expect(data[0]!['occurredAt']).toEqual(

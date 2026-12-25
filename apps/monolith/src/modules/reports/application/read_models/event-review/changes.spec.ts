@@ -1,4 +1,4 @@
-import { RecordKind, HealthEventOutcome } from '#generated/prisma/client.js';
+import { RecordKind, EventOutcome } from '#generated/prisma/client.js';
 import {
   EventReviewChangesService,
   type ReviewChangeCheckIn,
@@ -10,7 +10,7 @@ const DAY_10 = new Date('2026-08-10T00:00:00.000Z');
 const DAY_11 = new Date('2026-08-11T00:00:00.000Z');
 const DAY_12 = new Date('2026-08-12T00:00:00.000Z');
 
-function checkIn(date: Date, outcome: HealthEventOutcome): ReviewChangeCheckIn {
+function checkIn(date: Date, outcome: EventOutcome): ReviewChangeCheckIn {
   return { date, outcome };
 }
 
@@ -50,9 +50,9 @@ describe('EventReviewChangesService', () => {
     const service = buildService();
     const input: ReviewChangeFacts = {
       checkIns: [
-        checkIn(DAY_10, HealthEventOutcome.worsened),
-        checkIn(DAY_11, HealthEventOutcome.unchanged),
-        checkIn(DAY_12, HealthEventOutcome.improved),
+        checkIn(DAY_10, EventOutcome.worsened),
+        checkIn(DAY_11, EventOutcome.unchanged),
+        checkIn(DAY_12, EventOutcome.improved),
       ],
       records: [],
     };
@@ -64,8 +64,8 @@ describe('EventReviewChangesService', () => {
         arguments: {
           checkIns: {
             direction: 'improved',
-            fromOutcome: HealthEventOutcome.worsened,
-            toOutcome: HealthEventOutcome.improved,
+            fromOutcome: EventOutcome.worsened,
+            toOutcome: EventOutcome.improved,
             firstDate: '2026-08-10',
             lastDate: '2026-08-12',
             count: 3,
@@ -79,8 +79,8 @@ describe('EventReviewChangesService', () => {
     const service = buildService();
     const input: ReviewChangeFacts = {
       checkIns: [
-        checkIn(DAY_10, HealthEventOutcome.unchanged),
-        checkIn(DAY_11, HealthEventOutcome.unchanged),
+        checkIn(DAY_10, EventOutcome.unchanged),
+        checkIn(DAY_11, EventOutcome.unchanged),
       ],
       records: [],
     };
@@ -89,8 +89,8 @@ describe('EventReviewChangesService', () => {
 
     expect(section.facts?.arguments['checkIns']).toEqual({
       direction: 'unchanged',
-      fromOutcome: HealthEventOutcome.unchanged,
-      toOutcome: HealthEventOutcome.unchanged,
+      fromOutcome: EventOutcome.unchanged,
+      toOutcome: EventOutcome.unchanged,
       firstDate: '2026-08-10',
       lastDate: '2026-08-11',
       count: 2,
@@ -101,8 +101,8 @@ describe('EventReviewChangesService', () => {
     const service = buildService();
     const input: ReviewChangeFacts = {
       checkIns: [
-        checkIn(DAY_10, HealthEventOutcome.improved),
-        checkIn(DAY_12, HealthEventOutcome.worsened),
+        checkIn(DAY_10, EventOutcome.improved),
+        checkIn(DAY_12, EventOutcome.worsened),
       ],
       records: [],
     };
@@ -111,8 +111,8 @@ describe('EventReviewChangesService', () => {
 
     expect(section.facts?.arguments['checkIns']).toEqual({
       direction: 'worsened',
-      fromOutcome: HealthEventOutcome.improved,
-      toOutcome: HealthEventOutcome.worsened,
+      fromOutcome: EventOutcome.improved,
+      toOutcome: EventOutcome.worsened,
       firstDate: '2026-08-10',
       lastDate: '2026-08-12',
       count: 2,
@@ -181,7 +181,7 @@ describe('EventReviewChangesService', () => {
   it('ignores unparsable water and sleep records without failing the section', () => {
     const service = buildService();
     const input: ReviewChangeFacts = {
-      checkIns: [checkIn(DAY_10, HealthEventOutcome.unchanged)],
+      checkIns: [checkIn(DAY_10, EventOutcome.unchanged)],
       records: [
         {
           occurredAt: DAY_10,
@@ -219,7 +219,7 @@ describe('EventReviewChangesService', () => {
   it('is unknown with insufficient_coverage when a single point cannot form a trend', () => {
     const service = buildService();
     const input: ReviewChangeFacts = {
-      checkIns: [checkIn(DAY_10, HealthEventOutcome.unchanged)],
+      checkIns: [checkIn(DAY_10, EventOutcome.unchanged)],
       records: [waterRecord(DAY_10, '250', 'ml')],
     };
 
@@ -233,8 +233,8 @@ describe('EventReviewChangesService', () => {
     const service = buildService();
     const input: ReviewChangeFacts = {
       checkIns: [
-        checkIn(DAY_10, HealthEventOutcome.unchanged),
-        checkIn(DAY_11, HealthEventOutcome.improved),
+        checkIn(DAY_10, EventOutcome.unchanged),
+        checkIn(DAY_11, EventOutcome.improved),
       ],
       records: [waterRecord(DAY_10, '250', 'ml')],
     };

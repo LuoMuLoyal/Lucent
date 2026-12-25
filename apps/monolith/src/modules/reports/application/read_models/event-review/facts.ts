@@ -14,7 +14,7 @@ export interface ReviewEventFactInput {
   checkInCount: number;
   /**
    * Title of the daily record that triggered the event (from
-   * `HealthEventRecord.reasonRecordId`), or null when the event has no
+   * `EventRecord.reasonRecordId`), or null when the event has no
    * trigger record or the record could not be resolved.
    */
   reasonRecordTitle: string | null;

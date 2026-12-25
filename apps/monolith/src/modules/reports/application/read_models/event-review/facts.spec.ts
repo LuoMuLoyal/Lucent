@@ -1,7 +1,7 @@
 import {
-  HealthEventKind,
-  HealthEventOutcome,
-  HealthEventStatus,
+  EventKind,
+  EventOutcome,
+  EventStatus,
 } from '#generated/prisma/client.js';
 import type { EventReviewEvent } from '../../ports/event-review.js';
 import { EventReviewFactsService, type ReviewEventFactInput } from './facts.js';
@@ -11,9 +11,9 @@ function eventFixture(
 ): EventReviewEvent {
   return {
     id: 'evt-1',
-    kind: HealthEventKind.symptom,
+    kind: EventKind.symptom,
     title: '头痛观察',
-    status: HealthEventStatus.active,
+    status: EventStatus.active,
     startedAt: '2026-08-01T08:00:00.000Z',
     endedAt: null,
     outcome: null,
@@ -41,7 +41,7 @@ describe('EventReviewFactsService', () => {
       facts: {
         code: 'health_event',
         arguments: {
-          kind: HealthEventKind.symptom,
+          kind: EventKind.symptom,
           title: '头痛观察',
           startedAt: '2026-08-01T08:00:00.000Z',
           medicineIds: ['med-1', 'med-2'],
@@ -56,9 +56,9 @@ describe('EventReviewFactsService', () => {
     const service = buildService();
     const input: ReviewEventFactInput = {
       event: eventFixture({
-        status: HealthEventStatus.ended,
+        status: EventStatus.ended,
         endedAt: '2026-08-10T20:00:00.000Z',
-        outcome: HealthEventOutcome.improved,
+        outcome: EventOutcome.improved,
       }),
       symptomRecordCount: 1,
       checkInCount: 2,
@@ -66,7 +66,7 @@ describe('EventReviewFactsService', () => {
     };
 
     expect(service.build(input).facts?.arguments).toEqual({
-      kind: HealthEventKind.symptom,
+      kind: EventKind.symptom,
       title: '头痛观察',
       startedAt: '2026-08-01T08:00:00.000Z',
       endedAt: '2026-08-10T20:00:00.000Z',

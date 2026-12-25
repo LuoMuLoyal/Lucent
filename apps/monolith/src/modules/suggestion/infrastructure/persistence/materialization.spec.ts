@@ -95,7 +95,7 @@ describe('MaterializationStore', () => {
       userId: 'user-1',
       localDate: '2026-08-09',
       sourceVersion: 4,
-      reasonCodes: ['health_event_changed'],
+      reasonCodes: ['event_changed'],
     });
 
     expect(prisma.userSuggestionMaterialization.create).toHaveBeenCalledWith(
@@ -104,7 +104,7 @@ describe('MaterializationStore', () => {
           userId: 'user-1',
           sourceVersion: 4,
           status: 'pending',
-          reasonCodes: ['health_event_changed'],
+          reasonCodes: ['event_changed'],
         }),
       }),
     );

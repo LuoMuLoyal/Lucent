@@ -5,7 +5,7 @@ function mealRow(payload: unknown): RecordRow {
   return {
     id: 'rec-meal',
     userId: 'user-1',
-    healthEventId: null,
+    eventId: null,
     kind: 'meal',
     occurredAt: new Date('2026-06-04T00:00:00.000Z'),
     occurredTime: null,

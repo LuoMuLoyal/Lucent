@@ -106,7 +106,7 @@ describe('AnalysisMaterializationStore', () => {
     const first = await store.markPending({
       userId: 'user-1',
       localDate: '2026-08-10',
-      reasonCode: 'health_event_changed',
+      reasonCode: 'event_changed',
       triggerKey: 'health:event-1',
     });
     const second = await store.markPending({
@@ -120,10 +120,7 @@ describe('AnalysisMaterializationStore', () => {
     expect(second.sourceVersion).toBe(4);
     expect(first.shouldQueue).toBe(false);
     expect(second.shouldQueue).toBe(false);
-    expect(row.reasonCodes).toEqual([
-      'dose_log_changed',
-      'health_event_changed',
-    ]);
+    expect(row.reasonCodes).toEqual(['dose_log_changed', 'event_changed']);
     expect(prisma.$transaction).toHaveBeenCalledTimes(2);
   });
 
@@ -157,7 +154,7 @@ describe('AnalysisMaterializationStore', () => {
     const result = await store.markPending({
       userId: 'user-1',
       localDate: '2026-08-10',
-      reasonCode: 'health_event_changed',
+      reasonCode: 'event_changed',
       triggerKey: 'health:event-1',
     });
 

@@ -36,7 +36,7 @@ export interface CreateRecordInput {
   unit?: string | null | undefined;
   note?: string | null | undefined;
   source?: string | null | undefined;
-  healthEventId?: string | null | undefined;
+  eventId?: string | null | undefined;
   payload?: Record<string, unknown> | undefined;
   attachments?: ReadonlyArray<AttachmentInput> | undefined;
 }
@@ -55,7 +55,7 @@ export interface UpdateRecordInput {
   value?: string | null | undefined;
   unit?: string | null | undefined;
   note?: string | null | undefined;
-  healthEventId?: string | null | undefined;
+  eventId?: string | null | undefined;
   /** `null` = 显式清空 payload（与「不提交」不同）。 */
   payload?: Record<string, unknown> | null | undefined;
   /** `undefined` = 附件不动；给数组 = 整体替换（空数组即清空）。 */

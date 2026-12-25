@@ -11,7 +11,7 @@
  *
  * 1. **同一成分吃了几份**（不同商品名、同一化合物）；
  * 2. **这些药在药理学上交汇在哪**（共同靶点、共同代谢酶）；
- * 3. **哪些来源叠加了**（有 `healthEventId` 时按事件分组）。
+ * 3. **哪些来源叠加了**（有 `eventId` 时按事件分组）。
  *
  * ## 为什么聚合是纯函数
  *
@@ -32,11 +32,11 @@ export interface MedicationFact {
   /**
    * 关联的健康事件 id（记录「为什么在吃这个」）。
    *
-   * 是**数组**：HealthEventMedicine 是 @@unique([eventId, currentMedicineId])，
+   * 是**数组**：EventMedicine 是 @@unique([eventId, currentMedicineId])，
    * 一个药可以同时挂在多个事件下（不同病程、不同来源）。用单值会把这种叠加
    * 情况掩盖掉，而「同一个药被两条病程同时关联」本身就是要看的信号。
    */
-  readonly healthEventIds: readonly string[];
+  readonly eventIds: readonly string[];
 }
 
 /** 一组共享同一成分的药品。 */
@@ -152,7 +152,7 @@ function severityRank(severity: 'medium' | 'high'): number {
 /**
  * 按来源事件分组，看用药是否叠加。
  *
- * 有 `healthEventId` 的条目按事件归组；没有的归到 `unattributed`。
+ * 有 `eventId` 的条目按事件归组；没有的归到 `unattributed`。
  * 这个分组的价值在于回答「这几个药是同一个病程开的，还是不同时期自己加的」——
  * 后者更值得提示，因为没有任何一个医生在统筹。
  */
@@ -163,9 +163,7 @@ export function groupBySource(
   for (const fact of facts) {
     // 多头关联的条目在每个事件下各计一次：它确实同时属于这些病程。
     const keys =
-      fact.healthEventIds.length > 0
-        ? fact.healthEventIds
-        : [UNATTRIBUTED_SOURCE];
+      fact.eventIds.length > 0 ? fact.eventIds : [UNATTRIBUTED_SOURCE];
     for (const key of keys) {
       const bucket = bySource.get(key);
       if (bucket === undefined) bySource.set(key, [fact]);

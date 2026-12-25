@@ -10,14 +10,14 @@ import type {
   DoseLogRecord,
   ReminderSchedule,
 } from '../../domain/dose-log/dose-logs.js';
-import type { HealthEventGuard } from '../ports/health-event-guard.js';
+import type { EventGuard } from '../ports/event-guard.js';
 import { DoseTargetResolver } from './dose-target-resolver.js';
 
 function record(overrides: Partial<DoseLogRecord> = {}): DoseLogRecord {
   return {
     id: 'd1',
     userId: 'u1',
-    healthEventId: null,
+    eventId: null,
     currentMedicineId: null,
     reminderId: null,
     status: DoseLogStatus.taken,
@@ -83,15 +83,15 @@ function setup() {
   const repository = new FakeRepository();
   const events: Array<{ userId: string; date: string; doseLogId?: string }> =
     [];
-  const healthEventCalls: Array<[string, string]> = [];
-  let healthEventFailure: DomainFailure | null = null;
+  const eventCalls: Array<[string, string]> = [];
+  let eventFailure: DomainFailure | null = null;
 
   const repositoryPort = repository as unknown as DoseLogs;
-  const guard: HealthEventGuard = {
+  const guard: EventGuard = {
     ensureActiveOwnedByUser: (userId: string, eventId: string) => {
-      healthEventCalls.push([userId, eventId]);
-      return healthEventFailure !== null
-        ? errAsync(healthEventFailure)
+      eventCalls.push([userId, eventId]);
+      return eventFailure !== null
+        ? errAsync(eventFailure)
         : okAsync(undefined);
     },
   };
@@ -114,10 +114,10 @@ function setup() {
     resolver,
     guard,
     events,
-    healthEventCalls,
+    eventCalls,
     publisher,
-    setHealthEventFailure: (failure: DomainFailure) => {
-      healthEventFailure = failure;
+    setEventFailure: (failure: DomainFailure) => {
+      eventFailure = failure;
     },
   };
 }
@@ -216,7 +216,7 @@ describe('DoseTargetResolver', () => {
   });
 
   it('validates the health event only when one is attached', async () => {
-    const { resolver, healthEventCalls } = setup();
+    const { resolver, eventCalls } = setup();
 
     await resolver.resolve(
       'u1',
@@ -228,17 +228,17 @@ describe('DoseTargetResolver', () => {
       },
       undefined,
     );
-    expect(healthEventCalls).toEqual([]);
+    expect(eventCalls).toEqual([]);
   });
 
-  it('propagates the health-events failure untouched', async () => {
-    const { resolver, setHealthEventFailure } = setup();
+  it('propagates the events failure untouched', async () => {
+    const { resolver, setEventFailure } = setup();
     const failure = {
       _tag: 'DomainFailure',
       kind: 'not_found',
       code: 'RESOURCE_NOT_FOUND',
     } as const;
-    setHealthEventFailure(failure);
+    setEventFailure(failure);
 
     await expect(
       resolver.resolve(

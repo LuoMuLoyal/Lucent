@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AssistantModule } from '../assistant/assistant.module.js';
 import { RecordModule } from '../record/record.module.js';
-import { HealthEventsModule } from '../health-events/health-events.module.js';
+import { EventsModule } from '../events/events.module.js';
 import { LlmCommonModule } from '../../common/index.js';
 import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { SafetyModule } from '../safety/safety.module.js';
@@ -48,7 +48,7 @@ import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
     LlmCommonModule,
     AssistantModule,
     RecordModule,
-    HealthEventsModule,
+    EventsModule,
     SafetyModule,
     DoseModule,
     SettingsModule,

@@ -11,8 +11,8 @@ import {
 import { IUserContextReader } from '../../../context/index.js';
 import type { ContextResponseData } from '../../../context/index.js';
 import { DoseLogExportReaderPort } from '../../../dose/index.js';
-import { HealthEventsOwnershipService } from '../../../health-events/index.js';
-import type { HealthEventRecord } from '../../../health-events/index.js';
+import { EventsOwnershipService } from '../../../events/index.js';
+import type { EventRecord } from '../../../events/index.js';
 import { DailyRecordExportReaderPort } from '../../../record/index.js';
 import { RemindersService } from '../../../reminder/index.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
@@ -20,7 +20,7 @@ import { UserService } from '../../../user/index.js';
 import type {
   PortableAccount,
   PortableDoseLog,
-  PortableHealthEvent,
+  PortableEvent,
   UserDataExport,
 } from '../ports/user-data-export.js';
 
@@ -41,7 +41,7 @@ export class PortabilityService {
     private readonly records: DailyRecordExportReaderPort,
     private readonly doseLogs: DoseLogExportReaderPort,
     private readonly reminders: RemindersService,
-    private readonly healthEvents: HealthEventsOwnershipService,
+    private readonly events: EventsOwnershipService,
     private readonly settings: IUserSettingsPort,
   ) {}
 
@@ -86,17 +86,17 @@ export class PortabilityService {
     account: PortableAccount,
     healthContext: ContextResponseData,
   ): Promise<UserDataExport> {
-    const [settings, reminderList, dailyRecords, doseLogs, events] =
+    const [settings, reminderList, dailyRecords, doseLogs, eventRecords] =
       await Promise.all([
         this.settings.getSettings(userId),
         this.reminders.list(userId),
         this.records.listAllForExport(userId),
         this.doseLogs.listAllForExport(userId),
-        this.healthEvents.findManyByUser(userId),
+        this.events.findManyByUser(userId),
       ]);
 
-    const healthEvents = await Promise.all(
-      events.map((event) => this.mapEvent(userId, event)),
+    const events = await Promise.all(
+      eventRecords.map((event) => this.mapEvent(userId, event)),
     );
 
     return {
@@ -108,7 +108,7 @@ export class PortabilityService {
       reminders: reminderList.items,
       doseLogs: doseLogs.map((record): PortableDoseLog => ({
         id: record.id,
-        healthEventId: record.healthEventId,
+        eventId: record.eventId,
         currentMedicineId: record.currentMedicineId,
         reminderId: record.reminderId,
         status: record.status,
@@ -121,16 +121,16 @@ export class PortabilityService {
         createdAt: record.createdAt.toISOString(),
         updatedAt: record.updatedAt.toISOString(),
       })),
-      healthEvents,
+      events,
       settings,
     };
   }
 
   private async mapEvent(
     userId: string,
-    event: HealthEventRecord,
-  ): Promise<PortableHealthEvent> {
-    const checkIns = await this.healthEvents.findCheckIns(userId, event.id);
+    event: EventRecord,
+  ): Promise<PortableEvent> {
+    const checkIns = await this.events.findCheckIns(userId, event.id);
     return {
       id: event.id,
       title: event.title,

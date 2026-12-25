@@ -28,7 +28,7 @@ x-lucent-owner: backend
 
 - imports:`PrismaModule`;`AdminModule`(漏斗端点复用其 `AdminGuard`,经
   `admin` barrel 取,不另建守卫)。
-- 被引用:exports `ProductEventsService`(消费方 `health-events`、`reports`
+- 被引用:exports `ProductEventsService`(消费方 `events`、`reports`
   (clinic-summary 的分享/摘要)、`suggestion`(反馈记录))与
   `ProductFunnelService`(消费方 `admin` 的 `/admin/metrics/funnel`,经
   `admin-metrics.module.ts` 单向 import 本模块,避免与本模块→`AdminModule`

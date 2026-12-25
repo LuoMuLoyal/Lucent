@@ -1,10 +1,7 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { FastifyReply } from 'fastify';
 import { I18nService } from 'nestjs-i18n';
-import {
-  HealthEventKind,
-  HealthEventStatus,
-} from '#generated/prisma/client.js';
+import { EventKind, EventStatus } from '#generated/prisma/client.js';
 import {
   SseConnectionRegistry,
   SseProblemDetailsMapper,
@@ -325,7 +322,7 @@ describe('ReportsController', () => {
     };
     eventReviewService.list.mockResolvedValue(listData);
     const query = {
-      status: HealthEventStatus.ended,
+      status: EventStatus.ended,
       cursor: '2026-08-05T08:00:00.000Z|evt-1',
       limit: 20,
     };
@@ -446,9 +443,9 @@ function makeReview(
   return {
     event: {
       id: 'evt-1',
-      kind: HealthEventKind.symptom,
+      kind: EventKind.symptom,
       title: '头痛观察',
-      status: HealthEventStatus.active,
+      status: EventStatus.active,
       startedAt: '2026-08-01T08:00:00.000Z',
       endedAt: null,
       outcome: null,
@@ -460,7 +457,7 @@ function makeReview(
         facts: {
           code: 'health_event',
           arguments: {
-            kind: HealthEventKind.symptom,
+            kind: EventKind.symptom,
             title: '头痛观察',
             startedAt: '2026-08-01T08:00:00.000Z',
             endedAt: null,

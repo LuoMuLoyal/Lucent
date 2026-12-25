@@ -19,7 +19,7 @@ export interface PortableAccount {
 /** One dose log with JSON-ready dates. */
 export interface PortableDoseLog {
   id: string;
-  healthEventId: string | null;
+  eventId: string | null;
   currentMedicineId: string | null;
   reminderId: string | null;
   status: string;
@@ -34,7 +34,7 @@ export interface PortableDoseLog {
 }
 
 /** One health-event check-in with a date-only calendar day. */
-export interface PortableHealthEventCheckIn {
+export interface PortableEventCheckIn {
   id: string;
   date: string;
   outcome: string;
@@ -43,7 +43,7 @@ export interface PortableHealthEventCheckIn {
 }
 
 /** A health event with its check-in history. */
-export interface PortableHealthEvent {
+export interface PortableEvent {
   id: string;
   title: string;
   kind: string;
@@ -53,7 +53,7 @@ export interface PortableHealthEvent {
   outcome: string | null;
   reasonRecordId: string | null;
   currentMedicineIds: string[];
-  checkIns: PortableHealthEventCheckIn[];
+  checkIns: PortableEventCheckIn[];
 }
 
 /** Top-level portable health-data export (`GET /user/portability`). */
@@ -65,6 +65,6 @@ export interface UserDataExport {
   dailyRecords: RecordItem[];
   reminders: ReminderEntryItemDto[];
   doseLogs: PortableDoseLog[];
-  healthEvents: PortableHealthEvent[];
+  events: PortableEvent[];
   settings: UserSettingsDataDto;
 }

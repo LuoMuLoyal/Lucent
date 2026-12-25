@@ -23,7 +23,7 @@ x-lucent-owner: backend
 
 - 管:日报 CRUD 与 `daily-record.changed` 事件、候选生成、餐食分析队列与
   分析结果落库、记录图片直传凭证、症状目录(静态参考数据)、睡眠分期结构校验。
-- 不管:健康事件数据(经 `HealthEventsOwnershipService` 只读,health-events
+- 不管:健康事件数据(经 `EventsOwnershipService` 只读,events
   模块);活动记录的 GPS 轨迹(trail 模块,经 `DailyRecordReaderPort` 校验活动记录);
   对象存储与 LLM 基础设施(common);建议/分析的下游逻辑。
 
@@ -95,7 +95,7 @@ x-lucent-owner: backend
 ## 依赖方向
 
 - imports:`ConfigModule`、`PrismaModule`、`LlmRuntimeModule`、`StorageModule`、
-  `LlmCommonModule`(common barrel)、`HealthEventsModule`。
+  `LlmCommonModule`(common barrel)、`EventsModule`。
 - 被引用:exports `DailyRecordsService`、`DailyRecordCandidatesService`、
   `DailyRecordReaderPort`、`MealAnalysisSweeperService`、餐食回收常量
   (`MEAL_ANALYSIS_REAP_CRON` / `MEAL_ANALYSIS_REAP_JOB_NAME`)、

@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { LlmCommonModule, StorageModule } from '../../common/index.js';
 import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
 import { PrismaModule } from '../../prisma/index.js';
-import { HealthEventsModule } from '../health-events/health-events.module.js';
+import { EventsModule } from '../events/events.module.js';
 import { RecordController } from './adapters/http/record.controller.js';
 import { DailyRecordImageUploadService } from './adapters/http/image-upload.service.js';
 import { SymptomCatalogService } from './adapters/http/symptom-catalog.service.js';
@@ -19,11 +19,11 @@ import { MealVisionModel } from './application/ports/meal-vision.js';
 import { DailyRecordExportReaderPort } from './application/ports/records-export.js';
 import { DailyRecordReaderPort } from './application/ports/records-query.js';
 import { DailyRecordCandidatesCopyService } from './application/services/candidate-copy.js';
-import { HealthEventLink } from './application/services/health-event-link.js';
-import { HealthEventOwnership } from './application/ports/health-events.js';
+import { EventLink } from './application/services/event-link.js';
+import { EventOwnership } from './application/ports/events.js';
 import { RecordChangeEvents } from './application/ports/record-change-events.js';
 import { OutboxRecordChangeEvents } from './infrastructure/messaging/record-change-events.js';
-import { HealthEventOwnershipAdapter } from './infrastructure/acl/health-event-ownership.js';
+import { EventOwnershipAdapter } from './infrastructure/acl/event-ownership.js';
 import { MealAnalysisPipeline } from './application/services/meal-analysis-pipeline.js';
 import { RecordOwnership } from './application/services/record-ownership.js';
 import { RecordWriteEffects } from './application/services/record-write-effects.js';
@@ -52,7 +52,7 @@ import { PrismaRecords } from './infrastructure/persistence/records.js';
     LlmRuntimeModule,
     StorageModule,
     LlmCommonModule,
-    HealthEventsModule,
+    EventsModule,
   ],
   controllers: [RecordController],
   providers: [
@@ -90,9 +90,9 @@ import { PrismaRecords } from './infrastructure/persistence/records.js';
     MealAnalysisPipeline,
     OutboxRecordChangeEvents,
     { provide: RecordChangeEvents, useExisting: OutboxRecordChangeEvents },
-    HealthEventOwnershipAdapter,
-    { provide: HealthEventOwnership, useExisting: HealthEventOwnershipAdapter },
-    HealthEventLink,
+    EventOwnershipAdapter,
+    { provide: EventOwnership, useExisting: EventOwnershipAdapter },
+    EventLink,
     RecordOwnership,
     RecordWriteEffects,
     CreateRecord,

@@ -43,14 +43,14 @@ facet kind 在上游仍存在」。它与规则侧的行为测试**缺一不可*
 - 管:信号采集、规则引擎(`SuggestionRule`)、仲裁打分、反馈抑制、建议
   生命周期、AI 文案与解释、重算队列与推送升级。
 - 不管:信号原始数据写模型(record / dose /
-  health-events);通知渠道细节(notifications);分析型输出(analysis)。
+  events);通知渠道细节(notifications);分析型输出(analysis)。
 
 ## 依赖方向
 
 - imports:`PrismaModule`、`NotificationsModule`、`NotificationPreferencesModule`、
   `LlmRuntimeModule`、`LlmCommonModule`(common)、`DailyRecordsModule`、
   `MedicineDoseLogsModule`、`UserSettingsModule`、`ProductEventsModule`、
-  `HealthEventsModule`。
+  `EventsModule`。
 - 被引用:barrel 导出 `LifecycleService` 与 `LIFECYCLE_REFRESH_CRON`(当前无
   直接 barrel 消费方);analysis 经领域事件
   `TODAY_SUGGESTION_MATERIALIZATION_CHANGED` 消费其物化变更。
@@ -69,7 +69,7 @@ facet kind 在上游仍存在」。它与规则侧的行为测试**缺一不可*
 > `copy-generation.types.ts` 两个队列载荷类型；曾用于过渡的 re-export shim
 > **已全部删除**，全模块直接 import `domain/` 下的真源。
 
-- `adapters/acl/collectors/` — 信号采集（`record` / `health-event` /
+- `adapters/acl/collectors/` — 信号采集（`record` / `event` /
   `sleep-trend-builder`）。**ACL 的职责是把上游发布语言翻译成本上下文的语言**：
   它们只经对方的 **reader port**（`DailyRecordReaderPort`、`IUserSettingsPort`）
   读数据，再投影成 `SuggestionSignal`，不碰 Prisma、不查他上下文的表。

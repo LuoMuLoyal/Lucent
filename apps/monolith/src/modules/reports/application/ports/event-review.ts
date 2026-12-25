@@ -17,9 +17,9 @@
  */
 
 import type {
-  HealthEventKind,
-  HealthEventOutcome,
-  HealthEventStatus,
+  EventKind,
+  EventOutcome,
+  EventStatus,
 } from '#generated/prisma/client.js';
 
 /** Source kinds an observation can come from. */
@@ -71,19 +71,19 @@ export interface EventReviewSections {
 /** The health event the review centers on. */
 export interface EventReviewEvent {
   id: string;
-  kind: HealthEventKind;
+  kind: EventKind;
   title: string;
-  status: HealthEventStatus;
+  status: EventStatus;
   startedAt: string;
   endedAt: string | null;
-  outcome: HealthEventOutcome | null;
+  outcome: EventOutcome | null;
   currentMedicineIds: string[];
 }
 
 /** Today's check-in for the reviewed event. */
 export interface EventReviewTodayCheckIn {
   date: string;
-  outcome: HealthEventOutcome;
+  outcome: EventOutcome;
   updatedAt: string;
 }
 
@@ -152,7 +152,7 @@ export interface EventReviewListData {
  * resolution as `settings`' `UpdateUserSettingsCommand`.
  */
 export interface EventReviewListQuery {
-  status?: HealthEventStatus | undefined;
+  status?: EventStatus | undefined;
   cursor?: string | undefined;
   limit?: number | undefined;
 }

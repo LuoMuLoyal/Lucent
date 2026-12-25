@@ -52,7 +52,7 @@ export function toRecordItem(
   return {
     id: row.id,
     kind: row.kind,
-    healthEventId: row.healthEventId,
+    eventId: row.eventId,
     occurredAt: formatOccurredAt(row.occurredAt),
     occurredTime: row.occurredTime,
     title: row.title,

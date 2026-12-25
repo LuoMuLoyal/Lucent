@@ -50,7 +50,7 @@ import { MedsModule } from './modules/meds/meds.module.js';
 import { CycleModule } from './modules/cycle/cycle.module.js';
 import { HabitModule } from './modules/habit/habit.module.js';
 import { DoseModule } from './modules/dose/dose.module.js';
-import { HealthEventsModule } from './modules/health-events/health-events.module.js';
+import { EventsModule } from './modules/events/events.module.js';
 import { ReminderModule } from './modules/reminder/reminder.module.js';
 import { ContextModule } from './modules/context/context.module.js';
 import { AccountModule } from './modules/account/account.module.js';
@@ -176,7 +176,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ContextModule,
     RecordModule,
     DoseModule,
-    HealthEventsModule,
+    EventsModule,
     ReminderModule,
     EnvironmentModule,
     ReportsModule,
@@ -235,7 +235,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
           FilesModule,
           ContextModule,
           DoseModule,
-          HealthEventsModule,
+          EventsModule,
           ReminderModule,
           NotificationsModule,
           ProductModule,

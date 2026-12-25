@@ -100,7 +100,7 @@ export class MedicationOverviewService {
         drugbankId: wrapper === null ? null : firstDrugbankId(wrapper),
         ingredientKeys:
           wrapper === null ? [] : [...getCanonicalIngredientKeys(wrapper)],
-        healthEventIds: item.healthEventIds,
+        eventIds: item.eventIds,
       };
     });
 

@@ -1,5 +1,5 @@
 import {
-  HealthEventStatus,
+  EventStatus,
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
@@ -53,7 +53,7 @@ export const createProductEventSchema = z
         'Health-event lifecycle events report the outcome semantics (improved/unchanged/worsened), all other events report success/failure.',
       ),
     eventStatus: z
-      .enum(HealthEventStatus)
+      .enum(EventStatus)
       .describe(
         'Lifecycle status — only health_event_started (active) / health_event_ended (ended) report it; other events omit it.',
       )

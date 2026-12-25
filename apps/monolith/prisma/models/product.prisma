@@ -50,7 +50,7 @@ model UserProductEventLog {
   name               ProductEventLogName
   surface            ProductEventLogSurface
   result             ProductEventLogResult
-  eventStatus        HealthEventStatus?     @map("event_status")
+  eventStatus        EventStatus?           @map("event_status")
   suggestionRuleCode String?                @map("suggestion_rule_code")
   appVersion         String                 @map("app_version")
   platform           UserDevicePlatform

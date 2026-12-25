@@ -9,7 +9,7 @@
 /** One dose log as returned by the API. */
 export interface DoseLogResource {
   id: string;
-  healthEventId: string | null;
+  eventId: string | null;
   currentMedicineId: string | null;
   reminderId: string | null;
   status: string;
@@ -38,7 +38,7 @@ export interface DoseLogListResource {
 export interface CreateDoseLogCommand {
   currentMedicineId?: string | undefined;
   reminderId?: string | undefined;
-  healthEventId?: string | null | undefined;
+  eventId?: string | null | undefined;
   status: string;
   scheduledFor: string;
   scheduledTime?: string | undefined;
@@ -50,7 +50,7 @@ export interface CreateDoseLogCommand {
 export interface MarkDoseLogCommand {
   currentMedicineId?: string | undefined;
   reminderId?: string | undefined;
-  healthEventId?: string | null | undefined;
+  eventId?: string | null | undefined;
   status: string;
   scheduledFor: string;
   scheduledTime?: string | undefined;

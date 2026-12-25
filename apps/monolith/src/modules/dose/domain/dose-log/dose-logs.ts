@@ -25,7 +25,7 @@ import type { DomainFailure } from '../../../../common/result/index.js';
 export interface DoseLogRecord {
   id: string;
   userId: string;
-  healthEventId: string | null;
+  eventId: string | null;
   currentMedicineId: string | null;
   reminderId: string | null;
   status: string;
@@ -43,7 +43,7 @@ export interface DoseLogRecord {
 /** Fields a create needs; everything else the database supplies. */
 export interface NewDoseLog {
   userId: string;
-  healthEventId: string | null;
+  eventId: string | null;
   currentMedicineId: string | null;
   reminderId: string | null;
   status: string;
@@ -68,7 +68,7 @@ export interface DoseLogPatch {
   takenAt?: Date | null;
   doseText?: string | null;
   note?: string | null;
-  healthEventId?: string | null;
+  eventId?: string | null;
   currentMedicineId?: string | null;
   reminderId?: string | null;
 }

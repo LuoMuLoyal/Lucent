@@ -477,7 +477,7 @@ LightRAG `qa` workspace 由这些行构建，所以编辑权归这里，不再�
 
 **`AssistantContentModule`（`assistant-content.module.ts`）** 单独承载这个编辑面，
 不从 `AssistantModule` 导出。原因是模块依赖环：`AssistantModule` →
-`DailyRecordsModule` → `HealthEventsModule` → `ProductEventsModule` → `AdminModule`，
+`DailyRecordsModule` → `EventsModule` → `ProductEventsModule` → `AdminModule`，
 而 admin 控制台是这个编辑面的唯一消费方；把它注册进 `AssistantModule` 会让
 `admin` 依赖一条绕回 `admin` 的图。窄模块只声明编辑面，admin 因此能拿到能力而不牵入
 assistant 的运行时图（`PrismaModule` 与 `AuditLogModule` 都是 `@Global`，无需 `imports`）。
