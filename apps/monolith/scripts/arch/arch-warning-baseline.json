@@ -173,7 +173,7 @@
     "eslint|no-magic-numbers|src/modules/record/adapters/http/image-upload.service.ts",
     "eslint|no-magic-numbers|src/modules/record/adapters/http/record.controller.ts",
     "eslint|no-magic-numbers|src/modules/record/application/ports/candidate-contract.ts",
-    "eslint|no-magic-numbers|src/modules/record/constants/meal-analysis.constants.ts",
+    "eslint|no-magic-numbers|src/modules/meal/constants/meal-analysis.constants.ts",
     "eslint|no-magic-numbers|src/modules/reminder/adapters/http/reminder-deliveries.controller.ts",
     "eslint|no-magic-numbers|src/modules/reminder/application/ports/create-reminder.ts",
     "eslint|no-magic-numbers|src/modules/reminder/application/ports/update-reminder.ts",

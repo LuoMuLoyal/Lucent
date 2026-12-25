@@ -13,8 +13,8 @@ import { dailyRecordAttachmentSchema } from './record-attachment.js';
  *
  * 餐食记录:分析结论**不进 item 的 payload**(列表读为 null),而是投影字段
  * `mealAnalysisStatus` / `mealHeadline` / `mealCalorieMin|Max|Bucket` /
- * `mealAnalysisFailureReason`;详情接口才返回完整 `payload.mealAnalysis`
- * (`items` 全量 + `dishes`)。
+ * `mealAnalysisFailureReason`;详情接口只返回菜名 `payload.dishes`，
+ * 完整分析走 `/api/v1/user/meal/:recordId`。
  */
 export const dailyRecordItemSchema = z.object({
   id: z.string().describe('Record id.'),
@@ -33,7 +33,7 @@ export const dailyRecordItemSchema = z.object({
   payload: z
     .record(z.string(), z.unknown())
     .describe(
-      'Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }.',
+      'Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId.',
     )
     .nullable(),
   mealAnalysisStatus: z

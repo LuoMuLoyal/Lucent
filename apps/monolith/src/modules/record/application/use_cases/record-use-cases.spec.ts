@@ -9,7 +9,7 @@ import { EventLink } from '../services/event-link.js';
 import { RecordOwnership } from '../services/record-ownership.js';
 import { RecordWriteEffects } from '../services/record-write-effects.js';
 import { EventOwnership } from '../ports/events.js';
-import { MealAnalysisJobs } from '../ports/meal-analysis-jobs.js';
+import { MealAnalysisJobs } from '../../../meal/index.js';
 import { RecordChangeEvents } from '../ports/record-change-events.js';
 
 const userId = 'user-1';

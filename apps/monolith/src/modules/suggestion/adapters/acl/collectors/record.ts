@@ -10,9 +10,9 @@ import {
 import { RecordKind, MealAnalysisStatus } from '#generated/prisma/client.js';
 import {
   DailyRecordReaderPort,
-  parseMealRecordPayload,
   parseMoodScore,
 } from '../../../../record/index.js';
+import { parseMealRecordPayload } from '../../../../meal/index.js';
 
 import type { DailyRecordFact } from '../../../../record/index.js';
 import type { SuggestionSignal } from '../../../domain/signal/signal.js';

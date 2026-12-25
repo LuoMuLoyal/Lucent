@@ -1,0 +1,21 @@
+info:
+  name: Queue meal analysis for a daily record
+  type: http
+  seq: 2
+  tags:
+    - Meal
+
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/user/meal/:recordId/analyze'
+  params:
+    - name: recordId
+      value: ''
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

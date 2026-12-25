@@ -30,10 +30,8 @@ import { IUserContextReader } from '../../../context/index.js';
 import { ReminderEntryReaderPort } from '../../../reminder/index.js';
 import type { ReminderEntryFact } from '../../../reminder/index.js';
 import { IUserSettingsPort } from '../../../settings/index.js';
-import {
-  parseMealRecordPayload,
-  parseMoodScore,
-} from '../../../record/index.js';
+import { parseMoodScore } from '../../../record/index.js';
+import { parseMealRecordPayload } from '../../../meal/index.js';
 import {
   REPORT_RANGE_CUSTOM,
   REPORT_RANGE_LAST_30_DAYS,

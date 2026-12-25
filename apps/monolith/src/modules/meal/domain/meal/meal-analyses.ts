@@ -70,4 +70,13 @@ export abstract class MealAnalyses {
     staleBefore: Date,
     batchSize: number,
   ): Promise<StaleMealAnalysisCandidate[]>;
+
+  /**
+   * 把归属当前用户的餐食重新置为 analyzing 并递增 revision。
+   * 记录不存在、不是餐食或不属于该用户时返回 `null`。
+   */
+  abstract queueOwnedAnalysis(
+    userId: string,
+    recordId: string,
+  ): Promise<MealAnalysisCandidate | null>;
 }

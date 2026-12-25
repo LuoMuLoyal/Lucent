@@ -26,7 +26,7 @@ import {
 import type { UpdateRecordInput } from '../services/write-input.js';
 import { formatOccurredAt } from '../../domain/record/occurred-at.js';
 import { DailyRecord } from '../../domain/record/daily-record.js';
-import { getMealSourceRevision } from '../../domain/meal/meal-analysis.js';
+import { getMealSourceRevision } from '../../../meal/index.js';
 import {
   asDailyRecordKind,
   type RecordKind,
@@ -143,7 +143,7 @@ export class UpdateRecord {
     row: RecordRow,
     sourceRevisionOverride?: number,
   ): ResultAsync<RecordItem, DomainFailure> {
-    const item = toRecordItem(row, { includeMealPayload: true });
+    const item = toRecordItem(row, { includeMealDishes: true });
     const previousDate =
       existing.occurredAt != null
         ? formatOccurredAt(existing.occurredAt)
@@ -158,7 +158,9 @@ export class UpdateRecord {
         await this.effects.enqueueMealAnalysis(
           userId,
           item,
-          item.payload,
+          row.payload != null && typeof row.payload === 'object'
+            ? (row.payload as Record<string, unknown>)
+            : null,
           sourceRevisionOverride,
         );
         await this.effects.invalidateMove(userId, id, {

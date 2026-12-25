@@ -31,7 +31,7 @@ import type { RecordItem } from '../read_models/record-list.js';
 import { toRecordItem } from '../read_models/record-item.js';
 import { validationFailed } from '../services/domain-failures.js';
 import { EventLink } from '../services/event-link.js';
-import { getMealSourceRevision } from '../../domain/meal/meal-analysis.js';
+import { getMealSourceRevision } from '../../../meal/index.js';
 import {
   toAttachmentWrites,
   toCreateWriteValues,
@@ -109,7 +109,7 @@ export class CreateRecord {
     dto: CreateRecordInput,
     row: RecordRow,
   ): ResultAsync<RecordItem, DomainFailure> {
-    const item = toRecordItem(row, { includeMealPayload: true });
+    const item = toRecordItem(row, { includeMealDishes: true });
     const queuedRevision =
       row.kind === 'meal' && row.attachments.length === 1
         ? getMealSourceRevision(row.payload)
@@ -120,7 +120,9 @@ export class CreateRecord {
         await this.effects.enqueueMealAnalysis(
           userId,
           item,
-          item.payload,
+          row.payload != null && typeof row.payload === 'object'
+            ? (row.payload as Record<string, unknown>)
+            : null,
           queuedRevision,
         );
         await this.effects.invalidateDay(

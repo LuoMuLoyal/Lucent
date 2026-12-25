@@ -15,14 +15,15 @@ x-lucent-owner: backend
 
 ## 模块意图
 
-用户每日健康记录(日报)的核心写模型:记录 CRUD,以及"照片/文本 → AI 候选
-→ 餐食分析"的异步管线。它是 suggestion、analysis、reports 等
+用户每日健康记录(日报)的核心写模型:记录 CRUD,以及"照片/文本 → AI 候选"。
+餐食分析归 `meal`。它是 suggestion、analysis、reports 等
 下游消费方的主要信号源。
 
 ## 边界
 
-- 管:日报 CRUD 与 `daily-record.changed` 事件、候选生成、餐食分析队列与
-  分析结果落库、记录图片直传凭证、症状目录(静态参考数据)、睡眠分期结构校验。
+- 管:日报 CRUD 与 `daily-record.changed` 事件、候选生成、记录图片直传凭证、
+  症状目录(静态参考数据)、睡眠分期结构校验。餐食写入仍清洗菜名并经 `meal`
+  入队分析。
 - 不管:健康事件数据(经 `EventsOwnershipService` 只读,events
   模块);活动记录的 GPS 轨迹(trail 模块,经 `DailyRecordReaderPort` 校验活动记录);
   对象存储与 LLM 基础设施(common);建议/分析的下游逻辑。

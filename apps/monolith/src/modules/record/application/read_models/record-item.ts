@@ -7,18 +7,21 @@
  *
  * 两条容易踩的约定：
  *
- * - 餐食记录 `payload` 只在**详情**读返回（`includeMealPayload`），列表读恒为
- *   `null`——列表靠投影列，不必解析 JSONB。
+ * - 餐食记录列表读 `payload` 恒为 `null`——列表靠投影列，不必解析 JSONB。
+ * - 详情读只返回菜名（`includeMealDishes`）；完整分析走 `meal` 模块。
+ * - 导出读可带完整分析（`includeMealPayload`）。
  * - 每条记录都**输出全部键**（null 也显式给），与 response schema 的 required 对齐。
  */
-import { parseMealRecordPayload } from '../../domain/meal/meal-analysis.js';
+import { parseMealRecordPayload } from '../../../meal/index.js';
 import { formatOccurredAt } from '../../domain/record/occurred-at.js';
 import type { RecordRow } from '../../domain/record/record-row.js';
 import type { RecordItem, RecordSummary } from './record-list.js';
 
 export interface RecordItemOptions {
-  /** 详情读：返回餐食 payload 里的完整分析。 */
+  /** 导出读：返回餐食 payload 里的完整分析。 */
   includeMealPayload?: boolean;
+  /** 详情读：只返回菜名。 */
+  includeMealDishes?: boolean;
 }
 
 type PlainPayload = Record<string, unknown> | null;
@@ -29,10 +32,6 @@ function asObjectPayload(raw: unknown): PlainPayload {
     : null;
 }
 
-/**
- * 餐食详情读把旧记录补齐成当前 payload 形状（例如缺少 `macros` 时补 null），
- * 非餐食或无法解析的 payload 保持原样，避免改动无关读路径。
- */
 function readableMealPayload(raw: unknown): PlainPayload {
   const payload = asObjectPayload(raw);
   if (payload == null) {
@@ -42,12 +41,26 @@ function readableMealPayload(raw: unknown): PlainPayload {
   return analysis == null ? payload : { ...payload, mealAnalysis: analysis };
 }
 
+function mealDishesPayload(raw: unknown): PlainPayload {
+  const analysis = parseMealRecordPayload(raw).mealAnalysis;
+  if (analysis == null) {
+    return null;
+  }
+  return { dishes: analysis.dishes };
+}
+
 export function toRecordItem(
   row: RecordRow,
   options: RecordItemOptions = {},
 ): RecordItem {
   const isMeal = row.kind === 'meal';
-  const hidden = isMeal && options.includeMealPayload !== true;
+  const payload = !isMeal
+    ? asObjectPayload(row.payload)
+    : options.includeMealPayload === true
+      ? readableMealPayload(row.payload)
+      : options.includeMealDishes === true
+        ? mealDishesPayload(row.payload)
+        : null;
 
   return {
     id: row.id,
@@ -60,11 +73,7 @@ export function toRecordItem(
     unit: row.unit,
     note: row.note,
     source: row.source,
-    payload: hidden
-      ? null
-      : isMeal
-        ? readableMealPayload(row.payload)
-        : asObjectPayload(row.payload),
+    payload,
     mealAnalysisStatus: row.mealAnalysisStatus,
     mealAnalysisUpdatedAt: row.mealAnalysisUpdatedAt?.toISOString() ?? null,
     mealAnalysisFailureReason: row.mealAnalysisFailureReason,

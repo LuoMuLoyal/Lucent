@@ -1,4 +1,4 @@
-import { MEAL_ANALYSIS_ITEM_KINDS } from '../../src/modules/record/domain/meal/meal-facets.js';
+import { MEAL_ANALYSIS_ITEM_KINDS } from '../../src/modules/meal/domain/meal/meal-facets.js';
 import { DIET_FACET_KINDS } from '../../src/modules/suggestion/domain/signal/diet-facet.js';
 
 /**

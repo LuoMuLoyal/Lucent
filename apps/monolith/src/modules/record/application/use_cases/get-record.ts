@@ -2,7 +2,7 @@
  * 读取单条日报记录（读用例）。
  *
  * 归属校验先行：不存在与别人的记录都返回 `RESOURCE_NOT_FOUND`。
- * 详情读返回完整餐食 payload（`items` / `dishes`），列表读才用投影列。
+ * 详情读只返回餐食菜名；完整分析走 `meal` 模块。列表读用投影列。
  */
 import { Injectable } from '@nestjs/common';
 import {
@@ -38,7 +38,7 @@ export class GetRecord {
         if (row == null) {
           return errAsync(recordNotFound());
         }
-        return okAsync(toRecordItem(row, { includeMealPayload: true }));
+        return okAsync(toRecordItem(row, { includeMealDishes: true }));
       });
   }
 }

@@ -43,6 +43,7 @@ import { RedisModule } from './common/redis/redis.module.js';
 import { MedicinesModule } from './modules/medicines/medicines.module.js';
 import { SafetyModule } from './modules/safety/safety.module.js';
 import { RecordModule } from './modules/record/record.module.js';
+import { MealModule } from './modules/meal/meal.module.js';
 import { TrailModule } from './modules/trail/trail.module.js';
 import { PlanModule } from './modules/plan/plan.module.js';
 import { LabsModule } from './modules/labs/labs.module.js';
@@ -177,6 +178,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     SafetyModule,
     ContextModule,
     RecordModule,
+    MealModule,
     DoseModule,
     EventsModule,
     ReminderModule,
@@ -234,6 +236,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
           AssistantModule,
           ModelsModule,
           RecordModule,
+          MealModule,
           ExportModule,
           PortabilityModule,
           FilesModule,

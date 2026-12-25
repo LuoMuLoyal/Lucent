@@ -46,7 +46,7 @@ const legacyAnalysis = {
 };
 
 describe('toRecordItem meal payload', () => {
-  it('fills macros: null for legacy meal analyses on detail reads', () => {
+  it('fills macros: null for legacy meal analyses on export reads', () => {
     const item = toRecordItem(mealRow({ mealAnalysis: legacyAnalysis }), {
       includeMealPayload: true,
     });
@@ -57,16 +57,23 @@ describe('toRecordItem meal payload', () => {
     ).toBeNull();
   });
 
-  it('keeps macros when present and hides meal payload on list reads', () => {
+  it('returns dishes on detail reads and hides meal payload on list reads', () => {
     const withMacros = {
       ...legacyAnalysis,
       macros: { carbsG: 60, proteinG: 28, fatG: 18, fiberG: 4 },
     };
     const detail = toRecordItem(mealRow({ mealAnalysis: withMacros }), {
+      includeMealDishes: true,
+    });
+    expect(detail.payload).toEqual({
+      dishes: [{ name: '米饭', source: 'model' }],
+    });
+
+    const exported = toRecordItem(mealRow({ mealAnalysis: withMacros }), {
       includeMealPayload: true,
     });
     expect(
-      (detail.payload?.['mealAnalysis'] as { macros?: unknown } | undefined)
+      (exported.payload?.['mealAnalysis'] as { macros?: unknown } | undefined)
         ?.macros,
     ).toEqual({ carbsG: 60, proteinG: 28, fatG: 18, fiberG: 4 });
 

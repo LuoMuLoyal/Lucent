@@ -16,7 +16,7 @@ import { SseConnectionRegistry } from '../../../src/common/api/sse/sse-connectio
 import { SseProblemDetailsMapper } from '../../../src/common/api/sse/sse-problem-details.js';
 import { ProblemCatalog } from '../../../src/common/api/problem-catalog.js';
 import { RetentionService } from '../../../src/modules/retention/index.js';
-import { MealAnalysisSweeperService } from '../../../src/modules/record/index.js';
+import { MealAnalysisSweeperService } from '../../../src/modules/meal/index.js';
 import { LifecycleService } from '../../../src/modules/suggestion/index.js';
 import { ReminderSchedulerService } from '../../../src/modules/reminder/index.js';
 import { ReminderDispatcher } from '../../../src/modules/reminder/application/ports/delivery-services.js';
