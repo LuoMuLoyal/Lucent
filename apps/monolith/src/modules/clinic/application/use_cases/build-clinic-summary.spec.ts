@@ -900,9 +900,7 @@ describe('ClinicSummaryService', () => {
       const result = await service.createShareLink('user-1', 'zh-CN');
 
       expect(result.shareUrl).toContain('https://lumos.app');
-      expect(result.shareUrl).toContain(
-        '/api/v1/user/reports/clinic-summary/shared/',
-      );
+      expect(result.shareUrl).toContain('/api/v1/user/clinic/shared/');
       expect(result.expiresAt).toBeDefined();
       expect(cacheManager.set).toHaveBeenCalledWith(
         expect.stringContaining('clinic-share:'),
@@ -928,9 +926,7 @@ describe('ClinicSummaryService', () => {
 
       const result = await service.createShareLink('user-1', 'zh-CN');
 
-      expect(result.shareUrl).toContain(
-        '/api/v1/user/reports/clinic-summary/shared/',
-      );
+      expect(result.shareUrl).toContain('/api/v1/user/clinic/shared/');
     });
 
     it('stores only the selected fields in the shared summary', async () => {

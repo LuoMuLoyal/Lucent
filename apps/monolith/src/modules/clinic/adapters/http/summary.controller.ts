@@ -28,41 +28,41 @@ import {
 import type { FastifyReply } from 'fastify';
 import { I18nLang, I18nService } from 'nestjs-i18n';
 
-import { ConfigKey } from '../../../../../config/env/config-keys.enum.js';
-import { enqueueOrFallback } from '../../../../../common/index.js';
-import { registerResponseSchema } from '../../../../../common/api/response-schema.registry.js';
-import type { UserPayload } from '../../../../../modules/auth/index.js';
-import { CurrentUser, Public } from '../../../../../modules/auth/index.js';
+import { ConfigKey } from '../../../../config/env/config-keys.enum.js';
+import { enqueueOrFallback } from '../../../../common/index.js';
+import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
+import type { UserPayload } from '../../../auth/index.js';
+import { CurrentUser, Public } from '../../../auth/index.js';
 
 import {
   clinicSummaryExportAsyncResponseSchema,
   clinicSummaryResponseSchema,
   clinicSummaryShareResponseSchema,
-} from '../../../application/read_models/clinic-summary-response.js';
-import { clinicSummaryShareListResponseSchema } from '../../../application/read_models/clinic-summary-share-list.js';
+} from '../../application/read_models/clinic-summary-response.js';
+import { clinicSummaryShareListResponseSchema } from '../../application/read_models/clinic-summary-share-list.js';
 import {
   clinicSummaryRequestSchema,
   CLINIC_SUMMARY_SELECTABLE_FIELDS,
-} from '../../../application/use_cases/clinic-summary-request.js';
-import type { ClinicSummaryRequestDto } from '../../../application/use_cases/clinic-summary-request.js';
-import { ClinicSummaryPdfQueueService } from '../../../adapters/queue/clinic-summary-pdf.js';
+} from '../../application/use_cases/clinic-summary-request.js';
+import type { ClinicSummaryRequestDto } from '../../application/use_cases/clinic-summary-request.js';
+import { ClinicSummaryPdfQueueService } from '../../adapters/queue/clinic-summary-pdf.js';
 import {
   CLINIC_SUMMARY_PDF,
   type ClinicSummaryPdf,
-} from '../../../application/ports/clinic-summary-pdf.js';
+} from '../../application/ports/clinic-summary-pdf.js';
 import {
   ClinicSummaryService,
   sharedSummaryCacheKey,
-} from '../../../application/use_cases/build-clinic-summary.js';
-import type { ClinicSummaryOptions } from '../../../application/use_cases/build-clinic-summary.js';
-import { ShareService } from '../../../application/use_cases/clinic-summary-shares.js';
+} from '../../application/use_cases/build-clinic-summary.js';
+import type { ClinicSummaryOptions } from '../../application/use_cases/build-clinic-summary.js';
+import { ShareService } from '../../application/use_cases/clinic-summary-shares.js';
 
 /** Milliseconds per day — used to materialize the default share range. */
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-@ApiTags('Reports')
+@ApiTags('Clinic')
 @ApiBearerAuth('access-token')
-@Controller('reports')
+@Controller('clinic')
 export class ClinicSummaryController {
   private readonly logger = new Logger(ClinicSummaryController.name);
 
@@ -149,10 +149,10 @@ export class ClinicSummaryController {
       ConfigKey.App,
     );
     const baseUrl = appConfig?.publicBaseUrl ?? 'http://localhost:3000';
-    return `${baseUrl}/api/v1/user/reports/clinic-summary/shared/${token}`;
+    return `${baseUrl}/api/v1/user/clinic/shared/${token}`;
   }
 
-  @Post('clinic-summary/preview')
+  @Post('preview')
   @ApiOperation({
     operationId: 'previewClinicSummary',
     summary:
@@ -176,7 +176,7 @@ export class ClinicSummaryController {
     );
   }
 
-  @Post('clinic-summary/share')
+  @Post('share')
   @ApiOperation({
     operationId: 'shareClinicSummary',
     summary:
@@ -248,7 +248,7 @@ export class ClinicSummaryController {
     };
   }
 
-  @Get('clinic-summary/shares')
+  @Get('shares')
   @ApiOperation({
     operationId: 'listClinicSummaryShares',
     summary: 'List the clinic summary shares of the authenticated user',
@@ -288,7 +288,7 @@ export class ClinicSummaryController {
   }
 
   @Public()
-  @Get('clinic-summary/shared/:token')
+  @Get('shared/:token')
   @ApiOperation({
     operationId: 'getSharedClinicSummary',
     summary: 'Access a shared clinic summary by token (no auth required)',
@@ -321,7 +321,7 @@ export class ClinicSummaryController {
     return summary;
   }
 
-  @Delete('clinic-summary/shares/:shareId')
+  @Delete('shares/:shareId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     operationId: 'revokeClinicSummaryShare',
@@ -352,7 +352,7 @@ export class ClinicSummaryController {
     return;
   }
 
-  @Post('clinic-summary/export/async')
+  @Post('export/async')
   @ApiOperation({
     operationId: 'enqueueClinicSummaryPdfExport',
     summary: 'Enqueue async clinic summary PDF export',
@@ -415,7 +415,7 @@ export class ClinicSummaryController {
   }
 
   @SkipThrottle()
-  @Get('clinic-summary/export/status/:jobId')
+  @Get('export/status/:jobId')
   @ApiOperation({
     operationId: 'exportClinicSummaryPdfStatus',
     summary: 'Poll async clinic summary PDF export status',
@@ -438,7 +438,7 @@ export class ClinicSummaryController {
     return status;
   }
 
-  @Post('clinic-summary/preview/pdf')
+  @Post('preview/pdf')
   @HttpCode(HttpStatus.OK)
   @Header('Content-Type', 'application/pdf')
   @Header('Content-Disposition', 'attachment; filename="clinic-summary.pdf"')
@@ -478,7 +478,7 @@ export class ClinicSummaryController {
   }
 
   @Public()
-  @Get('clinic-summary/shared/:token/pdf')
+  @Get('shared/:token/pdf')
   @Header('Content-Type', 'application/pdf')
   @Header('Content-Disposition', 'attachment; filename="clinic-summary.pdf"')
   @ApiOperation({
@@ -522,7 +522,7 @@ export class ClinicSummaryController {
 }
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/clinic-summary/preview',
+  path: '/api/v1/user/clinic/preview',
   method: 'post',
   componentName: 'ClinicSummaryResponse',
   schema: clinicSummaryResponseSchema,
@@ -530,7 +530,7 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/clinic-summary/share',
+  path: '/api/v1/user/clinic/share',
   method: 'post',
   componentName: 'ClinicSummaryShareResponse',
   schema: clinicSummaryShareResponseSchema,
@@ -538,7 +538,7 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/clinic-summary/shares',
+  path: '/api/v1/user/clinic/shares',
   method: 'get',
   componentName: 'ClinicSummaryShareListResponse',
   schema: clinicSummaryShareListResponseSchema,
@@ -546,7 +546,7 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/clinic-summary/shared/{token}',
+  path: '/api/v1/user/clinic/shared/{token}',
   method: 'get',
   componentName: 'ClinicSummaryResponse',
   schema: clinicSummaryResponseSchema,
@@ -554,7 +554,7 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/clinic-summary/export/async',
+  path: '/api/v1/user/clinic/export/async',
   method: 'post',
   componentName: 'ClinicSummaryExportJobResponse',
   schema: clinicSummaryExportAsyncResponseSchema,

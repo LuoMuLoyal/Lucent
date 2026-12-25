@@ -1,5 +1,5 @@
 // Domain: Clinic Summary Shares
-// Owning module: reports (clinic summary)
+// Owning module: clinic
 
 /// Fixed set of clinic-summary sections a share may grant access to. The
 /// section names follow the problem-oriented summary view model (Task 3);

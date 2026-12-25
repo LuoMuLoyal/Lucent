@@ -13,9 +13,9 @@ import type {
  * Admin revoke of another user's clinic-summary share link.
  *
  * The write is issued directly against `user_clinic_summary_share` rather than
- * routed through the `reports` module's `ShareService`: `reports` reaches
+ * routed through the `clinic` module's `ShareService`: `clinic` reaches
  * `product`, which imports `AdminModule` (for `AdminGuard`), so an
- * `AdminModule → ReportsModule` import would form a module cycle. The domain
+ * `AdminModule → ClinicModule` import would form a module cycle. The domain
  * consequence is deliberate — an administrative revoke must not emit the
  * user-facing `visit_summary_share_revoked` telemetry event, which is why only
  * the `revokedAt` mutation (plus an audit entry) is performed here.

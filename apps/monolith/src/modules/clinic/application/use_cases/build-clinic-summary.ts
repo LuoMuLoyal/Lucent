@@ -41,8 +41,8 @@ import type {
 import type {
   EventReviewCoverageSummary,
   EventReviewData,
-} from '../ports/event-review.js';
-import { EventReviewService } from '../../application/read_models/event-review/review.js';
+} from '../../../reports/index.js';
+import { EventReviewService } from '../../../reports/index.js';
 import { ProductEventLogService } from '../../../product/index.js';
 import {
   DailyRecordReaderPort,
@@ -283,7 +283,7 @@ export class ClinicSummaryService {
     const baseUrl = appConfig?.publicBaseUrl ?? 'http://localhost:3000';
 
     return {
-      shareUrl: `${baseUrl}/api/v1/user/reports/clinic-summary/shared/${token}`,
+      shareUrl: `${baseUrl}/api/v1/user/clinic/shared/${token}`,
       expiresAt: new Date(now().getTime() + SHARE_TTL_MS).toISOString(),
     };
   }

@@ -796,7 +796,7 @@ export class AdminController {
     return this.adminNotifications.retryDelivery(actor.sub, id);
   }
 
-  @Get('shares/clinic-summary')
+  @Get('shares/clinic')
   @UseGuards(AdminPermissionGuard)
   @RequirePermission('users:read')
   @SerializeOptions({ schema: adminShareListResponseSchema })
@@ -1106,7 +1106,7 @@ registerResponseSchema({
   description: 'Push delivery after a retry attempt.',
 });
 registerResponseSchema({
-  path: '/api/v1/admin/shares/clinic-summary',
+  path: '/api/v1/admin/shares/clinic',
   method: 'get',
   componentName: 'AdminShareListResponse',
   schema: adminShareListResponseSchema,

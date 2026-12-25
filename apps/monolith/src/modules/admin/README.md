@@ -48,7 +48,7 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/notifications/push-deliveries`：`ops:read`，分页列出管理端通知的推送投递记录（可按 `status`/`batchId`/`userId` 过滤），含用户邮箱、批次标题、尝试次数与最近错误。
 - `POST /api/v1/admin/notifications/push-deliveries/:id/retry`：`ops:write`，只重试 `failed` 的推送投递（`sent`/`not_configured`/`skipped`/`pending` → 400；未知 → 404），只重发 JPush，不重建站内通知；结果回写状态、尝试次数与错误并审计 `admin.notifications.push.retry`。每次发送（含 `push:false`）会落 `AdminNotificationBatch` 与逐收件人 `AdminPushDelivery`（`push` 关闭时状态 `skipped`）。
 - `POST /api/v1/admin/analysis/:userId/refresh`：`ops:write`，代一个用户发起今日分析手动刷新（可带 `date`）；复用 AnalysisService/AnalysisQueueService 的冷却、源版本与预算约束，审计 `admin.analysis.refresh`。该端点在 AdminOpsModule 中单独挂载，AnalysisModule 因此导出 AnalysisService、AnalysisQueueService 与 materialization token。
-- `GET /api/v1/admin/shares/clinic-summary`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
+- `GET /api/v1/admin/shares/clinic`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
 - `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
 - `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`ops:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
 - `GET /api/v1/admin/skills`、`GET /api/v1/admin/skills/:id`：`ops:read`，跨用户列出/查看技能摘要（只给 `bodyChars`，不回 body 正文）。
@@ -81,7 +81,7 @@ bull-board 面板，直接挂在 Fastify 上（不经 Nest 控制器），与 `/
 
 - `services/console.service.ts`：只读聚合、用户摘要和审计列表编排；由模块 barrel 导出供 API provider 调用。
 - `services/admins.service.ts`：`admin_users` 写所有者——列出/改派/撤销管理员角色，强制「不得改自己」「不得撤销最后一个 SUPER_ADMIN」两条自锁不变量。
-- `services/shares.service.ts`：撤销他人 clinic-summary 分享（直写 `user_clinic_summary_share`，绕开与 `reports` 的模块环）。
+- `services/shares.service.ts`：撤销他人 clinic-summary 分享（直写 `user_clinic_summary_share`，绕开与 `clinic` 的模块环）。
 - `constants/resource-registry.ts`：全表矩阵单一来源——75 个资源各自的 kebab-case 键、Prisma 模型名、`idField`、软删/只读标志与 `searchFields`/`filterFields`/`omitFields`/`writableFields`。新增表只需在此定义。
 - `services/data.service.ts` / `controllers/data.controller.ts`：按注册表驱动通用 CRUD，经受控 `unknown` 转型访问 Prisma delegate，写路径先过白名单再落审计。
 - `services/user-related.service.ts`：`GET /admin/users/:id/related` 的聚合扇出——遍历 `ADMIN_USER_RELATED_GROUPS`，复用 `AdminDataService` 的过滤与脱敏，逐段返回预览。

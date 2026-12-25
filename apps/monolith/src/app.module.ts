@@ -56,6 +56,7 @@ import { ContextModule } from './modules/context/context.module.js';
 import { AccountModule } from './modules/account/account.module.js';
 import { EnvironmentModule } from './modules/environment/environment.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { ClinicModule } from './modules/clinic/clinic.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { AppInfoModule } from './modules/app-info/app-info.module.js';
 import { LegalModule } from './modules/legal/legal.module.js';
@@ -179,6 +180,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ReminderModule,
     EnvironmentModule,
     ReportsModule,
+    ClinicModule,
     LlmRuntimeModule,
     AssistantModule,
     // MCP 是对外协议出口（`/api/v1/mcp`），与 assistant 的会话流程分开：
@@ -238,6 +240,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
           NotificationsModule,
           ProductModule,
           ReportsModule,
+          ClinicModule,
           SettingsModule,
           AnalysisModule,
           SuggestionModule,

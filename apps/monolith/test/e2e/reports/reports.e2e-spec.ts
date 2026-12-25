@@ -17,14 +17,12 @@ import type {
 const DASHBOARD_PATH = '/api/v1/user/reports/dashboard';
 const SUMMARY_GENERATE_PATH = '/api/v1/user/reports/summary/generate';
 const SUMMARY_STREAM_PATH = '/api/v1/user/reports/summary/generate/stream';
-const CLINIC_PREVIEW_PATH = '/api/v1/user/reports/clinic-summary/preview';
-const CLINIC_SHARE_PATH = '/api/v1/user/reports/clinic-summary/share';
-const CLINIC_SHARES_PATH = '/api/v1/user/reports/clinic-summary/shares';
-const CLINIC_SHARED_PATH = '/api/v1/user/reports/clinic-summary/shared';
-const CLINIC_EXPORT_ASYNC_PATH =
-  '/api/v1/user/reports/clinic-summary/export/async';
-const CLINIC_PREVIEW_PDF_PATH =
-  '/api/v1/user/reports/clinic-summary/preview/pdf';
+const CLINIC_PREVIEW_PATH = '/api/v1/user/clinic/preview';
+const CLINIC_SHARE_PATH = '/api/v1/user/clinic/share';
+const CLINIC_SHARES_PATH = '/api/v1/user/clinic/shares';
+const CLINIC_SHARED_PATH = '/api/v1/user/clinic/shared';
+const CLINIC_EXPORT_ASYNC_PATH = '/api/v1/user/clinic/export/async';
+const CLINIC_PREVIEW_PDF_PATH = '/api/v1/user/clinic/preview/pdf';
 const REVIEWS_CURRENT_PATH = '/api/v1/user/reports/reviews/current';
 const REVIEWS_PATH = '/api/v1/user/reports/reviews';
 const HEALTH_EVENTS_PATH = '/api/v1/user/health-events';
@@ -234,7 +232,7 @@ describe('Reports API (e2e)', () => {
 
   // ── Clinic Summary ─────────────────────────────────────────
 
-  describe('POST /api/v1/user/reports/clinic-summary/preview', () => {
+  describe('POST /api/v1/user/clinic/preview', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer()).post(CLINIC_PREVIEW_PATH).expect(401);
     });
@@ -292,7 +290,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('POST /api/v1/user/reports/clinic-summary/share', () => {
+  describe('POST /api/v1/user/clinic/share', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer()).post(CLINIC_SHARE_PATH).expect(401);
     });
@@ -320,9 +318,7 @@ describe('Reports API (e2e)', () => {
       const data = expectData(body);
       expect(data.shareId).toBeTruthy();
       expect(data.token).toBeTruthy();
-      expect(data.shareUrl).toContain(
-        '/api/v1/user/reports/clinic-summary/shared/',
-      );
+      expect(data.shareUrl).toContain('/api/v1/user/clinic/shared/');
       expect(data.shareUrl).toContain(data.token);
       expect(data.expiresAt).toBeTruthy();
       // expiry should be in the future
@@ -451,7 +447,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('DELETE /api/v1/user/reports/clinic-summary/shares/:shareId', () => {
+  describe('DELETE /api/v1/user/clinic/shares/:shareId', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer())
         .delete(`${CLINIC_SHARES_PATH}/some-share`)
@@ -528,7 +524,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('GET /api/v1/user/reports/clinic-summary/shares', () => {
+  describe('GET /api/v1/user/clinic/shares', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer()).get(CLINIC_SHARES_PATH).expect(401);
     });
@@ -691,7 +687,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('GET /api/v1/user/reports/clinic-summary/shared/:token', () => {
+  describe('GET /api/v1/user/clinic/shared/:token', () => {
     it('should return 404 for an invalid or expired token', async () => {
       await request(app.getHttpServer())
         .get(`${CLINIC_SHARED_PATH}/invalid-token-12345`)
@@ -797,7 +793,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('POST /api/v1/user/reports/clinic-summary/export/async', () => {
+  describe('POST /api/v1/user/clinic/export/async', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer())
         .post(CLINIC_EXPORT_ASYNC_PATH)
@@ -833,7 +829,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('POST /api/v1/user/reports/clinic-summary/preview/pdf', () => {
+  describe('POST /api/v1/user/clinic/preview/pdf', () => {
     it('should return 401 for unauthenticated request', async () => {
       await request(app.getHttpServer())
         .post(CLINIC_PREVIEW_PDF_PATH)
@@ -858,7 +854,7 @@ describe('Reports API (e2e)', () => {
     });
   });
 
-  describe('GET /api/v1/user/reports/clinic-summary/shared/:token/pdf', () => {
+  describe('GET /api/v1/user/clinic/shared/:token/pdf', () => {
     it('should return 404 for an invalid or expired token', async () => {
       await request(app.getHttpServer())
         .get(`${CLINIC_SHARED_PATH}/invalid-token-pdf-12345/pdf`)
