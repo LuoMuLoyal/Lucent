@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import { ConnectorSlugConflict } from '../../domain/connector.js';
 import {
   SkillRepository,
+  SkillSlugConflict,
   type SkillPatch,
   type SkillRecord,
   type SkillWrite,
@@ -67,7 +67,7 @@ export class PrismaSkills extends SkillRepository {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConnectorSlugConflict();
+        throw new SkillSlugConflict();
       }
       throw error;
     }

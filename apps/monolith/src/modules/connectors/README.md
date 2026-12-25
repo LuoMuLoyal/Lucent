@@ -1,7 +1,7 @@
 ---
 type: module-design
-title: 外部 MCP 连接器与 Skills
-description: 用户自己安装的外部 MCP 连接器，以及纯文本 Skills。两者分开存：连接器带网络和凭据，skill 不带。
+title: 外部 MCP 连接器
+description: 用户自己安装的外部 MCP 连接器。带网络和凭据；Skills 归 `skills` 模块。
 status: stable
 generated:
   by: 'team:backend'
@@ -12,7 +12,7 @@ x-lucent-parent: /explanation/architecture.md
 
 # connectors
 
-用户自己安装的外部 MCP 连接器，以及纯文本 Skills。两者分开存：连接器带网络和凭据，skill 不带。
+用户自己安装的外部 MCP 连接器。带网络和凭据。纯文本 Skills 归 `skills` 模块。
 
 ## 边界
 
@@ -24,7 +24,7 @@ OAuth 的一次性 state 放在 auth 模块已有的缓存里，回调地址沿�
 
 `AMAP_MCP_ENABLED` 与 `AMAP_MCP_KEY` 仍会合成一个 slug 为 `amap` 的内置 server，直到这个用户自己安装了 slug `amap` 的连接器。目录里的高德条目在安装时会把运维密钥抄进该用户的密文，只此一次。
 
-Skill 正文不进 system 提示词。模型用 `load_skill` 把它拿回来，结果落在 tool result 里。外部 MCP 工具在助手侧按需加载（`<slug>__load_tools`），见 assistant 模块 README。
+外部 MCP 工具在助手侧按需加载（`<slug>__load_tools`），见 assistant 模块 README。Skills 见 `skills` 模块 README。
 
 ## 协议面（对齐成熟 harness 的远程半边）
 
@@ -42,6 +42,6 @@ Skill 正文不进 system 提示词。模型用 `load_skill` 把它拿回来，�
 
 ## 接口
 
-挂在 `/api/v1/connectors` 与 `/api/v1/skills`，不在 `/user` 前缀下。别人的 id 查出来是 404。列表的 `limit` 最大 100。
+挂在 `/api/v1/connectors`，不在 `/user` 前缀下。别人的 id 查出来是 404。列表的 `limit` 最大 100。
 
 安装可以是目录 id、一条 URL，或一份 `{"mcpServers":{...}}`。`staticHeaders` 里不接受 Authorization、token、secret 这类名字，密钥走 token 或 OAuth 字段。

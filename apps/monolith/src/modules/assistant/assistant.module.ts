@@ -38,6 +38,7 @@ import { PrismaConversations } from './infrastructure/persistence/conversations.
 import { Mem0ClientService } from './infrastructure/memory/mem0-client.js';
 import { ASSISTANT_MEMORY_SIDECAR } from './application/ports/memory.js';
 import { ConnectorsModule } from '../connectors/connectors.module.js';
+import { SkillsModule } from '../skills/skills.module.js';
 import { ModelsModule } from '../models/models.module.js';
 import { FilesModule } from '../files/files.module.js';
 import { RunnerModule } from '../runner/runner.module.js';
@@ -94,6 +95,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
   imports: [
     AuthModule,
     ConnectorsModule,
+    SkillsModule,
     RunnerModule,
     ModelsModule,
     FilesModule,

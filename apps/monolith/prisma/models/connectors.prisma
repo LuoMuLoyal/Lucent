@@ -1,10 +1,8 @@
-// Domain: user-installed assistant connectors and skills
+// Domain: user-installed assistant connectors
 // Owning module: connectors
 //
-// A connector is one remote MCP server the user attached. A skill is text the
-// model loads on demand. They are separate aggregates: a connector carries
-// network credentials, a skill does not, and installing one must not imply
-// the other.
+// A connector is one remote MCP server the user attached. Skills live in
+// `skills.prisma` as a separate aggregate.
 
 model UserConnector {
   id                    String   @id @default(uuid())
@@ -73,22 +71,4 @@ model ConnectorToolCache {
 
   @@id([connectorId, remoteName])
   @@map("connector_tool_cache")
-}
-
-model UserSkill {
-  id           String   @id @default(uuid())
-  userId       String   @map("user_id")
-  slug         String
-  name         String
-  description  String
-  body         String
-  allowedTools Json?    @map("allowed_tools") @db.JsonB
-  enabled      Boolean  @default(true)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, slug])
-  @@index([userId, enabled])
-  @@map("user_skills")
 }

@@ -7,8 +7,11 @@ import {
   type DomainFailure,
   type ResultAsync,
 } from '../../../common/result/index.js';
-import { ConnectorSlugConflict } from '../domain/connector.js';
-import { SkillRepository, type SkillRecord } from '../domain/skill.js';
+import {
+  SkillRepository,
+  SkillSlugConflict,
+  type SkillRecord,
+} from '../domain/skill.js';
 
 const SLUG_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 const MAX_BODY_CHARS = 32_000;
@@ -95,7 +98,7 @@ export class SkillsService {
           allowedTools: input.allowedTools ?? null,
         }),
         (error) => {
-          if (error instanceof ConnectorSlugConflict) {
+          if (error instanceof SkillSlugConflict) {
             return createDomainFailure({
               kind: 'conflict',
               code: 'RESOURCE_CONFLICT',

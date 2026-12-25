@@ -102,7 +102,7 @@ import {
   LOAD_SKILL_TOOL_NAME,
   narrowToolsByLoadedSkills,
 } from '../../domain/mcp/skill-tools.js';
-import { SkillsService } from '../../../connectors/index.js';
+import { SkillsService } from '../../../skills/index.js';
 import { ResolveEnabledPluginTools } from '../../../plugins/index.js';
 import type { ExternalMcpPort } from '../../application/ports/external-mcp.js';
 import { ASSISTANT_EXTERNAL_MCP } from '../../application/ports/external-mcp.js';

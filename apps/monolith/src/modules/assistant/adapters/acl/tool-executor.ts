@@ -23,7 +23,7 @@ import {
   LIST_SKILLS_TOOL_NAME,
   LOAD_SKILL_TOOL_NAME,
 } from '../../domain/mcp/skill-tools.js';
-import { SkillsService } from '../../../connectors/index.js';
+import { SkillsService } from '../../../skills/index.js';
 import {
   ASSISTANT_EXTERNAL_MCP,
   type ExternalMcpPort,

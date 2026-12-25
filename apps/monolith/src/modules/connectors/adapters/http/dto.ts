@@ -3,7 +3,6 @@ import { z } from 'zod';
 // Bounds are named so the schema reads as field sizes, not stray numbers.
 const HEADER_NAME_MAX = 64;
 const HEADER_VALUE_MAX = 500;
-const NAME_MAX = 80;
 const TOOL_NAME_MAX = 80;
 const ALLOW_LIST_MAX = 50;
 const PAGE_SIZE_MAX = 100;
@@ -17,8 +16,6 @@ const SCOPES_MAX = 20;
 const SERVERS_PER_IMPORT_MAX = 20;
 const OAUTH_CODE_MAX = 2048;
 const OAUTH_STATE_MAX = 256;
-const SKILL_DESCRIPTION_MAX = 500;
-const SKILL_BODY_MAX = 32_000;
 const TIMEOUT_MIN_MS = 1_000;
 const TIMEOUT_MAX_MS = 120_000;
 const LAST_ERROR_MAX = 500;
@@ -171,30 +168,6 @@ export const oauthCallbackQuerySchema = z
 
 export type OauthCallbackQueryDto = z.infer<typeof oauthCallbackQuerySchema>;
 
-export const skillWriteSchema = z
-  .object({
-    slug: slugSchema,
-    name: z.string().min(1).max(NAME_MAX),
-    description: z.string().min(1).max(SKILL_DESCRIPTION_MAX),
-    body: z.string().min(1).max(SKILL_BODY_MAX),
-    allowedTools: allowListSchema.optional(),
-  })
-  .strict();
-
-export type SkillWriteDto = z.infer<typeof skillWriteSchema>;
-
-export const skillPatchSchema = z
-  .object({
-    name: z.string().min(1).max(NAME_MAX).optional(),
-    description: z.string().min(1).max(SKILL_DESCRIPTION_MAX).optional(),
-    body: z.string().min(1).max(SKILL_BODY_MAX).optional(),
-    allowedTools: allowListSchema.optional(),
-    enabled: z.boolean().optional(),
-  })
-  .strict();
-
-export type SkillPatchDto = z.infer<typeof skillPatchSchema>;
-
 export const connectorViewSchema = z.object({
   id: z.string().meta({ example: '0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e' }),
   slug: z.string().meta({ example: 'notes' }),
@@ -309,23 +282,4 @@ export const oauthCompleteResponseSchema = z.object({
   connectorId: z
     .string()
     .meta({ example: '0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e' }),
-});
-
-export const skillViewSchema = z.object({
-  id: z.string().meta({ example: '0f4d3c1a-8b7e-4a2f-9c6d-5e3b1a2c4d6e' }),
-  slug: z.string().meta({ example: 'triage' }),
-  name: z.string().meta({ example: '分诊' }),
-  description: z.string().meta({ example: '先问清主诉' }),
-  body: z.string().meta({ example: '先问清主诉，再建议下一步。' }),
-  allowedTools: z
-    .array(z.string())
-    .nullable()
-    .meta({ example: ['get_user_profile'] }),
-  enabled: z.boolean().meta({ example: true }),
-  createdAt: z.string().meta({ example: '2026-12-03T04:00:00.000Z' }),
-  updatedAt: z.string().meta({ example: '2026-12-03T04:00:00.000Z' }),
-});
-
-export const skillListSchema = z.object({
-  items: z.array(skillViewSchema),
 });

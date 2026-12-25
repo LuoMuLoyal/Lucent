@@ -3,7 +3,7 @@ import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
-import { SkillsService } from '../../../connectors/index.js';
+import { SkillsService } from '../../../skills/index.js';
 import type {
   AdminSkillListQueryDto,
   AdminSkillListResponseDto,

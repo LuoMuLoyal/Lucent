@@ -28,6 +28,12 @@ export interface SkillPatch {
   readonly enabled?: boolean | undefined;
 }
 
+export class SkillSlugConflict extends Error {
+  constructor() {
+    super('skill_slug_conflict');
+  }
+}
+
 export abstract class SkillRepository {
   abstract list(userId: string, limit: number): Promise<SkillRecord[]>;
   abstract listEnabled(userId: string): Promise<SkillRecord[]>;
