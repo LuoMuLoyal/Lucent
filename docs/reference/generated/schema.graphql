@@ -3421,7 +3421,7 @@ type MealAnalysisResponseAnalysis {
   analyzedAt: String
   calorieRange: MealAnalysisResponseAnalysisCalorieRange
   dishes: [MealAnalysisResponseAnalysisDishes]!
-  facets: JSON!
+  facets: MealAnalysisResponseAnalysisFacets!
   failureReason: FailureReason
   items: [MealAnalysisResponseAnalysisItems]!
   locale: String
@@ -3463,6 +3463,86 @@ type MealAnalysisResponseAnalysisDishes {
 enum Source {
   MODEL
   USER
+}
+
+type MealAnalysisResponseAnalysisFacets {
+  balance: Balance
+  carb: Carb
+  fat: Fat
+  fried: Fried
+  fruit: Fruit
+  other: Other
+  portion: Portion
+  protein: Protein
+  sodium: Sodium
+  sugar: Sugar
+  vegetable: Vegetable
+}
+
+enum Balance {
+  LOW
+  OK
+  HIGH
+}
+
+enum Carb {
+  LOW
+  OK
+  HIGH
+}
+
+enum Fat {
+  LOW
+  OK
+  HIGH
+}
+
+enum Fried {
+  LOW
+  OK
+  HIGH
+}
+
+enum Fruit {
+  LOW
+  OK
+  HIGH
+}
+
+enum Other {
+  LOW
+  OK
+  HIGH
+}
+
+enum Portion {
+  LOW
+  OK
+  HIGH
+}
+
+enum Protein {
+  LOW
+  OK
+  HIGH
+}
+
+enum Sodium {
+  LOW
+  OK
+  HIGH
+}
+
+enum Sugar {
+  LOW
+  OK
+  HIGH
+}
+
+enum Vegetable {
+  LOW
+  OK
+  HIGH
 }
 
 enum FailureReason {

@@ -28642,11 +28642,7 @@
             }
           },
           "facets": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "enum": ["low", "ok", "high"]
-            }
+            "$ref": "#/components/schemas/MealAnalysisResponseAnalysisFacets"
           }
         },
         "required": [
@@ -28782,6 +28778,56 @@
           }
         },
         "required": ["rank", "kind", "polarity", "headline", "detail"],
+        "additionalProperties": false
+      },
+      "MealAnalysisResponseAnalysisFacets": {
+        "type": "object",
+        "properties": {
+          "carb": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "fat": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "protein": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "vegetable": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "fruit": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "fried": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "sugar": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "sodium": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "portion": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "balance": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          },
+          "other": {
+            "type": "string",
+            "enum": ["low", "ok", "high"]
+          }
+        },
         "additionalProperties": false
       },
       "DailyRecordListResponseItems": {

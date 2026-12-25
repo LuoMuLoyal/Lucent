@@ -9344,9 +9344,7 @@ export type components = {
             analyzedAt: string | null;
             calorieRange: components["schemas"]["MealAnalysisResponseAnalysisCalorieRange"];
             dishes: components["schemas"]["MealAnalysisResponseAnalysisDishes"][];
-            facets: {
-                [key: string]: "low" | "ok" | "high";
-            };
+            facets: components["schemas"]["MealAnalysisResponseAnalysisFacets"];
             /** @enum {string|null} */
             failureReason: "image_count_invalid" | "vision_unavailable" | "model_failed" | "model_timeout" | "job_lost" | "invalid_output" | null;
             items: components["schemas"]["MealAnalysisResponseAnalysisItems"][];
@@ -9370,6 +9368,30 @@ export type components = {
             name: string;
             /** @enum {string} */
             source: "model" | "user";
+        };
+        MealAnalysisResponseAnalysisFacets: {
+            /** @enum {string} */
+            balance?: "low" | "ok" | "high";
+            /** @enum {string} */
+            carb?: "low" | "ok" | "high";
+            /** @enum {string} */
+            fat?: "low" | "ok" | "high";
+            /** @enum {string} */
+            fried?: "low" | "ok" | "high";
+            /** @enum {string} */
+            fruit?: "low" | "ok" | "high";
+            /** @enum {string} */
+            other?: "low" | "ok" | "high";
+            /** @enum {string} */
+            portion?: "low" | "ok" | "high";
+            /** @enum {string} */
+            protein?: "low" | "ok" | "high";
+            /** @enum {string} */
+            sodium?: "low" | "ok" | "high";
+            /** @enum {string} */
+            sugar?: "low" | "ok" | "high";
+            /** @enum {string} */
+            vegetable?: "low" | "ok" | "high";
         };
         MealAnalysisResponseAnalysisItems: {
             detail: string;
