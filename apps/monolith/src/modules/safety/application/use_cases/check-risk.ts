@@ -3,8 +3,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { LlmNotConfiguredException } from '../../../../common/llm/safety/llm-not-configured.exception.js';
 import type { Cache } from 'cache-manager';
 import { I18nService } from 'nestjs-i18n';
-import { MedicineDetailReadModel } from '../read_models/medicine-detail.js';
-import { RiskDetectionService } from '../../domain/services/risk-scoring.js';
+import { MedicineDetailReadModel } from '../../../medicines/index.js';
+import { RiskDetectionService } from '../services/risk-scoring.js';
 import { DomainEventPublisher } from '../../../../common/index.js';
 import {
   RISK_ASSESSMENT_COMPLETED,
@@ -49,18 +49,15 @@ import {
   getDrugbankIds,
   type MedicineDetailDataLike,
   type MedicineDetailWrapper,
-} from '../../domain/services/ingredient-canonicalization.js';
+} from '../../../medicines/index.js';
 import type { AllergyRecord } from '../../domain/services/allergy-severity.js';
-import type { MedicineKnowledgeSource } from '../../domain/medicine/medicine-source.js';
+import type { MedicineKnowledgeSource } from '../../../medicines/index.js';
 import { formatDateOnly } from '../../../../common/index.js';
 import {
   MEDICINES_GRAPH_READER,
   type GraphReader,
-} from '../../domain/relations/relations.js';
-import {
-  attachMechanisms,
-  findingKey,
-} from '../../domain/services/risk-mechanism.js';
+} from '../../../medicines/index.js';
+import { attachMechanisms, findingKey } from '../services/risk-mechanism.js';
 import type { MedicineRiskFinding } from '../../domain/services/risk-model.js';
 
 /** Narrows a box-item `source` string to the knowledge sources this module has. */

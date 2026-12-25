@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { RiskCheckCandidateDto } from '../../../application/ports/risk-check.js';
-import { MEDICINE_KNOWLEDGE_SOURCES } from '../../../domain/medicine/medicine-source.js';
+import { MEDICINE_KNOWLEDGE_SOURCES } from '../../../../medicines/index.js';
 
 /**
  * 加药前预检的可信药品库候选。客户端在「加入药箱」前提交待加药品的
@@ -27,7 +27,7 @@ export const riskCheckCandidateSchema = z
   .strict() satisfies z.ZodType<RiskCheckCandidateDto>;
 
 /**
- * zod 4 Standard Schema for `POST /medicines/risk-check` body.
+ * zod 4 Standard Schema for `POST /safety` body.
  *
  * Migrated from the former class-validator DTOs (class names preserved as
  * `z.infer` type aliases):
@@ -58,5 +58,5 @@ export const runRiskCheckSchema = z
  */
 export type { RiskCheckCandidateDto };
 
-/** Strongly typed body of `POST /medicines/risk-check`. */
+/** Strongly typed body of `POST /safety`. */
 export type RunRiskCheckDto = z.infer<typeof runRiskCheckSchema>;

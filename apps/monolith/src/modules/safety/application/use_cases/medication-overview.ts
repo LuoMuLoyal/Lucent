@@ -4,18 +4,18 @@ import { unwrapResult } from '../../../../common/result/index.js';
 import {
   getCanonicalIngredientKeys,
   getDrugbankIds,
-} from '../../domain/services/ingredient-canonicalization.js';
+} from '../../../medicines/index.js';
 import {
   buildMedicationOverview,
   type MedicationFact,
   type MedicationOverview,
 } from '../../domain/services/medication-overview.js';
-import type { MedicineDetailWrapper } from '../../domain/services/ingredient-canonicalization.js';
+import type { MedicineDetailWrapper } from '../../../medicines/index.js';
 import {
   MEDICINE_RISK_RECORDS,
   type MedicineRiskRecordsPort,
 } from '../ports/risk-records.js';
-import { MedicineDetailReadModel } from '../read_models/medicine-detail.js';
+import { MedicineDetailReadModel } from '../../../medicines/index.js';
 
 /** 一次全景分析最多纳入的药数。与风险检查的上限保持一致。 */
 const OVERVIEW_MAX_MEDICINES = 100;

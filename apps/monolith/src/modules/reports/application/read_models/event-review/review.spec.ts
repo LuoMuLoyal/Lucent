@@ -10,7 +10,7 @@ import {
 import type { HealthEventsOwnershipService } from '../../../../health-events/index.js';
 import type { DailyRecordReaderPort } from '../../../../record/index.js';
 import type { DoseLogEntryReaderPort } from '../../../../dose/index.js';
-import type { MedicineRiskCheckService } from '../../../../medicines/index.js';
+import type { MedicineRiskCheckService } from '../../../../safety/index.js';
 import { EventReviewFactsService } from './facts.js';
 import { EventReviewChangesService } from './changes.js';
 import { EventReviewActionsService } from './actions.js';

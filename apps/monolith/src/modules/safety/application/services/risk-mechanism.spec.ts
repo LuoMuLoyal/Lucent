@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type {
   MechanismPath,
   RelationQueryOutcome,
-} from '../relations/relation.js';
-import type { MedicineRiskFinding } from './risk-model.js';
+} from '../../../medicines/index.js';
+import type { MedicineRiskFinding } from '../../domain/services/risk-model.js';
 import {
   attachMechanisms,
   buildMechanismOutcome,

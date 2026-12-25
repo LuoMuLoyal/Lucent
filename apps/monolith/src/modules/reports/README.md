@@ -117,14 +117,14 @@ clinic-summary/shares/:shareId`（撤销，204）/ `POST clinic-summary/export/a
 
 本模块**不直连任何上游表**：
 
-| 数据                         | 来源                                                          |
-| ---------------------------- | ------------------------------------------------------------- |
-| 日报                         | `record` 的 `DailyRecordReaderPort`                           |
-| 剂量日志                     | `dose` 的 `MedicineDoseLogReaderPort`                         |
-| 用户设置                     | `settings` 的 `IUserSettingsPort`                             |
-| 过敏/病史/当前用药/生日/性别 | `context` 的 `IUserHealthContextReader`                       |
-| 静态风险红旗                 | `medicines` 的 `MedicineRiskCheckService`（读失败降级空列表） |
-| 昵称                         | 本模块 `ClinicSummarySources`（`user` 表自有列，经端口）      |
+| 数据                         | 来源                                                       |
+| ---------------------------- | ---------------------------------------------------------- |
+| 日报                         | `record` 的 `DailyRecordReaderPort`                        |
+| 剂量日志                     | `dose` 的 `MedicineDoseLogReaderPort`                      |
+| 用户设置                     | `settings` 的 `IUserSettingsPort`                          |
+| 过敏/病史/当前用药/生日/性别 | `context` 的 `IUserHealthContextReader`                    |
+| 静态风险红旗                 | `safety` 的 `MedicineRiskCheckService`（读失败降级空列表） |
+| 昵称                         | 本模块 `ClinicSummarySources`（`user` 表自有列，经端口）   |
 
 ## Dependencies
 

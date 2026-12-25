@@ -33,7 +33,7 @@ import {
  * 这里只验证「端点能跑通并给出结构正确的空聚合」。
  */
 
-const OVERVIEW_PATH = '/api/v1/medicines/medication-overview';
+const OVERVIEW_PATH = '/api/v1/safety/overview';
 const AUTH_HEADER = 'Authorization';
 
 interface OverviewBody {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { Cache } from 'cache-manager';
 import { MedicineRiskCheckService } from './check-risk.js';
-import type { MedicineDetailReadModel } from '../read_models/medicine-detail.js';
+import type { MedicineDetailReadModel } from '../../../medicines/index.js';
 import type {
   RiskAssessmentRecord,
   RiskAssessmentStore,
@@ -18,8 +18,8 @@ import type {
   MedicineRiskLlmContext,
   MedicineRiskLlmPort,
 } from '../ports/risk-llm.js';
-import type { GraphReader } from '../../domain/relations/relations.js';
-import type { RiskDetectionService } from '../../domain/services/risk-scoring.js';
+import type { GraphReader } from '../../../medicines/index.js';
+import type { RiskDetectionService } from '../services/risk-scoring.js';
 import type { I18nService } from 'nestjs-i18n';
 import {
   okAsync,

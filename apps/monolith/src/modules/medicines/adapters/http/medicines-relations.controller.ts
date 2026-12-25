@@ -14,7 +14,6 @@ import {
   MEDICINES_GRAPH_READER,
   type GraphReader,
 } from '../../domain/relations/relations.js';
-import { medicationOverviewResponseSchema } from './dto/medication-overview.js';
 import {
   cascadePathsResponseSchema,
   drugActionsResponseSchema,
@@ -359,13 +358,4 @@ registerResponseSchema({
   componentName: 'MedicineEnzymeDuelsResponse',
   schema: enzymeDuelsResponseSchema,
   description: 'Inducer/substrate pairs sharing one enzyme.',
-});
-
-registerResponseSchema({
-  path: '/api/v1/medicines/medication-overview',
-  method: 'get',
-  componentName: 'MedicationOverviewResponse',
-  schema: medicationOverviewResponseSchema,
-  description:
-    'Duplicate ingredients and source grouping for the current medicines.',
 });

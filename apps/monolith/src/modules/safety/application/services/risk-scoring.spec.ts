@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RiskDetectionService } from './risk-scoring.js';
-import type { MedicineDetailWrapper } from './ingredient-canonicalization.js';
-import type { AllergyRecord } from './allergy-severity.js';
+import type { MedicineDetailWrapper } from '../../../medicines/index.js';
+import type { AllergyRecord } from '../../domain/services/allergy-severity.js';
 
 const svc = new RiskDetectionService();
 

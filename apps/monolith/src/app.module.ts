@@ -41,6 +41,7 @@ import { BullmqModule } from './common/queue/queue.module.js';
 import { CronJobsModule } from './common/queue/cron-jobs.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { MedicinesModule } from './modules/medicines/medicines.module.js';
+import { SafetyModule } from './modules/safety/safety.module.js';
 import { RecordModule } from './modules/record/record.module.js';
 import { TrailModule } from './modules/trail/trail.module.js';
 import { PlanModule } from './modules/plan/plan.module.js';
@@ -170,6 +171,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ...(isGraphqlEnabled ? [GraphqlModule] : []),
     AccountModule,
     MedicinesModule,
+    SafetyModule,
     ContextModule,
     RecordModule,
     DoseModule,

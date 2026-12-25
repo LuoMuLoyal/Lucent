@@ -2,11 +2,11 @@ import type {
   MedicineRiskFinding,
   MedicineRiskMechanism,
   MedicineRiskMechanismOutcome,
-} from './risk-model.js';
+} from '../../domain/services/risk-model.js';
 import type {
   MechanismPath,
   RelationQueryOutcome,
-} from '../../domain/relations/relation.js';
+} from '../../../medicines/index.js';
 
 /**
  * 把「两药之间的机制通路」翻译成风险发现上的图证据。

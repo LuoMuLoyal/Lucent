@@ -5,8 +5,11 @@ import type {
   MedicineRedFlag,
   MedicineRiskSeverity,
   MedicineRiskLevel,
-} from './risk-model.js';
-import { deriveRiskScore, levelForScore } from '../safety/risk-assessment.js';
+} from '../../domain/services/risk-model.js';
+import {
+  deriveRiskScore,
+  levelForScore,
+} from '../../domain/safety/risk-assessment.js';
 import {
   type MedicineDetailWrapper,
   getAllSourceIngredientTokens,
@@ -20,12 +23,12 @@ import {
   asNonEmptyString,
   firstNonEmpty,
   duplicateIngredientEvidence,
-} from './ingredient-canonicalization.js';
+} from '../../../medicines/index.js';
 import {
   type AllergyRecord,
   inferredAllergySeverity,
   isSevereAllergy,
-} from './allergy-severity.js';
+} from '../../domain/services/allergy-severity.js';
 
 // ─── Risk Score calculation ─────────────────────────────────────────────────
 //

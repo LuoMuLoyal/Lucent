@@ -10,7 +10,7 @@ import type {
 
 /**
  * zod 4 Standard Schemas for the medicine risk-check responses
- * (`GET`/`POST /medicines/risk-check`).
+ * (`GET`/`POST /safety`).
  *
  * Migrated from the former `@ApiProperty` response classes (class names kept
  * as `z.infer` type aliases; enum unions stay exported as plain TS types).
@@ -149,11 +149,11 @@ export const medicineRiskCheckRecordsSchema = z.object({
     .describe('Latest LLM check record, null if never checked'),
 });
 
-/** Envelope wrapper for `GET /risk-check` (list of records). */
+/** Envelope wrapper for `GET /safety` (list of records). */
 export const medicineRiskCheckRecordsResponseSchema =
   medicineRiskCheckRecordsSchema;
 
-/** Envelope wrapper for `POST /risk-check` (single record). */
+/** Envelope wrapper for `POST /safety` (single record). */
 export const medicineRiskCheckRecordResponseSchema =
   medicineRiskCheckRecordSchema;
 

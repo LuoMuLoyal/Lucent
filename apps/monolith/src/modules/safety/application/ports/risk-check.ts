@@ -8,7 +8,7 @@
  * type and is the only place that adds wire-level validation and OpenAPI prose.
  */
 
-import type { MedicineKnowledgeSource } from '../../domain/medicine/medicine-source.js';
+import type { MedicineKnowledgeSource } from '../../../medicines/index.js';
 
 /**
  * Trusted-catalogue candidate the client submits before adding a medicine to

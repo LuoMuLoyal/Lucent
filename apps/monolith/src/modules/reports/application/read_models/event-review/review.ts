@@ -22,7 +22,7 @@ import {
   type DailyRecordFact,
 } from '../../../../record/index.js';
 import { DoseLogEntryReaderPort } from '../../../../dose/index.js';
-import { MedicineRiskCheckService } from '../../../../medicines/index.js';
+import { MedicineRiskCheckService } from '../../../../safety/index.js';
 import type {
   EventReviewData,
   EventReviewEvent,

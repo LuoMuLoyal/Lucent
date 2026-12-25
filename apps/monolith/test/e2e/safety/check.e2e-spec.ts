@@ -16,7 +16,7 @@ import {
   type TestUser,
 } from '../../helpers/e2e-helpers.js';
 
-const RISK_CHECK_PATH = '/api/v1/medicines/risk-check';
+const RISK_CHECK_PATH = '/api/v1/safety';
 const AUTH_HEADER = 'Authorization';
 
 interface RiskCheckRecord {

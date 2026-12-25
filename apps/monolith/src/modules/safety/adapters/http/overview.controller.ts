@@ -8,6 +8,7 @@ import {
 
 import { CurrentUser } from '../../../auth/index.js';
 import type { UserPayload } from '../../../auth/index.js';
+import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { MedicationOverviewService } from '../../application/use_cases/medication-overview.js';
 import { medicationOverviewResponseSchema } from './dto/medication-overview.js';
 
@@ -22,16 +23,16 @@ import { medicationOverviewResponseSchema } from './dto/medication-overview.js';
  *
  * ## 为什么需要登录
  *
- * 与其余 `/medicines/*` 不同：那些是公共药品知识，这里是**用户自己的用药集合**。
+ * 药品目录是公共知识；这里是**用户自己的用药集合**。
  * 必须 `@CurrentUser()` 且只能看自己的——`userId` 从 token 取，不接受参数传入。
  */
-@ApiTags('Medicines')
+@ApiTags('Safety')
 @ApiBearerAuth('access-token')
-@Controller('medicines')
-export class MedicationOverviewController {
+@Controller('safety')
+export class OverviewController {
   constructor(private readonly overviewService: MedicationOverviewService) {}
 
-  @Get('medication-overview')
+  @Get('overview')
   @ApiOperation({
     operationId: 'getMedicationOverview',
     summary: "Describe the caller's current medication combination",
@@ -50,3 +51,12 @@ export class MedicationOverviewController {
     return this.overviewService.build(user.sub);
   }
 }
+
+registerResponseSchema({
+  path: '/api/v1/safety/overview',
+  method: 'get',
+  componentName: 'MedicationOverviewResponse',
+  schema: medicationOverviewResponseSchema,
+  description:
+    'Duplicate ingredients and source grouping for the current medicines.',
+});

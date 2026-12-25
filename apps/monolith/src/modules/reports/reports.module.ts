@@ -4,7 +4,7 @@ import { RecordModule } from '../record/record.module.js';
 import { HealthEventsModule } from '../health-events/health-events.module.js';
 import { LlmCommonModule } from '../../common/index.js';
 import { LlmRuntimeModule } from '../../llm-runtime/llm-runtime.module.js';
-import { MedicinesModule } from '../medicines/medicines.module.js';
+import { SafetyModule } from '../safety/safety.module.js';
 import { DoseModule } from '../dose/dose.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { ContextModule } from '../context/context.module.js';
@@ -58,7 +58,7 @@ import { CLINIC_SUMMARY_PROVIDERS } from './infrastructure/persistence/clinic-su
     AssistantModule,
     RecordModule,
     HealthEventsModule,
-    MedicinesModule,
+    SafetyModule,
     DoseModule,
     SettingsModule,
     ContextModule,
