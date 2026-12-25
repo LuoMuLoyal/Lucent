@@ -17,7 +17,7 @@ import {
   type HypergraphAvailability,
   type HypergraphCallFailure,
   type HypergraphQueryOutcome,
-} from '../../../../application/ports/hypergraph.js';
+} from '../../../../../corpus/index.js';
 import { buildReadEnvelope } from '../../../http/presenters/proposal.js';
 import { HYPERGRAPH_LIMIT_CAP_MESSAGE } from '../shared/tool-constants.js';
 

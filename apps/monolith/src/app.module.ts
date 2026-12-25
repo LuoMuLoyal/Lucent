@@ -82,6 +82,7 @@ import { LlmRuntimeModule } from './llm-runtime/llm-runtime.module.js';
 import { AnalysisModule } from './modules/analysis/analysis.module.js';
 import { SuggestionModule } from './modules/suggestion/suggestion.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
+import { CorpusModule } from './modules/corpus/corpus.module.js';
 import { McpModule } from './modules/mcp/mcp.module.js';
 import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { RetentionModule } from './modules/retention/retention.module.js';
@@ -188,6 +189,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ReviewsModule,
     ClinicModule,
     LlmRuntimeModule,
+    CorpusModule,
     AssistantModule,
     // MCP 是对外协议出口（`/api/v1/mcp`），与 assistant 的会话流程分开：
     // MCP_ENABLED=true 才装载模块；关则为不进入 DI 图。

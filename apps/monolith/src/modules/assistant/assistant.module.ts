@@ -55,18 +55,10 @@ import { AssistantToolDrugbankEntityResolveService } from './adapters/acl/tools/
 
 import { AssistantToolDrugbankSearchService } from './adapters/acl/tools/drugbank/search.service.js';
 
-import {
-  ASSISTANT_LIGHTRAG,
-  ASSISTANT_SEMANTICA,
-} from './application/ports/retrieval.js';
-import { ASSISTANT_HYPERGRAPH } from './application/ports/hypergraph.js';
-import { HypergraphClient } from './infrastructure/retrieval/hypergraph-client.js';
+import { CorpusModule } from '../corpus/corpus.module.js';
 import { AssistantToolHypergraphQueryService } from './adapters/acl/tools/hypergraph/hypergraph-query.service.js';
-import { LightragClientService } from './infrastructure/retrieval/lightrag-client.js';
 
 import { AssistantToolKnowledgeRetrievalService } from './adapters/acl/tools/retrieval/knowledge.service.js';
-
-import { SemanticaClientService } from './infrastructure/retrieval/semantica-client.js';
 
 import { OntologyCypherGeneratorService } from './adapters/acl/tools/ontology/cypher-generator.service.js';
 
@@ -107,6 +99,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     RecordModule,
     ReminderModule,
     PluginsModule,
+    CorpusModule,
   ],
   controllers: [AssistantController],
   providers: [
@@ -142,18 +135,10 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
       useExisting: AssistantCheckpointerService,
     },
     AssistantToolReadService,
-    LightragClientService,
-    // The tool adapters inject these ports by string token (see
-    // `application/ports/retrieval.ts`), so the aliases must exist here.
-    { provide: ASSISTANT_LIGHTRAG, useExisting: LightragClientService },
     AssistantToolKnowledgeRetrievalService,
-    SemanticaClientService,
-    { provide: ASSISTANT_SEMANTICA, useExisting: SemanticaClientService },
     OntologyCypherGeneratorService,
     AssistantToolOntologyReasoningService,
     AssistantToolRuleReasoningService,
-    HypergraphClient,
-    { provide: ASSISTANT_HYPERGRAPH, useExisting: HypergraphClient },
     AssistantToolHypergraphQueryService,
     AssistantToolMedicineLookupService,
     AssistantDrugbankLookupService,

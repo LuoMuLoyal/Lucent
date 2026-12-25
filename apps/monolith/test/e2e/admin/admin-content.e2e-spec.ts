@@ -15,7 +15,7 @@ import type {
   TestUser,
 } from '../../helpers/e2e-helpers.js';
 
-const QA_CHUNKS_PATH = '/api/v1/admin/content/qa-chunks';
+const QA_CHUNKS_PATH = '/api/v1/admin/corpus/qa-chunks';
 
 describe('Admin content API (e2e)', () => {
   let ctx: E2eTestContext;

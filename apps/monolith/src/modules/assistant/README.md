@@ -256,10 +256,10 @@ stdio 由客户端拉起子进程，而工具执行需要 Nest DI（Prisma、Red
 `read`（日报记录查询 + today/report/sleep 摘要读取，范围上限 14 天，统一 envelope：
 query/coverage/confidence/ambiguities）、`medicine`+`drugbank`（结构化查询，
 单一安全候选才返回详情，歧义返回 candidates）、`retrieval`（**中文散文检索**，见下节；
-含 `LightragClientService` 与 `search_cn_knowledge`）、`records`
+含 `search_cn_knowledge`；客户端在 `corpus`）、`records`
 （档案/在服药品 + **餐食分析 digest `get_meal_digest`**）、`ontology`
-（**英文侧 OAG 本体推理**，见下节；含 `SemanticaClientService`、
-`OntologyCypherGeneratorService` 与 `reason_ontology` / `reason_rules`）、`proposal`
+（**英文侧 OAG 本体推理**，见下节；含 `OntologyCypherGeneratorService` 与 `reason_ontology` / `reason_rules`；
+客户端在 `corpus`）、`proposal`
 （`create/update/delete_record_draft`、`update_settings_draft`，
 只产出带 `expiresAt` 的提案，绝不直接写 DB）。
 检索源强制分离：中文散文（说明书字段 / 医学问答）走 LightRAG；DrugBank
@@ -274,7 +274,7 @@ passage 走 Lucent 自己的 pgvector 表；`search_cn_products` /
 中文散文知识（说明书字段级语义检索 + 医学问答）的**导入与查询都交给 LightRAG
 sidecar**，Lucent 只做参数校验与 envelope 归一：
 
-- `LightragClientService` —— 纯 HTTP 客户端（`POST /query`，工作区经
+- `LightragClientService`（`corpus`）—— 纯 HTTP 客户端（`POST /query`，工作区经
   `LIGHTRAG-WORKSPACE` 头）。固定带 `only_need_context=true` +
   `include_chunk_content=true`，**绝不让 sidecar 生成答案**（否则是双重生成且绕开
   安全层）。失败（超时/4xx/5xx/不可达）返回判别式结果而非抛异常。
@@ -339,7 +339,7 @@ sidecar 的部署与独立配置（`deploy/lightrag/`、`LIGHTRAG_*` 变量）�
   带 `Authorization: Bearer ${SEMANTICA_API_KEY}`，对面校验的是它自己的 `API_TOKEN`。
   `SEMANTICA_ENABLED=true` 而密钥缺失时启动期校验即失败——否则第一次推理才会暴露，
   而上层把 401 归一成 `unauthorized` 后呈现给模型的是"推理服务不可用"。
-- `SemanticaClientService` —— 纯 HTTP 客户端（`GET /schema`、`POST /query`、
+- `SemanticaClientService`（`corpus`）—— 纯 HTTP 客户端（`GET /schema`、`POST /query`、
   `GET /rules`、`POST /reason`、`GET /health`）；把 sidecar 的结构化 `detail.kind`
   （`not_read_only` / `syntax_error` / `unsupported_feature` / `timeout` …）归一出来，
   作为重试回路的判据。
@@ -405,8 +405,7 @@ sidecar 的部署与独立配置（`deploy/lightrag/`、`LIGHTRAG_*` 变量）�
 `query_hypergraph` 与上面两条 sidecar 不同：**语句由模型写**（宽模式），Lucent 不做
 NL→查询的生成，只做参数解析、只读/单语句的本地前置校验与 envelope 归一。
 
-- `HypergraphClient`（`infrastructure/retrieval/`，端口在
-  `application/ports/hypergraph.ts`）—— gRPC 客户端，proto 运行时加载
+- `HypergraphClient`（`corpus` 模块，端口经 `corpus` barrel）—— gRPC 客户端，proto 运行时加载
   （`packages/contracts/proto/knowledge_hypergraph/v1/`）。**返回 `ResultAsync` 而不是抛
   异常**：拒绝、超时、不可达都是常事，调用方必须逐一分派。两处传输细节在客户端边界处理，
   不下渗到工具层：`google.protobuf.Struct` 摊平成普通对象；`grpc-status-details-bin`
@@ -458,49 +457,30 @@ HTTP client，**不持有记忆 schema**。旧自研存储（`domain/memory/`、
 永远不该成为一轮对话失败的理由。`DELETE memory` 仍是设置页的全量清除入口；删除单个
 对话不删除记忆。
 
-## 医学问答语料的编辑面（`application/` + `infrastructure/persistence/qa-chunks.ts`）
+## 检索客户端与医学问答语料
 
-`medical_qa_chunks` 是**本上下文自己的检索事实源**——assistant 回答所依据的
-LightRAG `qa` workspace 由这些行构建，所以编辑权归这里，不再挂在 `medicines`。
-
-- `application/ports/qa-chunks.ts` — `ASSISTANT_QA_CHUNK_REPOSITORY` token 与
-  `QaChunkRepositoryPort`（`list` / `findEditable` / `update`）。
-- `infrastructure/persistence/qa-chunks.ts` — `AssistantQaChunksRepository`
-  （Prisma 实现；`qaId` 是语料身份、由导入脚本赋值，不在可编辑字段里）。
-- `application/use_cases/qa-chunks-admin.ts` — `QaChunksAdminService`，
-  列表分页 / `q` / `safetyLabel` 过滤，写作记审计 actor + 前后摘要。
-
-**写路径在模块之外**：`scripts/import/medicine/import-medical-qa.ts`（裸 `pg`，
-不经 Nest DI）灌入语料，`rebuild-lightrag-index.ts --workspace=qa` 建索引。
-因此**编辑只落库、不即时生效**——要等重建索引才进检索；且下一次重新导入会覆盖整行。
-`safetyLabel = 'blocked'` 的行在建索引时被跳过，这是这条语料的**安全刹车**。
-
-**`AssistantContentModule`（`assistant-content.module.ts`）** 单独承载这个编辑面，
-不从 `AssistantModule` 导出。原因是模块依赖环：`AssistantModule` →
-`DailyRecordsModule` → `EventsModule` → `ProductEventsModule` → `AdminModule`，
-而 admin 控制台是这个编辑面的唯一消费方；把它注册进 `AssistantModule` 会让
-`admin` 依赖一条绕回 `admin` 的图。窄模块只声明编辑面，admin 因此能拿到能力而不牵入
-assistant 的运行时图（`PrismaModule` 与 `AuditLogModule` 都是 `@Global`，无需 `imports`）。
+LightRAG / Semantica / Hypergraph 客户端与 `medical_qa_chunks` 编辑面归
+`corpus`。本模块工具只经 `corpus` barrel 取端口与 token。admin 走
+`/api/v1/admin/corpus/qa-chunks`，由 `CorpusModule` 提供，避免 `admin`
+依赖绕回 `admin` 的 assistant 运行时图。
 
 ## Dependencies
 
 Imports：Auth、LlmCommon、LlmRuntime、Medicines、UserSettings、
-UserHealthContext、DailyRecords、MedicineReminders。Port DI（ADR-0009）：
+UserHealthContext、DailyRecords、MedicineReminders、Corpus。Port DI（ADR-0009）：
 `MEDICINE_REMINDER_READER`、`DAILY_RECORD_READER`、
 `DAILY_RECORD_CANDIDATE_GENERATOR`，以及类令牌 `DailyRecordReaderPort`
-（餐食 digest 的范围读）。Barrel 导出 `HistoricalAiSummaryService`（summary 消费）
-与 `QaChunksAdminService`（admin 内容管理消费）。
+（餐食 digest 的范围读）。Barrel 导出 `HistoricalAiSummaryService`（summary 消费）。
 
 ## Tests
 
 `assistant.controller.spec.ts`、`services/core.service.spec.ts`、
 `adapters/agent/*.spec.ts`（graph/nodes/respond/review/validate/model-stream 等）、
 `tools/**/*.spec.ts`
-（含 `retrieval/lightrag-client.service.spec.ts` 与
-`retrieval/knowledge.service.spec.ts`：成功/超时/4xx/5xx/未配置/qa 选 mix 被拒/
+（含 `retrieval/knowledge.service.spec.ts`：成功/超时/4xx/5xx/未配置/qa 选 mix 被拒/
 leaflet 评测前选 mix 被拒/空结果/溯源缺失标 partial）、
-`repositories/conversation.repository.spec.ts`、`services/policy.service.spec.ts`、
-`application/use_cases/qa-chunks-admin.spec.ts`。
+`repositories/conversation.repository.spec.ts`、`services/policy.service.spec.ts`。
+sidecar 客户端与语料编辑单测在 `corpus`。
 
 `graph.spec.ts` 钉的是循环本身：绑定全量候选集、多轮跨域工具调用、循环上限可见
 （`tool_cap_reached`）、空覆盖与缺提案的 stop reason、以及 `respond` 不覆盖上游判定。

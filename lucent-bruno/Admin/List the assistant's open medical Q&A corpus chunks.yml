@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/v1/admin/content/qa-chunks"
+  url: "{{baseUrl}}/api/v1/admin/corpus/qa-chunks"
   params:
     - name: page
       value: "1"
@@ -43,7 +43,7 @@ examples:
   - name: 200 Response
     description: Paginated QA corpus chunks.
     request:
-      url: "{{baseUrl}}/api/v1/admin/content/qa-chunks"
+      url: "{{baseUrl}}/api/v1/admin/corpus/qa-chunks"
       method: GET
       params:
         - name: page

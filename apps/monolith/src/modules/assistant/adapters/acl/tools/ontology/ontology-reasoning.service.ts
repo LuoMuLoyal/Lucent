@@ -12,9 +12,9 @@ import { buildReadEnvelope } from '../../../http/presenters/proposal.js';
 import { ONTOLOGY_LIMIT_CAP_MESSAGE } from '../shared/tool-constants.js';
 import { OntologyCypherGeneratorService } from './cypher-generator.service.js';
 import type { OntologyCypherOutput } from './cypher.schema.js';
-import type { SemanticaAvailability } from '../../../../application/ports/retrieval.js';
-import { ASSISTANT_SEMANTICA } from '../../../../application/ports/retrieval.js';
-import type { SemanticaQueryOutcome } from '../../../../application/ports/semantica.types.js';
+import type { SemanticaAvailability } from '../../../../../corpus/index.js';
+import { ASSISTANT_SEMANTICA } from '../../../../../corpus/index.js';
+import type { SemanticaQueryOutcome } from '../../../../../corpus/index.js';
 import {
   isRetryableSemanticaFailure,
   SEMANTICA_DEFAULT_LIMIT,
@@ -23,7 +23,7 @@ import {
   SEMANTICA_REASONING_BUDGET_MS,
   SEMANTICA_SOURCE_TIER,
   type SemanticaErrorKind,
-} from '../../../../application/ports/semantica.types.js';
+} from '../../../../../corpus/index.js';
 
 /** 该工具在参数边界拒绝非法入参的统一前缀。 */
 const INVALID_ARGUMENT_PREFIX = 'Invalid reason_ontology arguments';

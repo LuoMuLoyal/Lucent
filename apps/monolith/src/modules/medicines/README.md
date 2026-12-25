@@ -98,11 +98,9 @@ summary/tags/imageUrl/matchedBy` + `pagination`。
 - `GET safety-tips` — 随机安全贴士（公开读）；管理写操作经 Admin `content:write`
   API（`/api/v1/admin/content/safety-tips`）调用本模块 owner service
   `SafetyTipsAdminService`，每次都记审计（actor + 前后摘要）并失效药品缓存。
-- `GET/PUT /api/v1/admin/content/qa-chunks[/:id]` — **端点路径不变，但 owner 已改**：
-  问答语料 `medical_qa_chunks` 是 assistant 的检索事实源（LightRAG `qa` workspace
-  由这些行构建），编辑面归 assistant 的 `QaChunksAdminService`。本模块不再持有
-  这张表、也不再提供它的 port 或 repository。端点路径保持稳定是因为 admin 面板
-  链接与已生成的客户端依赖它——改 owner 不改 URL。
+- 问答语料 `medical_qa_chunks` 的编辑面归 `corpus` 的 `QaChunksAdminService`，
+  HTTP 为 `/api/v1/admin/corpus/qa-chunks[/:id]`。本模块不再持有这张表、
+  也不再提供它的 port 或 repository。
 
 ### 图关系查询（`/api/v1/medicines/relations/*`）
 

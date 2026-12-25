@@ -110,7 +110,7 @@
     "eslint|no-magic-numbers|src/modules/assistant/application/services/provider-failure.ts",
     "eslint|no-magic-numbers|src/modules/assistant/application/services/stream.ts",
     "eslint|no-magic-numbers|src/modules/assistant/application/use_cases/summaries.ts",
-    "eslint|no-magic-numbers|src/modules/assistant/infrastructure/retrieval/hypergraph-client.ts",
+    "eslint|no-magic-numbers|src/modules/corpus/infrastructure/retrieval/hypergraph-client.ts",
     "eslint|no-magic-numbers|src/modules/auth/application/services/rate-limit.ts",
     "eslint|no-magic-numbers|src/modules/auth/application/services/verification-code.ts",
     "eslint|no-magic-numbers|src/modules/auth/domain/policies/login-failures.ts",

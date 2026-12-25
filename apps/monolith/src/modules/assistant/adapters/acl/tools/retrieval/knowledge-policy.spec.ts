@@ -7,7 +7,7 @@ import type { AssistantToolExecutionContext } from '../../../../application/port
 import type {
   LightragCallFailure,
   LightragQueryMode,
-} from '../../../../application/ports/lightrag.types.js';
+} from '../../../../../corpus/index.js';
 import { AssistantToolKnowledgeRetrievalService } from './knowledge.service.js';
 
 /**

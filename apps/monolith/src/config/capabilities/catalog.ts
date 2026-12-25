@@ -140,7 +140,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     envKey: EnvKey.LIGHTRAG_ENABLED,
     label: 'LightRAG retrieval',
     composeProfile: 'lightrag',
-    nestModule: 'AssistantModule (LightragClient)',
+    nestModule: 'CorpusModule (LightragClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
     // Any non-empty AI_PROVIDER; LightRAG's own LLM lives in infra/lightrag/.env.
@@ -231,7 +231,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     envKey: EnvKey.SEMANTICA_ENABLED,
     label: 'Semantica ontology',
     composeProfile: 'semantica',
-    nestModule: 'AssistantModule (SemanticaClient)',
+    nestModule: 'CorpusModule (SemanticaClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
     sidecarBackends: [
@@ -296,7 +296,7 @@ export const CAPABILITY_CATALOG: readonly CapabilitySlot[] = [
     envKey: EnvKey.HYPERGRAPH_ENABLED,
     label: 'Hypergraph Bolt',
     composeProfile: 'hypergraph',
-    nestModule: 'AssistantModule (HypergraphClient)',
+    nestModule: 'CorpusModule (HypergraphClient)',
     defaultDeclared: false,
     backendOwnership: 'sidecar',
     sidecarBackends: [

@@ -124,7 +124,7 @@ import type {
 } from './adapters/http/dto/admin-content.js';
 import { LegalAdminService } from '../legal/index.js';
 import { SafetyTipsAdminService } from '../medicines/index.js';
-import { QaChunksAdminService } from '../assistant/index.js';
+import { QaChunksAdminService } from '../corpus/index.js';
 import { adminIdentityResponseSchema } from './adapters/http/dto/admin-identity.js';
 import type { AdminIdentityDto } from './adapters/http/dto/admin-identity.js';
 import {
@@ -923,7 +923,7 @@ export class AdminController {
     }
   }
 
-  @Get('content/qa-chunks')
+  @Get('corpus/qa-chunks')
   @UseGuards(AdminPermissionGuard)
   @RequirePermission('content:read')
   @SerializeOptions({ schema: adminQaChunkListResponseSchema })
@@ -939,7 +939,7 @@ export class AdminController {
     return this.qaChunks.list(query);
   }
 
-  @Put('content/qa-chunks/:id')
+  @Put('corpus/qa-chunks/:id')
   @UseGuards(AdminPermissionGuard)
   @RequirePermission('content:write')
   @SerializeOptions({ schema: adminQaChunkSchema })
@@ -1197,14 +1197,14 @@ registerResponseSchema({
   description: 'Updated medication safety tip.',
 });
 registerResponseSchema({
-  path: '/api/v1/admin/content/qa-chunks',
+  path: '/api/v1/admin/corpus/qa-chunks',
   method: 'get',
   componentName: 'AdminQaChunkListResponse',
   schema: adminQaChunkListResponseSchema,
   description: 'Paginated QA corpus chunks.',
 });
 registerResponseSchema({
-  path: '/api/v1/admin/content/qa-chunks/{id}',
+  path: '/api/v1/admin/corpus/qa-chunks/{id}',
   method: 'put',
   componentName: 'AdminQaChunk',
   schema: adminQaChunkSchema,

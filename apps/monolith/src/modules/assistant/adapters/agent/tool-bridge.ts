@@ -43,11 +43,11 @@ import {
   LIGHTRAG_DEFAULT_MODE,
   LIGHTRAG_QUERY_MODES,
   LIGHTRAG_SOURCES,
-} from '../../application/ports/retrieval.js';
+} from '../../../corpus/index.js';
 import {
   SEMANTICA_DEFAULT_LIMIT,
   SEMANTICA_REASON_DEFAULT_LIMIT,
-} from '../../application/ports/semantica.types.js';
+} from '../../../corpus/index.js';
 import {
   DEFAULT_REACTION_DRUG_LIMIT,
   MAX_REACTION_DRUG_LIMIT,
