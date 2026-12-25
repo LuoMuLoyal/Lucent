@@ -52,7 +52,7 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
 - `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`ops:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
 - `GET /api/v1/admin/skills`、`GET /api/v1/admin/skills/:id`：`ops:read`，跨用户列出/查看技能摘要（只给 `bodyChars`，不回 body 正文）。
-- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`ops:write`，启用/改名描述、删除；委托 `connectors` 模块 `SkillsService`，并写审计。
+- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`ops:write`，启用/改名描述、删除；委托 `skills` 模块 `SkillsService`，并写审计。
 - `GET /api/v1/admin/users`、`GET /api/v1/admin/users/:id`：`users:read`，只返回账户摘要，不包含健康资料；列表 `limit` 最大为 100。
 - `GET /api/v1/admin/users/:id/related`：`users:read`，聚合该用户在所有 user-owned 表的记录，按域分组（account/health/medication/records/events/suggestions/assistant/notifications/privacy/telemetry），每组返回各资源的预览 `items` 与 `total`；`limit`（≤50，默认 10）逐段生效，完整列表翻 `/admin/data/:resource?userId=…`；一行表（`user-profiles`/`user-notification`）按 `userId` 直取；敏感列同样剔除；未知用户 → 404。
 - `PATCH /api/v1/admin/users/:id/status`、`DELETE /api/v1/admin/users/:id`：`users:write`，停用/启用与软删；委托 `user` 模块 `UserAdminService`（状态/软删）与 `auth` 模块 `AuthSessionAdminService`（停用/删除后强制下线），审计记 actor/target 与前后态。自身账号与 `SUPER_ADMIN` 目标一律 403。
