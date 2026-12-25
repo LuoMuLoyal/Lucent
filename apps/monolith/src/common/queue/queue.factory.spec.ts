@@ -103,6 +103,18 @@ describe('BullmqQueueFactory', () => {
       expect(result.queue).not.toBeNull();
       expect(result.worker).not.toBeNull();
       expect(result.queue?.name).toBe('test-queue');
+      const worker = result.worker as unknown as {
+        opts: {
+          connection: {
+            maxRetriesPerRequest: number | null;
+            commandTimeout?: number;
+          };
+        };
+      };
+      // BullMQ workers block on Redis commands; keeping the request/response
+      // commandTimeout would reject every idle block with "Command timed out".
+      expect(worker.opts.connection.maxRetriesPerRequest).toBeNull();
+      expect(worker.opts.connection.commandTimeout).toBeUndefined();
 
       await factory.onModuleDestroy();
     });
