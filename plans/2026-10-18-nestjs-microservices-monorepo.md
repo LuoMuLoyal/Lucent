@@ -58,26 +58,26 @@ owner: backend
 
 ## 0. 决策摘要
 
-| 议题        | 裁决                                                                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 切换方式    | **绞杀者渐进**：Traefik 第一天挡在单体前；按路由/资源逐片切换，旧栈全程可服务                                                                                        |
-| 拓扑        | **Traefik + 7 个领域/支撑服务（identity/health/medicine/assistant/insights/notifications/content）+ admin BFF + `apps/ontology` 推理支撑服务**；单体是过渡期上游 |
-| 提取顺序    | content → telemetry/事件底座 → medicine → notifications → health → insights 读模型 → assistant → identity → admin → 收尾                                             |
-| 网关        | **Traefik**：单二进制、无数据库；路由、`ReplacePathRegex` 重写、SSE/流式透传、限流、CORS；边缘不解析 JWT                                                             |
-| 网关管理    | **file provider（Git）+ Nomad provider**：路由/中间件在 `infra/traefik/`，实例由 Nomad tags 发现；不用 decK/Konga                                                    |
-| 同步通信    | **gRPC**，契约在 `packages/contracts/proto`；未提取能力经**单体 ACL 适配器**访问                                                                                         |
-| 异步/一致性 | **RabbitMQ + 事务性 outbox + 幂等消费**；共存期由单体事件桥接；不引入 saga、不做补偿事务                                                                             |
-| 数据库      | **单 Postgres 实例、每服务独立 database**；独立 role、独立 Prisma、独立迁移；无跨库查询/FK/事务                                                                      |
-| 命名与契约  | **P0.5 一次性命名硬切**：模块/目录/文件/类/路径/operationId/DTO/错误码/事件名统一改；客户端同步发版；无 v1 别名                                                      |
-| 契约基线    | 硬切后的 OpenAPI 成为 P1–P9 的稳定基线；提取期禁止再改公开命名，内部契约可演进                                                                                       |
-| 回滚        | **读片路由回滚**；写片在首笔写入前可回滚，之后 forward-fix；旧库保留到 P9                                                                                            |
-| 仓库形态    | **pnpm workspace + Turborepo**；根只做编排，单体在 `apps/monolith`，新服务在 `apps/*`                                                                                |
-| 语言        | **TS 业务服务 + Python 推理服务**；Python 仅 `apps/ontology`（Semantica）；LightRAG 仍外置；**Go 工具链与契约绑定已就绪（2026-11-17），业务服务语言待定**；Traefik 为现成二进制                                                                                          |
-| 共享层      | 只共享 `contracts` / `observability` / `api` / `config` / `testing` / `messaging` / `discovery`                                                                      |
-| 弹性        | 每服务必备：超时、重试+jitter、熔断、幂等键、DLQ、背压、优雅停机、readiness                                                                                          |
-| 服务认证    | **短期 service JWT**（`sub`=服务名、`aud`=目标、`scope`）；mTLS 后置                                                                                                 |
-| ADR         | 只新增 **2 个**：绞杀者/服务边界/数据所有权、边缘/IPC/部署；其余不写 ADR                                                                                             |
-| 部署        | **Nomad 调度**（边缘由 Traefik Nomad provider 发现）+ rnacos 内部服务发现（3 节点起步）；本地 Compose；状态服务外置；不用 K8s/Swarm/PM2                              |
+| 议题        | 裁决                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 切换方式    | **绞杀者渐进**：Traefik 第一天挡在单体前；按路由/资源逐片切换，旧栈全程可服务                                                                                                   |
+| 拓扑        | **Traefik + 7 个领域/支撑服务（identity/health/medicine/assistant/insights/notifications/content）+ admin BFF + `apps/ontology` 推理支撑服务**；单体是过渡期上游                |
+| 提取顺序    | content → telemetry/事件底座 → medicine → notifications → health → insights 读模型 → assistant → identity → admin → 收尾                                                        |
+| 网关        | **Traefik**：单二进制、无数据库；路由、`ReplacePathRegex` 重写、SSE/流式透传、限流、CORS；边缘不解析 JWT                                                                        |
+| 网关管理    | **file provider（Git）+ Nomad provider**：路由/中间件在 `infra/traefik/`，实例由 Nomad tags 发现；不用 decK/Konga                                                               |
+| 同步通信    | **gRPC**，契约在 `packages/contracts/proto`；未提取能力经**单体 ACL 适配器**访问                                                                                                |
+| 异步/一致性 | **RabbitMQ + 事务性 outbox + 幂等消费**；共存期由单体事件桥接；不引入 saga、不做补偿事务                                                                                        |
+| 数据库      | **单 Postgres 实例、每服务独立 database**；独立 role、独立 Prisma、独立迁移；无跨库查询/FK/事务                                                                                 |
+| 命名与契约  | **P0.5 一次性命名硬切**：模块/目录/文件/类/路径/operationId/DTO/错误码/事件名统一改；客户端同步发版；无 v1 别名                                                                 |
+| 契约基线    | 硬切后的 OpenAPI 成为 P1–P9 的稳定基线；提取期禁止再改公开命名，内部契约可演进                                                                                                  |
+| 回滚        | **读片路由回滚**；写片在首笔写入前可回滚，之后 forward-fix；旧库保留到 P9                                                                                                       |
+| 仓库形态    | **pnpm workspace + Turborepo**；根只做编排，单体在 `apps/monolith`，新服务在 `apps/*`                                                                                           |
+| 语言        | **TS 业务服务 + Python 推理服务**；Python 仅 `apps/ontology`（Semantica）；LightRAG 仍外置；**Go 工具链与契约绑定已就绪（2026-11-17），业务服务语言待定**；Traefik 为现成二进制 |
+| 共享层      | 只共享 `contracts` / `observability` / `api` / `config` / `testing` / `messaging` / `discovery`                                                                                 |
+| 弹性        | 每服务必备：超时、重试+jitter、熔断、幂等键、DLQ、背压、优雅停机、readiness                                                                                                     |
+| 服务认证    | **短期 service JWT**（`sub`=服务名、`aud`=目标、`scope`）；mTLS 后置                                                                                                            |
+| ADR         | 只新增 **2 个**：绞杀者/服务边界/数据所有权、边缘/IPC/部署；其余不写 ADR                                                                                                        |
+| 部署        | **Nomad 调度**（边缘由 Traefik Nomad provider 发现）+ rnacos 内部服务发现（3 节点起步）；本地 Compose；状态服务外置；不用 K8s/Swarm/PM2                                         |
 
 **成功判据**：任一时刻，站内所有公开端点都有明确 owner；切换中的资源要么在旧栈、要么在
 新服务，不存在双写。**读片**可随时路由回滚；**写片**在首笔新写入前可回滚，之后以
@@ -120,19 +120,19 @@ forward-fix 为主，旧库保留到 P9。
 调用图只作诊断，不作为合并/拆分依据。本质耦合（同一聚合/不变量/事务）不拆；
 偶然耦合（共享代码、读模型方便、历史 import）拆掉。
 
-| 服务              | 职责                                                                         | 归入的现有模块                                                                                            | 提取批次 | 实现语言      | 最终数据                  |
-| ----------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------- | ------------- | ------------------------- |
-| **Traefik**       | 边缘：路由、按资源重写、SSE/流式透传、限流、CORS；JWT 由服务本地校验         | 无数据库；file provider（Git 路由/中间件）+ Nomad provider（实例）                                        | P0       | Go（Traefik） | 无                        |
-| **content**       | 内容读面：平台信息、法务文档、环境说明、文件与流式下载                       | app-info、environment、legal、files                                                             | P1       | TypeScript    | `lucent_content`          |
-| **medicine**      | 药品知识：目录、说明书、风险规则、检索语料与索引重建、药品识别               | medicines（目录/数据导入/SafetyTip/RiskCheck/语料）                                                       | P3       | TypeScript    | `lucent_medicine`         |
-| **notifications** | 通知投递：偏好、模板、站内/邮件/推送、投递日志、重试                         | notifications、notification、mail                                                             | P4       | TypeScript    | `lucent_notifications`    |
-| **health**        | 健康写模型：上下文、记录、事件、剂量、提醒、保留                             | context、record、health-events、dose、reminder、retention | P5       | TypeScript    | `lucent_health`           |
-| **insights**      | 遥测 + 读模型：产品事件、今日分析/建议、报告、导出                           | product、analysis、suggestion、reports、export                                    | P2、P6   | TypeScript    | `lucent_insights`         |
-| **assistant**     | 对话式助手：会话、记忆、LLM runtime、工具路由、LightRAG/ontology 客户端、SSE | assistant、llm-runtime                                                                                    | P7       | TypeScript    | `lucent_assistant`        |
-| **identity**      | 身份与访问：auth、账户、用户、设置、RBAC、会话、审计落库                     | auth、account、user、settings、audit-log                                                             | P8       | TypeScript    | `lucent_identity`         |
-| **admin BFF**     | 管理台后端：聚合读、运营写入口、队列面板、`/admin` 静态资源                  | admin、admin-console                                                                                      | P9       | TypeScript    | 无业务表                  |
-| **ontology**      | 推理支撑（非 bounded context）：本体/OAG 查询与推理、PROV-O 溯源             | 自建 `semantica-service`（FastAPI）；Neo4j 外置                                                           | P7       | Python        | `lucent_ontology` + Neo4j |
-| **monolith**      | 未提取能力的宿主；过渡期唯一全量实现                                         | 剩余模块 + 对外暴露临时 ACL 适配器                                                                        | P0–P9    | TypeScript    | `lucent`（P9 归档）       |
+| 服务              | 职责                                                                         | 归入的现有模块                                                     | 提取批次 | 实现语言      | 最终数据                  |
+| ----------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------- | ------------- | ------------------------- |
+| **Traefik**       | 边缘：路由、按资源重写、SSE/流式透传、限流、CORS；JWT 由服务本地校验         | 无数据库；file provider（Git 路由/中间件）+ Nomad provider（实例） | P0       | Go（Traefik） | 无                        |
+| **content**       | 内容读面：平台信息、法务文档、环境说明、文件与流式下载                       | app-info、environment、legal、files                                | P1       | TypeScript    | `lucent_content`          |
+| **medicine**      | 药品知识：目录、说明书、风险规则、检索语料与索引重建、药品识别               | medicines（目录/数据导入/SafetyTip/RiskCheck/语料）                | P3       | TypeScript    | `lucent_medicine`         |
+| **notifications** | 通知投递：偏好、模板、站内/邮件/推送、投递日志、重试                         | notifications、notification、mail                                  | P4       | TypeScript    | `lucent_notifications`    |
+| **health**        | 健康写模型：上下文、记录、事件、剂量、提醒、保留                             | context、record、events、dose、reminder、retention                 | P5       | TypeScript    | `lucent_health`           |
+| **insights**      | 遥测 + 读模型：产品事件、今日分析/建议、报告、导出                           | product、analysis、suggestion、reports、export                     | P2、P6   | TypeScript    | `lucent_insights`         |
+| **assistant**     | 对话式助手：会话、记忆、LLM runtime、工具路由、LightRAG/ontology 客户端、SSE | assistant、llm-runtime                                             | P7       | TypeScript    | `lucent_assistant`        |
+| **identity**      | 身份与访问：auth、账户、用户、设置、RBAC、会话、审计落库                     | auth、account、user、settings、audit-log                           | P8       | TypeScript    | `lucent_identity`         |
+| **admin BFF**     | 管理台后端：聚合读、运营写入口、队列面板、`/admin` 静态资源                  | admin、admin-console                                               | P9       | TypeScript    | 无业务表                  |
+| **ontology**      | 推理支撑（非 bounded context）：本体/OAG 查询与推理、PROV-O 溯源             | 自建 `semantica-service`（FastAPI）；Neo4j 外置                    | P7       | Python        | `lucent_ontology` + Neo4j |
+| **monolith**      | 未提取能力的宿主；过渡期唯一全量实现                                         | 剩余模块 + 对外暴露临时 ACL 适配器                                 | P0–P9    | TypeScript    | `lucent`（P9 归档）       |
 
 `ontology` **不是第 8 个领域服务**：它不拥有用户/业务数据，只拥有推理所需的本体与
 PROV-O 溯源，按「推理支撑件」对待；领域边界仍以 7 个服务为准。它也不参与
@@ -186,8 +186,8 @@ North–South 业务路由，只被 assistant（及离线重建任务）经内�
 
 **共享层**（`packages/`，只放技术与契约，不放业务逻辑）：
 
-| 包                   | 内容                                                                | 允许谁依赖          |
-| -------------------- | ------------------------------------------------------------------- | ------------------- |
+| 包                       | 内容                                                                | 允许谁依赖          |
+| ------------------------ | ------------------------------------------------------------------- | ------------------- |
 | `packages/contracts`     | proto、事件 schema、错误码、公开 wire schema、路由/数据所有权类型   | 所有服务 + monolith |
 | `packages/observability` | OTel、日志、指标、trace context 传播                                | 所有服务 + monolith |
 | `packages/api`           | Problem Details filter、gRPC status 映射、SSE helper                | 所有 HTTP/gRPC 服务 |
@@ -213,7 +213,7 @@ Traefik 从 P0 起就是唯一入口；初始 100% 流量回源到单体，行�
   CI 校验它覆盖 `docs/reference/generated/openapi.json` 的全部 operation，且一条路径只能有一个 owner。
 - **按资源段路由**：用户域都在 `/api/v1/user/*` 下，因此匹配第二段资源名；公开根路径按实际清单登记。
   例如：
-  `^/api/v1/user/(record|dose|health-events|reminder)(/|$)` → health；
+  `^/api/v1/user/(record|dose|events|reminder)(/|$)` → health；
   `^/api/v1/user/assistant(/|$)` → assistant；
   `^/api/v1/user/medicines(/|$)` → medicine；
   `^/api/v1/user/(files|legal|environment|app-info)(/|$)` → content；
@@ -384,7 +384,7 @@ Turbo 的 uv 支持是 **experimental**，启用需要四个条件**同时满足
 
 | 服务              | database               | 拥有的数据                                                                    |
 | ----------------- | ---------------------- | ----------------------------------------------------------------------------- |
-| **content**       | `lucent_content`       | app-info、environment、legal、文件元数据/对象存储引用               |
+| **content**       | `lucent_content`       | app-info、environment、legal、文件元数据/对象存储引用                         |
 | **medicine**      | `lucent_medicine`      | 药品目录、说明书/DrugBank 派生、SafetyTip/RiskCheck、语料/chunk/索引状态      |
 | **notifications** | `lucent_notifications` | 通知偏好、模板、投递任务/日志、渠道凭据引用                                   |
 | **health**        | `lucent_health`        | health context、daily records、health events、dose logs、reminders、retention |
@@ -696,7 +696,7 @@ Nomad provider 后，唯一剩下的缺口是 Nomad 不消费 Nacos，用应用�
 
 ### P5 — health 写模型
 
-- 迁 context、record、health-events、dose、reminder、
+- 迁 context、record、events、dose、reminder、
   retention；写路径经 outbox 发领域事件。
 - 依赖 P3 medicine 的目录/风险读接口与 P4 notifications 的投递命令。
 - 门禁：读写在影子期一致；跨用户 404、limit 上限等 e2e 全绿；数据对账零差异；
@@ -911,7 +911,7 @@ Nomad provider 后，唯一剩下的缺口是 Nomad 不消费 Nacos，用应用�
 | P0.5 命名硬切造成全站短暂不可用/旧客户端失效    | 高   | 单次维护窗口 + 客户端同窗口发版 + 预发全量回归；不做兼容层但要留发布检查单    |
 | 硬切后仍有人在提取期改名                        | 高   | 命名基线 CI 检查；公开路径/operationId/DTO 字段变更直接阻断                   |
 | 契约在迁移中被动漂移                            | 高   | P0.5 golden snapshot + 每片差异测试 + 客户端 e2e                              |
-| 共享 packages 重新长成分布式单体                    | 中   | 只允许七个技术共享包；业务代码/Prisma/权限/文案一律留在服务内                 |
+| 共享 packages 重新长成分布式单体                | 中   | 只允许七个技术共享包；业务代码/Prisma/权限/文案一律留在服务内                 |
 | SSE/流式经 Traefik                              | 中   | P0 spike；不挂 Compress/Buffering、取消传播、背压测试                         |
 | 工具链路径断裂                                  | 中   | P0.5 一次性迁到 apps/monolith；每片 `turbo run check`                         |
 | 双工具链（Node + Python）长期维护成本           | 中   | 只保留一个 Python 单元；CI 独立 lane + 路径过滤；依赖更新分别自动化           |
@@ -949,29 +949,29 @@ Nomad provider 后，唯一剩下的缺口是 Nomad 不消费 Nacos，用应用�
 
 ### A.1 跨服务 reader/writer 端口（拆分输入）
 
-| 端口                         | 提供方 → 消费方（拆分后）                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| `DailyRecordReaderPort`      | health → insights                                                                               |
-| `MedicineDoseLogReaderPort`  | health → insights                                                                               |
-| `MedicineReminderReaderPort` | health → insights                                                                               |
-| `IUserSettingsPort`          | identity → insights、assistant                                                                  |
-| `IUserHealthContextReader`   | health → medicine(risk)、insights、assistant                                                    |
+| 端口                         | 提供方 → 消费方（拆分后）                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `DailyRecordReaderPort`      | health → insights                                                                         |
+| `MedicineDoseLogReaderPort`  | health → insights                                                                         |
+| `MedicineReminderReaderPort` | health → insights                                                                         |
+| `IUserSettingsPort`          | identity → insights、assistant                                                            |
+| `IUserHealthContextReader`   | health → medicine(risk)、insights、assistant                                              |
 | `INotificationSender`        | notifications 提供；identity(auth)、health(reminders)、insights(suggestion/analysis) 消费 |
-| `IReportSummaryReader`       | insights → assistant                                                                            |
-| `MedicineCatalogPort`        | medicine → assistant、health(reminders/risk)                                                    |
+| `IReportSummaryReader`       | insights → assistant                                                                      |
+| `MedicineCatalogPort`        | medicine → assistant、health(reminders/risk)                                              |
 
 ### A.2 领域事件矩阵（`src/common/events/domain-events.ts`）
 
-| 事件                                       | 发布方              | 订阅方                                     | 拆分后流向                     |
-| ------------------------------------------ | ------------------- | ------------------------------------------ | ------------------------------ |
-| `DAILY_RECORD_CHANGED`                     | record       | analysis、reports、suggestion  | health → insights              |
-| `DOSE_LOG_CHANGED`                         | dose  | 同上                                       | health → insights              |
-| `REMINDER_CHANGED`                         | reminder  | medicines(risk)、reports、suggestion | health → medicine、insights    |
-| `HEALTH_CONTEXT_CHANGED`                   | context | medicines(risk)、reports、suggestion | health → medicine、insights    |
-| `SETTINGS_CHANGED`                         | settings       | reports、suggestion、assistant       | identity → insights、assistant |
-| `HEALTH_EVENT_CHANGED`                     | health-events       | analysis、reports、suggestion  | health → insights              |
-| `TODAY_SUGGESTION_MATERIALIZATION_CHANGED` | suggestion    | analysis                             | insights → insights（服务内）  |
-| `REPORT_SUMMARY_GENERATED`                 | assistant           | insights                                   | assistant → insights           |
+| 事件                                       | 发布方     | 订阅方                               | 拆分后流向                     |
+| ------------------------------------------ | ---------- | ------------------------------------ | ------------------------------ |
+| `DAILY_RECORD_CHANGED`                     | record     | analysis、reports、suggestion        | health → insights              |
+| `DOSE_LOG_CHANGED`                         | dose       | 同上                                 | health → insights              |
+| `REMINDER_CHANGED`                         | reminder   | medicines(risk)、reports、suggestion | health → medicine、insights    |
+| `HEALTH_CONTEXT_CHANGED`                   | context    | medicines(risk)、reports、suggestion | health → medicine、insights    |
+| `SETTINGS_CHANGED`                         | settings   | reports、suggestion、assistant       | identity → insights、assistant |
+| `EVENT_CHANGED`                            | events     | analysis、reports、suggestion        | health → insights              |
+| `TODAY_SUGGESTION_MATERIALIZATION_CHANGED` | suggestion | analysis                             | insights → insights（服务内）  |
+| `REPORT_SUMMARY_GENERATED`                 | assistant  | insights                             | assistant → insights           |
 
 ### A.3 BullMQ 队列（按服务收口）
 
