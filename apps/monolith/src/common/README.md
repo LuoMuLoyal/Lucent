@@ -59,8 +59,11 @@ barrel 消费;**禁止 import `src/modules/*`**——依赖方向只允许 modul
   **进程角色**由 `WORKER_MODE` 决定，`factory.mode` 是 DI 图内的唯一读点：
   `api` 只入队不消费（`worker: null`，仍轮询队列深度），`worker` 消费但不轮询，
   `full` 两者兼有。切的是「本进程是否消费」，两种模式都建 Queue——worker 内的
-  processor 也可能给自己入队。api 角色下**任何同步回退都被禁止**：Redis 不可用时
-  直接返回 `DEPENDENCY_UNAVAILABLE`，绝不把重活拉回 HTTP 进程。
+  processor 也可能给自己入队。worker 连接保留 `maxRetriesPerRequest: null`，并关闭
+  ioredis `commandTimeout`：阻塞取任务会在服务端等到 `drainDelay`，不能套用请求/
+  响应那条 3 秒命令超时。Queue / `RedisService` / 限流连接仍保留该超时。api 角色下
+  **任何同步回退都被禁止**：Redis 不可用时直接返回 `DEPENDENCY_UNAVAILABLE`，绝不
+  把重活拉回 HTTP 进程。
 - `MetricsModule`：Prometheus 注册表 + `MetricsService`；指标名与标签是告警/看板的
   稳定契约，改名前先确认真实消费方。标签只取固定枚举（"服务不可用"与"确实没查到"
   必须分属两个值，否则看板上无法区分），**绝不带 userId、日期或健康内容**——基数

@@ -9,6 +9,7 @@ import {
 import type { MetricsService } from '../metrics/metrics.service.js';
 import { EnvKey } from '../../config/env/env-keys.enum.js';
 import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
+import { REDIS_COMMAND_TIMEOUT_MS } from '../helpers/infra/redis-url.js';
 import { QueueRuntimeRegistry } from './queue-runtime.registry.js';
 import { QUEUE_NAMES } from './queue-names.js';
 describe('BullmqQueueFactory', () => {
@@ -103,6 +104,30 @@ describe('BullmqQueueFactory', () => {
       expect(result.queue).not.toBeNull();
       expect(result.worker).not.toBeNull();
       expect(result.queue?.name).toBe('test-queue');
+      const queue = result.queue as unknown as {
+        opts: {
+          connection: {
+            maxRetriesPerRequest: number | null;
+            commandTimeout?: number;
+          };
+        };
+      };
+      const worker = result.worker as unknown as {
+        opts: {
+          connection: {
+            maxRetriesPerRequest: number | null;
+            commandTimeout?: number;
+          };
+        };
+      };
+      // Producer connections stay on the request/response timeout; workers
+      // block on Redis and must not inherit that 3s commandTimeout.
+      expect(queue.opts.connection.maxRetriesPerRequest).toBe(1);
+      expect(queue.opts.connection.commandTimeout).toBe(
+        REDIS_COMMAND_TIMEOUT_MS,
+      );
+      expect(worker.opts.connection.maxRetriesPerRequest).toBeNull();
+      expect(worker.opts.connection.commandTimeout).toBeUndefined();
 
       await factory.onModuleDestroy();
     });

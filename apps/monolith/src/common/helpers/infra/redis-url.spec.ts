@@ -1,6 +1,8 @@
 import {
   parseRedisUrl,
   parseSentinelAddresses,
+  REDIS_COMMAND_TIMEOUT_MS,
+  REDIS_CONNECT_TIMEOUT_MS,
   resolveRedisConnection,
   toIoredisOptions,
   toNodeRedisOptions,
@@ -182,6 +184,30 @@ describe('toIoredisOptions / toNodeRedisOptions', () => {
       maxRetriesPerRequest: 1,
     });
     expect(options).not.toHaveProperty('host');
+  });
+
+  it('injects connect and command timeouts by default', () => {
+    const standalone = resolveRedisConnection({
+      REDIS_URL: 'redis://h:6379',
+    })!;
+    expect(toIoredisOptions(standalone)).toMatchObject({
+      connectTimeout: REDIS_CONNECT_TIMEOUT_MS,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
+    });
+  });
+
+  it('lets callers disable commandTimeout for blocking connections', () => {
+    const standalone = resolveRedisConnection({
+      REDIS_URL: 'redis://h:6379',
+    })!;
+    expect(
+      toIoredisOptions(standalone, { commandTimeout: undefined })[
+        'commandTimeout'
+      ],
+    ).toBeUndefined();
+    expect(toIoredisOptions(standalone)['commandTimeout']).toBe(
+      REDIS_COMMAND_TIMEOUT_MS,
+    );
   });
 
   it('node-redis uses database instead of db', () => {
