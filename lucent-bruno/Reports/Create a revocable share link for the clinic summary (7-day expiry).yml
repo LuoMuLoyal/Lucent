@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/share'
+  url: '{{baseUrl}}/api/v1/user/clinic/share'
   body:
     type: json
     data: |-
@@ -31,7 +31,7 @@ examples:
   - name: 201 Response
     description: The created share record with its one-time token.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/share'
+      url: '{{baseUrl}}/api/v1/user/clinic/share'
       method: POST
       body:
         type: json

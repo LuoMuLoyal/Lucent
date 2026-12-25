@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/preview/pdf'
+  url: '{{baseUrl}}/api/v1/user/clinic/preview/pdf'
   body:
     type: json
     data: |-

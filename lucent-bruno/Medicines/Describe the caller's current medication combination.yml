@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/medicines/medication-overview'
+  url: '{{baseUrl}}/api/v1/safety/overview'
   auth: inherit
 
 settings:
@@ -20,7 +20,7 @@ examples:
   - name: 200 Response
     description: Duplicate ingredients and source grouping for the current medicines. Empty aggregates when the user has no medicines — that is an answer, not an error.
     request:
-      url: '{{baseUrl}}/api/v1/medicines/medication-overview'
+      url: '{{baseUrl}}/api/v1/safety/overview'
       method: GET
     response:
       status: 200
@@ -53,7 +53,7 @@ examples:
   - name: 401 Response
     description: Access token invalid or expired
     request:
-      url: '{{baseUrl}}/api/v1/medicines/medication-overview'
+      url: '{{baseUrl}}/api/v1/safety/overview'
       method: GET
     response:
       status: 401

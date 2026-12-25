@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/export/status/:jobId'
+  url: '{{baseUrl}}/api/v1/user/clinic/export/status/:jobId'
   params:
     - name: jobId
       value: ''
@@ -24,7 +24,7 @@ examples:
   - name: 200 Response
     description: Job status (pending, completed, or failed)
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/export/status/:jobId'
+      url: '{{baseUrl}}/api/v1/user/clinic/export/status/:jobId'
       method: GET
       params:
         - name: jobId

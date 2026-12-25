@@ -42,7 +42,7 @@ examples:
           {
             "id": "",
             "kind": "water",
-            "healthEventId": "",
+            "eventId": "",
             "occurredAt": "",
             "occurredTime": "",
             "title": "",

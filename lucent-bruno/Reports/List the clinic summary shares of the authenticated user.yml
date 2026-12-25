@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shares'
+  url: '{{baseUrl}}/api/v1/user/clinic/shares'
   auth: inherit
 
 settings:
@@ -20,7 +20,7 @@ examples:
   - name: 200 Response
     description: The caller clinic-summary shares, newest first.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shares'
+      url: '{{baseUrl}}/api/v1/user/clinic/shares'
       method: GET
     response:
       status: 200

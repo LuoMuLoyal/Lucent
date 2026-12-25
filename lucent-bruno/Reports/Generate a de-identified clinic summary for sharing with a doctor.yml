@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/preview'
+  url: '{{baseUrl}}/api/v1/user/clinic/preview'
   body:
     type: json
     data: |-
@@ -31,7 +31,7 @@ examples:
   - name: 201 Response
     description: The de-identified clinic summary preview.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/preview'
+      url: '{{baseUrl}}/api/v1/user/clinic/preview'
       method: POST
       body:
         type: json

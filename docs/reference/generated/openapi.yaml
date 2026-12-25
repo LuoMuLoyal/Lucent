@@ -374,23 +374,23 @@ paths:
       summary: Soft-delete a daily record
       tags:
         - Daily Records
-  /api/v1/user/health-events:
+  /api/v1/user/events:
     post:
-      operationId: createHealthEvent
+      operationId: createEvent
       parameters: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateHealthEventRequest"
+              $ref: "#/components/schemas/CreateEventRequest"
       responses:
         "201":
           description: The created health event.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthEventResponse"
+                $ref: "#/components/schemas/EventResponse"
         "404":
           description: Related medicine or reason record not found
           content:
@@ -407,9 +407,9 @@ paths:
         - access-token: []
       summary: Start a user-confirmed health event
       tags:
-        - Health Events
+        - Events
     get:
-      operationId: listHealthEvents
+      operationId: listEvents
       parameters:
         - name: date
           required: false
@@ -424,13 +424,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthEventListResponse"
+                $ref: "#/components/schemas/EventListResponse"
       security:
         - access-token: []
       summary: List the user health event history
       tags:
-        - Health Events
-  /api/v1/user/health-events/active:
+        - Events
+  /api/v1/user/events/active:
     get:
       operationId: active
       parameters:
@@ -447,15 +447,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthEventNullableResponse"
+                $ref: "#/components/schemas/EventNullableResponse"
       security:
         - access-token: []
       summary: Get the current active health event
       tags:
-        - Health Events
-  /api/v1/user/health-events/{id}:
+        - Events
+  /api/v1/user/events/{id}:
     get:
-      operationId: getHealthEvent
+      operationId: getEvent
       parameters:
         - name: id
           required: true
@@ -478,7 +478,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthEventResponse"
+                $ref: "#/components/schemas/EventResponse"
         "403":
           description: Health event is owned by another user
           content:
@@ -495,8 +495,8 @@ paths:
         - access-token: []
       summary: Get one user health event
       tags:
-        - Health Events
-  /api/v1/user/health-events/{id}/check-ins/{date}:
+        - Events
+  /api/v1/user/events/{id}/check-ins/{date}:
     put:
       operationId: upsertCheckIn
       parameters:
@@ -527,7 +527,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthEventResponse"
+                $ref: "#/components/schemas/EventResponse"
         "400":
           description: Invalid outcome or date, or event is not active
           content:
@@ -556,8 +556,8 @@ paths:
         - access-token: []
       summary: Upsert a user-confirmed daily event check-in
       tags:
-        - Health Events
-  /api/v1/user/health-events/{id}/end:
+        - Events
+  /api/v1/user/events/{id}/end:
     post:
       operationId: end
       parameters:
@@ -581,7 +581,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthEventResponse"
+                $ref: "#/components/schemas/EventResponse"
         "400":
           description: Invalid outcome or event already ended
           content:
@@ -604,7 +604,7 @@ paths:
         - access-token: []
       summary: End a health event with an explicit outcome
       tags:
-        - Health Events
+        - Events
   /api/v1/user/product:
     post:
       description: Write-only ingestion for product measurement. userId always comes from the session — a client-supplied userId is rejected by the whitelist. Raw events are retained 90 days, then deleted.
@@ -1626,7 +1626,7 @@ paths:
       summary: Retry a failed admin notification push delivery
       tags:
         - Admin
-  /api/v1/admin/shares/clinic-summary:
+  /api/v1/admin/shares/clinic:
     get:
       operationId: listAdminClinicSummaryShares
       parameters:
@@ -3456,43 +3456,6 @@ paths:
       summary: Neighbourhood graph of one drug (targets + truncated interaction partners)
       tags:
         - Medicines
-  /api/v1/medicines/risk-check:
-    get:
-      operationId: getRiskCheck
-      parameters: []
-      responses:
-        "200":
-          description: Latest static and LLM medicine risk check records.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MedicineRiskCheckRecordsResponse"
-      security:
-        - access-token: []
-      summary: Get latest medicine risk check records
-      tags:
-        - Medicines
-    post:
-      operationId: runRiskCheck
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RunRiskCheckRequest"
-      responses:
-        "200":
-          description: The created medicine risk check record.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MedicineRiskCheckRecordResponse"
-      security:
-        - access-token: []
-      summary: Run medicine risk check (static or LLM)
-      tags:
-        - Medicines
   /api/v1/medicines/recognize:
     post:
       operationId: recognize
@@ -3844,24 +3807,6 @@ paths:
       summary: Drugs whose labels state a given MedDRA reaction
       tags:
         - Medicines
-  /api/v1/medicines/medication-overview:
-    get:
-      operationId: getMedicationOverview
-      parameters: []
-      responses:
-        "200":
-          description: Duplicate ingredients and source grouping for the current medicines. Empty aggregates when the user has no medicines — that is an answer, not an error.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MedicationOverviewResponse"
-        "401":
-          description: Access token invalid or expired
-      security:
-        - access-token: []
-      summary: Describe the caller's current medication combination
-      tags:
-        - Medicines
   /api/v1/connectors:
     get:
       operationId: listConnectors
@@ -4166,99 +4111,6 @@ paths:
       summary: Pull tools/list again; keeps the previous cache when the pull fails
       tags:
         - Connectors
-  /api/v1/skills:
-    get:
-      operationId: listSkills
-      parameters:
-        - name: limit
-          required: false
-          in: query
-          description: Page size. Defaults to 50 and cannot exceed 100.
-          schema:
-            description: Page size. Defaults to 50 and cannot exceed 100.
-            type: integer
-            minimum: 1
-            maximum: 100
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SkillListResponse"
-      security:
-        - access-token: []
-      summary: List installed skills
-      tags:
-        - Skills
-    post:
-      operationId: createSkill
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateSkillRequest"
-      responses:
-        "201":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SkillResponse"
-      security:
-        - access-token: []
-      summary: Install a skill
-      tags:
-        - Skills
-  /api/v1/skills/{id}:
-    patch:
-      operationId: updateSkill
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateSkillRequest"
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SkillResponse"
-      security:
-        - access-token: []
-      summary: Update a skill
-      tags:
-        - Skills
-    delete:
-      operationId: deleteSkill
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SkillDeletedResponse"
-      security:
-        - access-token: []
-      summary: Remove a skill
-      tags:
-        - Skills
   /api/v1/runners/pairing-codes:
     post:
       operationId: createRunnerPairingCode
@@ -4420,6 +4272,99 @@ paths:
       summary: Forward an invoke command to an online lucent-runner
       tags:
         - Runners
+  /api/v1/skills:
+    get:
+      operationId: listSkills
+      parameters:
+        - name: limit
+          required: false
+          in: query
+          description: Page size. Defaults to 50 and cannot exceed 100.
+          schema:
+            description: Page size. Defaults to 50 and cannot exceed 100.
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillListResponse"
+      security:
+        - access-token: []
+      summary: List installed skills
+      tags:
+        - Skills
+    post:
+      operationId: createSkill
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSkillRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillResponse"
+      security:
+        - access-token: []
+      summary: Install a skill
+      tags:
+        - Skills
+  /api/v1/skills/{id}:
+    patch:
+      operationId: updateSkill
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSkillRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillResponse"
+      security:
+        - access-token: []
+      summary: Update a skill
+      tags:
+        - Skills
+    delete:
+      operationId: deleteSkill
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillDeletedResponse"
+      security:
+        - access-token: []
+      summary: Remove a skill
+      tags:
+        - Skills
   /api/v1/user/suggestion:
     get:
       operationId: getSuggestions
@@ -4802,180 +4747,6 @@ paths:
       security:
         - access-token: []
       summary: Stream AI report summary generation events (SSE)
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/preview:
-    post:
-      operationId: previewClinicSummary
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PreviewClinicSummaryRequest"
-      responses:
-        "201":
-          description: The de-identified clinic summary preview.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ClinicSummaryResponse"
-      security:
-        - access-token: []
-      summary: Generate a de-identified clinic summary for sharing with a doctor
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/share:
-    post:
-      operationId: shareClinicSummary
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ShareClinicSummaryRequest"
-      responses:
-        "201":
-          description: The created share record with its one-time token.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ClinicSummaryShareResponse"
-      security:
-        - access-token: []
-      summary: Create a revocable share link for the clinic summary (7-day expiry)
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/shares:
-    get:
-      operationId: listClinicSummaryShares
-      parameters: []
-      responses:
-        "200":
-          description: The caller clinic-summary shares, newest first.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ClinicSummaryShareListResponse"
-      security:
-        - access-token: []
-      summary: List the clinic summary shares of the authenticated user
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/shared/{token}:
-    get:
-      operationId: getSharedClinicSummary
-      parameters:
-        - name: token
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: The shared clinic summary.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ClinicSummaryResponse"
-      security: []
-      summary: Access a shared clinic summary by token (no auth required)
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/shares/{shareId}:
-    delete:
-      operationId: revokeClinicSummaryShare
-      parameters:
-        - name: shareId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "204":
-          description: Share revoked; the shared URL now returns 404.
-      security:
-        - access-token: []
-      summary: Revoke a clinic summary share (current user owns the share)
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/export/async:
-    post:
-      operationId: enqueueClinicSummaryPdfExport
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EnqueueClinicSummaryPdfExportRequest"
-      responses:
-        "201":
-          description: Unscoped requests use the async queue job (jobId for polling); an explicit scope is exported synchronously with the requested scope honored (pdfBase64) because the queue job only carries the default scope. When no queue is configured, both paths return the base64 PDF synchronously.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ClinicSummaryExportJobResponse"
-      security:
-        - access-token: []
-      summary: Enqueue async clinic summary PDF export
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/export/status/{jobId}:
-    get:
-      operationId: exportClinicSummaryPdfStatus
-      parameters:
-        - name: jobId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Job status (pending, completed, or failed)
-      security:
-        - access-token: []
-      summary: Poll async clinic summary PDF export status
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/preview/pdf:
-    post:
-      operationId: downloadClinicSummaryPdf
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DownloadClinicSummaryPdfRequest"
-      responses:
-        "200":
-          description: PDF file
-          content:
-            application/pdf: {}
-      security:
-        - access-token: []
-      summary: Download a de-identified clinic summary as PDF (auth required) — POST so the request scope (eventId/date range + selectedFields) can be carried in the body, like the preview and export endpoints.
-      tags:
-        - Reports
-  /api/v1/user/reports/clinic-summary/shared/{token}/pdf:
-    get:
-      operationId: downloadSharedClinicSummaryPdf
-      parameters:
-        - name: token
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: PDF file
-          content:
-            application/pdf: {}
-      security: []
-      summary: Download a shared clinic summary as PDF (no auth required)
       tags:
         - Reports
   /api/v1/user/reports/reviews/current:
@@ -6662,6 +6433,61 @@ paths:
       summary: Create or update install/enable state for one plugin
       tags:
         - Plugins
+  /api/v1/safety:
+    get:
+      operationId: getRiskCheck
+      parameters: []
+      responses:
+        "200":
+          description: Latest static and LLM medicine risk check records.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicineRiskCheckRecordsResponse"
+      security:
+        - access-token: []
+      summary: Get latest medicine risk check records
+      tags:
+        - Safety
+    post:
+      operationId: runRiskCheck
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunRiskCheckRequest"
+      responses:
+        "200":
+          description: The created medicine risk check record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicineRiskCheckRecordResponse"
+      security:
+        - access-token: []
+      summary: Run medicine risk check (static or LLM)
+      tags:
+        - Safety
+  /api/v1/safety/overview:
+    get:
+      operationId: getMedicationOverview
+      parameters: []
+      responses:
+        "200":
+          description: Duplicate ingredients and source grouping for the current medicines. Empty aggregates when the user has no medicines — that is an answer, not an error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationOverviewResponse"
+        "401":
+          description: Access token invalid or expired
+      security:
+        - access-token: []
+      summary: Describe the caller's current medication combination
+      tags:
+        - Safety
   /api/v1/user/dose/stats:
     get:
       operationId: getDoseSlotStats
@@ -7525,6 +7351,180 @@ paths:
       summary: Get environment snapshot reference or live weather data
       tags:
         - Environment
+  /api/v1/user/clinic/preview:
+    post:
+      operationId: previewClinicSummary
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewClinicSummaryRequest"
+      responses:
+        "201":
+          description: The de-identified clinic summary preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicSummaryResponse"
+      security:
+        - access-token: []
+      summary: Generate a de-identified clinic summary for sharing with a doctor
+      tags:
+        - Clinic
+  /api/v1/user/clinic/share:
+    post:
+      operationId: shareClinicSummary
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareClinicSummaryRequest"
+      responses:
+        "201":
+          description: The created share record with its one-time token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicSummaryShareResponse"
+      security:
+        - access-token: []
+      summary: Create a revocable share link for the clinic summary (7-day expiry)
+      tags:
+        - Clinic
+  /api/v1/user/clinic/shares:
+    get:
+      operationId: listClinicSummaryShares
+      parameters: []
+      responses:
+        "200":
+          description: The caller clinic-summary shares, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicSummaryShareListResponse"
+      security:
+        - access-token: []
+      summary: List the clinic summary shares of the authenticated user
+      tags:
+        - Clinic
+  /api/v1/user/clinic/shared/{token}:
+    get:
+      operationId: getSharedClinicSummary
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The shared clinic summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicSummaryResponse"
+      security: []
+      summary: Access a shared clinic summary by token (no auth required)
+      tags:
+        - Clinic
+  /api/v1/user/clinic/shares/{shareId}:
+    delete:
+      operationId: revokeClinicSummaryShare
+      parameters:
+        - name: shareId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Share revoked; the shared URL now returns 404.
+      security:
+        - access-token: []
+      summary: Revoke a clinic summary share (current user owns the share)
+      tags:
+        - Clinic
+  /api/v1/user/clinic/export/async:
+    post:
+      operationId: enqueueClinicSummaryPdfExport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnqueueClinicSummaryPdfExportRequest"
+      responses:
+        "201":
+          description: Unscoped requests use the async queue job (jobId for polling); an explicit scope is exported synchronously with the requested scope honored (pdfBase64) because the queue job only carries the default scope. When no queue is configured, both paths return the base64 PDF synchronously.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicSummaryExportJobResponse"
+      security:
+        - access-token: []
+      summary: Enqueue async clinic summary PDF export
+      tags:
+        - Clinic
+  /api/v1/user/clinic/export/status/{jobId}:
+    get:
+      operationId: exportClinicSummaryPdfStatus
+      parameters:
+        - name: jobId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job status (pending, completed, or failed)
+      security:
+        - access-token: []
+      summary: Poll async clinic summary PDF export status
+      tags:
+        - Clinic
+  /api/v1/user/clinic/preview/pdf:
+    post:
+      operationId: downloadClinicSummaryPdf
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DownloadClinicSummaryPdfRequest"
+      responses:
+        "200":
+          description: PDF file
+          content:
+            application/pdf: {}
+      security:
+        - access-token: []
+      summary: Download a de-identified clinic summary as PDF (auth required) — POST so the request scope (eventId/date range + selectedFields) can be carried in the body, like the preview and export endpoints.
+      tags:
+        - Clinic
+  /api/v1/user/clinic/shared/{token}/pdf:
+    get:
+      operationId: downloadSharedClinicSummaryPdf
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: PDF file
+          content:
+            application/pdf: {}
+      security: []
+      summary: Download a shared clinic summary as PDF (no auth required)
+      tags:
+        - Clinic
   /api/v1/public/app-info:
     get:
       operationId: getAppInfo
@@ -9832,65 +9832,6 @@ components:
         - truncated
         - ordering
       additionalProperties: false
-    MedicineRiskCheckRecordsResponse:
-      type: object
-      properties:
-        static:
-          nullable: true
-          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStatic"
-        llm:
-          nullable: true
-          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlm"
-      required:
-        - static
-        - llm
-      additionalProperties: false
-    MedicineRiskCheckRecordResponse:
-      type: object
-      properties:
-        checkType:
-          type: string
-          enum:
-            - static
-            - llm
-          description: Type of risk check.
-          example: static
-        result:
-          $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResult"
-        riskScore:
-          type: number
-          description: Persisted risk score (0-100).
-          example: 42
-        riskLevel:
-          type: string
-          enum:
-            - safe
-            - caution
-            - risk
-            - danger
-          description: Persisted risk level.
-        isStale:
-          type: boolean
-          description: Whether the record is stale.
-        createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
-          description: Created at (ISO 8601).
-        updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
-          description: Updated at (ISO 8601).
-      required:
-        - checkType
-        - result
-        - riskScore
-        - riskLevel
-        - isStale
-        - createdAt
-        - updatedAt
-      additionalProperties: false
     MedicineRecognitionResponse:
       type: object
       properties:
@@ -10095,37 +10036,6 @@ components:
             $ref: "#/components/schemas/MedicineEnzymeDuelsResponseDuels"
       required:
         - status
-      additionalProperties: false
-    MedicationOverviewResponse:
-      type: object
-      properties:
-        totalMedicines:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Every current medicine on record.
-          example: 3
-        resolvableMedicines:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: How many could be resolved to ingredients. The rest cannot participate in duplicate detection.
-          example: 2
-        duplicates:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicationOverviewResponseDuplicates"
-          description: One entry per shared ingredient; empty when nothing overlaps.
-        sourceOverlaps:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicationOverviewResponseSourceOverlaps"
-          description: Entries grouped by health event, plus unattributed ones.
-      required:
-        - totalMedicines
-        - resolvableMedicines
-        - duplicates
-        - sourceOverlaps
       additionalProperties: false
     IngredientReactionsResponse:
       type: object
@@ -11635,7 +11545,7 @@ components:
           dateTo: 2026-01-15
           generatedAt: 2026-01-16T08:30:00.000Z
           detailsSuppressed: false
-    HealthEventResponse:
+    EventResponse:
       type: object
       properties:
         kind:
@@ -11675,9 +11585,9 @@ components:
             type: string
         checkIn:
           nullable: true
-          $ref: "#/components/schemas/HealthEventResponseCheckIn"
+          $ref: "#/components/schemas/EventResponseCheckIn"
         coverage:
-          $ref: "#/components/schemas/HealthEventResponseCoverage"
+          $ref: "#/components/schemas/EventResponseCoverage"
       required:
         - kind
         - id
@@ -11691,7 +11601,7 @@ components:
         - checkIn
         - coverage
       additionalProperties: false
-    HealthEventNullableResponse:
+    EventNullableResponse:
       nullable: true
       type: object
       properties:
@@ -11732,9 +11642,9 @@ components:
             type: string
         checkIn:
           nullable: true
-          $ref: "#/components/schemas/HealthEventNullableResponseCheckIn"
+          $ref: "#/components/schemas/EventNullableResponseCheckIn"
         coverage:
-          $ref: "#/components/schemas/HealthEventNullableResponseCoverage"
+          $ref: "#/components/schemas/EventNullableResponseCoverage"
       required:
         - kind
         - id
@@ -11748,13 +11658,13 @@ components:
         - checkIn
         - coverage
       additionalProperties: false
-    HealthEventListResponse:
+    EventListResponse:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/HealthEventListResponseItems"
+            $ref: "#/components/schemas/EventListResponseItems"
         total:
           type: integer
           minimum: -9007199254740991
@@ -11911,7 +11821,7 @@ components:
             - activity
             - note
             - sleep
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           description: Linked health event id.
@@ -11992,7 +11902,7 @@ components:
       required:
         - id
         - kind
-        - healthEventId
+        - eventId
         - occurredAt
         - occurredTime
         - title
@@ -13146,7 +13056,7 @@ components:
         id:
           type: string
           description: Dose log id.
-        healthEventId:
+        eventId:
           nullable: true
           description: Linked health event id.
           type: string
@@ -13193,7 +13103,7 @@ components:
           description: Updated at (ISO 8601).
       required:
         - id
-        - healthEventId
+        - eventId
         - currentMedicineId
         - reminderId
         - status
@@ -13690,6 +13600,96 @@ components:
             status: up
           app:
             status: up
+    MedicineRiskCheckRecordsResponse:
+      type: object
+      properties:
+        static:
+          nullable: true
+          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStatic"
+        llm:
+          nullable: true
+          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlm"
+      required:
+        - static
+        - llm
+      additionalProperties: false
+    MedicineRiskCheckRecordResponse:
+      type: object
+      properties:
+        checkType:
+          type: string
+          enum:
+            - static
+            - llm
+          description: Type of risk check.
+          example: static
+        result:
+          $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResult"
+        riskScore:
+          type: number
+          description: Persisted risk score (0-100).
+          example: 42
+        riskLevel:
+          type: string
+          enum:
+            - safe
+            - caution
+            - risk
+            - danger
+          description: Persisted risk level.
+        isStale:
+          type: boolean
+          description: Whether the record is stale.
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Created at (ISO 8601).
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Updated at (ISO 8601).
+      required:
+        - checkType
+        - result
+        - riskScore
+        - riskLevel
+        - isStale
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    MedicationOverviewResponse:
+      type: object
+      properties:
+        totalMedicines:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Every current medicine on record.
+          example: 3
+        resolvableMedicines:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: How many could be resolved to ingredients. The rest cannot participate in duplicate detection.
+          example: 2
+        duplicates:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicationOverviewResponseDuplicates"
+          description: One entry per shared ingredient; empty when nothing overlaps.
+        sourceOverlaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicationOverviewResponseSourceOverlaps"
+          description: Entries grouped by health event, plus unattributed ones.
+      required:
+        - totalMedicines
+        - resolvableMedicines
+        - duplicates
+        - sourceOverlaps
+      additionalProperties: false
     ReportDashboardResponse:
       type: object
       properties:
@@ -13847,129 +13847,6 @@ components:
         - observedPattern
         - lowRiskAction
         - disclaimer
-      additionalProperties: false
-    ClinicSummaryResponse:
-      type: object
-      properties:
-        generatedAt:
-          type: string
-          description: Generated timestamp
-        scopeLabel:
-          type: string
-          description: "Scope label: last_7_days | last_30_days | custom for date-range scopes, or the event title for an event scope."
-        start:
-          type: string
-          description: Real window start (ISO 8601).
-        end:
-          type: string
-          description: Real window end (ISO 8601).
-        selectedFields:
-          type: array
-          items:
-            type: string
-          description: Effective included sections after field selection (profile/allergies/conditions/currentMedicines).
-        coverage:
-          $ref: "#/components/schemas/ClinicSummaryResponseCoverage"
-        dataRange:
-          type: string
-          description: Legacy range label (last_7_days | last_30_days | custom | event); kept as a compatibility alias of scopeLabel.
-        profile:
-          $ref: "#/components/schemas/ClinicSummaryResponseProfile"
-        allergies:
-          description: "Active allergies. Optional: omitted when the section is deselected."
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryResponseAllergies"
-        conditions:
-          description: "Active conditions. Optional: omitted when the section is deselected."
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryResponseConditions"
-        currentMedicines:
-          description: "Current medicines. Optional: omitted when the section is deselected."
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryResponseCurrentMedicines"
-        findings:
-          description: "Structured facts and change codes reused from the event review (e.g. health_event, observed_changes, no_completed_actions, active_check_in). `insufficient_coverage` is the fixed 资料不足 statement — no generic AI conclusions are ever added. Controlled by the `event_overview` field toggle (R-2): omitted when the field is deselected."
-          type: array
-          items:
-            type: string
-        waterEntries:
-          description: "Daily water intake facts (only records with a parsable ml value). Controlled by the `water` field toggle (R-2): omitted when the field is deselected."
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryResponseWaterEntries"
-        sleepEntries:
-          description: "Daily sleep duration facts (only records with a positive duration). Controlled by the `sleep` field toggle (R-2): omitted when the field is deselected."
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryResponseSleepEntries"
-        noteEntries:
-          description: "Free-text note records (date, kind, original text). Controlled by the `notes` field toggle (R-2): omitted when the field is deselected. Defaults to off — the user must explicitly opt in."
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryResponseNoteEntries"
-        disclaimer:
-          type: string
-          description: Disclaimer text
-      required:
-        - generatedAt
-        - scopeLabel
-        - start
-        - end
-        - selectedFields
-        - coverage
-        - dataRange
-        - disclaimer
-      additionalProperties: false
-    ClinicSummaryShareResponse:
-      type: object
-      properties:
-        shareId:
-          description: Persisted share record id (used for revocation). Always present on the create response; optional only because the legacy `createShareLink` service method (cache-only shares) does not emit it.
-          type: string
-        token:
-          description: Plaintext token — returned exactly once at creation, never persisted or logged
-          type: string
-        shareUrl:
-          type: string
-          description: Shareable URL
-        expiresAt:
-          type: string
-          description: Expiration time (ISO 8601)
-        scope:
-          $ref: "#/components/schemas/ClinicSummaryShareResponseScope"
-        selectedFields:
-          description: Share fields the link may expose
-          type: array
-          items:
-            type: string
-      required:
-        - shareUrl
-        - expiresAt
-      additionalProperties: false
-    ClinicSummaryShareListResponse:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/ClinicSummaryShareListResponseItems"
-          description: The caller shares, newest first (createdAt desc); revoked shares stay listed.
-      required:
-        - items
-      additionalProperties: false
-    ClinicSummaryExportJobResponse:
-      type: object
-      properties:
-        jobId:
-          description: Queued PDF export job identifier.
-          example: clinic-summary-export-job-2f1c9a
-          type: string
-        pdfBase64:
-          description: Base64 PDF when the export is processed inline.
-          type: string
       additionalProperties: false
     EventReviewData:
       nullable: true
@@ -14749,6 +14626,129 @@ components:
         - temperature
         - humidity
       additionalProperties: false
+    ClinicSummaryResponse:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          description: Generated timestamp
+        scopeLabel:
+          type: string
+          description: "Scope label: last_7_days | last_30_days | custom for date-range scopes, or the event title for an event scope."
+        start:
+          type: string
+          description: Real window start (ISO 8601).
+        end:
+          type: string
+          description: Real window end (ISO 8601).
+        selectedFields:
+          type: array
+          items:
+            type: string
+          description: Effective included sections after field selection (profile/allergies/conditions/currentMedicines).
+        coverage:
+          $ref: "#/components/schemas/ClinicSummaryResponseCoverage"
+        dataRange:
+          type: string
+          description: Legacy range label (last_7_days | last_30_days | custom | event); kept as a compatibility alias of scopeLabel.
+        profile:
+          $ref: "#/components/schemas/ClinicSummaryResponseProfile"
+        allergies:
+          description: "Active allergies. Optional: omitted when the section is deselected."
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryResponseAllergies"
+        conditions:
+          description: "Active conditions. Optional: omitted when the section is deselected."
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryResponseConditions"
+        currentMedicines:
+          description: "Current medicines. Optional: omitted when the section is deselected."
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryResponseCurrentMedicines"
+        findings:
+          description: "Structured facts and change codes reused from the event review (e.g. health_event, observed_changes, no_completed_actions, active_check_in). `insufficient_coverage` is the fixed 资料不足 statement — no generic AI conclusions are ever added. Controlled by the `event_overview` field toggle (R-2): omitted when the field is deselected."
+          type: array
+          items:
+            type: string
+        waterEntries:
+          description: "Daily water intake facts (only records with a parsable ml value). Controlled by the `water` field toggle (R-2): omitted when the field is deselected."
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryResponseWaterEntries"
+        sleepEntries:
+          description: "Daily sleep duration facts (only records with a positive duration). Controlled by the `sleep` field toggle (R-2): omitted when the field is deselected."
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryResponseSleepEntries"
+        noteEntries:
+          description: "Free-text note records (date, kind, original text). Controlled by the `notes` field toggle (R-2): omitted when the field is deselected. Defaults to off — the user must explicitly opt in."
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryResponseNoteEntries"
+        disclaimer:
+          type: string
+          description: Disclaimer text
+      required:
+        - generatedAt
+        - scopeLabel
+        - start
+        - end
+        - selectedFields
+        - coverage
+        - dataRange
+        - disclaimer
+      additionalProperties: false
+    ClinicSummaryShareResponse:
+      type: object
+      properties:
+        shareId:
+          description: Persisted share record id (used for revocation). Always present on the create response; optional only because the legacy `createShareLink` service method (cache-only shares) does not emit it.
+          type: string
+        token:
+          description: Plaintext token — returned exactly once at creation, never persisted or logged
+          type: string
+        shareUrl:
+          type: string
+          description: Shareable URL
+        expiresAt:
+          type: string
+          description: Expiration time (ISO 8601)
+        scope:
+          $ref: "#/components/schemas/ClinicSummaryShareResponseScope"
+        selectedFields:
+          description: Share fields the link may expose
+          type: array
+          items:
+            type: string
+      required:
+        - shareUrl
+        - expiresAt
+      additionalProperties: false
+    ClinicSummaryShareListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicSummaryShareListResponseItems"
+          description: The caller shares, newest first (createdAt desc); revoked shares stay listed.
+      required:
+        - items
+      additionalProperties: false
+    ClinicSummaryExportJobResponse:
+      type: object
+      properties:
+        jobId:
+          description: Queued PDF export job identifier.
+          example: clinic-summary-export-job-2f1c9a
+          type: string
+        pdfBase64:
+          description: Base64 PDF when the export is processed inline.
+          type: string
+      additionalProperties: false
     AppInfoResponse:
       type: object
       properties:
@@ -14800,10 +14800,10 @@ components:
           items:
             $ref: "#/components/schemas/UserDataExportResponseDoseLogs"
           description: All non-deleted medication dose logs.
-        healthEvents:
+        events:
           type: array
           items:
-            $ref: "#/components/schemas/UserDataExportResponseHealthEvents"
+            $ref: "#/components/schemas/UserDataExportResponseEvents"
           description: All non-deleted health events with check-ins.
         settings:
           $ref: "#/components/schemas/UserDataExportResponseSettings"
@@ -14815,7 +14815,7 @@ components:
         - dailyRecords
         - reminders
         - doseLogs
-        - healthEvents
+        - events
         - settings
       additionalProperties: false
       description: Complete portable export of the authenticated user health data.
@@ -15238,7 +15238,7 @@ components:
           maxLength: 50
           description: Record source. Defaults to "manual". Use "apple_health" or "health_connect" for auto-synced records.
           example: manual
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           format: uuid
@@ -15375,7 +15375,7 @@ components:
             startedAt: 2026-06-03T23:15:00.000Z
             endedAt: 2026-06-04T06:45:00.000Z
             durationMinutes: 450
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           format: uuid
@@ -15392,7 +15392,7 @@ components:
               objectKey: record/user_1/2026-06-04/photo.jpg
               contentType: image/jpeg
       additionalProperties: false
-    CreateHealthEventRequest:
+    CreateEventRequest:
       type: object
       properties:
         kind:
@@ -15981,24 +15981,6 @@ components:
         - title
         - content
       additionalProperties: false
-    RunRiskCheckRequest:
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - static
-            - llm
-          description: Type of risk check to run
-          example: static
-        candidate:
-          example:
-            source: drugbank
-            id: DB01050
-          $ref: "#/components/schemas/RunRiskCheckRequestCandidate"
-      required:
-        - type
-      additionalProperties: false
     RecognizeRequest:
       type: object
       properties:
@@ -16241,65 +16223,6 @@ components:
           minLength: 1
           maxLength: 4096
       additionalProperties: false
-    CreateSkillRequest:
-      type: object
-      properties:
-        slug:
-          type: string
-          pattern: ^[a-z][a-z0-9_]{0,31}$
-          description: Tool-name prefix, unique per user.
-        name:
-          type: string
-          minLength: 1
-          maxLength: 80
-        description:
-          type: string
-          minLength: 1
-          maxLength: 500
-        body:
-          type: string
-          minLength: 1
-          maxLength: 32000
-        allowedTools:
-          nullable: true
-          maxItems: 50
-          type: array
-          items:
-            type: string
-            minLength: 1
-            maxLength: 80
-      required:
-        - slug
-        - name
-        - description
-        - body
-      additionalProperties: false
-    UpdateSkillRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 80
-        description:
-          type: string
-          minLength: 1
-          maxLength: 500
-        body:
-          type: string
-          minLength: 1
-          maxLength: 32000
-        allowedTools:
-          nullable: true
-          maxItems: 50
-          type: array
-          items:
-            type: string
-            minLength: 1
-            maxLength: 80
-        enabled:
-          type: boolean
-      additionalProperties: false
     CreateRunnerPairingCodeRequest:
       type: object
       properties:
@@ -16410,6 +16333,65 @@ components:
           maximum: 600000
       required:
         - command
+    CreateSkillRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,31}$
+          description: Tool-name prefix, unique per user.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        body:
+          type: string
+          minLength: 1
+          maxLength: 32000
+        allowedTools:
+          nullable: true
+          maxItems: 50
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+      required:
+        - slug
+        - name
+        - description
+        - body
+      additionalProperties: false
+    UpdateSkillRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        body:
+          type: string
+          minLength: 1
+          maxLength: 32000
+        allowedTools:
+          nullable: true
+          maxItems: 50
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        enabled:
+          type: boolean
+      additionalProperties: false
     SubmitFeedbackRequest:
       type: object
       properties:
@@ -16548,118 +16530,6 @@ components:
         endDate:
           type: string
           description: Required when range is "custom". ISO 8601 date string (YYYY-MM-DD).
-      additionalProperties: false
-    PreviewClinicSummaryRequest:
-      default: {}
-      type: object
-      properties:
-        eventId:
-          type: string
-          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-        dateFrom:
-          type: string
-          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        dateTo:
-          type: string
-          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        selectedFields:
-          minItems: 1
-          maxItems: 6
-          type: array
-          items:
-            type: string
-            enum:
-              - event_overview
-              - symptom_changes
-              - medication_slots
-              - water
-              - sleep
-              - notes
-          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
-      additionalProperties: false
-    ShareClinicSummaryRequest:
-      default: {}
-      type: object
-      properties:
-        eventId:
-          type: string
-          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-        dateFrom:
-          type: string
-          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        dateTo:
-          type: string
-          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        selectedFields:
-          minItems: 1
-          maxItems: 6
-          type: array
-          items:
-            type: string
-            enum:
-              - event_overview
-              - symptom_changes
-              - medication_slots
-              - water
-              - sleep
-              - notes
-          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
-      additionalProperties: false
-    EnqueueClinicSummaryPdfExportRequest:
-      default: {}
-      type: object
-      properties:
-        eventId:
-          type: string
-          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-        dateFrom:
-          type: string
-          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        dateTo:
-          type: string
-          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        selectedFields:
-          minItems: 1
-          maxItems: 6
-          type: array
-          items:
-            type: string
-            enum:
-              - event_overview
-              - symptom_changes
-              - medication_slots
-              - water
-              - sleep
-              - notes
-          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
-      additionalProperties: false
-    DownloadClinicSummaryPdfRequest:
-      default: {}
-      type: object
-      properties:
-        eventId:
-          type: string
-          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
-        dateFrom:
-          type: string
-          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        dateTo:
-          type: string
-          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
-        selectedFields:
-          minItems: 1
-          maxItems: 6
-          type: array
-          items:
-            type: string
-            enum:
-              - event_overview
-              - symptom_changes
-              - medication_slots
-              - water
-              - sleep
-              - notes
-          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
       additionalProperties: false
     ConfirmProposalRequest:
       type: object
@@ -17679,6 +17549,24 @@ components:
         - version
         - enabled
       description: Persist install/enable state for one plugin.
+    RunRiskCheckRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - static
+            - llm
+          description: Type of risk check to run
+          example: static
+        candidate:
+          example:
+            source: drugbank
+            id: DB01050
+          $ref: "#/components/schemas/RunRiskCheckRequestCandidate"
+      required:
+        - type
+      additionalProperties: false
     CreateDoseLogRequest:
       type: object
       properties:
@@ -17690,7 +17578,7 @@ components:
           type: string
           minLength: 1
           description: Linked reminder id for slot-aware logs.
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           format: uuid
@@ -17734,7 +17622,7 @@ components:
           type: string
           minLength: 1
           description: Linked reminder id for slot-aware marks.
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           format: uuid
@@ -17943,6 +17831,118 @@ components:
           description: OAuth 授权码
       required:
         - code
+      additionalProperties: false
+    PreviewClinicSummaryRequest:
+      default: {}
+      type: object
+      properties:
+        eventId:
+          type: string
+          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+        dateFrom:
+          type: string
+          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        dateTo:
+          type: string
+          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        selectedFields:
+          minItems: 1
+          maxItems: 6
+          type: array
+          items:
+            type: string
+            enum:
+              - event_overview
+              - symptom_changes
+              - medication_slots
+              - water
+              - sleep
+              - notes
+          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
+      additionalProperties: false
+    ShareClinicSummaryRequest:
+      default: {}
+      type: object
+      properties:
+        eventId:
+          type: string
+          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+        dateFrom:
+          type: string
+          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        dateTo:
+          type: string
+          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        selectedFields:
+          minItems: 1
+          maxItems: 6
+          type: array
+          items:
+            type: string
+            enum:
+              - event_overview
+              - symptom_changes
+              - medication_slots
+              - water
+              - sleep
+              - notes
+          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
+      additionalProperties: false
+    EnqueueClinicSummaryPdfExportRequest:
+      default: {}
+      type: object
+      properties:
+        eventId:
+          type: string
+          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+        dateFrom:
+          type: string
+          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        dateTo:
+          type: string
+          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        selectedFields:
+          minItems: 1
+          maxItems: 6
+          type: array
+          items:
+            type: string
+            enum:
+              - event_overview
+              - symptom_changes
+              - medication_slots
+              - water
+              - sleep
+              - notes
+          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
+      additionalProperties: false
+    DownloadClinicSummaryPdfRequest:
+      default: {}
+      type: object
+      properties:
+        eventId:
+          type: string
+          description: "Event scope: build the summary from this event review. Wins over dateFrom/dateTo when both are supplied."
+        dateFrom:
+          type: string
+          description: Date-range scope start (ISO 8601 date, YYYY-MM-DD). Both dates are required whenever a date range is given (a partial pair is rejected); ignored when eventId is present. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        dateTo:
+          type: string
+          description: Date-range scope end (ISO 8601 date, YYYY-MM-DD). Inclusive calendar day; both dates required whenever a date range is given; span must cover at most 30 inclusive calendar days. When neither eventId nor a date range is supplied, the summary falls back to the default last_30_days range (legacy semantics).
+        selectedFields:
+          minItems: 1
+          maxItems: 6
+          type: array
+          items:
+            type: string
+            enum:
+              - event_overview
+              - symptom_changes
+              - medication_slots
+              - water
+              - sleep
+              - notes
+          description: Summary sections to include. Empty arrays and unknown values are rejected; when omitted every section is included.
       additionalProperties: false
     CreateRequestRequest:
       type: object
@@ -19246,645 +19246,6 @@ components:
         - relationKind
         - actions
       additionalProperties: false
-    MedicineRiskCheckRecordsResponseStatic:
-      nullable: true
-      description: Latest static check record, null if never checked
-      type: object
-      properties:
-        checkType:
-          type: string
-          enum:
-            - static
-            - llm
-          description: Type of risk check.
-          example: static
-        result:
-          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResult"
-        riskScore:
-          type: number
-          description: Persisted risk score (0-100).
-          example: 42
-        riskLevel:
-          type: string
-          enum:
-            - safe
-            - caution
-            - risk
-            - danger
-          description: Persisted risk level.
-        isStale:
-          type: boolean
-          description: Whether the record is stale.
-        createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
-          description: Created at (ISO 8601).
-        updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
-          description: Updated at (ISO 8601).
-      required:
-        - checkType
-        - result
-        - riskScore
-        - riskLevel
-        - isStale
-        - createdAt
-        - updatedAt
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseStaticResult:
-      type: object
-      properties:
-        overallRiskLevel:
-          type: string
-          enum:
-            - safe
-            - caution
-            - risk
-            - danger
-          description: Overall risk level.
-        overallRiskScore:
-          type: number
-          description: Overall risk score (0-100).
-        currentMedicineCount:
-          type: number
-          description: Current medicine count.
-        checkedMedicineCount:
-          type: number
-          description: Count actually checked.
-        findings:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultFindings"
-          description: Detected risk findings.
-        coverageIssues:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultCoverageIssues"
-          description: Medicines skipped due to missing detail.
-        redFlags:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultRedFlags"
-          description: Raised red flags.
-        overallRecommendation:
-          description: LLM check only
-          type: string
-      required:
-        - overallRiskLevel
-        - overallRiskScore
-        - currentMedicineCount
-        - checkedMedicineCount
-        - findings
-        - coverageIssues
-        - redFlags
-      additionalProperties: false
-      description: Check result.
-    MedicineRiskCheckRecordsResponseStaticResultFindings:
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - interaction
-            - duplicateIngredient
-            - allergy
-            - foodInteraction
-            - longTermUse
-            - schedulingConflict
-            - specialGroup
-          description: Finding kind.
-        severity:
-          type: string
-          enum:
-            - high
-            - medium
-            - info
-          description: Finding severity.
-        context:
-          type: string
-          enum:
-            - none
-            - alcohol
-            - caffeine
-          description: Finding context.
-        primaryMedicineName:
-          type: string
-          description: Medicine the finding is about.
-        secondaryMedicineName:
-          description: Second medicine involved.
-          type: string
-        relatedLabel:
-          description: Related label (e.g. allergen).
-          type: string
-        evidence:
-          description: Supporting evidence.
-          type: string
-        recommendation:
-          description: LLM check only
-          type: string
-        mechanism:
-          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultFindingsMechanism"
-      required:
-        - type
-        - severity
-        - context
-        - primaryMedicineName
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseStaticResultFindingsMechanism:
-      description: Why this interaction happens (graph evidence). Only interaction findings carry it; absent means the check did not attempt a graph lookup.
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-            - ok
-            - notFound
-            - notConfigured
-            - unavailable
-            - timeout
-          description: Whether evidence was found, absent, or the graph could not answer.
-        mechanisms:
-          description: Present only when status is ok.
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultFindingsMechanismMechanisms"
-      required:
-        - status
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseStaticResultFindingsMechanismMechanisms:
-      type: object
-      properties:
-        kind:
-          type: string
-          enum:
-            - enzyme
-            - target
-            - transporter
-          description: Pathway kind the evidence comes from.
-        geneSymbol:
-          type: string
-          description: Gene symbol of the enzyme/target/transporter, e.g. CYP2C9.
-        entityName:
-          type: string
-          description: Display name of that entity.
-        relation:
-          type: string
-          description: What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON).
-      required:
-        - kind
-        - geneSymbol
-        - entityName
-        - relation
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseStaticResultCoverageIssues:
-      type: object
-      properties:
-        medicineName:
-          type: string
-          description: Medicine name without source detail.
-        reason:
-          type: string
-          enum:
-            - manualEntry
-            - missingSourceRef
-            - detailUnavailable
-          description: Why the medicine detail was not checked.
-      required:
-        - medicineName
-        - reason
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseStaticResultRedFlags:
-      type: object
-      properties:
-        rule:
-          type: string
-          enum:
-            - severeAllergy
-            - informationGap
-          description: Red flag rule.
-        primaryMedicineName:
-          type: string
-          description: Medicine the flag is about.
-        relatedLabel:
-          description: Related label.
-          type: string
-      required:
-        - rule
-        - primaryMedicineName
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseLlm:
-      nullable: true
-      description: Latest LLM check record, null if never checked
-      type: object
-      properties:
-        checkType:
-          type: string
-          enum:
-            - static
-            - llm
-          description: Type of risk check.
-          example: static
-        result:
-          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResult"
-        riskScore:
-          type: number
-          description: Persisted risk score (0-100).
-          example: 42
-        riskLevel:
-          type: string
-          enum:
-            - safe
-            - caution
-            - risk
-            - danger
-          description: Persisted risk level.
-        isStale:
-          type: boolean
-          description: Whether the record is stale.
-        createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
-          description: Created at (ISO 8601).
-        updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
-          description: Updated at (ISO 8601).
-      required:
-        - checkType
-        - result
-        - riskScore
-        - riskLevel
-        - isStale
-        - createdAt
-        - updatedAt
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseLlmResult:
-      type: object
-      properties:
-        overallRiskLevel:
-          type: string
-          enum:
-            - safe
-            - caution
-            - risk
-            - danger
-          description: Overall risk level.
-        overallRiskScore:
-          type: number
-          description: Overall risk score (0-100).
-        currentMedicineCount:
-          type: number
-          description: Current medicine count.
-        checkedMedicineCount:
-          type: number
-          description: Count actually checked.
-        findings:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultFindings"
-          description: Detected risk findings.
-        coverageIssues:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultCoverageIssues"
-          description: Medicines skipped due to missing detail.
-        redFlags:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultRedFlags"
-          description: Raised red flags.
-        overallRecommendation:
-          description: LLM check only
-          type: string
-      required:
-        - overallRiskLevel
-        - overallRiskScore
-        - currentMedicineCount
-        - checkedMedicineCount
-        - findings
-        - coverageIssues
-        - redFlags
-      additionalProperties: false
-      description: Check result.
-    MedicineRiskCheckRecordsResponseLlmResultFindings:
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - interaction
-            - duplicateIngredient
-            - allergy
-            - foodInteraction
-            - longTermUse
-            - schedulingConflict
-            - specialGroup
-          description: Finding kind.
-        severity:
-          type: string
-          enum:
-            - high
-            - medium
-            - info
-          description: Finding severity.
-        context:
-          type: string
-          enum:
-            - none
-            - alcohol
-            - caffeine
-          description: Finding context.
-        primaryMedicineName:
-          type: string
-          description: Medicine the finding is about.
-        secondaryMedicineName:
-          description: Second medicine involved.
-          type: string
-        relatedLabel:
-          description: Related label (e.g. allergen).
-          type: string
-        evidence:
-          description: Supporting evidence.
-          type: string
-        recommendation:
-          description: LLM check only
-          type: string
-        mechanism:
-          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultFindingsMechanism"
-      required:
-        - type
-        - severity
-        - context
-        - primaryMedicineName
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseLlmResultFindingsMechanism:
-      description: Why this interaction happens (graph evidence). Only interaction findings carry it; absent means the check did not attempt a graph lookup.
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-            - ok
-            - notFound
-            - notConfigured
-            - unavailable
-            - timeout
-          description: Whether evidence was found, absent, or the graph could not answer.
-        mechanisms:
-          description: Present only when status is ok.
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultFindingsMechanismMechanisms"
-      required:
-        - status
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseLlmResultFindingsMechanismMechanisms:
-      type: object
-      properties:
-        kind:
-          type: string
-          enum:
-            - enzyme
-            - target
-            - transporter
-          description: Pathway kind the evidence comes from.
-        geneSymbol:
-          type: string
-          description: Gene symbol of the enzyme/target/transporter, e.g. CYP2C9.
-        entityName:
-          type: string
-          description: Display name of that entity.
-        relation:
-          type: string
-          description: What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON).
-      required:
-        - kind
-        - geneSymbol
-        - entityName
-        - relation
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseLlmResultCoverageIssues:
-      type: object
-      properties:
-        medicineName:
-          type: string
-          description: Medicine name without source detail.
-        reason:
-          type: string
-          enum:
-            - manualEntry
-            - missingSourceRef
-            - detailUnavailable
-          description: Why the medicine detail was not checked.
-      required:
-        - medicineName
-        - reason
-      additionalProperties: false
-    MedicineRiskCheckRecordsResponseLlmResultRedFlags:
-      type: object
-      properties:
-        rule:
-          type: string
-          enum:
-            - severeAllergy
-            - informationGap
-          description: Red flag rule.
-        primaryMedicineName:
-          type: string
-          description: Medicine the flag is about.
-        relatedLabel:
-          description: Related label.
-          type: string
-      required:
-        - rule
-        - primaryMedicineName
-      additionalProperties: false
-    MedicineRiskCheckRecordResponseResult:
-      type: object
-      properties:
-        overallRiskLevel:
-          type: string
-          enum:
-            - safe
-            - caution
-            - risk
-            - danger
-          description: Overall risk level.
-        overallRiskScore:
-          type: number
-          description: Overall risk score (0-100).
-        currentMedicineCount:
-          type: number
-          description: Current medicine count.
-        checkedMedicineCount:
-          type: number
-          description: Count actually checked.
-        findings:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultFindings"
-          description: Detected risk findings.
-        coverageIssues:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultCoverageIssues"
-          description: Medicines skipped due to missing detail.
-        redFlags:
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultRedFlags"
-          description: Raised red flags.
-        overallRecommendation:
-          description: LLM check only
-          type: string
-      required:
-        - overallRiskLevel
-        - overallRiskScore
-        - currentMedicineCount
-        - checkedMedicineCount
-        - findings
-        - coverageIssues
-        - redFlags
-      additionalProperties: false
-      description: Check result.
-    MedicineRiskCheckRecordResponseResultFindings:
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - interaction
-            - duplicateIngredient
-            - allergy
-            - foodInteraction
-            - longTermUse
-            - schedulingConflict
-            - specialGroup
-          description: Finding kind.
-        severity:
-          type: string
-          enum:
-            - high
-            - medium
-            - info
-          description: Finding severity.
-        context:
-          type: string
-          enum:
-            - none
-            - alcohol
-            - caffeine
-          description: Finding context.
-        primaryMedicineName:
-          type: string
-          description: Medicine the finding is about.
-        secondaryMedicineName:
-          description: Second medicine involved.
-          type: string
-        relatedLabel:
-          description: Related label (e.g. allergen).
-          type: string
-        evidence:
-          description: Supporting evidence.
-          type: string
-        recommendation:
-          description: LLM check only
-          type: string
-        mechanism:
-          $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultFindingsMechanism"
-      required:
-        - type
-        - severity
-        - context
-        - primaryMedicineName
-      additionalProperties: false
-    MedicineRiskCheckRecordResponseResultFindingsMechanism:
-      description: Why this interaction happens (graph evidence). Only interaction findings carry it; absent means the check did not attempt a graph lookup.
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-            - ok
-            - notFound
-            - notConfigured
-            - unavailable
-            - timeout
-          description: Whether evidence was found, absent, or the graph could not answer.
-        mechanisms:
-          description: Present only when status is ok.
-          type: array
-          items:
-            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultFindingsMechanismMechanisms"
-      required:
-        - status
-      additionalProperties: false
-    MedicineRiskCheckRecordResponseResultFindingsMechanismMechanisms:
-      type: object
-      properties:
-        kind:
-          type: string
-          enum:
-            - enzyme
-            - target
-            - transporter
-          description: Pathway kind the evidence comes from.
-        geneSymbol:
-          type: string
-          description: Gene symbol of the enzyme/target/transporter, e.g. CYP2C9.
-        entityName:
-          type: string
-          description: Display name of that entity.
-        relation:
-          type: string
-          description: What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON).
-      required:
-        - kind
-        - geneSymbol
-        - entityName
-        - relation
-      additionalProperties: false
-    MedicineRiskCheckRecordResponseResultCoverageIssues:
-      type: object
-      properties:
-        medicineName:
-          type: string
-          description: Medicine name without source detail.
-        reason:
-          type: string
-          enum:
-            - manualEntry
-            - missingSourceRef
-            - detailUnavailable
-          description: Why the medicine detail was not checked.
-      required:
-        - medicineName
-        - reason
-      additionalProperties: false
-    MedicineRiskCheckRecordResponseResultRedFlags:
-      type: object
-      properties:
-        rule:
-          type: string
-          enum:
-            - severeAllergy
-            - informationGap
-          description: Red flag rule.
-        primaryMedicineName:
-          type: string
-          description: Medicine the flag is about.
-        relatedLabel:
-          description: Related label.
-          type: string
-      required:
-        - rule
-        - primaryMedicineName
-      additionalProperties: false
     MedicineRecognitionJobResult:
       description: Inline recognition resource when queue processing is unavailable.
       type: object
@@ -20106,55 +19467,6 @@ components:
         - enzymeGene
         - inducerDrug
         - inhibitedSubstrate
-      additionalProperties: false
-    MedicationOverviewResponseDuplicates:
-      type: object
-      properties:
-        ingredientKey:
-          type: string
-          description: Shared ingredient key that made these entries duplicates.
-        entryIds:
-          type: array
-          items:
-            type: string
-          description: Ids of the current-medicine entries involved.
-        displayNames:
-          type: array
-          items:
-            type: string
-          description: Display names of those entries.
-        severity:
-          type: string
-          enum:
-            - medium
-            - high
-          description: high when three or more entries share the ingredient, or when they span two knowledge sources.
-      required:
-        - ingredientKey
-        - entryIds
-        - displayNames
-        - severity
-      additionalProperties: false
-    MedicationOverviewResponseSourceOverlaps:
-      type: object
-      properties:
-        source:
-          type: string
-          description: Health event id, or "unattributed" when no event links the medicine.
-        medicineCount:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: How many entries this medicine group holds.
-        displayNames:
-          type: array
-          items:
-            type: string
-          description: Display names in this group.
-      required:
-        - source
-        - medicineCount
-        - displayNames
       additionalProperties: false
     IngredientReactionsResponseReactions:
       type: object
@@ -21660,7 +20972,7 @@ components:
         - generatedAt
         - detailsSuppressed
       additionalProperties: false
-    HealthEventResponseCheckIn:
+    EventResponseCheckIn:
       nullable: true
       type: object
       properties:
@@ -21691,7 +21003,7 @@ components:
         - createdAt
         - updatedAt
       additionalProperties: false
-    HealthEventResponseCoverage:
+    EventResponseCoverage:
       type: object
       properties:
         checkInCount:
@@ -21712,7 +21024,7 @@ components:
         - firstCheckInDate
         - lastCheckInDate
       additionalProperties: false
-    HealthEventNullableResponseCheckIn:
+    EventNullableResponseCheckIn:
       nullable: true
       type: object
       properties:
@@ -21743,7 +21055,7 @@ components:
         - createdAt
         - updatedAt
       additionalProperties: false
-    HealthEventNullableResponseCoverage:
+    EventNullableResponseCoverage:
       type: object
       properties:
         checkInCount:
@@ -21764,7 +21076,7 @@ components:
         - firstCheckInDate
         - lastCheckInDate
       additionalProperties: false
-    HealthEventListResponseItems:
+    EventListResponseItems:
       type: object
       properties:
         kind:
@@ -21804,9 +21116,9 @@ components:
             type: string
         checkIn:
           nullable: true
-          $ref: "#/components/schemas/HealthEventListResponseItemsCheckIn"
+          $ref: "#/components/schemas/EventListResponseItemsCheckIn"
         coverage:
-          $ref: "#/components/schemas/HealthEventListResponseItemsCoverage"
+          $ref: "#/components/schemas/EventListResponseItemsCoverage"
       required:
         - kind
         - id
@@ -21820,7 +21132,7 @@ components:
         - checkIn
         - coverage
       additionalProperties: false
-    HealthEventListResponseItemsCheckIn:
+    EventListResponseItemsCheckIn:
       nullable: true
       type: object
       properties:
@@ -21851,7 +21163,7 @@ components:
         - createdAt
         - updatedAt
       additionalProperties: false
-    HealthEventListResponseItemsCoverage:
+    EventListResponseItemsCoverage:
       type: object
       properties:
         checkInCount:
@@ -21889,7 +21201,7 @@ components:
             - activity
             - note
             - sleep
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           description: Linked health event id.
@@ -21970,7 +21282,7 @@ components:
       required:
         - id
         - kind
-        - healthEventId
+        - eventId
         - occurredAt
         - occurredTime
         - title
@@ -22103,7 +21415,7 @@ components:
             - activity
             - note
             - sleep
-        healthEventId:
+        eventId:
           nullable: true
           type: string
           description: Linked health event id.
@@ -22184,7 +21496,7 @@ components:
       required:
         - id
         - kind
-        - healthEventId
+        - eventId
         - occurredAt
         - occurredTime
         - title
@@ -24252,7 +23564,7 @@ components:
         id:
           type: string
           description: Dose log id.
-        healthEventId:
+        eventId:
           nullable: true
           description: Linked health event id.
           type: string
@@ -24299,7 +23611,7 @@ components:
           description: Updated at (ISO 8601).
       required:
         - id
-        - healthEventId
+        - eventId
         - currentMedicineId
         - reminderId
         - status
@@ -25221,6 +24533,694 @@ components:
         - windowStart
         - windowEnd
       additionalProperties: false
+    MedicineRiskCheckRecordsResponseStatic:
+      nullable: true
+      description: Latest static check record, null if never checked
+      type: object
+      properties:
+        checkType:
+          type: string
+          enum:
+            - static
+            - llm
+          description: Type of risk check.
+          example: static
+        result:
+          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResult"
+        riskScore:
+          type: number
+          description: Persisted risk score (0-100).
+          example: 42
+        riskLevel:
+          type: string
+          enum:
+            - safe
+            - caution
+            - risk
+            - danger
+          description: Persisted risk level.
+        isStale:
+          type: boolean
+          description: Whether the record is stale.
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Created at (ISO 8601).
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Updated at (ISO 8601).
+      required:
+        - checkType
+        - result
+        - riskScore
+        - riskLevel
+        - isStale
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseStaticResult:
+      type: object
+      properties:
+        overallRiskLevel:
+          type: string
+          enum:
+            - safe
+            - caution
+            - risk
+            - danger
+          description: Overall risk level.
+        overallRiskScore:
+          type: number
+          description: Overall risk score (0-100).
+        currentMedicineCount:
+          type: number
+          description: Current medicine count.
+        checkedMedicineCount:
+          type: number
+          description: Count actually checked.
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultFindings"
+          description: Detected risk findings.
+        coverageIssues:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultCoverageIssues"
+          description: Medicines skipped due to missing detail.
+        redFlags:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultRedFlags"
+          description: Raised red flags.
+        overallRecommendation:
+          description: LLM check only
+          type: string
+      required:
+        - overallRiskLevel
+        - overallRiskScore
+        - currentMedicineCount
+        - checkedMedicineCount
+        - findings
+        - coverageIssues
+        - redFlags
+      additionalProperties: false
+      description: Check result.
+    MedicineRiskCheckRecordsResponseStaticResultFindings:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - interaction
+            - duplicateIngredient
+            - allergy
+            - foodInteraction
+            - longTermUse
+            - schedulingConflict
+            - specialGroup
+          description: Finding kind.
+        severity:
+          type: string
+          enum:
+            - high
+            - medium
+            - info
+          description: Finding severity.
+        context:
+          type: string
+          enum:
+            - none
+            - alcohol
+            - caffeine
+          description: Finding context.
+        primaryMedicineName:
+          type: string
+          description: Medicine the finding is about.
+        secondaryMedicineName:
+          description: Second medicine involved.
+          type: string
+        relatedLabel:
+          description: Related label (e.g. allergen).
+          type: string
+        evidence:
+          description: Supporting evidence.
+          type: string
+        recommendation:
+          description: LLM check only
+          type: string
+        mechanism:
+          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultFindingsMechanism"
+      required:
+        - type
+        - severity
+        - context
+        - primaryMedicineName
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseStaticResultFindingsMechanism:
+      description: Why this interaction happens (graph evidence). Only interaction findings carry it; absent means the check did not attempt a graph lookup.
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - notFound
+            - notConfigured
+            - unavailable
+            - timeout
+          description: Whether evidence was found, absent, or the graph could not answer.
+        mechanisms:
+          description: Present only when status is ok.
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseStaticResultFindingsMechanismMechanisms"
+      required:
+        - status
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseStaticResultFindingsMechanismMechanisms:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - enzyme
+            - target
+            - transporter
+          description: Pathway kind the evidence comes from.
+        geneSymbol:
+          type: string
+          description: Gene symbol of the enzyme/target/transporter, e.g. CYP2C9.
+        entityName:
+          type: string
+          description: Display name of that entity.
+        relation:
+          type: string
+          description: What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON).
+      required:
+        - kind
+        - geneSymbol
+        - entityName
+        - relation
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseStaticResultCoverageIssues:
+      type: object
+      properties:
+        medicineName:
+          type: string
+          description: Medicine name without source detail.
+        reason:
+          type: string
+          enum:
+            - manualEntry
+            - missingSourceRef
+            - detailUnavailable
+          description: Why the medicine detail was not checked.
+      required:
+        - medicineName
+        - reason
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseStaticResultRedFlags:
+      type: object
+      properties:
+        rule:
+          type: string
+          enum:
+            - severeAllergy
+            - informationGap
+          description: Red flag rule.
+        primaryMedicineName:
+          type: string
+          description: Medicine the flag is about.
+        relatedLabel:
+          description: Related label.
+          type: string
+      required:
+        - rule
+        - primaryMedicineName
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseLlm:
+      nullable: true
+      description: Latest LLM check record, null if never checked
+      type: object
+      properties:
+        checkType:
+          type: string
+          enum:
+            - static
+            - llm
+          description: Type of risk check.
+          example: static
+        result:
+          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResult"
+        riskScore:
+          type: number
+          description: Persisted risk score (0-100).
+          example: 42
+        riskLevel:
+          type: string
+          enum:
+            - safe
+            - caution
+            - risk
+            - danger
+          description: Persisted risk level.
+        isStale:
+          type: boolean
+          description: Whether the record is stale.
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Created at (ISO 8601).
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Updated at (ISO 8601).
+      required:
+        - checkType
+        - result
+        - riskScore
+        - riskLevel
+        - isStale
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseLlmResult:
+      type: object
+      properties:
+        overallRiskLevel:
+          type: string
+          enum:
+            - safe
+            - caution
+            - risk
+            - danger
+          description: Overall risk level.
+        overallRiskScore:
+          type: number
+          description: Overall risk score (0-100).
+        currentMedicineCount:
+          type: number
+          description: Current medicine count.
+        checkedMedicineCount:
+          type: number
+          description: Count actually checked.
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultFindings"
+          description: Detected risk findings.
+        coverageIssues:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultCoverageIssues"
+          description: Medicines skipped due to missing detail.
+        redFlags:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultRedFlags"
+          description: Raised red flags.
+        overallRecommendation:
+          description: LLM check only
+          type: string
+      required:
+        - overallRiskLevel
+        - overallRiskScore
+        - currentMedicineCount
+        - checkedMedicineCount
+        - findings
+        - coverageIssues
+        - redFlags
+      additionalProperties: false
+      description: Check result.
+    MedicineRiskCheckRecordsResponseLlmResultFindings:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - interaction
+            - duplicateIngredient
+            - allergy
+            - foodInteraction
+            - longTermUse
+            - schedulingConflict
+            - specialGroup
+          description: Finding kind.
+        severity:
+          type: string
+          enum:
+            - high
+            - medium
+            - info
+          description: Finding severity.
+        context:
+          type: string
+          enum:
+            - none
+            - alcohol
+            - caffeine
+          description: Finding context.
+        primaryMedicineName:
+          type: string
+          description: Medicine the finding is about.
+        secondaryMedicineName:
+          description: Second medicine involved.
+          type: string
+        relatedLabel:
+          description: Related label (e.g. allergen).
+          type: string
+        evidence:
+          description: Supporting evidence.
+          type: string
+        recommendation:
+          description: LLM check only
+          type: string
+        mechanism:
+          $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultFindingsMechanism"
+      required:
+        - type
+        - severity
+        - context
+        - primaryMedicineName
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseLlmResultFindingsMechanism:
+      description: Why this interaction happens (graph evidence). Only interaction findings carry it; absent means the check did not attempt a graph lookup.
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - notFound
+            - notConfigured
+            - unavailable
+            - timeout
+          description: Whether evidence was found, absent, or the graph could not answer.
+        mechanisms:
+          description: Present only when status is ok.
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordsResponseLlmResultFindingsMechanismMechanisms"
+      required:
+        - status
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseLlmResultFindingsMechanismMechanisms:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - enzyme
+            - target
+            - transporter
+          description: Pathway kind the evidence comes from.
+        geneSymbol:
+          type: string
+          description: Gene symbol of the enzyme/target/transporter, e.g. CYP2C9.
+        entityName:
+          type: string
+          description: Display name of that entity.
+        relation:
+          type: string
+          description: What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON).
+      required:
+        - kind
+        - geneSymbol
+        - entityName
+        - relation
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseLlmResultCoverageIssues:
+      type: object
+      properties:
+        medicineName:
+          type: string
+          description: Medicine name without source detail.
+        reason:
+          type: string
+          enum:
+            - manualEntry
+            - missingSourceRef
+            - detailUnavailable
+          description: Why the medicine detail was not checked.
+      required:
+        - medicineName
+        - reason
+      additionalProperties: false
+    MedicineRiskCheckRecordsResponseLlmResultRedFlags:
+      type: object
+      properties:
+        rule:
+          type: string
+          enum:
+            - severeAllergy
+            - informationGap
+          description: Red flag rule.
+        primaryMedicineName:
+          type: string
+          description: Medicine the flag is about.
+        relatedLabel:
+          description: Related label.
+          type: string
+      required:
+        - rule
+        - primaryMedicineName
+      additionalProperties: false
+    MedicineRiskCheckRecordResponseResult:
+      type: object
+      properties:
+        overallRiskLevel:
+          type: string
+          enum:
+            - safe
+            - caution
+            - risk
+            - danger
+          description: Overall risk level.
+        overallRiskScore:
+          type: number
+          description: Overall risk score (0-100).
+        currentMedicineCount:
+          type: number
+          description: Current medicine count.
+        checkedMedicineCount:
+          type: number
+          description: Count actually checked.
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultFindings"
+          description: Detected risk findings.
+        coverageIssues:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultCoverageIssues"
+          description: Medicines skipped due to missing detail.
+        redFlags:
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultRedFlags"
+          description: Raised red flags.
+        overallRecommendation:
+          description: LLM check only
+          type: string
+      required:
+        - overallRiskLevel
+        - overallRiskScore
+        - currentMedicineCount
+        - checkedMedicineCount
+        - findings
+        - coverageIssues
+        - redFlags
+      additionalProperties: false
+      description: Check result.
+    MedicineRiskCheckRecordResponseResultFindings:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - interaction
+            - duplicateIngredient
+            - allergy
+            - foodInteraction
+            - longTermUse
+            - schedulingConflict
+            - specialGroup
+          description: Finding kind.
+        severity:
+          type: string
+          enum:
+            - high
+            - medium
+            - info
+          description: Finding severity.
+        context:
+          type: string
+          enum:
+            - none
+            - alcohol
+            - caffeine
+          description: Finding context.
+        primaryMedicineName:
+          type: string
+          description: Medicine the finding is about.
+        secondaryMedicineName:
+          description: Second medicine involved.
+          type: string
+        relatedLabel:
+          description: Related label (e.g. allergen).
+          type: string
+        evidence:
+          description: Supporting evidence.
+          type: string
+        recommendation:
+          description: LLM check only
+          type: string
+        mechanism:
+          $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultFindingsMechanism"
+      required:
+        - type
+        - severity
+        - context
+        - primaryMedicineName
+      additionalProperties: false
+    MedicineRiskCheckRecordResponseResultFindingsMechanism:
+      description: Why this interaction happens (graph evidence). Only interaction findings carry it; absent means the check did not attempt a graph lookup.
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - notFound
+            - notConfigured
+            - unavailable
+            - timeout
+          description: Whether evidence was found, absent, or the graph could not answer.
+        mechanisms:
+          description: Present only when status is ok.
+          type: array
+          items:
+            $ref: "#/components/schemas/MedicineRiskCheckRecordResponseResultFindingsMechanismMechanisms"
+      required:
+        - status
+      additionalProperties: false
+    MedicineRiskCheckRecordResponseResultFindingsMechanismMechanisms:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - enzyme
+            - target
+            - transporter
+          description: Pathway kind the evidence comes from.
+        geneSymbol:
+          type: string
+          description: Gene symbol of the enzyme/target/transporter, e.g. CYP2C9.
+        entityName:
+          type: string
+          description: Display name of that entity.
+        relation:
+          type: string
+          description: What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON).
+      required:
+        - kind
+        - geneSymbol
+        - entityName
+        - relation
+      additionalProperties: false
+    MedicineRiskCheckRecordResponseResultCoverageIssues:
+      type: object
+      properties:
+        medicineName:
+          type: string
+          description: Medicine name without source detail.
+        reason:
+          type: string
+          enum:
+            - manualEntry
+            - missingSourceRef
+            - detailUnavailable
+          description: Why the medicine detail was not checked.
+      required:
+        - medicineName
+        - reason
+      additionalProperties: false
+    MedicineRiskCheckRecordResponseResultRedFlags:
+      type: object
+      properties:
+        rule:
+          type: string
+          enum:
+            - severeAllergy
+            - informationGap
+          description: Red flag rule.
+        primaryMedicineName:
+          type: string
+          description: Medicine the flag is about.
+        relatedLabel:
+          description: Related label.
+          type: string
+      required:
+        - rule
+        - primaryMedicineName
+      additionalProperties: false
+    MedicationOverviewResponseDuplicates:
+      type: object
+      properties:
+        ingredientKey:
+          type: string
+          description: Shared ingredient key that made these entries duplicates.
+        entryIds:
+          type: array
+          items:
+            type: string
+          description: Ids of the current-medicine entries involved.
+        displayNames:
+          type: array
+          items:
+            type: string
+          description: Display names of those entries.
+        severity:
+          type: string
+          enum:
+            - medium
+            - high
+          description: high when three or more entries share the ingredient, or when they span two knowledge sources.
+      required:
+        - ingredientKey
+        - entryIds
+        - displayNames
+        - severity
+      additionalProperties: false
+    MedicationOverviewResponseSourceOverlaps:
+      type: object
+      properties:
+        source:
+          type: string
+          description: Health event id, or "unattributed" when no event links the medicine.
+        medicineCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: How many entries this medicine group holds.
+        displayNames:
+          type: array
+          items:
+            type: string
+          description: Display names in this group.
+      required:
+        - source
+        - medicineCount
+        - displayNames
+      additionalProperties: false
     ReportDashboardResponseMetrics:
       type: object
       properties:
@@ -25828,412 +25828,6 @@ components:
       required:
         - label
         - text
-      additionalProperties: false
-    ClinicSummaryResponseCoverage:
-      type: object
-      properties:
-        checkIns:
-          $ref: "#/components/schemas/ClinicSummaryResponseCoverageCheckIns"
-        water:
-          $ref: "#/components/schemas/ClinicSummaryResponseCoverageWater"
-        dose:
-          $ref: "#/components/schemas/ClinicSummaryResponseCoverageDose"
-        sleep:
-          $ref: "#/components/schemas/ClinicSummaryResponseCoverageSleep"
-      required:
-        - checkIns
-        - dose
-      additionalProperties: false
-    ClinicSummaryResponseCoverageCheckIns:
-      type: object
-      properties:
-        state:
-          type: string
-          enum:
-            - observed
-            - unknown
-        coverage:
-          type: string
-          enum:
-            - sufficient
-            - partial
-            - none
-          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
-        sources:
-          type: array
-          items:
-            type: string
-            enum:
-              - manual
-              - health_platform
-              - reminder_plan
-              - derived
-        observedCount:
-          type: number
-          description: Number of observations in the window.
-        expectedCount:
-          nullable: true
-          description: No fixed expectation is defined yet.
-          type: number
-        windowStart:
-          nullable: true
-          description: Window start (ISO 8601), or null when nothing was observed.
-          type: string
-        windowEnd:
-          nullable: true
-          description: Window end (ISO 8601), or null when nothing was observed.
-          type: string
-      required:
-        - state
-        - coverage
-        - sources
-        - observedCount
-        - expectedCount
-        - windowStart
-        - windowEnd
-      additionalProperties: false
-    ClinicSummaryResponseCoverageWater:
-      description: "Water coverage. Optional: omitted when the `water` field is deselected via selectedFields."
-      type: object
-      properties:
-        state:
-          type: string
-          enum:
-            - observed
-            - unknown
-        coverage:
-          type: string
-          enum:
-            - sufficient
-            - partial
-            - none
-          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
-        sources:
-          type: array
-          items:
-            type: string
-            enum:
-              - manual
-              - health_platform
-              - reminder_plan
-              - derived
-        observedCount:
-          type: number
-          description: Number of observations in the window.
-        expectedCount:
-          nullable: true
-          description: No fixed expectation is defined yet.
-          type: number
-        windowStart:
-          nullable: true
-          description: Window start (ISO 8601), or null when nothing was observed.
-          type: string
-        windowEnd:
-          nullable: true
-          description: Window end (ISO 8601), or null when nothing was observed.
-          type: string
-      required:
-        - state
-        - coverage
-        - sources
-        - observedCount
-        - expectedCount
-        - windowStart
-        - windowEnd
-      additionalProperties: false
-    ClinicSummaryResponseCoverageDose:
-      type: object
-      properties:
-        state:
-          type: string
-          enum:
-            - observed
-            - unknown
-        coverage:
-          type: string
-          enum:
-            - sufficient
-            - partial
-            - none
-          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
-        sources:
-          type: array
-          items:
-            type: string
-            enum:
-              - manual
-              - health_platform
-              - reminder_plan
-              - derived
-        observedCount:
-          type: number
-          description: Number of observations in the window.
-        expectedCount:
-          nullable: true
-          description: No fixed expectation is defined yet.
-          type: number
-        windowStart:
-          nullable: true
-          description: Window start (ISO 8601), or null when nothing was observed.
-          type: string
-        windowEnd:
-          nullable: true
-          description: Window end (ISO 8601), or null when nothing was observed.
-          type: string
-      required:
-        - state
-        - coverage
-        - sources
-        - observedCount
-        - expectedCount
-        - windowStart
-        - windowEnd
-      additionalProperties: false
-    ClinicSummaryResponseCoverageSleep:
-      description: "Sleep coverage. Optional: omitted when the `sleep` field is deselected via selectedFields."
-      type: object
-      properties:
-        state:
-          type: string
-          enum:
-            - observed
-            - unknown
-        coverage:
-          type: string
-          enum:
-            - sufficient
-            - partial
-            - none
-          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
-        sources:
-          type: array
-          items:
-            type: string
-            enum:
-              - manual
-              - health_platform
-              - reminder_plan
-              - derived
-        observedCount:
-          type: number
-          description: Number of observations in the window.
-        expectedCount:
-          nullable: true
-          description: No fixed expectation is defined yet.
-          type: number
-        windowStart:
-          nullable: true
-          description: Window start (ISO 8601), or null when nothing was observed.
-          type: string
-        windowEnd:
-          nullable: true
-          description: Window end (ISO 8601), or null when nothing was observed.
-          type: string
-      required:
-        - state
-        - coverage
-        - sources
-        - observedCount
-        - expectedCount
-        - windowStart
-        - windowEnd
-      additionalProperties: false
-    ClinicSummaryResponseProfile:
-      description: "De-identified profile. Optional: omitted when the section is deselected via selectedFields."
-      type: object
-      properties:
-        nickname:
-          type: string
-          description: Masked display name (e.g. 张**)
-        age:
-          description: Age in years (derived from birthDate, never raw date)
-          nullable: true
-          type: number
-        sexAtBirth:
-          nullable: true
-          description: Sex at birth
-          type: string
-      required:
-        - nickname
-        - sexAtBirth
-      additionalProperties: false
-    ClinicSummaryResponseAllergies:
-      type: object
-      properties:
-        label:
-          type: string
-          description: Allergy label (e.g. 青霉素)
-        reaction:
-          nullable: true
-          description: Reaction description
-          type: string
-        severity:
-          nullable: true
-          description: Severity level
-          type: string
-      required:
-        - label
-        - reaction
-        - severity
-      additionalProperties: false
-    ClinicSummaryResponseConditions:
-      type: object
-      properties:
-        label:
-          type: string
-          description: Condition label (e.g. 高血压)
-        status:
-          nullable: true
-          description: Current status
-          type: string
-        diagnosedYear:
-          description: Year of diagnosis (YYYY)
-          nullable: true
-          type: number
-      required:
-        - label
-        - status
-      additionalProperties: false
-    ClinicSummaryResponseCurrentMedicines:
-      type: object
-      properties:
-        displayName:
-          type: string
-          description: Generic medicine name
-        doseText:
-          description: Dose instruction
-          nullable: true
-          type: string
-      required:
-        - displayName
-      additionalProperties: false
-    ClinicSummaryResponseWaterEntries:
-      type: object
-      properties:
-        date:
-          type: string
-          description: Calendar date in YYYY-MM-DD format.
-        ml:
-          type: number
-          description: Water intake in milliliters.
-      required:
-        - date
-        - ml
-      additionalProperties: false
-    ClinicSummaryResponseSleepEntries:
-      type: object
-      properties:
-        date:
-          type: string
-          description: Calendar date in YYYY-MM-DD format.
-        minutes:
-          type: number
-          description: Sleep duration in minutes.
-      required:
-        - date
-        - minutes
-      additionalProperties: false
-    ClinicSummaryResponseNoteEntries:
-      type: object
-      properties:
-        date:
-          type: string
-          description: Calendar date in YYYY-MM-DD format.
-        kind:
-          type: string
-          description: Daily record kind (water/meal/vital/mood/symptom/activity/note/sleep).
-        text:
-          type: string
-          description: Original note text.
-      required:
-        - date
-        - kind
-        - text
-      additionalProperties: false
-    ClinicSummaryShareResponseScope:
-      type: object
-      properties:
-        eventId:
-          nullable: true
-          description: Event scope id
-          type: string
-        dateFrom:
-          nullable: true
-          description: Date-range scope start (ISO 8601), or null for an event scope
-          type: string
-        dateTo:
-          nullable: true
-          description: Date-range scope end (ISO 8601), or null for an event scope
-          type: string
-      required:
-        - eventId
-        - dateFrom
-        - dateTo
-      additionalProperties: false
-    ClinicSummaryShareListResponseItems:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Persisted share record id (used for revocation). Never a token.
-        createdAt:
-          type: string
-          description: Creation time in ISO 8601 format.
-        expiresAt:
-          type: string
-          description: Expiration time in ISO 8601 format.
-        revokedAt:
-          nullable: true
-          description: Revocation time in ISO 8601 format, or null while the share is active.
-          type: string
-        accessCount:
-          type: number
-          description: Number of successful public opens.
-        firstAccessedAt:
-          nullable: true
-          description: First access time in ISO 8601 format, or null when never opened.
-          type: string
-        lastAccessedAt:
-          nullable: true
-          description: Last access time in ISO 8601 format, or null when never opened.
-          type: string
-        scope:
-          $ref: "#/components/schemas/ClinicSummaryShareListResponseItemsScope"
-        selectedFields:
-          type: array
-          items:
-            type: string
-          description: Share fields the link may expose.
-      required:
-        - id
-        - createdAt
-        - expiresAt
-        - revokedAt
-        - accessCount
-        - firstAccessedAt
-        - lastAccessedAt
-        - scope
-        - selectedFields
-      additionalProperties: false
-    ClinicSummaryShareListResponseItemsScope:
-      type: object
-      properties:
-        eventId:
-          nullable: true
-          description: Event scope id
-          type: string
-        dateFrom:
-          nullable: true
-          description: Date-range scope start (ISO 8601), or null for an event scope
-          type: string
-        dateTo:
-          nullable: true
-          description: Date-range scope end (ISO 8601), or null for an event scope
-          type: string
-      required:
-        - eventId
-        - dateFrom
-        - dateTo
       additionalProperties: false
     EventReviewDataEvent:
       type: object
@@ -28458,6 +28052,412 @@ components:
       required:
         - percent
       additionalProperties: false
+    ClinicSummaryResponseCoverage:
+      type: object
+      properties:
+        checkIns:
+          $ref: "#/components/schemas/ClinicSummaryResponseCoverageCheckIns"
+        water:
+          $ref: "#/components/schemas/ClinicSummaryResponseCoverageWater"
+        dose:
+          $ref: "#/components/schemas/ClinicSummaryResponseCoverageDose"
+        sleep:
+          $ref: "#/components/schemas/ClinicSummaryResponseCoverageSleep"
+      required:
+        - checkIns
+        - dose
+      additionalProperties: false
+    ClinicSummaryResponseCoverageCheckIns:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+            - observed
+            - unknown
+        coverage:
+          type: string
+          enum:
+            - sufficient
+            - partial
+            - none
+          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+              - manual
+              - health_platform
+              - reminder_plan
+              - derived
+        observedCount:
+          type: number
+          description: Number of observations in the window.
+        expectedCount:
+          nullable: true
+          description: No fixed expectation is defined yet.
+          type: number
+        windowStart:
+          nullable: true
+          description: Window start (ISO 8601), or null when nothing was observed.
+          type: string
+        windowEnd:
+          nullable: true
+          description: Window end (ISO 8601), or null when nothing was observed.
+          type: string
+      required:
+        - state
+        - coverage
+        - sources
+        - observedCount
+        - expectedCount
+        - windowStart
+        - windowEnd
+      additionalProperties: false
+    ClinicSummaryResponseCoverageWater:
+      description: "Water coverage. Optional: omitted when the `water` field is deselected via selectedFields."
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+            - observed
+            - unknown
+        coverage:
+          type: string
+          enum:
+            - sufficient
+            - partial
+            - none
+          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+              - manual
+              - health_platform
+              - reminder_plan
+              - derived
+        observedCount:
+          type: number
+          description: Number of observations in the window.
+        expectedCount:
+          nullable: true
+          description: No fixed expectation is defined yet.
+          type: number
+        windowStart:
+          nullable: true
+          description: Window start (ISO 8601), or null when nothing was observed.
+          type: string
+        windowEnd:
+          nullable: true
+          description: Window end (ISO 8601), or null when nothing was observed.
+          type: string
+      required:
+        - state
+        - coverage
+        - sources
+        - observedCount
+        - expectedCount
+        - windowStart
+        - windowEnd
+      additionalProperties: false
+    ClinicSummaryResponseCoverageDose:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+            - observed
+            - unknown
+        coverage:
+          type: string
+          enum:
+            - sufficient
+            - partial
+            - none
+          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+              - manual
+              - health_platform
+              - reminder_plan
+              - derived
+        observedCount:
+          type: number
+          description: Number of observations in the window.
+        expectedCount:
+          nullable: true
+          description: No fixed expectation is defined yet.
+          type: number
+        windowStart:
+          nullable: true
+          description: Window start (ISO 8601), or null when nothing was observed.
+          type: string
+        windowEnd:
+          nullable: true
+          description: Window end (ISO 8601), or null when nothing was observed.
+          type: string
+      required:
+        - state
+        - coverage
+        - sources
+        - observedCount
+        - expectedCount
+        - windowStart
+        - windowEnd
+      additionalProperties: false
+    ClinicSummaryResponseCoverageSleep:
+      description: "Sleep coverage. Optional: omitted when the `sleep` field is deselected via selectedFields."
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+            - observed
+            - unknown
+        coverage:
+          type: string
+          enum:
+            - sufficient
+            - partial
+            - none
+          description: "'none' when the source has no observations; 'partial' when observations exist but sufficiency is not assessed."
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+              - manual
+              - health_platform
+              - reminder_plan
+              - derived
+        observedCount:
+          type: number
+          description: Number of observations in the window.
+        expectedCount:
+          nullable: true
+          description: No fixed expectation is defined yet.
+          type: number
+        windowStart:
+          nullable: true
+          description: Window start (ISO 8601), or null when nothing was observed.
+          type: string
+        windowEnd:
+          nullable: true
+          description: Window end (ISO 8601), or null when nothing was observed.
+          type: string
+      required:
+        - state
+        - coverage
+        - sources
+        - observedCount
+        - expectedCount
+        - windowStart
+        - windowEnd
+      additionalProperties: false
+    ClinicSummaryResponseProfile:
+      description: "De-identified profile. Optional: omitted when the section is deselected via selectedFields."
+      type: object
+      properties:
+        nickname:
+          type: string
+          description: Masked display name (e.g. 张**)
+        age:
+          description: Age in years (derived from birthDate, never raw date)
+          nullable: true
+          type: number
+        sexAtBirth:
+          nullable: true
+          description: Sex at birth
+          type: string
+      required:
+        - nickname
+        - sexAtBirth
+      additionalProperties: false
+    ClinicSummaryResponseAllergies:
+      type: object
+      properties:
+        label:
+          type: string
+          description: Allergy label (e.g. 青霉素)
+        reaction:
+          nullable: true
+          description: Reaction description
+          type: string
+        severity:
+          nullable: true
+          description: Severity level
+          type: string
+      required:
+        - label
+        - reaction
+        - severity
+      additionalProperties: false
+    ClinicSummaryResponseConditions:
+      type: object
+      properties:
+        label:
+          type: string
+          description: Condition label (e.g. 高血压)
+        status:
+          nullable: true
+          description: Current status
+          type: string
+        diagnosedYear:
+          description: Year of diagnosis (YYYY)
+          nullable: true
+          type: number
+      required:
+        - label
+        - status
+      additionalProperties: false
+    ClinicSummaryResponseCurrentMedicines:
+      type: object
+      properties:
+        displayName:
+          type: string
+          description: Generic medicine name
+        doseText:
+          description: Dose instruction
+          nullable: true
+          type: string
+      required:
+        - displayName
+      additionalProperties: false
+    ClinicSummaryResponseWaterEntries:
+      type: object
+      properties:
+        date:
+          type: string
+          description: Calendar date in YYYY-MM-DD format.
+        ml:
+          type: number
+          description: Water intake in milliliters.
+      required:
+        - date
+        - ml
+      additionalProperties: false
+    ClinicSummaryResponseSleepEntries:
+      type: object
+      properties:
+        date:
+          type: string
+          description: Calendar date in YYYY-MM-DD format.
+        minutes:
+          type: number
+          description: Sleep duration in minutes.
+      required:
+        - date
+        - minutes
+      additionalProperties: false
+    ClinicSummaryResponseNoteEntries:
+      type: object
+      properties:
+        date:
+          type: string
+          description: Calendar date in YYYY-MM-DD format.
+        kind:
+          type: string
+          description: Daily record kind (water/meal/vital/mood/symptom/activity/note/sleep).
+        text:
+          type: string
+          description: Original note text.
+      required:
+        - date
+        - kind
+        - text
+      additionalProperties: false
+    ClinicSummaryShareResponseScope:
+      type: object
+      properties:
+        eventId:
+          nullable: true
+          description: Event scope id
+          type: string
+        dateFrom:
+          nullable: true
+          description: Date-range scope start (ISO 8601), or null for an event scope
+          type: string
+        dateTo:
+          nullable: true
+          description: Date-range scope end (ISO 8601), or null for an event scope
+          type: string
+      required:
+        - eventId
+        - dateFrom
+        - dateTo
+      additionalProperties: false
+    ClinicSummaryShareListResponseItems:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Persisted share record id (used for revocation). Never a token.
+        createdAt:
+          type: string
+          description: Creation time in ISO 8601 format.
+        expiresAt:
+          type: string
+          description: Expiration time in ISO 8601 format.
+        revokedAt:
+          nullable: true
+          description: Revocation time in ISO 8601 format, or null while the share is active.
+          type: string
+        accessCount:
+          type: number
+          description: Number of successful public opens.
+        firstAccessedAt:
+          nullable: true
+          description: First access time in ISO 8601 format, or null when never opened.
+          type: string
+        lastAccessedAt:
+          nullable: true
+          description: Last access time in ISO 8601 format, or null when never opened.
+          type: string
+        scope:
+          $ref: "#/components/schemas/ClinicSummaryShareListResponseItemsScope"
+        selectedFields:
+          type: array
+          items:
+            type: string
+          description: Share fields the link may expose.
+      required:
+        - id
+        - createdAt
+        - expiresAt
+        - revokedAt
+        - accessCount
+        - firstAccessedAt
+        - lastAccessedAt
+        - scope
+        - selectedFields
+      additionalProperties: false
+    ClinicSummaryShareListResponseItemsScope:
+      type: object
+      properties:
+        eventId:
+          nullable: true
+          description: Event scope id
+          type: string
+        dateFrom:
+          nullable: true
+          description: Date-range scope start (ISO 8601), or null for an event scope
+          type: string
+        dateTo:
+          nullable: true
+          description: Date-range scope end (ISO 8601), or null for an event scope
+          type: string
+      required:
+        - eventId
+        - dateFrom
+        - dateTo
+      additionalProperties: false
     UserDataExportResponseAccount:
       type: object
       properties:
@@ -28902,7 +28902,7 @@ components:
         kind:
           type: string
           description: Record kind.
-        healthEventId:
+        eventId:
           nullable: true
           description: Linked health event id.
           type: string
@@ -28980,7 +28980,7 @@ components:
       required:
         - id
         - kind
-        - healthEventId
+        - eventId
         - occurredAt
         - occurredTime
         - title
@@ -29128,7 +29128,7 @@ components:
         id:
           type: string
           description: Dose log id.
-        healthEventId:
+        eventId:
           nullable: true
           description: Linked health event id.
           type: string
@@ -29174,7 +29174,7 @@ components:
           description: Update time (ISO 8601).
       required:
         - id
-        - healthEventId
+        - eventId
         - currentMedicineId
         - reminderId
         - status
@@ -29187,7 +29187,7 @@ components:
         - createdAt
         - updatedAt
       additionalProperties: false
-    UserDataExportResponseHealthEvents:
+    UserDataExportResponseEvents:
       type: object
       properties:
         id:
@@ -29225,7 +29225,7 @@ components:
         checkIns:
           type: array
           items:
-            $ref: "#/components/schemas/UserDataExportResponseHealthEventsCheckIns"
+            $ref: "#/components/schemas/UserDataExportResponseEventsCheckIns"
           description: Daily check-in history.
       required:
         - id
@@ -29239,7 +29239,7 @@ components:
         - currentMedicineIds
         - checkIns
       additionalProperties: false
-    UserDataExportResponseHealthEventsCheckIns:
+    UserDataExportResponseEventsCheckIns:
       type: object
       properties:
         id:
@@ -29660,29 +29660,6 @@ components:
         - occurredAt
         - clientEventId
       additionalProperties: false
-    RunRiskCheckRequestCandidate:
-      type: object
-      properties:
-        source:
-          type: string
-          enum:
-            - drugbank
-            - cn
-          description: 候选药品所在的可信药品库来源
-          example: drugbank
-        id:
-          type: string
-          minLength: 1
-          description: 候选药品在可信药品库中的 id
-          example: DB01050
-      required:
-        - source
-        - id
-      additionalProperties: false
-      description: 加药前预检的可信药品库候选；仅 type=static 时允许；预检不落库
-      example:
-        source: drugbank
-        id: DB01050
     StreamMessagesRequestMessages:
       type: object
       properties:
@@ -30680,6 +30657,29 @@ components:
         - scheduledHour
         - scheduledMinute
       additionalProperties: false
+    RunRiskCheckRequestCandidate:
+      type: object
+      properties:
+        source:
+          type: string
+          enum:
+            - drugbank
+            - cn
+          description: 候选药品所在的可信药品库来源
+          example: drugbank
+        id:
+          type: string
+          minLength: 1
+          description: 候选药品在可信药品库中的 id
+          example: DB01050
+      required:
+        - source
+        - id
+      additionalProperties: false
+      description: 加药前预检的可信药品库候选；仅 type=static 时允许；预检不落库
+      example:
+        source: drugbank
+        id: DB01050
     RunLayoutSurfaceTurnRequestDocument:
       type: object
       properties:

@@ -29,7 +29,7 @@ http:
           "endedAt": "2026-06-04T06:45:00.000Z",
           "durationMinutes": 450
         },
-        "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
         "attachments": [
           {
             "kind": "image",
@@ -73,7 +73,7 @@ examples:
               "endedAt": "2026-06-04T06:45:00.000Z",
               "durationMinutes": 450
             },
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "attachments": [
               {
                 "kind": "image",
@@ -94,7 +94,7 @@ examples:
           {
             "id": "",
             "kind": "water",
-            "healthEventId": "",
+            "eventId": "",
             "occurredAt": "",
             "occurredTime": "",
             "title": "",
@@ -155,7 +155,7 @@ examples:
               "endedAt": "2026-06-04T06:45:00.000Z",
               "durationMinutes": 450
             },
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "attachments": [
               {
                 "kind": "image",
@@ -209,7 +209,7 @@ examples:
               "endedAt": "2026-06-04T06:45:00.000Z",
               "durationMinutes": 450
             },
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "attachments": [
               {
                 "kind": "image",
@@ -263,7 +263,7 @@ examples:
               "endedAt": "2026-06-04T06:45:00.000Z",
               "durationMinutes": 450
             },
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "attachments": [
               {
                 "kind": "image",

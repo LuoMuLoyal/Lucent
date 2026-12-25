@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shared/:token/pdf'
+  url: '{{baseUrl}}/api/v1/user/clinic/shared/:token/pdf'
   params:
     - name: token
       value: ''

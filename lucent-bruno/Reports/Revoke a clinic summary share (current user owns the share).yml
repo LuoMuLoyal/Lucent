@@ -7,7 +7,7 @@ info:
 
 http:
   method: DELETE
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shares/:shareId'
+  url: '{{baseUrl}}/api/v1/user/clinic/shares/:shareId'
   params:
     - name: shareId
       value: ''
@@ -24,7 +24,7 @@ examples:
   - name: 204 Response
     description: Share revoked; the shared URL now returns 404.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shares/:shareId'
+      url: '{{baseUrl}}/api/v1/user/clinic/shares/:shareId'
       method: DELETE
       params:
         - name: shareId

@@ -7,7 +7,7 @@ info:
 
 http:
   method: PUT
-  url: '{{baseUrl}}/api/v1/user/health-events/:id/check-ins/:date'
+  url: '{{baseUrl}}/api/v1/user/events/:id/check-ins/:date'
   params:
     - name: id
       value: ''
@@ -35,7 +35,7 @@ examples:
   - name: 200 Response
     description: The updated health event.
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id/check-ins/:date'
+      url: '{{baseUrl}}/api/v1/user/events/:id/check-ins/:date'
       method: PUT
       params:
         - name: id
@@ -88,7 +88,7 @@ examples:
   - name: 400 Response
     description: Invalid outcome or date, or event is not active
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id/check-ins/:date'
+      url: '{{baseUrl}}/api/v1/user/events/:id/check-ins/:date'
       method: PUT
       params:
         - name: id
@@ -127,7 +127,7 @@ examples:
   - name: 403 Response
     description: Health event is owned by another user
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id/check-ins/:date'
+      url: '{{baseUrl}}/api/v1/user/events/:id/check-ins/:date'
       method: PUT
       params:
         - name: id
@@ -166,7 +166,7 @@ examples:
   - name: 404 Response
     description: Health event not found
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id/check-ins/:date'
+      url: '{{baseUrl}}/api/v1/user/events/:id/check-ins/:date'
       method: PUT
       params:
         - name: id
@@ -205,7 +205,7 @@ examples:
   - name: 409 Response
     description: Duplicate check-in for the same event and date (race)
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id/check-ins/:date'
+      url: '{{baseUrl}}/api/v1/user/events/:id/check-ins/:date'
       method: PUT
       params:
         - name: id

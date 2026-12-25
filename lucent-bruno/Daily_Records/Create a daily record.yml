@@ -20,7 +20,7 @@ http:
         "unit": "mmHg",
         "note": "After waking up.",
         "source": "manual",
-        "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
         "payload": {
           "vitalType": "bloodPressure",
           "value": 120,
@@ -62,7 +62,7 @@ examples:
             "unit": "mmHg",
             "note": "After waking up.",
             "source": "manual",
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "payload": {
               "vitalType": "bloodPressure",
               "value": 120,
@@ -90,7 +90,7 @@ examples:
           {
             "id": "",
             "kind": "water",
-            "healthEventId": "",
+            "eventId": "",
             "occurredAt": "",
             "occurredTime": "",
             "title": "",
@@ -142,7 +142,7 @@ examples:
             "unit": "mmHg",
             "note": "After waking up.",
             "source": "manual",
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "payload": {
               "vitalType": "bloodPressure",
               "value": 120,
@@ -194,7 +194,7 @@ examples:
             "unit": "mmHg",
             "note": "After waking up.",
             "source": "manual",
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "payload": {
               "vitalType": "bloodPressure",
               "value": 120,
@@ -246,7 +246,7 @@ examples:
             "unit": "mmHg",
             "note": "After waking up.",
             "source": "manual",
-            "healthEventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "eventId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "payload": {
               "vitalType": "bloodPressure",
               "value": 120,

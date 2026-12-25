@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/health-events/active'
+  url: '{{baseUrl}}/api/v1/user/events/active'
   params:
     - name: date
       value: ''
@@ -26,7 +26,7 @@ examples:
   - name: 200 Response
     description: The active health event, or null when none is active.
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/active'
+      url: '{{baseUrl}}/api/v1/user/events/active'
       method: GET
       params:
         - name: date
