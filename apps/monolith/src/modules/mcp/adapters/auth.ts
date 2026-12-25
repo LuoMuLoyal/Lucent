@@ -27,8 +27,8 @@
  */
 import type { IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import type { McpCallerIdentity } from '../../application/ports/mcp.js';
-import { EnvKey } from '../../../../config/env/env-keys.enum.js';
+import type { McpCallerIdentity } from '../../assistant/index.js';
+import { EnvKey } from '../../../config/env/env-keys.enum.js';
 
 /** Environment key carrying the bearer token. Absent means "no auth required". */
 export const MCP_API_KEY_ENV = EnvKey.MCP_API_KEY;

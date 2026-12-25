@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { CODE_TOOL_LIMIT_BUDGETS } from '../acl/tools/shared/tool-definitions.js';
-import { MCP_TOOL_NAMES } from '../../domain/mcp/exposure.js';
+import { CODE_TOOL_LIMIT_BUDGETS } from '../../assistant/index.js';
+import { MCP_TOOL_NAMES } from '../../assistant/index.js';
 import { buildMcpToolDescriptors } from './tool-schema.js';
 
 /**

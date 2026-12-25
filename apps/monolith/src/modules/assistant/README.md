@@ -167,10 +167,10 @@ without any sandboxing, process isolation, or security restrictions」，它自�
 **因此：能读到 `~/.ssh` 或 `env` 的 agent，也能被任何影响其提示词的东西驱动。**
 真正隔离需要每会话一个容器，那是独立改动；本模块不应长出半套「看起来像防护」的围栏。
 
-## MCP 端点（`adapters/mcp/`，`/api/v1/mcp`）
+## MCP 端点（`mcp` 模块，`/api/v1/mcp`）
 
-把**知识检索组**暴露为 MCP server，传输是 **Streamable HTTP**（不是已废弃的
-HTTP+SSE，也不做 stdio）。协议实现走官方 SDK，规范依据
+把**知识检索组**暴露为 MCP server。传输与鉴权归 `mcp` 模块；本模块保留暴露名单
+（`domain/mcp/exposure.ts`）与执行端口。协议实现走官方 SDK，规范依据
 [MCP 2025-06-18 · Transports](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)。
 
 ### 外部 MCP client —— 本进程作为 **client**
@@ -221,16 +221,11 @@ stdio 由客户端拉起子进程，而工具执行需要 Nest DI（Prisma、Red
 
 ### 分层
 
-| 层                   | 文件             | 职责                                                      |
-| -------------------- | ---------------- | --------------------------------------------------------- |
-| `domain/mcp/`        | `exposure.ts`    | 导出哪些工具、命名契约。**不 import 框架**                |
-| `application/ports/` | `mcp.ts`         | 执行端口 + 调用方身份                                     |
-| `adapters/mcp/`      | `server.ts`      | 会话表、`StreamableHTTPServerTransport`、Origin、错误映射 |
-|                      | `routes.ts`      | Fastify 路由（`reply.hijack()` 让 transport 接管响应流）  |
-|                      | `tool-schema.ts` | JSON Schema → zod（给 SDK 校验入参）                      |
-|                      | `execution.ts`   | 端口 → 既有 `executeMany` 的薄适配                        |
-|                      | `auth.ts`        | bearer 鉴权（常量时间比较）                               |
-|                      | `mcp.module.ts`  | Nest 装配 + 路由注册（`onModuleInit`）                    |
+| 层                   | 文件                 | 职责                                                               |
+| -------------------- | -------------------- | ------------------------------------------------------------------ |
+| `domain/mcp/`        | `exposure.ts`        | 导出哪些工具、命名契约。**不 import 框架**                         |
+| `application/ports/` | `mcp.ts`             | 执行端口 + 调用方身份                                              |
+| `mcp` 模块           | `adapters/server.ts` | 会话表、传输、Origin、错误映射；路由、schema、执行适配与鉴权同目录 |
 
 ### 关键契约
 

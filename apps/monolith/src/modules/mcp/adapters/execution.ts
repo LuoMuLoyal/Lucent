@@ -28,13 +28,13 @@
  * reading user data over an unauthenticated-for-users channel.
  */
 import { Injectable, Logger } from '@nestjs/common';
-import type { AssistantToolExecutionContext } from '../../application/ports/assistant.js';
+import type { AssistantToolExecutionContext } from '../../assistant/index.js';
 import type {
   McpToolCallRequest,
   McpToolExecutionPort,
-} from '../../application/ports/mcp.js';
-import type { AssistantToolExecutionResult } from '../../application/ports/assistant.js';
-import { AssistantToolService } from '../acl/tool-executor.js';
+} from '../../assistant/index.js';
+import type { AssistantToolExecutionResult } from '../../assistant/index.js';
+import { AssistantToolService } from '../../assistant/index.js';
 
 /** Locale for MCP-originated calls. */
 const MCP_LOCALE = 'zh-CN';

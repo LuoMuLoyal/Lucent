@@ -47,13 +47,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import type { Logger } from '@nestjs/common';
-import type { McpToolExecutionPort } from '../../application/ports/mcp.js';
+import type { McpToolExecutionPort } from '../../assistant/index.js';
 import type {
   McpCallerIdentity,
   McpToolCallRequest,
-} from '../../application/ports/mcp.js';
-import { MCP_TOOL_NAMES } from '../../domain/mcp/exposure.js';
-import type { ToolLimitBudgets } from '../acl/tools/shared/tool-definitions.js';
+} from '../../assistant/index.js';
+import { MCP_TOOL_NAMES } from '../../assistant/index.js';
+import type { ToolLimitBudgets } from '../../assistant/index.js';
 import { buildMcpToolDescriptors } from './tool-schema.js';
 
 /** Response body the spec prescribes for an unknown/expired session. */

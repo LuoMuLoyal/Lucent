@@ -79,7 +79,7 @@ import { LlmRuntimeModule } from './llm-runtime/llm-runtime.module.js';
 import { AnalysisModule } from './modules/analysis/analysis.module.js';
 import { SuggestionModule } from './modules/suggestion/suggestion.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
-import { McpModule } from './modules/assistant/adapters/mcp/mcp.module.js';
+import { McpModule } from './modules/mcp/mcp.module.js';
 import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { RetentionModule } from './modules/retention/retention.module.js';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';

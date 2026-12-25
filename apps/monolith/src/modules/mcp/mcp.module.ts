@@ -1,5 +1,5 @@
 /**
- * Nest wiring for the MCP endpoint (ADR-0024 `adapters/mcp`).
+ * Nest wiring for the MCP endpoint (ADR-0024 adapters).
  *
  * ## Why it is a separate module and not part of `AssistantModule`
  *
@@ -15,8 +15,7 @@
  *
  * ## Import direction
  *
- * `adapters/mcp → adapters/acl` is allowed (same layer, sibling concern): the
- * MCP layer runs tools through the assistant's executor. What is forbidden is
+ * MCP adapters run tools through the assistant barrel. What is forbidden is
  * `adapters → infrastructure` (`ddd-adapters-no-infrastructure`), and this module
  * respects that — it never reaches for Prisma, Redis or the sidecar clients.
  */
@@ -32,17 +31,20 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { FastifyInstance } from 'fastify';
 import { HttpAdapterHost } from '@nestjs/core';
-import { AssistantModule } from '../../assistant.module.js';
-import { EnvKey } from '../../../../config/env/env-keys.enum.js';
-import type { ToolLimitBudgets } from '../acl/tools/shared/tool-definitions.js';
-import { CODE_TOOL_LIMIT_BUDGETS } from '../acl/tools/shared/tool-definitions.js';
-import { createMcpAuthenticator } from './auth.js';
-import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';
-import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
-import type { RuntimeConfigKey } from '../../../../config/runtime/runtime-config.schema.js';
-import { McpToolExecutionAdapter } from './execution.js';
-import { MCP_ROUTE_PATH, registerMcpRoute } from './routes.js';
-import { McpSessionRegistry, type McpServerFactoryOptions } from './server.js';
+import { AssistantModule } from '../assistant/assistant.module.js';
+import { EnvKey } from '../../config/env/env-keys.enum.js';
+import type { ToolLimitBudgets } from '../assistant/index.js';
+import { CODE_TOOL_LIMIT_BUDGETS } from '../assistant/index.js';
+import { createMcpAuthenticator } from './adapters/auth.js';
+import { RuntimeConfigService } from '../../config/runtime/runtime-config.service.js';
+import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
+import type { RuntimeConfigKey } from '../../config/runtime/runtime-config.schema.js';
+import { McpToolExecutionAdapter } from './adapters/execution.js';
+import { MCP_ROUTE_PATH, registerMcpRoute } from './adapters/routes.js';
+import {
+  McpSessionRegistry,
+  type McpServerFactoryOptions,
+} from './adapters/server.js';
 
 /**
  * Builds the session registry with its dependencies resolved.

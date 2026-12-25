@@ -20,10 +20,10 @@
  * JSON Schema already promised.
  */
 import { z } from 'zod';
-import type { ToolName } from '../../domain/policies/tool-permission.js';
-import type { McpToolName } from '../../domain/mcp/exposure.js';
-import type { ToolLimitBudgets } from '../acl/tools/shared/tool-definitions.js';
-import { buildToolDefinitions } from '../acl/tools/shared/tool-definitions.js';
+import type { ToolName } from '../../assistant/index.js';
+import type { McpToolName } from '../../assistant/index.js';
+import type { ToolLimitBudgets } from '../../assistant/index.js';
+import { buildToolDefinitions } from '../../assistant/index.js';
 
 /** The subset of JSON Schema the assistant's tools actually use. */
 interface JsonSchemaNode {
