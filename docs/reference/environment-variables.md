@@ -5,7 +5,7 @@ description: 环境变量与本地基线。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-16T00:00:00Z'
+  at: '2026-12-25T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -393,6 +393,11 @@ METRICS_PASSWORD
 > ⚠️ **BullMQ worker 必须保留 `maxRetriesPerRequest: null`**：Sentinel 切换期间它
 > 会一直重连等待新主——这正是期望行为。producer 与限流侧保持
 > `maxRetriesPerRequest: 1` 快速失败，避免请求悬挂。
+>
+> ⚠️ **BullMQ worker 连接必须关闭 ioredis `commandTimeout`**：worker 用
+> `BRPOPLPUSH` / `BZPOPMIN` 等阻塞命令在服务端等任务（默认 `drainDelay` 5 秒），
+> 套用请求/响应的 3 秒命令超时会把每次空闲等待报成 `Command timed out`。
+> Queue、`RedisService` 与限流连接仍保留该超时。
 >
 > ⚠️ **单机 Sentinel 只防 Redis 进程级故障**（OOM kill / 容器崩溃 / 主节点只读），
 > 防不了整机故障。真高可用需要把 replica 与 sentinel 拆到独立故障域。

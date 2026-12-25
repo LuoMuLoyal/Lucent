@@ -215,7 +215,14 @@ export class BullmqQueueFactory implements OnModuleDestroy {
             // failover the worker has to wait for the new primary instead of
             // failing every in-flight job. Created only when a worker exists —
             // in `api` mode an orphaned connection would retry forever.
-            this.createConnection({ maxRetriesPerRequest: null }),
+            this.createConnection({
+              maxRetriesPerRequest: null,
+              // Blocking worker commands (BRPOPLPUSH / BZPOPMIN / XREAD …)
+              // legitimately sit idle until a job arrives. ioredis'
+              // commandTimeout is only for request/response commands; keeping
+              // it here rejects every blocking call and floods worker errors.
+              commandTimeout: undefined,
+            }),
           );
 
     this.managed.push({
@@ -350,6 +357,8 @@ export class BullmqQueueFactory implements OnModuleDestroy {
 
   private createConnection(retryOptions: {
     maxRetriesPerRequest: number | null;
+    /** `undefined` disables ioredis commandTimeout for BullMQ blocking workers. */
+    commandTimeout?: number | undefined;
   }): ConnectionOptions {
     if (this.redisConnection == null) {
       throw new Error('Redis is not configured');
