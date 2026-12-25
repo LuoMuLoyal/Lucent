@@ -1,5 +1,5 @@
-import { DomainFailureException } from '../../../../../common/result/domain-failure.exception.js';
-import { err, ok } from '../../../../../common/result/index.js';
+import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
+import { err, ok } from '../../../../common/result/index.js';
 import {
   RecordKind,
   DoseLogStatus,
@@ -7,10 +7,10 @@ import {
   EventOutcome,
   EventStatus,
 } from '#generated/prisma/client.js';
-import type { EventsOwnershipService } from '../../../../events/index.js';
-import type { DailyRecordReaderPort } from '../../../../record/index.js';
-import type { DoseLogEntryReaderPort } from '../../../../dose/index.js';
-import type { MedicineRiskCheckService } from '../../../../safety/index.js';
+import type { EventsOwnershipService } from '../../../events/index.js';
+import type { DailyRecordReaderPort } from '../../../record/index.js';
+import type { DoseLogEntryReaderPort } from '../../../dose/index.js';
+import type { MedicineRiskCheckService } from '../../../safety/index.js';
 import { EventReviewFactsService } from './facts.js';
 import { EventReviewChangesService } from './changes.js';
 import { EventReviewActionsService } from './actions.js';

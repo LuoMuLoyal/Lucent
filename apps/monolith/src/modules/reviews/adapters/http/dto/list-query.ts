@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { EventStatus } from '#generated/prisma/client.js';
 
 /**
- * Standard Schema (zod 4) for the `GET /reports/reviews` query parameters.
+ * Standard Schema (zod 4) for the `GET /reviews` query parameters.
  *
  * Replaces the former class-validator DTO:
  * - `@IsOptional` → `.optional()` (absent keys stay `undefined`);
@@ -44,7 +44,7 @@ export const eventReviewListQuerySchema = z
   })
   .strict();
 
-/** Strongly typed query object of `GET /reports/reviews`. */
+/** Strongly typed query object of `GET /reviews`. */
 export type EventReviewListQueryDto = z.infer<
   typeof eventReviewListQuerySchema
 >;

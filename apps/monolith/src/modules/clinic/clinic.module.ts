@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ContextModule } from '../context/context.module.js';
 import { ProductModule } from '../product/product.module.js';
 import { RecordModule } from '../record/record.module.js';
-import { ReportsModule } from '../reports/reports.module.js';
+import { ReviewsModule } from '../reviews/reviews.module.js';
 import { ClinicSummaryController } from './adapters/http/summary.controller.js';
 import { ClinicSummaryPdfQueueService } from './adapters/queue/clinic-summary-pdf.js';
 import { ClinicSummaryService } from './application/use_cases/build-clinic-summary.js';
@@ -12,7 +12,7 @@ import { ClinicSummaryPdfService } from './infrastructure/pdf/document.js';
 import { CLINIC_SUMMARY_PROVIDERS } from './infrastructure/persistence/clinic-summary.js';
 
 @Module({
-  imports: [ReportsModule, RecordModule, ContextModule, ProductModule],
+  imports: [ReviewsModule, RecordModule, ContextModule, ProductModule],
   controllers: [ClinicSummaryController],
   providers: [
     ClinicSummaryService,

@@ -8,10 +8,10 @@ import {
 /**
  * Event Review read model response schemas.
  *
- * The shapes are owned by `application/ports/event-review.ts` — the read model
+ * The shapes are owned by `application/ports/review.ts` — the read model
  * *produces* them, this module only validates and serializes them. Each schema
  * is pinned to its application type with `satisfies z.ZodType<…>`, so drift on
- * either side is a compile error. `event-review-response.spec.ts` adds the
+ * either side is a compile error. `response.spec.ts` adds the
  * bidirectional assertion (one direction alone would miss a schema that grew a
  * field the read model never fills, which is the likely drift direction).
  *
@@ -255,7 +255,7 @@ export const eventReviewListDataSchema = z.object({
 export type EventReviewListDataDto = z.infer<typeof eventReviewListDataSchema>;
 
 /**
- * Response schema of `GET /reports/reviews/:eventId` — wire-identical to
+ * Response schema of `GET /reviews/:eventId` — wire-identical to
  * {@link eventReviewDataSchema}. Replaces the former response class
  * `EventReviewResponseDto` (which extended `EventReviewDataDto` without
  * adding fields).
@@ -266,7 +266,7 @@ export const eventReviewResponseSchema = eventReviewDataSchema;
 export type EventReviewResponseDto = z.infer<typeof eventReviewResponseSchema>;
 
 /**
- * Response schema of `GET /reports/reviews/current` — the event review data,
+ * Response schema of `GET /reviews/current` — the event review data,
  * or `null` when the user has no review. Replaces the former response class
  * `EventReviewNullableResponseDto` (which extended `EventReviewDataDto`
  * without adding fields).
@@ -280,7 +280,7 @@ export type EventReviewNullableResponseDto = z.infer<
 >;
 
 /**
- * Response schema of `GET /reports/reviews` — wire-identical to
+ * Response schema of `GET /reviews` — wire-identical to
  * {@link eventReviewListDataSchema}. Replaces the former response class
  * `EventReviewListResponseDto` (which extended `EventReviewListDataDto`
  * without adding fields).

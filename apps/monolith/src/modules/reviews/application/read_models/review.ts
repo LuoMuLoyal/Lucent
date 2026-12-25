@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { createDomainFailure } from '../../../../../common/result/index.js';
-import { DomainFailureException } from '../../../../../common/result/domain-failure.exception.js';
+import { createDomainFailure } from '../../../../common/result/index.js';
+import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
 import { RecordKind, EventStatus } from '#generated/prisma/client.js';
 import {
   DEFAULT_USER_TIMEZONE,
@@ -9,27 +9,27 @@ import {
   now,
   nowIsoString,
   parseDateOnly,
-} from '../../../../../common/index.js';
-import type { ObservedMetricSource } from '../../../../../common/index.js';
+} from '../../../../common/index.js';
+import type { ObservedMetricSource } from '../../../../common/index.js';
 import {
   EventsOwnershipService,
   type EventCheckInRecord,
   type EventCoverageRecord,
   type EventRecord,
-} from '../../../../events/index.js';
+} from '../../../events/index.js';
 import {
   DailyRecordReaderPort,
   type DailyRecordFact,
-} from '../../../../record/index.js';
-import { DoseLogEntryReaderPort } from '../../../../dose/index.js';
-import { MedicineRiskCheckService } from '../../../../safety/index.js';
+} from '../../../record/index.js';
+import { DoseLogEntryReaderPort } from '../../../dose/index.js';
+import { MedicineRiskCheckService } from '../../../safety/index.js';
 import type {
   EventReviewData,
   EventReviewEvent,
   EventReviewListData,
   EventReviewListQuery,
   EventReviewTodayCheckIn,
-} from '../../ports/event-review.js';
+} from '../ports/review.js';
 import { EventReviewFactsService } from './facts.js';
 import { EventReviewChangesService } from './changes.js';
 import { EventReviewActionsService } from './actions.js';

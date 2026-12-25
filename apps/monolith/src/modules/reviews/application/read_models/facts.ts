@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  EventReviewEvent,
-  EventReviewSection,
-} from '../../ports/event-review.js';
+import type { EventReviewEvent, EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
 
 /** Window facts the whatHappened section needs beyond the event identity. */

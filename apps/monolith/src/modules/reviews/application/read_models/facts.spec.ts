@@ -3,7 +3,7 @@ import {
   EventOutcome,
   EventStatus,
 } from '#generated/prisma/client.js';
-import type { EventReviewEvent } from '../../ports/event-review.js';
+import type { EventReviewEvent } from '../ports/review.js';
 import { EventReviewFactsService, type ReviewEventFactInput } from './facts.js';
 
 function eventFixture(

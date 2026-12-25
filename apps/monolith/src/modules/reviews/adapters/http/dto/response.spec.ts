@@ -13,7 +13,7 @@ import type {
   EventReviewSections,
   EventReviewSourceTimestamps,
   EventReviewTodayCheckIn,
-} from '../../../application/ports/event-review.js';
+} from '../../../application/ports/review.js';
 import type {
   EventReviewCheckInCoverageDto,
   EventReviewCoverageSummaryDto,
@@ -26,14 +26,14 @@ import type {
   EventReviewSectionsDto,
   EventReviewSourceTimestampsDto,
   EventReviewTodayCheckInDto,
-} from './event-review-response.js';
-import type { EventReviewListQueryDto } from './event-review-list-query.js';
+} from './response.js';
+import type { EventReviewListQueryDto } from './list-query.js';
 
 /**
  * The event-review response shapes exist twice on purpose (ADR-0024 D1/D2):
  * `ddd-application-no-infra-or-adapters` forbids `application/` from importing
  * `adapters/`, so the read model declares the shape in
- * `application/ports/event-review.ts` while the HTTP DTO keeps the zod schema
+ * `application/ports/review.ts` while the HTTP DTO keeps the zod schema
  * that validates and serializes it.
  *
  * This spec pins the two together. **Bidirectional on purpose**: a one-way

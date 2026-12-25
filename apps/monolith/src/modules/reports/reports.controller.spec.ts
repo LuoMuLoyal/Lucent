@@ -1,7 +1,6 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { FastifyReply } from 'fastify';
 import { I18nService } from 'nestjs-i18n';
-import { EventKind, EventStatus } from '#generated/prisma/client.js';
 import {
   SseConnectionRegistry,
   SseProblemDetailsMapper,
@@ -15,27 +14,22 @@ import {
 import type { ReportDashboardDataDto } from './application/read_models/dashboard/report-dashboard-response.js';
 
 import type { ReportSummaryDataDto } from './application/read_models/report-summary-response.js';
-import type { EventReviewDataDto } from './adapters/http/dto/event-review-response.js';
 import { ReportsAiSummaryService } from './application/use_cases/generate-report-summary.js';
 import { ReportSummaryQueueService } from './adapters/queue/summary.js';
-import { EventReviewService } from './application/read_models/event-review/review.js';
 import { ReportsController } from './adapters/http/controllers/reports.controller.js';
-import { EventReviewController } from './adapters/http/controllers/event-review.controller.js';
 import { ReportsService } from './application/use_cases/get-dashboard.js';
 import { RecordInsightFeedbackUseCase } from './application/use_cases/record-insight-feedback.js';
 
 describe('ReportsController', () => {
   let controller: ReportsController;
-  let eventReviewController: EventReviewController;
   let service: vi.Mocked<ReportsService>;
   let digestService: vi.Mocked<ReportsAiSummaryService>;
-  let eventReviewService: vi.Mocked<EventReviewService>;
   let insightFeedbackUseCase: vi.Mocked<RecordInsightFeedbackUseCase>;
   let sseRegistry: SseConnectionRegistry;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ReportsController, EventReviewController],
+      controllers: [ReportsController],
       providers: [
         {
           provide: ReportsService,
@@ -62,14 +56,6 @@ describe('ReportsController', () => {
             isConfigured: false,
             enqueue: vi.fn(),
             getStatus: vi.fn(),
-          },
-        },
-        {
-          provide: EventReviewService,
-          useValue: {
-            buildCurrent: vi.fn(),
-            list: vi.fn(),
-            buildForEvent: vi.fn(),
           },
         },
         {
@@ -103,10 +89,8 @@ describe('ReportsController', () => {
     }).compile();
 
     controller = module.get(ReportsController);
-    eventReviewController = module.get(EventReviewController);
     service = module.get(ReportsService);
     digestService = module.get(ReportsAiSummaryService);
-    eventReviewService = module.get(EventReviewService);
     insightFeedbackUseCase = module.get(RecordInsightFeedbackUseCase);
     sseRegistry = module.get(SseConnectionRegistry);
   });
@@ -283,76 +267,6 @@ describe('ReportsController', () => {
     });
     expect(reply.raw.end).toHaveBeenCalled();
   });
-
-  // ── getCurrentReview ──────────────────────────────────────────────
-
-  it('returns the current event review resource', async () => {
-    const review = makeReview();
-    eventReviewService.buildCurrent.mockResolvedValue(review);
-
-    expect(
-      await eventReviewController.getCurrentReview({
-        sub: 'u1',
-        email: 'a@b.c',
-        status: 'active',
-      }),
-    ).toEqual(review);
-    expect(eventReviewService.buildCurrent).toHaveBeenCalledWith('u1');
-  });
-
-  it('returns null when no event review exists', async () => {
-    eventReviewService.buildCurrent.mockResolvedValue(null);
-
-    expect(
-      await eventReviewController.getCurrentReview({
-        sub: 'u1',
-        email: 'a@b.c',
-        status: 'active',
-      }),
-    ).toBeNull();
-  });
-
-  // ── listReviews ───────────────────────────────────────────────────
-
-  it('returns the review list resource and forwards status and cursor', async () => {
-    const listData = {
-      items: [makeReview().event],
-      total: 1,
-      nextCursor: null,
-    };
-    eventReviewService.list.mockResolvedValue(listData);
-    const query = {
-      status: EventStatus.ended,
-      cursor: '2026-08-05T08:00:00.000Z|evt-1',
-      limit: 20,
-    };
-
-    expect(
-      await eventReviewController.listReviews(
-        { sub: 'u1', email: 'a@b.c', status: 'active' },
-        query,
-      ),
-    ).toEqual(listData);
-    expect(eventReviewService.list).toHaveBeenCalledWith('u1', query);
-  });
-
-  // ── getEventReview ────────────────────────────────────────────────
-
-  it('returns the event review resource for the event id', async () => {
-    const review = makeReview();
-    eventReviewService.buildForEvent.mockResolvedValue(review);
-
-    expect(
-      await eventReviewController.getEventReview(
-        { sub: 'u1', email: 'a@b.c', status: 'active' },
-        'evt-1',
-      ),
-    ).toEqual(review);
-    expect(eventReviewService.buildForEvent).toHaveBeenCalledWith(
-      'u1',
-      'evt-1',
-    );
-  });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -433,92 +347,6 @@ function makeSummary(
       text: '继续记录日常饮水量。',
     },
     disclaimer: '仅基于近 30 天已记录数据，不构成诊断或治疗建议。',
-    ...overrides,
-  };
-}
-
-function makeReview(
-  overrides: Partial<EventReviewDataDto> = {},
-): EventReviewDataDto {
-  return {
-    event: {
-      id: 'evt-1',
-      kind: EventKind.symptom,
-      title: '头痛观察',
-      status: EventStatus.active,
-      startedAt: '2026-08-01T08:00:00.000Z',
-      endedAt: null,
-      outcome: null,
-      currentMedicineIds: ['med-1'],
-    },
-    sections: {
-      whatHappened: {
-        state: 'available',
-        facts: {
-          code: 'health_event',
-          arguments: {
-            kind: EventKind.symptom,
-            title: '头痛观察',
-            startedAt: '2026-08-01T08:00:00.000Z',
-            endedAt: null,
-            medicineIds: ['med-1'],
-            symptomRecordCount: 1,
-            checkInCount: 2,
-          },
-        },
-      },
-      keyChanges: { state: 'unknown', reasonCode: 'no_observations' },
-      completedActions: {
-        state: 'unknown',
-        reasonCode: 'no_completed_actions',
-      },
-      nextStep: {
-        state: 'available',
-        facts: {
-          code: 'active_check_in',
-          arguments: { hasTodayCheckIn: false },
-        },
-      },
-    },
-    coverage: {
-      checkIns: {
-        state: 'observed',
-        coverage: 'partial',
-        sources: ['manual'],
-        observedCount: 2,
-        expectedCount: null,
-        firstCheckInDate: '2026-08-10',
-        lastCheckInDate: '2026-08-11',
-        todayCheckIn: null,
-        windowStart: '2026-08-01T08:00:00.000Z',
-        windowEnd: '2026-08-13T12:00:00.000Z',
-      },
-      records: {
-        state: 'unknown',
-        coverage: 'none',
-        sources: [],
-        observedCount: 0,
-        expectedCount: null,
-        windowStart: '2026-08-01T08:00:00.000Z',
-        windowEnd: '2026-08-13T12:00:00.000Z',
-      },
-      doseLogs: {
-        state: 'unknown',
-        coverage: 'none',
-        sources: [],
-        observedCount: 0,
-        expectedCount: null,
-        windowStart: '2026-08-01T08:00:00.000Z',
-        windowEnd: '2026-08-13T12:00:00.000Z',
-      },
-    },
-    sourceTimestamps: {
-      checkIns: '2026-08-11',
-      records: null,
-      doseLogs: null,
-    },
-    availableActions: ['check_in', 'end_event'],
-    generatedAt: '2026-08-13T12:00:00.000Z',
     ...overrides,
   };
 }

@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventStatus } from '#generated/prisma/client.js';
-import type {
-  EventReviewEvent,
-  EventReviewSection,
-} from '../../ports/event-review.js';
+import type { EventReviewEvent, EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
 
 /**

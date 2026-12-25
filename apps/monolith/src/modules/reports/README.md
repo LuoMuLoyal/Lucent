@@ -1,7 +1,7 @@
 ---
 type: module-design
 title: 报告聚合与 AI 摘要
-description: 报告聚合与 AI 摘要模块：仪表盘（dashboard）、AI 周期摘要（report summary）、事件回顾（event review）。
+description: 报告聚合与 AI 摘要模块：仪表盘（dashboard）、AI 周期摘要（report summary）。
 status: stable
 generated:
   by: 'team:backend'
@@ -13,8 +13,8 @@ x-lucent-owner: backend
 
 # reports
 
-报告聚合与 AI 摘要模块：仪表盘（dashboard）、AI 周期摘要（report summary）、
-事件回顾（event review）。门诊摘要归 `clinic` 模块。
+报告聚合与 AI 摘要模块：仪表盘（dashboard）、AI 周期摘要（report summary）。
+门诊摘要归 `clinic` 模块，事件回顾归 `reviews` 模块。
 所有成功响应是直接资源，不含 `{ code, message, data }` 信封。
 
 ## Endpoints（挂 `/user` 前缀，事实源 = openapi.json）
@@ -34,9 +34,6 @@ x-lucent-owner: backend
   / `POST summary/generate/stream`（SSE）。AI 摘要受用户设置
   `aiSummariesEnabled` 门禁。用药、饮水、睡眠三个维度在窗口内都没有观测时返回
   `409 RESOURCE_CONFLICT`，不调用模型、不落一条弃权摘要。
-- `GET reviews/current`（无事件返回 200 + null，不 404）/ `GET reviews`
-  （`startedAt|id` 复合 cursor 分页，`limit` 1–100 默认 20，可选 status 过滤，
-  坏 cursor 400）/ `GET reviews/:eventId`。
 
 ## 内部结构
 
@@ -44,10 +41,8 @@ x-lucent-owner: backend
 
 ### adapters
 
-- `http/controllers/` — `reports` / `event-review` 两个控制器。
-- `http/dto/` — 只有事件回顾的 DTO（`event-review-list-query` /
-  `event-review-response`）。**其余响应/请求形状归应用层**（见下）；理由见
-  「形状归属」。
+- `http/controllers/` — `reports` 控制器。
+- **响应/请求形状归应用层**（见下）；理由见「形状归属」。
 - `acl/dashboard-context.ts` — 仪表盘跨上下文读：经 `IUserSettingsPort` /
   `MedicineDoseLogReaderPort` / `DailyRecordReaderPort` 三个 **reader port**
   取数，**不直连上游表**；同时把逐日记录 id 索引投影进 facts，供 evidence
@@ -57,13 +52,11 @@ x-lucent-owner: backend
 
 ### application
 
-- `ports/` — `dashboard`（`DashboardContextPort`）、`event-review`
-  （读模型形状）、`summary`
+- `ports/` — `dashboard`（`DashboardContextPort`）、`summary`
   （`REPORT_SUMMARY_GENERATOR`）、`report-summary-output`、
   `report-summary-reader`。
 - `use_cases/` — `get-dashboard`、`generate-report-summary`（+ 命令与请求形状）。
 - `read_models/` — `dashboard/`（计算、投影、窗口词汇、形状）、
-  `event-review/`（facts/changes/actions/next-step/review）、
   `ai-summary/summary-context`、`report-summary-*`。
 - `services/summary-copy.ts` — 摘要多语言文案。
 
@@ -92,12 +85,9 @@ x-lucent-owner: backend
   `read_models/dashboard/report-dashboard-response.ts`、
   `read_models/report-summary-*`。
 - **zod schema 与类型同源**：schema 留在文件里，DTO 侧只做 re-export，因此不会
-  出现两份定义漂移。这条与事件回顾不同——那边 schema 在 `adapters/`，形状在
-  `application/ports/event-review.ts`，由 `event-review-response.spec.ts` 的双向
-  `expectTypeOf` 钉住。
+  出现两份定义漂移。事件回顾的 HTTP 形状已迁到 `reviews` 模块。
 
-**为什么不是所有 DTO 都这样**：只有被应用层/基础设施层真正引用的形状才内移；
-纯 HTTP 形状（如 `event-review-*`）留在 `adapters/http/dto/`。
+**为什么不是所有 DTO 都这样**：只有被应用层/基础设施层真正引用的形状才内移。
 
 ## 跨上下文读的口径
 
@@ -121,11 +111,10 @@ x-lucent-owner: backend
 - 被引用：`notification`（经 `IReportSummaryReader` 生成周报洞察）、
   `export`（`ReportsService.getDashboard` 作为 PDF 数据源）。
 - Barrel 导出：`ReportsService`、`ReportsAiSummaryService`、
-  `EventReviewService`、`IReportSummaryReader`。
+  `IReportSummaryReader`。
 
 ## Tests
 
 `reports.controller.spec.ts`、`application/**/*.spec.ts`、`adapters/**/*.spec.ts`、
-`infrastructure/**/*.spec.ts`，以及两个形状镜像守卫：
-`adapters/http/dto/event-review-response.spec.ts` 与
+`infrastructure/**/*.spec.ts`，以及形状镜像守卫
 `adapters/http/dto/report-dashboard-shape.spec.ts`。

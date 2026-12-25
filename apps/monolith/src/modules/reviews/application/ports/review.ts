@@ -5,7 +5,7 @@
  * serializes them. `ddd-application-no-infra-or-adapters` forbids
  * `application/` from importing `adapters/`, so the shapes are declared here.
  *
- * **Drift protection**: `adapters/http/dto/event-review-response.spec.ts`
+ * **Drift protection**: `adapters/http/dto/response.spec.ts`
  * asserts both directions with `expectTypeOf<Dto>().toEqualTypeOf<Shape>()`.
  * One direction only would miss "the DTO grew a field the read model never
  * fills" — the most likely drift, since contract edits start in the schema.
@@ -144,7 +144,7 @@ export interface EventReviewListData {
 }
 
 /**
- * Input vocabulary of `GET /reports/reviews`.
+ * Input vocabulary of `GET /reviews`.
  *
  * Explicit `| undefined` on every key: the HTTP layer parses with zod, and
  * `z.infer` of an optional key is `T | undefined`, which

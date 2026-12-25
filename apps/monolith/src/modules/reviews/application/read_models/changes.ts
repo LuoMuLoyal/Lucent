@@ -3,9 +3,9 @@ import { RecordKind, EventOutcome } from '#generated/prisma/client.js';
 import {
   formatDateOnly,
   summarizeWaterMetrics,
-} from '../../../../../common/index.js';
-import type { WaterMetricInput } from '../../../../../common/index.js';
-import type { EventReviewSection } from '../../ports/event-review.js';
+} from '../../../../common/index.js';
+import type { WaterMetricInput } from '../../../../common/index.js';
+import type { EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
 
 /** Check-in rows ordered by date ascending within the event window. */

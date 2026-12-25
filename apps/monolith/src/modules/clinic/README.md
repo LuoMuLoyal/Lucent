@@ -13,12 +13,12 @@ x-lucent-owner: backend
 
 # clinic
 
-给医生看的去标识门诊摘要：预览、分享、PDF 导出。仪表盘与事件回顾仍归 `reports`。
+给医生看的去标识门诊摘要：预览、分享、PDF 导出。仪表盘与 AI 周期摘要归 `reports`，事件回顾归 `reviews`。
 
 ## 边界
 
 - 管：摘要组装、分享授权、PDF 渲染与异步导出。
-- 不管：报告仪表盘、AI 周期摘要、事件回顾（`reports`）。事件回顾事实经 `reports` barrel 只读接入。
+- 不管：报告仪表盘、AI 周期摘要（`reports`）、事件回顾（`reviews`）。事件回顾事实经 `reviews` barrel 只读接入。
 
 分享可达性：未撤销且未过期。明文 token 只在创建时返回一次。
 
@@ -33,5 +33,5 @@ x-lucent-owner: backend
 
 ## Dependencies
 
-- 引用：`reports`（事件回顾）、`record`、`context`、`product`
+- 引用：`reviews`（事件回顾）、`record`、`context`、`product`
 - Barrel 导出：`ClinicSummaryService`、`ShareService`

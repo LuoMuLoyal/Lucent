@@ -23,8 +23,8 @@ const CLINIC_SHARES_PATH = '/api/v1/user/clinic/shares';
 const CLINIC_SHARED_PATH = '/api/v1/user/clinic/shared';
 const CLINIC_EXPORT_ASYNC_PATH = '/api/v1/user/clinic/export/async';
 const CLINIC_PREVIEW_PDF_PATH = '/api/v1/user/clinic/preview/pdf';
-const REVIEWS_CURRENT_PATH = '/api/v1/user/reports/reviews/current';
-const REVIEWS_PATH = '/api/v1/user/reports/reviews';
+const REVIEWS_CURRENT_PATH = '/api/v1/user/reviews/current';
+const REVIEWS_PATH = '/api/v1/user/reviews';
 const HEALTH_EVENTS_PATH = '/api/v1/user/events';
 
 describe('Reports API (e2e)', () => {
@@ -887,7 +887,7 @@ describe('Reports API (e2e)', () => {
 
   // ── Event Review ────────────────────────────────────────────
 
-  describe('GET /api/v1/user/reports/reviews*', () => {
+  describe('GET /api/v1/user/reviews*', () => {
     it('should return 401 for unauthenticated requests', async () => {
       await request(app.getHttpServer()).get(REVIEWS_CURRENT_PATH).expect(401);
       await request(app.getHttpServer()).get(REVIEWS_PATH).expect(401);

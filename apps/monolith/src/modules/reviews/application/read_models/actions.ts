@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DoseLogStatus, EventOutcome } from '#generated/prisma/client.js';
-import { formatDateOnly } from '../../../../../common/index.js';
-import type { EventReviewSection } from '../../ports/event-review.js';
+import { formatDateOnly } from '../../../../common/index.js';
+import type { EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
 
 /** Check-in rows ordered by date ascending within the event window. */

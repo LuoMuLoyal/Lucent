@@ -705,10 +705,10 @@ describe('API Contract Tests (e2e)', () => {
     });
   });
 
-  describe('GET /api/v1/user/reports/reviews/current — contract', () => {
+  describe('GET /api/v1/user/reviews/current — contract', () => {
     it('should match EventReviewData shape (or null for a user without a review)', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/v1/user/reports/reviews/current')
+        .get('/api/v1/user/reviews/current')
         .set('Authorization', bearer(accessToken))
         .expect(200);
 
@@ -729,10 +729,10 @@ describe('API Contract Tests (e2e)', () => {
     });
   });
 
-  describe('GET /api/v1/user/reports/reviews — contract', () => {
+  describe('GET /api/v1/user/reviews — contract', () => {
     it('should match EventReviewListResponse shape', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/v1/user/reports/reviews')
+        .get('/api/v1/user/reviews')
         .set('Authorization', bearer(accessToken))
         .expect(200);
 

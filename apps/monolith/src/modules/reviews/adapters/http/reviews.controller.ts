@@ -12,26 +12,26 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
-import type { UserPayload } from '../../../../auth/index.js';
-import { CurrentUser } from '../../../../auth/index.js';
-import { registerResponseSchema } from '../../../../../common/api/response-schema.registry.js';
+import type { UserPayload } from '../../../auth/index.js';
+import { CurrentUser } from '../../../auth/index.js';
+import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 
-import { eventReviewListQuerySchema } from '../dto/event-review-list-query.js';
-import type { EventReviewListQueryDto } from '../dto/event-review-list-query.js';
+import { eventReviewListQuerySchema } from './dto/list-query.js';
+import type { EventReviewListQueryDto } from './dto/list-query.js';
 import {
   eventReviewListResponseSchema,
   eventReviewNullableResponseSchema,
   eventReviewResponseSchema,
-} from '../dto/event-review-response.js';
-import { EventReviewService } from '../../../application/read_models/event-review/review.js';
+} from './dto/response.js';
+import { EventReviewService } from '../../application/read_models/review.js';
 
-@ApiTags('Reports')
+@ApiTags('Reviews')
 @ApiBearerAuth('access-token')
-@Controller('reports')
-export class EventReviewController {
+@Controller('reviews')
+export class ReviewsController {
   constructor(private readonly eventReviewService: EventReviewService) {}
 
-  @Get('reviews/current')
+  @Get('current')
   @ApiOperation({
     operationId: 'getCurrentReview',
     summary: 'Build the current event review',
@@ -41,7 +41,7 @@ export class EventReviewController {
     return await this.eventReviewService.buildCurrent(user.sub);
   }
 
-  @Get('reviews')
+  @Get()
   @ApiOperation({ operationId: 'listReviews', summary: 'Event review history' })
   @SerializeOptions({ schema: eventReviewListResponseSchema })
   async listReviews(
@@ -52,7 +52,7 @@ export class EventReviewController {
     return await this.eventReviewService.list(user.sub, query);
   }
 
-  @Get('reviews/:eventId')
+  @Get(':eventId')
   @ApiOperation({
     operationId: 'getEventReview',
     summary: 'Rebuild and persist the event review',
@@ -68,7 +68,7 @@ export class EventReviewController {
 }
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/reviews/current',
+  path: '/api/v1/user/reviews/current',
   method: 'get',
   componentName: 'EventReviewData',
   schema: eventReviewNullableResponseSchema,
@@ -77,7 +77,7 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/reviews',
+  path: '/api/v1/user/reviews',
   method: 'get',
   componentName: 'EventReviewListResponse',
   schema: eventReviewListResponseSchema,
@@ -85,7 +85,7 @@ registerResponseSchema({
 });
 
 registerResponseSchema({
-  path: '/api/v1/user/reports/reviews/{eventId}',
+  path: '/api/v1/user/reviews/{eventId}',
   method: 'get',
   componentName: 'EventReviewResponse',
   schema: eventReviewResponseSchema,

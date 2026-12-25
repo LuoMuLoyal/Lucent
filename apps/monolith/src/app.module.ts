@@ -56,6 +56,7 @@ import { ContextModule } from './modules/context/context.module.js';
 import { AccountModule } from './modules/account/account.module.js';
 import { EnvironmentModule } from './modules/environment/environment.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { ClinicModule } from './modules/clinic/clinic.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { AppInfoModule } from './modules/app-info/app-info.module.js';
@@ -180,6 +181,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ReminderModule,
     EnvironmentModule,
     ReportsModule,
+    ReviewsModule,
     ClinicModule,
     LlmRuntimeModule,
     AssistantModule,
@@ -240,6 +242,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
           NotificationsModule,
           ProductModule,
           ReportsModule,
+          ReviewsModule,
           ClinicModule,
           SettingsModule,
           AnalysisModule,

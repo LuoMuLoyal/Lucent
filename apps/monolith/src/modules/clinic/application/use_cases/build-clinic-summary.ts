@@ -41,8 +41,8 @@ import type {
 import type {
   EventReviewCoverageSummary,
   EventReviewData,
-} from '../../../reports/index.js';
-import { EventReviewService } from '../../../reports/index.js';
+} from '../../../reviews/index.js';
+import { EventReviewService } from '../../../reviews/index.js';
 import { ProductEventLogService } from '../../../product/index.js';
 import {
   DailyRecordReaderPort,

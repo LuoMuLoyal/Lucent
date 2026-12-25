@@ -31,13 +31,7 @@ import { ReportInsightFeedbackStore } from './application/ports/insight-feedback
 import { PrismaReportInsightFeedbackStore } from './infrastructure/persistence/insight-feedback.js';
 import { ReportsCacheInvalidationQueueService } from './adapters/queue/cache-invalidation.js';
 import { REPORTS_CACHE_INVALIDATION } from './application/ports/cache-invalidation-events.js';
-import { EventReviewService } from './application/read_models/event-review/review.js';
-import { EventReviewFactsService } from './application/read_models/event-review/facts.js';
-import { EventReviewChangesService } from './application/read_models/event-review/changes.js';
-import { EventReviewActionsService } from './application/read_models/event-review/actions.js';
-import { EventReviewNextStepService } from './application/read_models/event-review/next-step.js';
 import { ReportsController } from './adapters/http/controllers/reports.controller.js';
-import { EventReviewController } from './adapters/http/controllers/event-review.controller.js';
 import { IReportSummaryReader } from './application/ports/report-summary-reader.js';
 import { REPORT_DASHBOARD_CONTEXT } from './application/ports/dashboard.js';
 import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
@@ -56,7 +50,7 @@ import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
     ReminderModule,
     ProductModule,
   ],
-  controllers: [ReportsController, EventReviewController],
+  controllers: [ReportsController],
   providers: [
     ReportsAiSummaryContextService,
     ReportsLlmSummaryCopyService,
@@ -73,11 +67,6 @@ import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
       provide: ReportInsightFeedbackStore,
       useExisting: PrismaReportInsightFeedbackStore,
     },
-    EventReviewService,
-    EventReviewFactsService,
-    EventReviewChangesService,
-    EventReviewActionsService,
-    EventReviewNextStepService,
     ReportsCacheInvalidationQueueService,
     {
       provide: REPORTS_CACHE_INVALIDATION,
@@ -94,11 +83,6 @@ import { REPORT_SUMMARY_GENERATOR } from './application/ports/summary.js';
     { provide: IReportSummaryReader, useExisting: ReportsAiSummaryService },
   ],
 
-  exports: [
-    ReportsService,
-    ReportsAiSummaryService,
-    EventReviewService,
-    IReportSummaryReader,
-  ],
+  exports: [ReportsService, ReportsAiSummaryService, IReportSummaryReader],
 })
 export class ReportsModule {}

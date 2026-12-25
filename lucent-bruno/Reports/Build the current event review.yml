@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/reviews/current'
+  url: '{{baseUrl}}/api/v1/user/reviews/current'
   auth: inherit
 
 settings:
@@ -19,7 +19,7 @@ settings:
 examples:
   - name: 200 Response
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/reviews/current'
+      url: '{{baseUrl}}/api/v1/user/reviews/current'
       method: GET
     response:
       status: 200
