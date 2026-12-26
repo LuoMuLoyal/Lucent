@@ -398,9 +398,10 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
     ticketId: string,
     workerSessionId: string,
   ): Promise<void> {
-    await this.prisma.orm.AgentTicket.where({ id: ticketId }).updateAndCount({
-      workerSessionId,
-    });
+    const updated = await this.prisma.orm.AgentTicket.where({
+      id: ticketId,
+    }).updateAndCount({ workerSessionId });
+    ensureTicketUpdated(updated, ticketId);
   }
 
   async startAssignment(assignmentId: string): Promise<AgentAssignmentRecord> {
@@ -476,10 +477,21 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
   }
 
   async blockTicket(ticketId: string, reason: string): Promise<void> {
-    await this.prisma.orm.AgentTicket.where({ id: ticketId }).updateAndCount({
+    const updated = await this.prisma.orm.AgentTicket.where({
+      id: ticketId,
+    }).updateAndCount({
       stage: 'blocked',
       endedReason: reason,
     });
+    if (updated === 0) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'not_found',
+          code: 'RESOURCE_NOT_FOUND',
+          detail: `Agent ticket ${ticketId} was not found.`,
+        }),
+      );
+    }
   }
 
   async closeTicket(
@@ -491,12 +503,23 @@ export class PrismaAgentDispatchStore extends AgentDispatchStore {
       await tx.orm.public.AgentSubscription.where({
         ticketId,
       }).deleteAndCount();
-      await tx.orm.public.AgentTicket.where({ id: ticketId }).updateAndCount({
+      const updated = await tx.orm.public.AgentTicket.where({
+        id: ticketId,
+      }).updateAndCount({
         stage: 'ended',
         endedAt: new Date(),
         endedOutcome,
         endedReason: reason ?? null,
       });
+      if (updated === 0) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+            detail: `Agent ticket ${ticketId} was not found.`,
+          }),
+        );
+      }
     });
   }
 
@@ -529,6 +552,17 @@ function mapThread(row: AgentThread): AgentThreadRecord {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function ensureTicketUpdated(updated: number, ticketId: string): void {
+  if (updated > 0) return;
+  throw new DomainFailureException(
+    createDomainFailure({
+      kind: 'internal',
+      code: 'INTERNAL_ERROR',
+      detail: `Ticket not found during update: ${ticketId}`,
+    }),
+  );
 }
 
 function mapTrigger(row: AgentTrigger): AgentTriggerRecord {
