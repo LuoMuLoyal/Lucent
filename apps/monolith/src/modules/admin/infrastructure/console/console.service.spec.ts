@@ -1,4 +1,4 @@
-import { AdminRole, UserStatus } from '#generated/prisma/client.js';
+import { AdminRole, UserStatus } from '../../../../prisma/contract-types.js';
 import type { ConfigService } from '@nestjs/config';
 import type {
   PostgresExtensionProbeService,
@@ -9,24 +9,42 @@ import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
 import { AdminConsoleService } from './console.service.js';
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    orderBy: vi.fn(),
+    offset: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    aggregate: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.offset.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  return collection;
+}
 
 function buildPrisma() {
+  const user = buildCollection();
+  const userProductEventLog = buildCollection();
+  const adminUser = buildCollection();
+  adminUser.all.mockResolvedValue([]);
+  adminUser.first.mockResolvedValue(null);
   return {
-    nonDeleted: {
-      user: {
-        count: vi.fn(),
-        findMany: vi.fn(),
-        findFirst: vi.fn(),
-      },
+    orm: {
+      User: user,
+      UserProductEventLog: userProductEventLog,
+      AdminUser: adminUser,
     },
-    user: {
-      findMany: vi.fn().mockResolvedValue([]),
-    },
-    userProductEventLog: { count: vi.fn() },
-    adminUser: {
-      findMany: vi.fn().mockResolvedValue([]),
-      findUnique: vi.fn().mockResolvedValue(null),
-    },
+    user,
+    userProductEventLog,
+    adminUser,
   };
 }
 
@@ -158,11 +176,11 @@ describe('AdminConsoleService', () => {
   });
 
   it('returns aggregate metrics without user-level details', async () => {
-    prisma.nonDeleted.user.count
-      .mockResolvedValueOnce(8)
-      .mockResolvedValueOnce(2)
-      .mockResolvedValueOnce(3);
-    prisma.userProductEventLog.count.mockResolvedValue(17);
+    prisma.user.aggregate
+      .mockResolvedValueOnce({ n: 8 })
+      .mockResolvedValueOnce({ n: 2 })
+      .mockResolvedValueOnce({ n: 3 });
+    prisma.userProductEventLog.aggregate.mockResolvedValue({ n: 17 });
 
     const result = await service.getOverview();
 
@@ -174,11 +192,15 @@ describe('AdminConsoleService', () => {
     });
     expect(result.productEventLogLast24Hours).toBe(17);
     expect(result).not.toHaveProperty('userIds');
+    expect(prisma.user.where).toHaveBeenCalledWith({
+      deletedAt: null,
+      status: UserStatus.active,
+    });
   });
 
   it('filters user summaries, bounds the page, and omits health profile fields', async () => {
     const createdAt = new Date('2026-10-01T12:00:00.000Z');
-    prisma.nonDeleted.user.findMany.mockResolvedValue([
+    prisma.user.all.mockResolvedValue([
       {
         id: 'user-1',
         email: 'amy@example.com',
@@ -187,11 +209,10 @@ describe('AdminConsoleService', () => {
         isEmailVerified: true,
         createdAt,
         lastLoginAt: null,
-        adminUser: { role: AdminRole.EDITOR },
       },
     ]);
-    prisma.nonDeleted.user.count.mockResolvedValue(1);
-    prisma.adminUser.findMany.mockResolvedValue([
+    prisma.user.aggregate.mockResolvedValue({ n: 1 });
+    prisma.adminUser.all.mockResolvedValue([
       { userId: 'user-1', role: AdminRole.EDITOR },
     ]);
 
@@ -216,30 +237,25 @@ describe('AdminConsoleService', () => {
       ],
     });
     expect(result.items[0]).not.toHaveProperty('profile');
-    expect(prisma.nonDeleted.user.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          status: UserStatus.active,
-          OR: [
-            { email: { contains: 'amy', mode: 'insensitive' } },
-            { nickname: { contains: 'amy', mode: 'insensitive' } },
-          ],
-        },
-        skip: 10,
-        take: 10,
-      }),
-    );
+    expect(prisma.adminUser.where).toHaveBeenCalledWith(expect.any(Function));
+    expect(prisma.user.where).toHaveBeenCalledWith({ deletedAt: null });
+    expect(prisma.user.where).toHaveBeenCalledWith({
+      status: UserStatus.active,
+    });
+    expect(prisma.user.where).toHaveBeenCalledWith(expect.any(Function));
+    expect(prisma.user.offset).toHaveBeenCalledWith(10);
+    expect(prisma.user.limit).toHaveBeenCalledWith(10);
   });
 
   it('returns null for deleted or unknown user IDs', async () => {
-    prisma.nonDeleted.user.findFirst.mockResolvedValue(null);
+    prisma.user.first.mockResolvedValue(null);
 
     await expect(service.getUser('missing')).resolves.toBeNull();
-    expect(prisma.nonDeleted.user.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'missing', status: { not: UserStatus.deleted } },
-      }),
-    );
+    expect(prisma.user.where).toHaveBeenCalledWith({
+      id: 'missing',
+      deletedAt: null,
+    });
+    expect(prisma.user.where).toHaveBeenCalledWith(expect.any(Function));
   });
 
   it('delegates filtered audit pagination to AuditLogService', async () => {
@@ -262,7 +278,7 @@ describe('AdminConsoleService', () => {
       action: 'admin.update',
       resourceType: 'user',
     });
-    expect(prisma.user.findMany).not.toHaveBeenCalled();
+    expect(prisma.user.all).not.toHaveBeenCalled();
   });
 
   it('attaches actor emails to audit log rows', async () => {
@@ -281,7 +297,7 @@ describe('AdminConsoleService', () => {
       page: 1,
       limit: 20,
     });
-    prisma.user.findMany.mockResolvedValue([
+    prisma.user.all.mockResolvedValue([
       { id: 'user-1', email: 'ops@example.com' },
     ]);
 
@@ -303,9 +319,11 @@ describe('AdminConsoleService', () => {
       page: 1,
       limit: 20,
     });
-    expect(prisma.user.findMany).toHaveBeenCalledWith({
-      where: { id: { in: ['user-1'] } },
-      select: { id: true, email: true },
-    });
+    const filter = prisma.user.where.mock.calls.at(-1)?.[0] as (
+      row: unknown,
+    ) => unknown;
+    const inFn = vi.fn(() => 'condition');
+    filter({ id: { in: inFn } });
+    expect(inFn).toHaveBeenCalledWith(['user-1']);
   });
 });

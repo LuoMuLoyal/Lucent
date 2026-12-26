@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { AdminRole } from '#generated/prisma/client.js';
+import type { AdminRole } from '../../../../prisma/contract-types.js';
 import { ConfigKey } from '../../../../config/env/config-keys.enum.js';
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';

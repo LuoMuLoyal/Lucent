@@ -36,10 +36,13 @@ export class AdminAnalysisService {
     userId: string,
     dto: GenerateTodayAnalysisDto,
   ): Promise<unknown> {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
-      select: { id: true, profile: { select: { locale: true } } },
-    });
+    const user = await this.prisma.orm.User.where({
+      id: userId,
+      deletedAt: null,
+    })
+      .select('id')
+      .include('profile', (profile) => profile.select('locale'))
+      .first();
     if (user == null) return null;
 
     const language = resolveLocale(user.profile?.locale ?? undefined);

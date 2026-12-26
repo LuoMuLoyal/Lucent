@@ -1,4 +1,4 @@
-import { AdminRole, UserStatus } from '#generated/prisma/client.js';
+import { AdminRole, UserStatus } from '../../../../prisma/contract-types.js';
 import { z } from 'zod';
 
 export const adminUserListQuerySchema = z

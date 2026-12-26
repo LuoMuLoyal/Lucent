@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import type { HttpAdapterHost } from '@nestjs/core';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../../prisma/contract-types.js';
 import type { Mock } from 'vitest';
 import type { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
 import type { AuditLogService } from '../../../audit-log/index.js';

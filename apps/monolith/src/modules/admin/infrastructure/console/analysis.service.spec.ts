@@ -6,10 +6,23 @@ import type { AnalysisQueueService } from '../../../analysis/adapters/queue/anal
 import type { AnalysisMaterialization } from '../../../analysis/application/ports/materialization.js';
 import { AdminAnalysisService } from './analysis.service.js';
 
+function buildUsers() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    first: vi.fn().mockResolvedValue({ id: 'u1', profile: null }),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  return collection;
+}
+
 describe('AdminAnalysisService', () => {
   function buildService(options: { configured?: boolean; store?: boolean } = {}) {
-    const user = { findFirst: vi.fn().mockResolvedValue({ id: 'u1', profile: null }) };
-    const prisma = { user } as unknown as PrismaService;
+    const user = buildUsers();
+    const prisma = { orm: { User: user } } as unknown as PrismaService;
     const analysis = {
       resolveDate: vi.fn().mockResolvedValue('2026-12-15'),
       generate: vi.fn().mockResolvedValue({ date: '2026-12-15', summary: 'ok' }),
@@ -49,9 +62,10 @@ describe('AdminAnalysisService', () => {
 
   it('returns null for a missing or soft-deleted user without calling the engine', async () => {
     const { service, user } = buildService();
-    user.findFirst.mockResolvedValue(null);
+    user.first.mockResolvedValue(null);
     await expect(service.refresh('actor', 'u1', {})).resolves.toBeNull();
     await expect(service.refresh('actor', 'u1', {})).resolves.toBeNull();
+    expect(user.where).toHaveBeenCalledWith({ id: 'u1', deletedAt: null });
   });
 
   it('enqueues with the pending sourceVersion when the queue is configured', async () => {

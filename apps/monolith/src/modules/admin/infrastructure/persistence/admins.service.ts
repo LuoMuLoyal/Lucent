@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { AdminRole, UserStatus } from '#generated/prisma/client.js';
+import {
+  AdminRole,
+  UserStatus,
+  type AdminUser,
+  type User,
+} from '../../../../prisma/contract-types.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import {
   createDomainFailure,
@@ -21,13 +26,12 @@ export type AdminRemoveOutcome =
   | 'self'
   | 'last_super_admin';
 
-interface AdminGrantRow {
-  userId: string;
-  role: AdminRole;
-  createdAt: Date;
-  updatedAt: Date;
-  user: { email: string | null; nickname: string | null; status: UserStatus };
-}
+type AdminGrantRow = Pick<
+  AdminUser,
+  'userId' | 'role' | 'createdAt' | 'updatedAt'
+> & {
+  user: Pick<User, 'email' | 'nickname' | 'status'> | null;
+};
 
 /**
  * @throws {DomainFailureException} when the grantee has no email — an admin
@@ -37,7 +41,7 @@ interface AdminGrantRow {
  *   nullable.)
  */
 function toSummary(row: AdminGrantRow): AdminAdminSummaryDto {
-  if (row.user.email === null) {
+  if (row.user == null || row.user.email === null) {
     throw new DomainFailureException(
       createDomainFailure({
         kind: 'conflict',
@@ -59,13 +63,7 @@ function toSummary(row: AdminGrantRow): AdminAdminSummaryDto {
   };
 }
 
-const GRANT_SELECT = {
-  userId: true,
-  role: true,
-  createdAt: true,
-  updatedAt: true,
-  user: { select: { email: true, nickname: true, status: true } },
-} as const;
+const GRANT_SELECT = ['userId', 'role', 'createdAt', 'updatedAt'] as const;
 
 /**
  * Owner of the `admin_users` table — the admin console writes RBAC grants here.
@@ -80,19 +78,24 @@ export class AdminAdminsService {
     private readonly auditLog: AuditLogService,
   ) {}
 
+  private grants() {
+    return this.prisma.orm.AdminUser.select(...GRANT_SELECT).include(
+      'user',
+      (user) => user.select('email', 'nickname', 'status'),
+    );
+  }
+
   async list(): Promise<{ items: AdminAdminSummaryDto[]; total: number }> {
-    const rows = await this.prisma.adminUser.findMany({
-      select: GRANT_SELECT,
-      orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
-    });
+    const rows = await this.grants()
+      .orderBy([(row) => row.createdAt.asc(), (row) => row.userId.asc()])
+      .all();
     return { items: rows.map(toSummary), total: rows.length };
   }
 
   async getRole(userId: string): Promise<AdminRole | null> {
-    const grant = await this.prisma.adminUser.findUnique({
-      where: { userId },
-      select: { role: true },
-    });
+    const grant = await this.prisma.orm.AdminUser.where({ userId })
+      .select('role')
+      .first();
     return grant?.role ?? null;
   }
 
@@ -101,10 +104,7 @@ export class AdminAdminsService {
   }
 
   async getOne(userId: string): Promise<AdminAdminSummaryDto | null> {
-    const row = await this.prisma.adminUser.findUnique({
-      where: { userId },
-      select: GRANT_SELECT,
-    });
+    const row = await this.grants().where({ userId }).first();
     return row === null ? null : toSummary(row);
   }
 
@@ -116,16 +116,17 @@ export class AdminAdminsService {
   ): Promise<AdminRoleSetOutcome> {
     if (actorUserId === targetUserId) return { status: 'self' };
 
-    const target = await this.prisma.user.findFirst({
-      where: { id: targetUserId, status: { not: UserStatus.deleted } },
-      select: { id: true },
-    });
+    const target = await this.prisma.orm.User.where({ id: targetUserId })
+      .where((user) => user.status.neq(UserStatus.deleted))
+      .select('id')
+      .first();
     if (target === null) return { status: 'user_not_found' };
 
-    const existing = await this.prisma.adminUser.findUnique({
-      where: { userId: targetUserId },
-      select: { role: true },
-    });
+    const existing = await this.prisma.orm.AdminUser.where({
+      userId: targetUserId,
+    })
+      .select('role')
+      .first();
 
     if (existing?.role === AdminRole.SUPER_ADMIN && role !== AdminRole.SUPER_ADMIN) {
       if (await this.isLastSuperAdmin(targetUserId)) {
@@ -133,8 +134,8 @@ export class AdminAdminsService {
       }
     }
 
-    await this.prisma.adminUser.upsert({
-      where: { userId: targetUserId },
+    await this.prisma.orm.AdminUser.upsert({
+      conflictOn: ['userId'],
       create: { userId: targetUserId, role },
       update: { role },
     });
@@ -160,10 +161,11 @@ export class AdminAdminsService {
   ): Promise<AdminRemoveOutcome> {
     if (actorUserId === targetUserId) return 'self';
 
-    const existing = await this.prisma.adminUser.findUnique({
-      where: { userId: targetUserId },
-      select: { role: true },
-    });
+    const existing = await this.prisma.orm.AdminUser.where({
+      userId: targetUserId,
+    })
+      .select('role')
+      .first();
     if (existing === null) return 'not_found';
 
     if (
@@ -173,7 +175,9 @@ export class AdminAdminsService {
       return 'last_super_admin';
     }
 
-    await this.prisma.adminUser.delete({ where: { userId: targetUserId } });
+    await this.prisma.orm.AdminUser.where({
+      userId: targetUserId,
+    }).deleteAndCount();
     await unwrapResult(
       this.auditLog.log({
         userId: actorUserId,
@@ -187,9 +191,11 @@ export class AdminAdminsService {
   }
 
   private async isLastSuperAdmin(userId: string): Promise<boolean> {
-    const others = await this.prisma.adminUser.count({
-      where: { role: AdminRole.SUPER_ADMIN, userId: { not: userId } },
-    });
-    return others === 0;
+    const others = await this.prisma.orm.AdminUser.where((admin) =>
+      admin.userId.neq(userId),
+    )
+      .where({ role: AdminRole.SUPER_ADMIN })
+      .aggregate((agg) => ({ n: agg.count() }));
+    return others.n === 0;
   }
 }

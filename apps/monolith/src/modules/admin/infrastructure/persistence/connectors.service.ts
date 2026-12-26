@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
+import type {
+  ConnectorCredential,
+  User,
+  UserConnector,
+} from '../../../../prisma/contract-types.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import { ConnectorService } from '../../../connectors/index.js';
@@ -12,23 +17,10 @@ import type {
   AdminConnectorSummaryDto,
 } from '../../adapters/http/dto/connectors.js';
 
-type ConnectorListRow = {
-  id: string;
-  userId: string;
-  slug: string;
-  displayName: string;
-  transport: string;
-  url: string;
-  authMode: string;
-  enabled: boolean;
-  lastStatus: string;
-  lastError: string | null;
-  lastProbedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-  user: { email: string | null } | null;
-  credential: { connectorId: string } | null;
-  _count: { tools: number };
+type ConnectorListRow = UserConnector & {
+  user: Pick<User, 'email'> | null;
+  credential: Pick<ConnectorCredential, 'connectorId'> | null;
+  tools: number;
 };
 
 @Injectable()
@@ -42,38 +34,34 @@ export class AdminConnectorsService {
   async list(
     query: AdminConnectorListQueryDto,
   ): Promise<AdminConnectorListResponseDto> {
-    const where = this.buildWhere(query);
-    const [rows, total] = await Promise.all([
-      this.prisma.userConnector.findMany({
-        where,
-        orderBy: { updatedAt: 'desc' },
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-        include: {
-          user: { select: { email: true } },
-          credential: { select: { connectorId: true } },
-          _count: { select: { tools: true } },
-        },
-      }),
-      this.prisma.userConnector.count({ where }),
+    const filtered = this.filtered(query);
+    const [rows, counted] = await Promise.all([
+      filtered
+        .include('user', (user) => user.select('email'))
+        .include('credential', (credential) =>
+          credential.select('connectorId'),
+        )
+        .include('tools', (tools) => tools.count())
+        .orderBy((row) => row.updatedAt.desc())
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      filtered.aggregate((agg) => ({ n: agg.count() })),
     ]);
     return {
       items: rows.map((row) => this.toSummary(row)),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
   }
 
   async get(id: string): Promise<AdminConnectorSummaryDto | null> {
-    const row = await this.prisma.userConnector.findUnique({
-      where: { id },
-      include: {
-        user: { select: { email: true } },
-        credential: { select: { connectorId: true } },
-        _count: { select: { tools: true } },
-      },
-    });
+    const row = await this.prisma.orm.UserConnector.where({ id })
+      .include('user', (user) => user.select('email'))
+      .include('credential', (credential) => credential.select('connectorId'))
+      .include('tools', (tools) => tools.count())
+      .first();
     return row == null ? null : this.toSummary(row);
   }
 
@@ -169,10 +157,9 @@ export class AdminConnectorsService {
   private async requireOwned(
     id: string,
   ): Promise<{ userId: string; slug: string }> {
-    const row = await this.prisma.userConnector.findUnique({
-      where: { id },
-      select: { userId: true, slug: true },
-    });
+    const row = await this.prisma.orm.UserConnector.where({ id })
+      .select('userId', 'slug')
+      .first();
     if (row == null) {
       throw new NotFoundException({
         code: 'RESOURCE_NOT_FOUND',
@@ -182,24 +169,29 @@ export class AdminConnectorsService {
     return row;
   }
 
-  private buildWhere(
-    query: AdminConnectorListQueryDto,
-  ): Prisma.UserConnectorWhereInput {
-    return {
-      ...(query.userId === undefined ? {} : { userId: query.userId }),
-      ...(query.status === undefined ? {} : { lastStatus: query.status }),
-      ...(query.enabled === undefined ? {} : { enabled: query.enabled }),
-      ...(query.q === undefined
-        ? {}
-        : {
-            OR: [
-              { slug: { contains: query.q, mode: 'insensitive' } },
-              { displayName: { contains: query.q, mode: 'insensitive' } },
-              { url: { contains: query.q, mode: 'insensitive' } },
-              { user: { email: { contains: query.q, mode: 'insensitive' } } },
-            ],
-          }),
-    };
+  private filtered(query: AdminConnectorListQueryDto) {
+    let collection = this.prisma.orm.UserConnector;
+    if (query.userId !== undefined) {
+      collection = collection.where({ userId: query.userId });
+    }
+    if (query.status !== undefined) {
+      collection = collection.where({ lastStatus: query.status });
+    }
+    if (query.enabled !== undefined) {
+      collection = collection.where({ enabled: query.enabled });
+    }
+    if (query.q !== undefined) {
+      const pattern = `%${query.q}%`;
+      collection = collection.where((row) =>
+        or(
+          row.slug.ilike(pattern),
+          row.displayName.ilike(pattern),
+          row.url.ilike(pattern),
+          row.user.some((user) => user.email.ilike(pattern)),
+        ),
+      );
+    }
+    return collection;
   }
 
   private toSummary(row: ConnectorListRow): AdminConnectorSummaryDto {
@@ -217,7 +209,7 @@ export class AdminConnectorsService {
       lastError: row.lastError,
       lastProbedAt: row.lastProbedAt?.toISOString() ?? null,
       hasCredential: row.credential != null,
-      toolCount: row._count.tools,
+      toolCount: row.tools,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

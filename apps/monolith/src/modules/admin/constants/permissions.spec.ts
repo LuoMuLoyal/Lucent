@@ -1,4 +1,4 @@
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../prisma/contract-types.js';
 import {
   QUEUE_NAME_LIST,
   queueReadPermission,

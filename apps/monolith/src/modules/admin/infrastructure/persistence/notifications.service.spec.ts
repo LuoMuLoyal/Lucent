@@ -7,21 +7,42 @@ import type {
 } from '../../../notifications/index.js';
 import { AdminNotificationsService } from './notifications.service.js';
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    orderBy: vi.fn(),
+    offset: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+    aggregate: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.offset.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  return collection;
+}
+
 describe('AdminNotificationsService', () => {
   function buildService() {
-    const user = { findMany: vi.fn() };
-    const adminNotificationBatch = { create: vi.fn().mockResolvedValue({ id: 'b1' }) };
-    const adminPushDelivery = {
-      create: vi.fn().mockResolvedValue({ id: 'd1' }),
-      findMany: vi.fn(),
-      count: vi.fn(),
-      findUnique: vi.fn(),
-      update: vi.fn(),
-    };
+    const user = buildCollection();
+    const adminNotificationBatch = buildCollection();
+    adminNotificationBatch.create.mockResolvedValue({ id: 'b1' });
+    const adminPushDelivery = buildCollection();
+    adminPushDelivery.create.mockResolvedValue({ id: 'd1' });
     const prisma = {
-      user,
-      adminNotificationBatch,
-      adminPushDelivery,
+      orm: {
+        User: user,
+        AdminNotificationBatch: adminNotificationBatch,
+        AdminPushDelivery: adminPushDelivery,
+      },
     } as unknown as PrismaService;
     const notifications = { create: vi.fn() };
     const pushDelivery = { sendToUser: vi.fn() };
@@ -54,7 +75,7 @@ describe('AdminNotificationsService', () => {
   it('creates an in-app system announcement and audits the broadcast', async () => {
     const { service, user, notifications, pushDelivery, audit } =
       buildService();
-    user.findMany.mockResolvedValue([{ id: 'u1' }]);
+    user.all.mockResolvedValue([{ id: 'u1' }]);
     notifications.create.mockReturnValue(okAsync({ id: 'n1' }));
 
     const result = await service.send('actor-1', base);
@@ -82,7 +103,7 @@ describe('AdminNotificationsService', () => {
 
   it('rejects the whole batch when a recipient is missing', async () => {
     const { service, user, notifications } = buildService();
-    user.findMany.mockResolvedValue([]);
+    user.all.mockResolvedValue([]);
 
     await expect(service.send('actor-1', base)).rejects.toMatchObject({
       status: 404,
@@ -92,7 +113,7 @@ describe('AdminNotificationsService', () => {
 
   it('keeps processing after one in-app write fails', async () => {
     const { service, user, notifications } = buildService();
-    user.findMany.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }]);
+    user.all.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }]);
     notifications.create
       .mockReturnValueOnce(errAsync({ code: 'INTERNAL' }))
       .mockReturnValueOnce(okAsync({ id: 'n2' }));
@@ -111,7 +132,7 @@ describe('AdminNotificationsService', () => {
 
   it('distinguishes unconfigured push from a failed push', async () => {
     const { service, user, notifications, pushDelivery } = buildService();
-    user.findMany.mockResolvedValue([{ id: 'u1' }]);
+    user.all.mockResolvedValue([{ id: 'u1' }]);
     notifications.create.mockReturnValue(okAsync({ id: 'n1' }));
     pushDelivery.sendToUser
       .mockResolvedValueOnce({
@@ -139,27 +160,27 @@ describe('AdminNotificationsService', () => {
   it('records one push delivery per recipient with the push outcome', async () => {
     const { service, user, notifications, pushDelivery, adminPushDelivery } =
       buildService();
-    user.findMany.mockResolvedValue([{ id: 'u1' }]);
+    user.all.mockResolvedValue([{ id: 'u1' }]);
     notifications.create.mockReturnValue(okAsync({ id: 'n1' }));
     pushDelivery.sendToUser.mockResolvedValue({ sent: false, errorMessage: 'boom' });
 
     await service.send('actor-1', { ...base, push: true });
 
-    expect(adminPushDelivery.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
+    expect(adminPushDelivery.create).toHaveBeenCalledWith(
+      expect.objectContaining({
         batchId: 'b1',
         userId: 'u1',
         notificationId: 'n1',
         status: 'failed',
         errorMessage: 'boom',
       }),
-    });
+    );
   });
 
   describe('push delivery retry', () => {
     it('retries a failed delivery and increments attempts', async () => {
       const { service, pushDelivery, adminPushDelivery, audit } = buildService();
-      adminPushDelivery.findUnique.mockResolvedValue({
+      adminPushDelivery.first.mockResolvedValue({
         id: 'd1',
         batchId: 'b1',
         userId: 'u1',
@@ -167,7 +188,7 @@ describe('AdminNotificationsService', () => {
         errorMessage: 'boom',
         batch: { title: 'Maintenance', content: 'Restart', action: null },
       });
-      adminPushDelivery.update.mockResolvedValue({
+      adminPushDelivery.updateFirst.mockResolvedValue({
         id: 'd1',
         status: 'sent',
         attempts: 2,
@@ -182,14 +203,23 @@ describe('AdminNotificationsService', () => {
         body: 'Restart',
         data: { action: 'system_announcement' },
       });
-      expect(adminPushDelivery.update).toHaveBeenCalledWith({
-        where: { id: 'd1' },
-        data: expect.objectContaining({
+      expect(adminPushDelivery.where).toHaveBeenCalledWith({ id: 'd1' });
+      const update = adminPushDelivery.updateFirst.mock.calls[0]?.[0] as (
+        row: { attempts: number },
+        helpers: { fns: { raw: vi.Mock } },
+      ) => Record<string, unknown>;
+      const raw = vi.fn(() => ({
+        returns: vi.fn(() => ({ increment: true })),
+      }));
+      const data = update({ attempts: 1 }, { fns: { raw } });
+      expect(raw).toHaveBeenCalled();
+      expect(data).toEqual(
+        expect.objectContaining({
           status: 'sent',
-          attempts: { increment: 1 },
+          attempts: { increment: true },
           errorMessage: null,
         }),
-      });
+      );
       expect(result).toEqual({
         id: 'd1',
         status: 'sent',
@@ -208,7 +238,7 @@ describe('AdminNotificationsService', () => {
     it('refuses to retry sent or not-configured deliveries', async () => {
       const { service, pushDelivery, adminPushDelivery } = buildService();
       for (const status of ['sent', 'not_configured', 'skipped']) {
-        adminPushDelivery.findUnique.mockResolvedValue({
+        adminPushDelivery.first.mockResolvedValue({
           id: 'd1',
           batchId: 'b1',
           userId: 'u1',
@@ -224,7 +254,7 @@ describe('AdminNotificationsService', () => {
 
     it('returns 404 for an unknown delivery', async () => {
       const { service, adminPushDelivery } = buildService();
-      adminPushDelivery.findUnique.mockResolvedValue(null);
+      adminPushDelivery.first.mockResolvedValue(null);
       await expect(service.retryDelivery('actor-1', 'missing')).rejects.toMatchObject({
         status: 404,
       });
@@ -232,7 +262,7 @@ describe('AdminNotificationsService', () => {
 
     it('lists deliveries with the joined user email and batch title', async () => {
       const { service, adminPushDelivery } = buildService();
-      adminPushDelivery.findMany.mockResolvedValue([
+      adminPushDelivery.all.mockResolvedValue([
         {
           id: 'd1',
           batchId: 'b1',
@@ -247,7 +277,7 @@ describe('AdminNotificationsService', () => {
           batch: { title: 'Maintenance' },
         },
       ]);
-      adminPushDelivery.count.mockResolvedValue(1);
+      adminPushDelivery.aggregate.mockResolvedValue({ n: 1 });
 
       const result = await service.listDeliveries({
         page: 1,
@@ -255,9 +285,9 @@ describe('AdminNotificationsService', () => {
         status: 'failed',
       });
 
-      expect(adminPushDelivery.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { status: 'failed' } }),
-      );
+      expect(adminPushDelivery.where).toHaveBeenCalledWith({
+        status: 'failed',
+      });
       expect(result).toMatchObject({
         total: 1,
         page: 1,

@@ -114,30 +114,28 @@ export class AdminOpsService {
 
   async knowledgeImportsSummary(): Promise<AdminKnowledgeImportsSummaryDto> {
     const [grouped, recent] = await Promise.all([
-      this.prisma.drugSourceImport.groupBy({
-        by: ['status'],
-        _count: { _all: true },
-      }),
-      this.prisma.drugSourceImport.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-        select: {
-          id: true,
-          sourceKey: true,
-          sourceName: true,
-          status: true,
-          importedRowCount: true,
-          rejectedRowCount: true,
-          createdAt: true,
-        },
-      }),
+      this.prisma.orm.DrugSourceImport.groupBy('status').aggregate((agg) => ({
+        n: agg.count(),
+      })),
+      this.prisma.orm.DrugSourceImport.select(
+        'id',
+        'sourceKey',
+        'sourceName',
+        'status',
+        'importedRowCount',
+        'rejectedRowCount',
+        'createdAt',
+      )
+        .orderBy((row) => row.createdAt.desc())
+        .limit(20)
+        .all(),
     ]);
 
     const byStatus: Record<string, number> = {};
     let total = 0;
     for (const row of grouped) {
-      byStatus[row.status] = row._count._all;
-      total += row._count._all;
+      byStatus[row.status] = row.n;
+      total += row.n;
     }
 
     return {
@@ -160,14 +158,11 @@ export class AdminOpsService {
     actorUserId: string,
     exportRequestId: string,
   ): Promise<AdminExportRetryResponseDto> {
-    const row = await this.prisma.exportRequest.findUnique({
-      where: { id: exportRequestId },
-      select: {
-        id: true,
-        userId: true,
-        status: true,
-      },
-    });
+    const row = await this.prisma.orm.ExportRequest.where({
+      id: exportRequestId,
+    })
+      .select('id', 'userId', 'status')
+      .first();
     if (row == null) {
       throw new NotFoundException({
         code: 'RESOURCE_NOT_FOUND',
@@ -181,17 +176,14 @@ export class AdminOpsService {
       });
     }
 
-    await this.prisma.exportRequest.update({
-      where: { id: row.id },
-      data: {
-        status: 'pending',
-        errorMessage: null,
-        completedAt: null,
-        downloadUrl: null,
-        objectKey: null,
-        fileName: null,
-        fileSizeBytes: null,
-      },
+    await this.prisma.orm.ExportRequest.where({ id: row.id }).updateAndCount({
+      status: 'pending',
+      errorMessage: null,
+      completedAt: null,
+      downloadUrl: null,
+      objectKey: null,
+      fileName: null,
+      fileSizeBytes: null,
     });
 
     const queue = this.exportQueue();
@@ -303,32 +295,32 @@ export class AdminOpsService {
     limit: number | undefined,
   ): Promise<Array<{ text: string; fileSource: string }>> {
     if (workspace === 'qa') {
-      const rows = await this.prisma.medicalQaChunk.findMany({
-        where: { safetyLabel: { not: 'blocked' } },
-        orderBy: { qaId: 'asc' },
-        ...(limit === undefined ? {} : { take: limit }),
-        select: { qaId: true, question: true, answer: true },
-      });
+      let chunks = this.prisma.orm.MedicalQaChunk.where((row) =>
+        row.safetyLabel.neq('blocked'),
+      ).orderBy((row) => row.qaId.asc());
+      if (limit !== undefined) {
+        chunks = chunks.limit(limit);
+      }
+      const rows = await chunks
+        .select('qaId', 'question', 'answer')
+        .all();
       return rows.map((row) => ({
         text: `问：${row.question}\n答：${row.answer}`,
         fileSource: `qa:${row.qaId}:0`,
       }));
     }
 
-    const rows = await this.prisma.medicineLeafletChunk.findMany({
-      orderBy: [
-        { leafletId: 'asc' },
-        { sourceField: 'asc' },
-        { chunkIndex: 'asc' },
-      ],
-      ...(limit === undefined ? {} : { take: limit }),
-      select: {
-        leafletId: true,
-        sourceField: true,
-        chunkText: true,
-        chunkIndex: true,
-      },
-    });
+    let chunks = this.prisma.orm.MedicineLeafletChunk.orderBy([
+      (row) => row.leafletId.asc(),
+      (row) => row.sourceField.asc(),
+      (row) => row.chunkIndex.asc(),
+    ]);
+    if (limit !== undefined) {
+      chunks = chunks.limit(limit);
+    }
+    const rows = await chunks
+      .select('leafletId', 'sourceField', 'chunkText', 'chunkIndex')
+      .all();
     return rows.map((row) => ({
       text: row.chunkText,
       fileSource: `leaflet:${row.leafletId}:${row.sourceField}:${String(row.chunkIndex)}`,

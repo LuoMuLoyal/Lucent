@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminRole } from '#generated/prisma/client.js';
+import type { AdminRole } from '../../../../prisma/contract-types.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import {
   ADMIN_ROLE_PERMISSIONS,
@@ -12,10 +12,9 @@ export class AdminAccessService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getRole(userId: string): Promise<AdminRole | null> {
-    const admin = await this.prisma.adminUser.findUnique({
-      where: { userId },
-      select: { role: true },
-    });
+    const admin = await this.prisma.orm.AdminUser.where({ userId })
+      .select('role')
+      .first();
     return admin?.role ?? null;
   }
 
@@ -27,16 +26,13 @@ export class AdminAccessService {
    *   means data was written out of band.
    */
   async getIdentity(userId: string) {
-    const admin = await this.prisma.adminUser.findUnique({
-      where: { userId },
-      select: {
-        role: true,
-        user: {
-          select: { id: true, email: true, nickname: true, avatar: true },
-        },
-      },
-    });
-    if (admin === null || admin.user.email === null) {
+    const admin = await this.prisma.orm.AdminUser.where({ userId })
+      .select('role')
+      .include('user', (user) =>
+        user.select('id', 'email', 'nickname', 'avatar'),
+      )
+      .first();
+    if (admin === null || admin.user == null || admin.user.email === null) {
       return null;
     }
 

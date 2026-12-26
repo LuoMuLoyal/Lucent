@@ -1,20 +1,33 @@
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../../prisma/contract-types.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 import { AdminAccessService } from './access.service.js';
 
+function buildAdminUsers() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    first: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  return collection;
+}
+
 describe('AdminAccessService', () => {
-  const findUnique = vi.fn();
+  let adminUsers: ReturnType<typeof buildAdminUsers>;
   let service: AdminAccessService;
 
   beforeEach(() => {
-    findUnique.mockReset();
+    adminUsers = buildAdminUsers();
     service = new AdminAccessService({
-      adminUser: { findUnique },
+      orm: { AdminUser: adminUsers },
     } as unknown as PrismaService);
   });
 
   it('returns the current admin identity with server-derived permissions', async () => {
-    findUnique.mockResolvedValue({
+    adminUsers.first.mockResolvedValue({
       role: AdminRole.EDITOR,
       user: {
         id: 'user-1',
@@ -32,19 +45,16 @@ describe('AdminAccessService', () => {
       role: AdminRole.EDITOR,
       permissions: ['content:read', 'content:write'],
     });
-    expect(findUnique).toHaveBeenCalledWith({
-      where: { userId: 'user-1' },
-      select: {
-        role: true,
-        user: {
-          select: { id: true, email: true, nickname: true, avatar: true },
-        },
-      },
-    });
+    expect(adminUsers.where).toHaveBeenCalledWith({ userId: 'user-1' });
+    expect(adminUsers.select).toHaveBeenCalledWith('role');
+    expect(adminUsers.include).toHaveBeenCalledWith(
+      'user',
+      expect.any(Function),
+    );
   });
 
   it('returns null if the admin role was revoked', async () => {
-    findUnique.mockResolvedValue(null);
+    adminUsers.first.mockResolvedValue(null);
 
     await expect(service.getIdentity('user-1')).resolves.toBeNull();
   });

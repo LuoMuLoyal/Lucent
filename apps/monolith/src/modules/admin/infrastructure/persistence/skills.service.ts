@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
@@ -33,30 +33,28 @@ export class AdminSkillsService {
   ) {}
 
   async list(query: AdminSkillListQueryDto): Promise<AdminSkillListResponseDto> {
-    const where = this.buildWhere(query);
-    const [rows, total] = await Promise.all([
-      this.prisma.userSkill.findMany({
-        where,
-        orderBy: { updatedAt: 'desc' },
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-        include: { user: { select: { email: true } } },
-      }),
-      this.prisma.userSkill.count({ where }),
+    const filtered = this.filtered(query);
+    const [rows, counted] = await Promise.all([
+      filtered
+        .include('user', (user) => user.select('email'))
+        .orderBy((row) => row.updatedAt.desc())
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      filtered.aggregate((agg) => ({ n: agg.count() })),
     ]);
     return {
       items: rows.map((row) => this.toSummary(row)),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
   }
 
   async get(id: string): Promise<AdminSkillSummaryDto | null> {
-    const row = await this.prisma.userSkill.findUnique({
-      where: { id },
-      include: { user: { select: { email: true } } },
-    });
+    const row = await this.prisma.orm.UserSkill.where({ id })
+      .include('user', (user) => user.select('email'))
+      .first();
     return row == null ? null : this.toSummary(row);
   }
 
@@ -115,10 +113,9 @@ export class AdminSkillsService {
   private async requireOwned(
     id: string,
   ): Promise<{ userId: string; slug: string }> {
-    const row = await this.prisma.userSkill.findUnique({
-      where: { id },
-      select: { userId: true, slug: true },
-    });
+    const row = await this.prisma.orm.UserSkill.where({ id })
+      .select('userId', 'slug')
+      .first();
     if (row == null) {
       throw new NotFoundException({
         code: 'RESOURCE_NOT_FOUND',
@@ -128,23 +125,26 @@ export class AdminSkillsService {
     return row;
   }
 
-  private buildWhere(
-    query: AdminSkillListQueryDto,
-  ): Prisma.UserSkillWhereInput {
-    return {
-      ...(query.userId === undefined ? {} : { userId: query.userId }),
-      ...(query.enabled === undefined ? {} : { enabled: query.enabled }),
-      ...(query.q === undefined
-        ? {}
-        : {
-            OR: [
-              { slug: { contains: query.q, mode: 'insensitive' } },
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { description: { contains: query.q, mode: 'insensitive' } },
-              { user: { email: { contains: query.q, mode: 'insensitive' } } },
-            ],
-          }),
-    };
+  private filtered(query: AdminSkillListQueryDto) {
+    let collection = this.prisma.orm.UserSkill;
+    if (query.userId !== undefined) {
+      collection = collection.where({ userId: query.userId });
+    }
+    if (query.enabled !== undefined) {
+      collection = collection.where({ enabled: query.enabled });
+    }
+    if (query.q !== undefined) {
+      const pattern = `%${query.q}%`;
+      collection = collection.where((row) =>
+        or(
+          row.slug.ilike(pattern),
+          row.name.ilike(pattern),
+          row.description.ilike(pattern),
+          row.user.some((user) => user.email.ilike(pattern)),
+        ),
+      );
+    }
+    return collection;
   }
 
   private toSummary(row: SkillListRow): AdminSkillSummaryDto {
