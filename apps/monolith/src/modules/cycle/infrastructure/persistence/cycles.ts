@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
-import { normalizeSymptoms, type CycleType } from '../../domain/cycle/cycle.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+} from '../../../../prisma/index.js';
+import type {
+  CycleEvent,
+  CycleType,
+} from '../../../../prisma/contract-types.js';
+import { normalizeSymptoms } from '../../domain/cycle/cycle.js';
 import {
   Cycles,
   type CycleData,
@@ -11,19 +18,6 @@ import {
   type CycleWrite,
 } from '../../domain/cycle/events.js';
 
-interface CycleRow {
-  id: string;
-  userId: string;
-  date: Date;
-  type: string;
-  flow: string | null;
-  symptoms: Prisma.JsonValue;
-  predicted: boolean;
-  uncertain: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 @Injectable()
 export class PrismaCycles extends Cycles {
   constructor(private readonly prisma: PrismaService) {
@@ -31,39 +25,35 @@ export class PrismaCycles extends Cycles {
   }
 
   async list(query: CycleListQuery): Promise<CycleListResult> {
-    const where: Prisma.CycleEventWhereInput = {
-      userId: query.userId,
-      date: { gte: query.from, lte: query.to },
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.cycleEvent.findMany({
-        where,
-        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-        take: query.limit,
-      }),
-      this.prisma.cycleEvent.count({ where }),
+    const from = dateOnlyToDb(query.from);
+    const to = dateOnlyToDb(query.to);
+    const events = this.prisma.orm.CycleEvent.where({ userId: query.userId })
+      .where((row) => row.date.gte(from))
+      .where((row) => row.date.lte(to));
+    const [rows, counted] = await Promise.all([
+      events
+        .orderBy([(row) => row.date.asc(), (row) => row.createdAt.asc()])
+        .limit(query.limit)
+        .all(),
+      events.aggregate((agg) => ({ n: agg.count() })),
     ]);
-    return { items: rows.map(toCycleData), total };
+    return { items: rows.map(toCycleData), total: counted.n };
   }
 
   async find(userId: string, id: string): Promise<CycleData | null> {
-    const row = await this.prisma.cycleEvent.findFirst({
-      where: { id, userId },
-    });
+    const row = await this.prisma.orm.CycleEvent.where({ id, userId }).first();
     return row == null ? null : toCycleData(row);
   }
 
   async create(userId: string, input: CycleWrite): Promise<CycleData> {
-    const row = await this.prisma.cycleEvent.create({
-      data: {
-        userId,
-        date: input.date,
-        type: input.type,
-        flow: input.flow,
-        symptoms: input.symptoms,
-        predicted: input.predicted,
-        uncertain: input.uncertain,
-      },
+    const row = await this.prisma.orm.CycleEvent.create({
+      userId,
+      date: dateOnlyToDb(input.date),
+      type: input.type,
+      flow: input.flow,
+      symptoms: input.symptoms,
+      predicted: input.predicted,
+      uncertain: input.uncertain,
     });
     return toCycleData(row);
   }
@@ -73,35 +63,43 @@ export class PrismaCycles extends Cycles {
     id: string,
     patch: CyclePatch,
   ): Promise<CycleData | null> {
-    const data: Prisma.CycleEventUpdateManyMutationInput = {};
-    if (patch.date !== undefined) data.date = patch.date;
+    const data: {
+      date?: string;
+      type?: CycleType;
+      flow?: string | null;
+      symptoms?: string[];
+      predicted?: boolean;
+      uncertain?: boolean;
+    } = {};
+    if (patch.date !== undefined) data.date = dateOnlyToDb(patch.date);
     if (patch.type !== undefined) data.type = patch.type;
     if (patch.flow !== undefined) data.flow = patch.flow;
     if (patch.symptoms !== undefined) data.symptoms = patch.symptoms;
     if (patch.predicted !== undefined) data.predicted = patch.predicted;
     if (patch.uncertain !== undefined) data.uncertain = patch.uncertain;
-    const { count } = await this.prisma.cycleEvent.updateMany({
-      where: { id, userId },
-      data,
-    });
-    if (count === 0) return null;
+    const updated = await this.prisma.orm.CycleEvent.where({
+      id,
+      userId,
+    }).updateAndCount(data);
+    if (updated === 0) return null;
     return this.find(userId, id);
   }
 
   async delete(userId: string, id: string): Promise<boolean> {
-    const { count } = await this.prisma.cycleEvent.deleteMany({
-      where: { id, userId },
-    });
-    return count > 0;
+    const deleted = await this.prisma.orm.CycleEvent.where({
+      id,
+      userId,
+    }).deleteAndCount();
+    return deleted > 0;
   }
 }
 
-function toCycleData(row: CycleRow): CycleData {
+function toCycleData(row: CycleEvent): CycleData {
   return {
     id: row.id,
     userId: row.userId,
-    date: row.date,
-    type: row.type as CycleType,
+    date: dateOnlyFromDb(row.date),
+    type: row.type,
     flow: row.flow,
     symptoms: normalizeSymptoms(row.symptoms),
     predicted: row.predicted,
