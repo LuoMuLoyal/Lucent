@@ -25,12 +25,15 @@ export function IdeShell({
   skipHref,
   children,
   filetree,
+  swarm = false,
 }: {
   workspace: string
   nav: string
   skipHref: string
   children: ReactNode
   filetree?: ReactNode
+  /** Mount the landing-only cursor/reveal overlay over the editor pane. */
+  swarm?: boolean
 }) {
   const { t } = useTranslation('site')
   /* The page id decides both the active rail row and which project the page
@@ -58,13 +61,32 @@ export function IdeShell({
   useEffect(() => {
     void import('@/lib/client/main')
   }, [])
+  useEffect(() => {
+    if (!swarm) return
+    let dispose: (() => void) | undefined
+    let cancelled = false
+    void import('@/lib/client/swarmCursors')
+      .then(({ mountSwarmCursors }) => {
+        if (cancelled) return
+        const root = document.querySelector<HTMLElement>('.window[data-swarm]')
+        if (!root) return
+        dispose = mountSwarmCursors(root)
+      })
+      .catch((error: unknown) => {
+        console.warn('[swarm-cursors] failed to load', error)
+      })
+    return () => {
+      cancelled = true
+      dispose?.()
+    }
+  }, [swarm])
   return (
     <>
       <IconSprite />
 
     <a className="skip-link" href={skipHref}>{t('home.skip')}</a>
 
-    <div className="window">
+    <div className="window" data-swarm={swarm ? 'true' : undefined}>
     	{/* ══ Title bar ══ */}
     	<header className="titlebar">
     		<span className="wordmark-logo" aria-hidden="true"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M452.4 207.7m-95.3 0a95.3 95.3 0 1 0 190.6 0 95.3 95.3 0 1 0-190.6 0Z" fill="#D0E2FE" /><path d="M122.4 753.2C166.1 500 280.8 407.4 416.5 368.5c170-45.5 319.1-12.6 461.5-80 86.2-40.7 83.4 32.5 81.3 43.7-20 170-111.6 330-302.6 406.8-207.9 82.6-414.1-71.6-562.6 170a7.5 7.5 0 0 1-5.7 2.8H70a6.3 6.3 0 0 1-5-2.8 6.1 6.1 0 0 1-0.7-5.7A795.6 795.6 0 0 1 304.8 620a1160 1160 0 0 1 330.7-163.6c10-2.8 5.7-18.5-4.2-17.1a978.1 978.1 0 0 0-268.5 99.1 800 800 0 0 0-240 214.8" fill="#3F86FF" /><path d="M768 512m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z" fill="#FFFFFF" /></svg></span>

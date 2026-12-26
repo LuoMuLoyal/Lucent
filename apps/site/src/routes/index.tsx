@@ -53,7 +53,7 @@ function Home() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
 
   return (
-<IdeShell workspace="site" nav="landing" skipHref="#readme" filetree={railFiles.map((file, index) => {
+<IdeShell swarm workspace="site" nav="landing" skipHref="#readme" filetree={railFiles.map((file, index) => {
   const active = railEntryIsCurrent(railFiles, pathname, index)
   return (
     <a

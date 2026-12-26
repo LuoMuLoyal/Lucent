@@ -32,6 +32,8 @@
  * 5. `blog` — the index, the post header and the prose rules.
  * 6. `docs` — the few rules docs add on top of the blog's, so it must follow.
  * 7. `extensions` — the `/extensions/` intro page.
+ * 8. `personal` — the personal album route.
+ * 9. `swarm` — the landing-only cursor reveal overlay.
  */
 @import './styles/theme.css';
 @import './styles/tokens.css';
@@ -41,3 +43,4 @@
 @import './styles/docs.css';
 @import './styles/extensions.css';
 @import './styles/personal.css';
+@import './styles/swarm.css';

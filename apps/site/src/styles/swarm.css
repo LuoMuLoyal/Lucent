@@ -1,0 +1,386 @@
+/*
+ * Landing reveal overlay (`.swarm-layer`).
+ *
+ * Mounted only on `/` by `IdeShell` when `swarm` is set; see
+ * `src/lib/client/swarmCursors.ts` for the choreography. Everything here is
+ * inert: the layer is `aria-hidden` and `pointer-events: none`, and every
+ * colour comes from the shared theme tokens so light and dark stay in sync.
+ */
+
+.window[data-swarm] {
+	--swarm-on: #ffffff;
+	--swarm-outline: #ffffff;
+	--swarm-paper: var(--container-workspace-bg);
+	--swarm-blue: #2563eb;
+	--swarm-violet: #7c3aed;
+	--swarm-green: #15803d;
+	--swarm-amber: #b45309;
+	--swarm-rose: #be123c;
+	--swarm-cyan: #0e7490;
+	--swarm-guide: #e11d48;
+}
+
+.dark .window[data-swarm] {
+	--swarm-on: #071018;
+	--swarm-blue: #6cb6ff;
+	--swarm-violet: #c4a1ff;
+	--swarm-green: #6ee7a0;
+	--swarm-amber: #ffd166;
+	--swarm-rose: #ff8fa3;
+	--swarm-cyan: #67d8e8;
+	--swarm-guide: #ff6b8a;
+}
+
+.window[data-swarm] .editor {
+	position: relative;
+}
+
+.swarm-layer {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	pointer-events: none;
+	user-select: none;
+	z-index: 6;
+	contain: layout paint;
+}
+
+.swarm-layer .swarm-shapes,
+.swarm-layer .swarm-caret-layer,
+.swarm-layer .swarm-hands {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.swarm-layer .swarm-ink {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+/* ── Cursors ───────────────────────────────────────────────────────────── */
+
+.swarm-layer .swarm-hand {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 20px;
+	height: 20px;
+	pointer-events: none;
+	will-change: transform;
+	--swarm-hand: var(--swarm-blue);
+	--swarm-hot-x: 2.75px;
+	--swarm-hot-y: 2.75px;
+}
+
+.swarm-layer .swarm-hand.is-ambient {
+	opacity: 0;
+	transition: opacity 260ms ease;
+}
+
+.swarm-layer .swarm-hand.is-ambient.is-visible {
+	opacity: 1;
+}
+
+.swarm-layer .swarm-hand.swarm-color-blue {
+	--swarm-hand: var(--swarm-blue);
+}
+
+.swarm-layer .swarm-hand.swarm-color-violet {
+	--swarm-hand: var(--swarm-violet);
+}
+
+.swarm-layer .swarm-hand.swarm-color-green {
+	--swarm-hand: var(--swarm-green);
+}
+
+.swarm-layer .swarm-hand.swarm-color-amber {
+	--swarm-hand: var(--swarm-amber);
+}
+
+.swarm-layer .swarm-hand.swarm-color-rose {
+	--swarm-hand: var(--swarm-rose);
+}
+
+.swarm-layer .swarm-hand.swarm-color-cyan {
+	--swarm-hand: var(--swarm-cyan);
+}
+
+.swarm-layer .swarm-hand-icon {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 20px;
+	height: 20px;
+	transform-origin: var(--swarm-hot-x) var(--swarm-hot-y);
+	filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.32));
+	transition: scale 90ms ease;
+}
+
+.swarm-layer .swarm-hand.is-down .swarm-hand-icon {
+	scale: 0.88;
+}
+
+.swarm-layer .swarm-hand-icon svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+	overflow: visible;
+}
+
+.swarm-layer .swarm-icon-body {
+	fill: var(--swarm-hand);
+	stroke: var(--swarm-outline);
+	stroke-width: 1.35;
+	stroke-linejoin: round;
+	paint-order: stroke fill;
+}
+
+.swarm-layer .swarm-icon-rim {
+	fill: none;
+	stroke: var(--swarm-outline);
+	stroke-width: 3.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.swarm-layer .swarm-icon-ink {
+	fill: none;
+	stroke: var(--swarm-hand);
+	stroke-width: 1.55;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.swarm-layer .swarm-icon-detail {
+	fill: none;
+	stroke: var(--swarm-outline);
+	stroke-width: 1.05;
+	stroke-linecap: round;
+	opacity: 0.85;
+}
+
+.swarm-layer .swarm-hand-tag {
+	position: absolute;
+	left: 15px;
+	top: 14px;
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 3px 7px 7px 7px;
+	background: var(--swarm-hand);
+	color: var(--swarm-on);
+	font-family: var(--font-mono);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.2px;
+	white-space: nowrap;
+	box-shadow:
+		0 2px 6px rgb(0 0 0 / 0.22),
+		0 0 0 1px color-mix(in srgb, var(--swarm-outline) 72%, transparent);
+	rotate: var(--swarm-tilt, 0deg);
+	transform-origin: 0 0;
+	transition: translate 90ms ease;
+}
+
+.swarm-layer .swarm-hand.is-down .swarm-hand-tag {
+	translate: 0 1px;
+}
+
+.swarm-layer .swarm-hand[data-tool="cross"] .swarm-hand-tag,
+.swarm-layer .swarm-hand[data-tool="ibeam"] .swarm-hand-tag {
+	left: 12px;
+	top: 12px;
+	border-radius: 3px 7px 7px 7px;
+}
+
+.swarm-layer .swarm-hand[data-tool="pen"] .swarm-hand-tag {
+	left: 13px;
+	top: -12px;
+	border-radius: 7px 7px 7px 3px;
+}
+
+/* ── Selection frame ───────────────────────────────────────────────────── */
+
+.swarm-layer .swarm-frame {
+	position: absolute;
+	pointer-events: none;
+	border: 1.5px solid var(--swarm-shape);
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--swarm-shape) 8%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--swarm-paper) 35%, transparent);
+	opacity: 1;
+	transition: opacity 480ms ease;
+	will-change: width, height, opacity;
+}
+
+.swarm-layer .swarm-frame.is-leaving {
+	opacity: 0;
+}
+
+.swarm-layer .swarm-frame-handle {
+	position: absolute;
+	width: 7px;
+	height: 7px;
+	background: var(--swarm-paper);
+	border: 1.5px solid var(--swarm-shape);
+	border-radius: 1px;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.swarm-layer .swarm-frame-handle.tl {
+	left: -4.5px;
+	top: -4.5px;
+}
+
+.swarm-layer .swarm-frame-handle.tr {
+	right: -4.5px;
+	top: -4.5px;
+}
+
+.swarm-layer .swarm-frame-handle.bl {
+	left: -4.5px;
+	bottom: -4.5px;
+}
+
+.swarm-layer .swarm-frame-handle.br {
+	right: -4.5px;
+	bottom: -4.5px;
+}
+
+.swarm-layer .swarm-size-badge {
+	position: absolute;
+	right: -1px;
+	bottom: -23px;
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 3px;
+	background: var(--swarm-shape);
+	color: var(--swarm-on);
+	font-family: var(--font-mono);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+}
+
+/* ── Ruler guides ──────────────────────────────────────────────────────── */
+
+.swarm-layer .swarm-guide {
+	position: absolute;
+	pointer-events: none;
+	background: var(--swarm-guide);
+	opacity: 0.82;
+	transition: opacity 420ms ease;
+	will-change: width, height, opacity;
+}
+
+.swarm-layer .swarm-guide.is-vertical {
+	width: 1px;
+}
+
+.swarm-layer .swarm-guide.is-horizontal {
+	height: 1px;
+}
+
+.swarm-layer .swarm-guide::after {
+	content: "";
+	position: absolute;
+	width: 6px;
+	height: 6px;
+	background: var(--swarm-paper);
+	border: 1.2px solid var(--swarm-guide);
+	border-radius: 50%;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+.swarm-layer .swarm-guide.is-vertical::after {
+	left: -2.5px;
+	bottom: -3px;
+}
+
+.swarm-layer .swarm-guide.is-horizontal::after {
+	right: -3px;
+	top: -2.5px;
+}
+
+.swarm-layer .swarm-guide.is-leaving {
+	opacity: 0;
+}
+
+/* ── Pen ink ───────────────────────────────────────────────────────────── */
+
+.swarm-layer .swarm-ink-group {
+	--swarm-shape: var(--swarm-rose);
+	opacity: 1;
+	transition: opacity 420ms ease;
+}
+
+.swarm-layer .swarm-ink-group.is-leaving {
+	opacity: 0;
+}
+
+.swarm-layer .swarm-ink-path {
+	fill: none;
+	stroke: var(--swarm-shape);
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.12));
+}
+
+.swarm-layer .swarm-ink-anchor {
+	fill: var(--swarm-paper);
+	stroke: var(--swarm-shape);
+	stroke-width: 1.5;
+}
+
+/* ── Typing caret ──────────────────────────────────────────────────────── */
+
+.swarm-layer .swarm-caret {
+	position: absolute;
+	width: 2px;
+	border-radius: 1px;
+	background: var(--swarm-shape);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--swarm-paper) 55%, transparent);
+	animation: swarm-caret-blink 900ms steps(1) infinite;
+}
+
+@keyframes swarm-caret-blink {
+	0%,
+	55% {
+		opacity: 1;
+	}
+
+	56%,
+	100% {
+		opacity: 0.2;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.swarm-layer {
+		display: none !important;
+	}
+
+	.swarm-layer .swarm-hand.is-ambient,
+	.swarm-layer .swarm-frame,
+	.swarm-layer .swarm-guide,
+	.swarm-layer .swarm-ink-group,
+	.swarm-layer .swarm-caret {
+		transition: none;
+		animation: none;
+	}
+}
