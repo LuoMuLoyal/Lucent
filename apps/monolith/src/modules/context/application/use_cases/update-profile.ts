@@ -1,20 +1,23 @@
 import { normalizeNullableText, now } from '../../../../common/index.js';
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { toJsonValue } from '../../../../prisma/index.js';
 import {
   fromPromise,
   okAsync,
   type DomainFailure,
   type ResultAsync,
 } from '../../../../common/result/index.js';
-import { UserContextRepositoryPort } from '../ports/context-repository.js';
+import {
+  UserContextRepositoryPort,
+  type UserProfileWrite,
+} from '../ports/context-repository.js';
 import type { UpdateContextProfileDto } from '../ports/update-profile.js';
 import { UserContextOwnership } from '../../application/use_cases/ownership.js';
 import { UserContextMapper } from '../read_models/mapper.js';
 
 interface ProfileWriteData {
-  createData: Prisma.UserProfileUncheckedCreateInput;
-  updateData: Prisma.UserProfileUpdateInput;
+  createData: UserProfileWrite;
+  updateData: UserProfileWrite;
 }
 
 @Injectable()
@@ -52,8 +55,8 @@ export class UpdateProfile {
     userId: string,
     dto: UpdateContextProfileDto,
   ): Promise<ProfileWriteData> {
-    const updateData: Prisma.UserProfileUpdateInput = {};
-    const createData: Prisma.UserProfileUncheckedCreateInput = { userId };
+    const updateData: UserProfileWrite = {};
+    const createData: UserProfileWrite = { userId };
 
     if (dto.locale !== undefined) {
       const locale = normalizeNullableText(dto.locale);
@@ -113,10 +116,7 @@ export class UpdateProfile {
       const existing = await this.repository.findProfileByUserId(userId, {
         extras: true,
       });
-      const currentExtras: Record<string, unknown> =
-        existing?.extras != null
-          ? (existing.extras as Record<string, unknown>)
-          : {};
+      const currentExtras = jsonObject(existing?.extras);
 
       if (dto.weightKg !== undefined) {
         if (dto.weightKg === null) {
@@ -136,12 +136,23 @@ export class UpdateProfile {
 
       const mergedExtras =
         Object.keys(currentExtras).length > 0
-          ? (currentExtras as Prisma.InputJsonObject)
-          : Prisma.DbNull;
+          ? toJsonValue(currentExtras)
+          : null;
       updateData.extras = mergedExtras;
       createData.extras = mergedExtras;
     }
 
     return { createData, updateData };
   }
+}
+
+function jsonObject(value: unknown): Record<string, unknown> {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  const result: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    result[key] = entry;
+  }
+  return result;
 }

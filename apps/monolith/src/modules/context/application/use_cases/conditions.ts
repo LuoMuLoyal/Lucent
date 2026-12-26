@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import { UserContextRepositoryPort } from '../ports/context-repository.js';
+import {
+  UserContextRepositoryPort,
+  type UserConditionUpdate,
+} from '../ports/context-repository.js';
 import { normalizeNullableText, now } from '../../../../common/index.js';
 import type {
   DomainFailure,
@@ -25,16 +27,15 @@ export class ConditionUseCases {
     dto: CreateContextConditionDto,
   ): ResultAsync<void, DomainFailure> {
     return this.ownershipService.ensureActiveUserExists(userId).andThen(() => {
-      const createData: Prisma.UserConditionCreateInput = {
-        user: { connect: { id: userId } },
+      return this.repository.createCondition({
+        userId,
         label: dto.label.trim(),
         diagnosedAt: this.mapperService.dateOnlyStringToUtcDate(
           dto.diagnosedAt ?? null,
         ),
         note: normalizeNullableText(dto.note),
-      };
-      if (dto.status !== undefined) createData.status = dto.status;
-      return this.repository.createCondition(createData);
+        ...(dto.status !== undefined ? { status: dto.status } : {}),
+      });
     });
   }
 
@@ -46,7 +47,7 @@ export class ConditionUseCases {
     return this.ownershipService
       .ensureConditionOwnedByUser(userId, conditionId)
       .andThen(() => {
-        const data: Prisma.UserConditionUpdateInput = {};
+        const data: UserConditionUpdate = {};
         if (dto.label !== undefined) data.label = dto.label.trim();
         if (dto.status !== undefined) data.status = dto.status;
         if (dto.diagnosedAt !== undefined)

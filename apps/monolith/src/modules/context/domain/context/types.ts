@@ -1,4 +1,10 @@
-import type { Prisma } from '#generated/prisma/client.js';
+import type {
+  User,
+  UserAllergy,
+  UserCondition,
+  UserCurrentMedicine,
+  UserProfile,
+} from '../../../../prisma/contract-types.js';
 
 export const CORE_PROFILE_FIELDS = [
   'birthDate',
@@ -22,22 +28,30 @@ export const DIETARY_PREFERENCE_VALUES = [
 
 export type DietaryPreference = (typeof DIETARY_PREFERENCE_VALUES)[number];
 
-export const userContextInclude = {
-  profile: true,
-  allergies: {
-    where: { isActive: true },
-    orderBy: { updatedAt: 'desc' as const },
-  },
-  conditions: {
-    orderBy: { updatedAt: 'desc' as const },
-  },
-  // Both active and stopped rows are loaded in one query; the read mapper
-  // splits them into `currentMedicines` / `archivedMedicines` by isCurrent.
-  currentMedicines: {
-    orderBy: { updatedAt: 'desc' as const },
-  },
-} satisfies Prisma.UserInclude;
+/** Date-only columns stay `Date` after the persistence boundary conversion. */
+export type UserContextProfile = Omit<UserProfile, 'birthDate'> & {
+  birthDate: Date | null;
+};
 
-export type UserContextRecord = Prisma.UserGetPayload<{
-  include: typeof userContextInclude;
-}>;
+export type UserContextCondition = Omit<
+  UserCondition,
+  'diagnosedAt' | 'resolvedAt'
+> & {
+  diagnosedAt: Date | null;
+  resolvedAt: Date | null;
+};
+
+export type UserContextMedicine = Omit<
+  UserCurrentMedicine,
+  'startedAt' | 'endedAt'
+> & {
+  startedAt: Date | null;
+  endedAt: Date | null;
+};
+
+export type UserContextRecord = User & {
+  profile: UserContextProfile | null;
+  allergies: UserAllergy[];
+  conditions: UserContextCondition[];
+  currentMedicines: UserContextMedicine[];
+};

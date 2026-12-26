@@ -12,7 +12,7 @@ import {
   UserAllergySeverity,
   UserConditionStatus,
   UserStatus,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import {
   okAsync,
   type DomainFailure,
@@ -839,7 +839,7 @@ describe('UserContextService', () => {
     );
 
     expect(repository.createCondition).toHaveBeenCalledWith({
-      user: { connect: { id: mockUserBase.id } },
+      userId: mockUserBase.id,
       label: 'Asthma',
       status: UserConditionStatus.active,
       diagnosedAt: new Date('2024-02-01T00:00:00.000Z'),

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, UserAllergySeverity } from '#generated/prisma/client.js';
-import { UserContextRepositoryPort } from '../ports/context-repository.js';
+import { UserAllergySeverity } from '../../../../prisma/contract-types.js';
+import {
+  UserContextRepositoryPort,
+  type UserAllergyUpdate,
+} from '../ports/context-repository.js';
 import { normalizeNullableText } from '../../../../common/index.js';
 import type {
   DomainFailure,
@@ -43,7 +46,7 @@ export class AllergyUseCases {
     return this.ownershipService
       .ensureAllergyOwnedByUser(userId, allergyId)
       .andThen(() => {
-        const data: Prisma.UserAllergyUpdateInput = {};
+        const data: UserAllergyUpdate = {};
         if (dto.kind !== undefined) data.kind = dto.kind;
         if (dto.label !== undefined) data.label = dto.label.trim();
         if (dto.reaction !== undefined)

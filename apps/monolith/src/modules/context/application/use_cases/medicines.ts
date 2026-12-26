@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { MedicineSource, Prisma } from '#generated/prisma/client.js';
-import { UserContextRepositoryPort } from '../ports/context-repository.js';
+import { MedicineSource } from '../../../../prisma/contract-types.js';
+import {
+  UserContextRepositoryPort,
+  type UserCurrentMedicineUpdate,
+} from '../ports/context-repository.js';
 import { normalizeNullableText, now } from '../../../../common/index.js';
 import type {
   DomainFailure,
@@ -54,7 +57,7 @@ export class MedicineUseCases {
     return this.ownershipService
       .ensureCurrentMedicineOwnedByUser(userId, medicineId)
       .andThen(() => {
-        const data: Prisma.UserCurrentMedicineUpdateInput = {};
+        const data: UserCurrentMedicineUpdate = {};
         if (dto.source !== undefined) data.source = dto.source;
         if (dto.sourceRefId !== undefined)
           data.sourceRefId = normalizeNullableText(dto.sourceRefId);
