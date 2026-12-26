@@ -310,11 +310,9 @@ describe('Auth API (e2e)', () => {
       expect(data.user.email).toBe(email);
       expect(data.tokens.accessToken).toBeDefined();
 
-      const session = await ctx.prisma.userSession.findUnique({
-        where: {
-          refreshTokenHash: hashRefreshToken(data.tokens.refreshToken),
-        },
-      });
+      const session = await ctx.prisma.orm.UserSession.where({
+        refreshTokenHash: hashRefreshToken(data.tokens.refreshToken),
+      }).first();
       expect(session?.ipAddress).toBe(clientIp);
       expect(session?.userAgent).toBe(userAgent);
     });

@@ -319,12 +319,9 @@ describe('Cookie Session API (e2e)', () => {
       const newRefresh = cookiePair(rotated, 'lucent_refresh')!;
 
       // 把旧行的 rotatedAt 推到宽限窗口之外——模拟「token 被偷后过了一阵才重放」。
-      await ctx.prisma.userSession.updateMany({
-        where: {
-          refreshTokenHash: hashRefreshToken(oldRefresh.split('=')[1]!),
-        },
-        data: { rotatedAt: new Date(Date.now() - 5 * 60 * 1000) },
-      });
+      await ctx.prisma.orm.UserSession.where({
+        refreshTokenHash: hashRefreshToken(oldRefresh.split('=')[1]!),
+      }).updateAndCount({ rotatedAt: new Date(Date.now() - 5 * 60 * 1000) });
 
       await request(app.getHttpServer())
         .post(SESSION_REFRESH_PATH)
@@ -348,10 +345,11 @@ describe('Cookie Session API (e2e)', () => {
         .set('Cookie', cookiePair(registered, 'lucent_refresh')!)
         .expect(200);
 
-      const sessions = await ctx.prisma.userSession.findMany({
-        where: { user: { email } },
-        orderBy: { createdAt: 'asc' },
-      });
+      const sessions = await ctx.prisma.orm.UserSession.where((row) =>
+        row.user.some({ email }),
+      )
+        .orderBy((row) => row.createdAt.asc())
+        .all();
 
       // 两次签发 = 两行：一行已轮换（tombstone），一行活跃。
       expect(sessions).toHaveLength(2);
