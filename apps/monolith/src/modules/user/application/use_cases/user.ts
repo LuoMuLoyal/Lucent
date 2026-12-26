@@ -9,12 +9,17 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
-import type { Prisma, User } from '#generated/prisma/client.js';
+import type { User } from '../../../../prisma/contract-types.js';
 import type {
   DomainFailure,
   ResultAsync,
 } from '../../../../common/result/index.js';
-import { USER_REPOSITORY, type UserRepositoryPort } from '../ports/users.js';
+import {
+  USER_REPOSITORY,
+  type UserCreateInput,
+  type UserRepositoryPort,
+  type UserUpdateInput,
+} from '../ports/users.js';
 
 @Injectable()
 export class UserService {
@@ -36,21 +41,15 @@ export class UserService {
    * rather than an unhandled 500 — concurrent same-email registrations depend on
    * that distinction.
    */
-  create(data: Prisma.UserCreateInput): ResultAsync<User, DomainFailure> {
+  create(data: UserCreateInput): ResultAsync<User, DomainFailure> {
     return this.users.create(data);
   }
 
-  update(
-    id: string,
-    data: Prisma.UserUpdateInput,
-  ): ResultAsync<User, DomainFailure> {
+  update(id: string, data: UserUpdateInput): ResultAsync<User, DomainFailure> {
     return this.users.update(id, data);
   }
 
-  updateByEmail(
-    email: string,
-    data: Prisma.UserUpdateInput,
-  ): Promise<User | null> {
+  updateByEmail(email: string, data: UserUpdateInput): Promise<User | null> {
     return this.users.updateByEmail(email, data);
   }
 }
