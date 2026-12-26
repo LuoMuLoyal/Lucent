@@ -1,17 +1,73 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
-import { toInputJsonValue } from '../../../../common/index.js';
+import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
+import type { MedicineRiskCheckRecord } from '../../../../prisma/contract-types.js';
+import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
 import type {
   RiskAssessmentRecord,
   RiskAssessmentStore,
   RiskAssessmentTransaction,
 } from '../../domain/safety/risk-assessments.js';
 import type { RiskAssessment } from '../../domain/safety/risk-assessment.js';
+import type { MedicineRiskCheckResult } from '../../domain/services/risk-model.js';
 
 /** Prisma's `check_type` column is a free string; the domain narrows it. */
 function asCheckType(value: string): 'static' | 'llm' {
   return value === 'llm' ? 'llm' : 'static';
+}
+
+function isLucentTransaction(
+  tx: RiskAssessmentTransaction,
+): tx is LucentTransaction {
+  return tx != null && typeof tx === 'object' && 'orm' in tx;
+}
+
+function asRiskResult(
+  value: MedicineRiskCheckRecord['result'],
+): MedicineRiskCheckResult {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    return {
+      overallRiskLevel: 'safe',
+      overallRiskScore: 0,
+      currentMedicineCount: 0,
+      checkedMedicineCount: 0,
+      findings: [],
+      coverageIssues: [],
+      redFlags: [],
+    };
+  }
+  const record = value as Record<string, unknown>;
+  return {
+    overallRiskLevel:
+      record['overallRiskLevel'] === 'caution' ||
+      record['overallRiskLevel'] === 'risk' ||
+      record['overallRiskLevel'] === 'danger'
+        ? record['overallRiskLevel']
+        : 'safe',
+    overallRiskScore:
+      typeof record['overallRiskScore'] === 'number'
+        ? record['overallRiskScore']
+        : 0,
+    currentMedicineCount:
+      typeof record['currentMedicineCount'] === 'number'
+        ? record['currentMedicineCount']
+        : 0,
+    checkedMedicineCount:
+      typeof record['checkedMedicineCount'] === 'number'
+        ? record['checkedMedicineCount']
+        : 0,
+    findings: Array.isArray(record['findings'])
+      ? (record['findings'] as MedicineRiskCheckResult['findings'])
+      : [],
+    coverageIssues: Array.isArray(record['coverageIssues'])
+      ? (record['coverageIssues'] as MedicineRiskCheckResult['coverageIssues'])
+      : [],
+    redFlags: Array.isArray(record['redFlags'])
+      ? (record['redFlags'] as MedicineRiskCheckResult['redFlags'])
+      : [],
+    ...(typeof record['overallRecommendation'] === 'string'
+      ? { overallRecommendation: record['overallRecommendation'] }
+      : {}),
+  };
 }
 
 /**
@@ -31,7 +87,7 @@ function asCheckType(value: string): 'static' | 'llm' {
  * `save` accepts the caller's Prisma transaction client so an aggregate write
  * and an outbox append can share one transaction. The domain declares the
  * handle as opaque (`RiskAssessmentTransaction`); it is narrowed to
- * `Prisma.TransactionClient` right here, which keeps Prisma out of `domain/`.
+ * `LucentTransaction` right here, which keeps Prisma out of `domain/`.
  *
  * Upsert follows the table's `@@unique([userId, checkType])`: a user has at most
  * one static and one LLM assessment, so "save" means "replace the current one".
@@ -46,20 +102,17 @@ export class PrismaRiskAssessmentStore implements RiskAssessmentStore {
     assessment: RiskAssessment,
     tx?: RiskAssessmentTransaction,
   ): Promise<RiskAssessmentRecord> {
-    const client = (tx as Prisma.TransactionClient | undefined) ?? this.prisma;
+    const records = isLucentTransaction(tx)
+      ? tx.orm.public.MedicineRiskCheckRecord
+      : this.prisma.orm.MedicineRiskCheckRecord;
     const payload = {
-      result: toInputJsonValue(assessment.result),
+      result: toJsonValue(assessment.result),
       riskScore: assessment.riskScore,
       riskLevel: assessment.riskLevel,
     };
 
-    const row = await client.medicineRiskCheckRecord.upsert({
-      where: {
-        userId_checkType: {
-          userId: assessment.userId,
-          checkType: assessment.checkType,
-        },
-      },
+    const row = await records.upsert({
+      conflictOn: ['userId', 'checkType'],
       create: {
         userId: assessment.userId,
         checkType: assessment.checkType,
@@ -73,30 +126,19 @@ export class PrismaRiskAssessmentStore implements RiskAssessmentStore {
   }
 
   async findByUser(userId: string): Promise<RiskAssessmentRecord[]> {
-    const rows = await this.prisma.medicineRiskCheckRecord.findMany({
-      where: { userId },
-      orderBy: { updatedAt: 'desc' },
-    });
+    const rows = await this.prisma.orm.MedicineRiskCheckRecord.where({
+      userId,
+    })
+      .orderBy((row) => row.updatedAt.desc())
+      .all();
     return rows.map(toRecord);
   }
 }
 
-type RiskCheckRow = {
-  id: string;
-  result: unknown;
-  userId: string;
-  checkType: string;
-  riskScore: number;
-  riskLevel: string;
-  isStale: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-function toRecord(row: RiskCheckRow): RiskAssessmentRecord {
+function toRecord(row: MedicineRiskCheckRecord): RiskAssessmentRecord {
   return {
     id: row.id,
-    result: row.result as RiskAssessmentRecord['result'],
+    result: asRiskResult(row.result),
     userId: row.userId,
     checkType: asCheckType(row.checkType),
     riskScore: row.riskScore,
