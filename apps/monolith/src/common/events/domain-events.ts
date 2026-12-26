@@ -12,7 +12,7 @@
 
 // ─── Event names ───
 
-import type { RecordKind, EventKind } from '#generated/prisma/client.js';
+import type { RecordKind, EventKind } from '../../prisma/contract-types.js';
 import type { RiskLevel } from '../risk/risk-level.js';
 
 /** Emitted when a daily record is created, updated, or soft-deleted. */

@@ -38,30 +38,19 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
 import { DomainEventFanOutService } from './domain-events-fanout.service.js';
 import { activeTransaction } from './transaction-scope.js';
 import {
   OUTBOX_MAX_ATTEMPTS,
   OUTBOX_POLL_INTERVAL_MS,
 } from './outbox-tunings.js';
-import { PrismaService } from '../../prisma/index.js';
+import { PrismaService, toJsonValue } from '../../prisma/index.js';
+import type { DomainEvent } from '../../prisma/contract-types.js';
 
 /** How many unpublished rows a single publish cycle handles. */
 export const OUTBOX_BATCH_SIZE = 50;
 
-type OutboxRow = {
-  id: string;
-  event_name: string;
-  payload_version: number;
-  payload: Prisma.JsonValue;
-  occurred_at: Date;
-  attempts: number;
-  dispatched_at: Date | null;
-};
-
-/** Prisma's unique-constraint violation code. */
-const PRISMA_UNIQUE_VIOLATION = 'P2002';
+type OutboxRow = DomainEvent;
 
 export interface DomainEventAppendInput {
   /** Owning bounded context, e.g. `auth` or `medicines`. */
@@ -131,20 +120,19 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
    * loses the race with P2002 and falls back to the winner's row).
    */
   async append(input: DomainEventAppendInput): Promise<string> {
-    const client = activeTransaction() ?? this.prisma;
+    const events =
+      activeTransaction()?.orm.public.DomainEvent ??
+      this.prisma.orm.DomainEvent;
     const create = async (): Promise<string> => {
-      const row = await client.domainEvent.create({
-        data: {
-          context: input.context,
-          aggregateType: input.aggregateType,
-          aggregateId: input.aggregateId,
-          eventName: input.eventName,
-          payloadVersion: input.payloadVersion ?? 1,
-          payload: asJson(input.payload),
-          metadata: input.metadata ? asJson(input.metadata) : Prisma.DbNull,
-          ...(input.dedupeKey != null ? { dedupeKey: input.dedupeKey } : {}),
-        },
-        select: { id: true },
+      const row = await events.create({
+        context: input.context,
+        aggregateType: input.aggregateType,
+        aggregateId: input.aggregateId,
+        eventName: input.eventName,
+        payloadVersion: input.payloadVersion ?? 1,
+        payload: toJsonValue(input.payload),
+        metadata: input.metadata != null ? toJsonValue(input.metadata) : null,
+        ...(input.dedupeKey != null ? { dedupeKey: input.dedupeKey } : {}),
       });
       return row.id;
     };
@@ -153,10 +141,7 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
     if (dedupeKey == null) {
       return create();
     }
-    const existing = await client.domainEvent.findUnique({
-      where: { dedupeKey },
-      select: { id: true },
-    });
+    const existing = await events.where({ dedupeKey }).select('id').first();
     if (existing != null) {
       return existing.id;
     }
@@ -166,10 +151,7 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
       if (!isUniqueViolation(error)) {
         throw error;
       }
-      const winner = await client.domainEvent.findUnique({
-        where: { dedupeKey },
-        select: { id: true },
-      });
+      const winner = await events.where({ dedupeKey }).select('id').first();
       if (winner != null) {
         return winner.id;
       }
@@ -251,26 +233,23 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
     success: boolean;
     parked: boolean;
   } | null> {
-    const claimed = await this.prisma.$transaction(async (tx) => {
-      const [row] = await tx.$queryRaw<OutboxRow[]>(Prisma.sql`
-        SELECT id, event_name, payload, payload_version, occurred_at, attempts, dispatched_at
-        FROM "domain_events"
-        WHERE published_at IS NULL AND attempts < ${OUTBOX_MAX_ATTEMPTS}
-        ORDER BY occurred_at
-        LIMIT 1
-        FOR UPDATE SKIP LOCKED
-      `);
-      if (!row) {
+    const claimed = await this.prisma.db.transaction(async (tx) => {
+      const row = await tx.orm.public.DomainEvent.where({ publishedAt: null })
+        .where((event) => event.attempts.lt(OUTBOX_MAX_ATTEMPTS))
+        .orderBy((event) => event.occurredAt.asc())
+        .limit(1)
+        .forUpdate({ skipLocked: true })
+        .first();
+      if (row == null) {
         return null;
       }
       // Stamp `dispatchedAt` in the same transaction that claims the row. A
       // leased row is invisible to other pollers, so this is safe; and if the
       // fan-out below never happens, the next claim settles the row instead of
       // delivering it twice (at-most-once for a row that reached this point).
-      if (row.dispatched_at == null) {
-        await tx.domainEvent.update({
-          where: { id: row.id },
-          data: { dispatchedAt: new Date() },
+      if (row.dispatchedAt == null) {
+        await tx.orm.public.DomainEvent.where({ id: row.id }).updateAndCount({
+          dispatchedAt: new Date(),
         });
       }
       return row;
@@ -283,12 +262,12 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
     const parkedBefore = claimed.attempts + 1 >= OUTBOX_MAX_ATTEMPTS;
 
     // Phase 2: side effects, deliberately outside the transaction.
-    if (claimed.dispatched_at == null) {
+    if (claimed.dispatchedAt == null) {
       try {
         await this.fanOut(claimed);
       } catch (error) {
         this.logger.warn(
-          `Outbox delivery failed: ${claimed.event_name} (${claimed.id}), attempt ${String(
+          `Outbox delivery failed: ${claimed.eventName} (${claimed.id}), attempt ${String(
             claimed.attempts + 1,
           )}/${String(OUTBOX_MAX_ATTEMPTS)}: ${outboxErrorMessage(error)}`,
         );
@@ -297,9 +276,8 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    await this.prisma.domainEvent.update({
-      where: { id: claimed.id },
-      data: { publishedAt: new Date() },
+    await this.prisma.orm.DomainEvent.where({ id: claimed.id }).updateAndCount({
+      publishedAt: new Date(),
     });
     return { success: true, parked: false };
   }
@@ -311,9 +289,9 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
   private async fanOut(row: OutboxRow): Promise<void> {
     const outcome = await this.fanOutService.fanOut({
       id: row.id,
-      eventName: row.event_name,
-      payloadVersion: row.payload_version,
-      occurredAt: row.occurred_at,
+      eventName: row.eventName,
+      payloadVersion: row.payloadVersion,
+      occurredAt: row.occurredAt,
       payload: asPayloadObject(row.payload),
     });
     if (outcome.kind === 'failed') {
@@ -322,13 +300,12 @@ export class DomainEventOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async recordFailure(row: OutboxRow, error: unknown): Promise<void> {
-    await this.prisma.domainEvent.update({
-      where: { id: row.id },
-      data: {
-        attempts: { increment: 1 },
+    await this.prisma.orm.DomainEvent.where({ id: row.id }).updateAndCount(
+      (event, { fns }) => ({
+        attempts: fns.raw`${event.attempts} + 1`.returns('pg/int4@1'),
         lastError: outboxErrorMessage(error).slice(0, 2000),
-      },
-    });
+      }),
+    );
   }
 }
 
@@ -342,22 +319,26 @@ function outboxErrorMessage(error: unknown): string {
   return 'unknown error';
 }
 
-/** Ensures the column value is JSON-safe (prisma Json accepts plain objects). */
-function asJson(value: Record<string, unknown>): Prisma.InputJsonValue {
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-}
-
 /** Reads the stored JSON payload back as a plain object (never null/array). */
-function asPayloadObject(value: Prisma.JsonValue): Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value
-    : {};
+function asPayloadObject(
+  value: DomainEvent['payload'],
+): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  const payload: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    payload[key] = entry;
+  }
+  return payload;
 }
 
-/** True when `error` is Prisma's unique-constraint violation (P2002). */
+/** True when the insert lost a unique race (SQLSTATE 23505). */
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === PRISMA_UNIQUE_VIOLATION
-  );
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return code === '23505' || sqlState === '23505';
 }

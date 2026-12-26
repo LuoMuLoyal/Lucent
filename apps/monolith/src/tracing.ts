@@ -42,7 +42,6 @@ import { resourceFromAttributes } from '@opentelemetry/resources';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import type { SpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
-import { PrismaInstrumentation } from '@prisma/instrumentation';
 import { FilteringSpanProcessor } from './common/llm/tracing/filtering-span-processor.js';
 import { resolveTracesEndpoint } from './config/env/observability.endpoint.js';
 import { collectResourceAttributes } from './config/env/observability.resource.js';
@@ -147,14 +146,7 @@ if (enabled) {
     // `service.name` 与 `deployment.environment.name`）。不写死字面量——服务名要
     // 能被 `OTEL_SERVICE_NAME` 覆盖，版本号要是构建期注入的 git SHA。
     resource: resourceFromAttributes(collectResourceAttributes()),
-    // `PrismaInstrumentation` must be registered before the Prisma Client is
-    // first instantiated — this module is main.ts's first import, so that
-    // holds. Sampler selection stays with the OTel standard env vars
-    // (`OTEL_TRACES_SAMPLER`), which NodeSDK reads via `createSamplerFromEnv()`.
-    instrumentations: [
-      getNodeAutoInstrumentations(),
-      new PrismaInstrumentation(),
-    ],
+    instrumentations: [getNodeAutoInstrumentations()],
     spanProcessors,
   });
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Prisma } from '#generated/prisma/client.js';
-import { activeTransaction, runInTransaction } from './transaction-scope.js';
+import {
+  activeTransaction,
+  runInTransaction,
+  type LucentTransaction,
+} from './transaction-scope.js';
 
-const tx = { marker: 'tx' } as unknown as Prisma.TransactionClient;
+const tx = { marker: 'tx' } as unknown as LucentTransaction;
 
 describe('transaction scope (ADR-0025 E0)', () => {
   it('reports no transaction outside a scope', () => {
@@ -29,7 +32,7 @@ describe('transaction scope (ADR-0025 E0)', () => {
   });
 
   it('nests innermost-wins and restores the outer scope on exit', async () => {
-    const inner = { marker: 'inner' } as unknown as Prisma.TransactionClient;
+    const inner = { marker: 'inner' } as unknown as LucentTransaction;
 
     const result = await runInTransaction(tx, async () => {
       const before = activeTransaction();
@@ -45,7 +48,7 @@ describe('transaction scope (ADR-0025 E0)', () => {
   });
 
   it('keeps concurrent scopes isolated from each other', async () => {
-    const other = { marker: 'other' } as unknown as Prisma.TransactionClient;
+    const other = { marker: 'other' } as unknown as LucentTransaction;
 
     const [a, b] = await Promise.all([
       runInTransaction(tx, async () => {

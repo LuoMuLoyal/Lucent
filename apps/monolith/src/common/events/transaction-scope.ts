@@ -29,12 +29,17 @@
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { Prisma } from '#generated/prisma/client.js';
+import type { LucentDb } from '../../prisma/db.js';
 
-const storage = new AsyncLocalStorage<Prisma.TransactionClient>();
+/** Prisma 8 transaction handle. `tx.orm.public` matches `PrismaService.orm`. */
+export type LucentTransaction = Parameters<
+  Parameters<LucentDb['transaction']>[0]
+>[0];
+
+const storage = new AsyncLocalStorage<LucentTransaction>();
 
 /** The transaction active in this async context, if any. */
-export function activeTransaction(): Prisma.TransactionClient | null {
+export function activeTransaction(): LucentTransaction | null {
   return storage.getStore() ?? null;
 }
 
@@ -46,7 +51,7 @@ export function activeTransaction(): Prisma.TransactionClient | null {
  * exists.
  */
 export function runInTransaction<T>(
-  tx: Prisma.TransactionClient,
+  tx: LucentTransaction,
   fn: () => Promise<T>,
 ): Promise<T> {
   return storage.run(tx, fn);

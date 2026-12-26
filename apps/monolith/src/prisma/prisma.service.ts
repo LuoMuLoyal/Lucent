@@ -7,8 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Prisma, PrismaClient } from '#generated/prisma/client.js';
+import { Pool } from 'pg';
 import {
   DEFAULT_DATABASE_CONNECT_TIMEOUT_MS,
   DEFAULT_DATABASE_POOL_IDLE_TIMEOUT_MS,
@@ -18,43 +17,29 @@ import {
 import { EnvKey } from '../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../config/runtime/runtime-config.types.js';
-import { getActiveTraceId } from '../common/logger/trace-context.utils.js';
 import { MetricsService } from '../common/metrics/metrics.service.js';
-import { prismaQueryLabels } from './query-labels.js';
-import {
-  applySoftDeleteExtension,
-  type ExtendedPrismaClient,
-} from './prisma.extension.js';
+import { createLucentDb, type LucentDb } from './db.js';
+import { createQueryObserver } from './query-observer.js';
 
 /**
- * NestJS wrapper around the Prisma client with two architecture-level
- * enhancements (2026-07-17 architecture review, item 3):
+ * NestJS wrapper around the Prisma 8 PostgreSQL client.
  *
- * 1. **Soft-delete query variants** — the internal `_extended` client is
- *    created via `$extends` and exposes `nonDeleted` namespaces on the four
- *    models that carry a `deletedAt` column (User, userRecord,
- *    UserReminder, UserDoseLog).  Use
- *    `prisma.nonDeleted.user.findMany(...)` to automatically filter out
- *    soft-deleted rows without manually spreading `deletedAt: null`.
- *
- * 2. **Slow-query observability** — the `query` log level is emitted as an
- *    event; the `$on('query')` handler logs queries whose duration exceeds
- *    `SLOW_QUERY_THRESHOLD_MS` (default 500 ms) to Winston, including the
- *    SQL text (parameterised placeholders only — actual parameter values
- *    are never logged) and the current `traceId` for correlation.
- *
- * All existing model delegates (`this.user`, `this.userRecord`, etc.)
- * continue to work unchanged; the extension only adds new properties.
+ * The service owns one bounded `pg.Pool` and exposes the contract-typed
+ * `LucentDb` through {@link db} / {@link orm}. Slow-query logging and metrics
+ * run as Prisma 8 middleware on the same pool.
  */
 @Injectable()
-export class PrismaService
-  extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
-  private readonly _extended: ExtendedPrismaClient;
+export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly _logger = new Logger(PrismaService.name);
   private readonly _envSlowQueryThresholdMs: number;
   private readonly _configService: ConfigService;
+  private readonly _pool: Pool;
+  readonly db: LucentDb;
+
+  /** Prisma 8 ORM collections for the `public` namespace. */
+  get orm() {
+    return this.db.orm.public;
+  }
 
   constructor(
     configService: ConfigService,
@@ -87,93 +72,59 @@ export class PrismaService
       EnvKey.DATABASE_STATEMENT_TIMEOUT_MS,
       DEFAULT_DATABASE_STATEMENT_TIMEOUT_MS,
     );
-    const adapter = new PrismaPg({
-      connectionString,
-      max: readPositiveInt(
-        configService,
-        EnvKey.DATABASE_POOL_MAX,
-        DEFAULT_DATABASE_POOL_MAX,
-      ),
-      idleTimeoutMillis: readPositiveInt(
-        configService,
-        EnvKey.DATABASE_POOL_IDLE_TIMEOUT_MS,
-        DEFAULT_DATABASE_POOL_IDLE_TIMEOUT_MS,
-      ),
-      connectionTimeoutMillis: readPositiveInt(
-        configService,
-        EnvKey.DATABASE_CONNECT_TIMEOUT_MS,
-        DEFAULT_DATABASE_CONNECT_TIMEOUT_MS,
-      ),
-      // Applies to every statement on the connection, including the ones
-      // Prisma issues implicitly during transactions.
-      options: `-c statement_timeout=${String(statementTimeoutMs)}`,
-    });
-    super({
-      adapter,
-      log: [
-        'warn' as const,
-        'error' as const,
-        { emit: 'event' as const, level: 'query' as const },
-      ],
-    });
+    const poolMax = readPositiveInt(
+      configService,
+      EnvKey.DATABASE_POOL_MAX,
+      DEFAULT_DATABASE_POOL_MAX,
+    );
+    const idleTimeoutMillis = readPositiveInt(
+      configService,
+      EnvKey.DATABASE_POOL_IDLE_TIMEOUT_MS,
+      DEFAULT_DATABASE_POOL_IDLE_TIMEOUT_MS,
+    );
+    const connectionTimeoutMillis = readPositiveInt(
+      configService,
+      EnvKey.DATABASE_CONNECT_TIMEOUT_MS,
+      DEFAULT_DATABASE_CONNECT_TIMEOUT_MS,
+    );
+    const statementTimeoutOption = `-c statement_timeout=${String(statementTimeoutMs)}`;
 
     this._configService = configService;
     this._envSlowQueryThresholdMs = Number(
       configService.get<string>(EnvKey.SLOW_QUERY_THRESHOLD_MS),
     );
 
-    // ── Slow-query logging ──────────────────────────────────────────────
-    // Every query emits a `QueryEvent` with `duration` (ms).  Only queries
-    // above the threshold are forwarded to Winston to avoid log noise.
-    // The `query` field contains parameterised SQL (e.g. `SELECT ... WHERE
-    // id = $1`) — safe to log.  `params` is deliberately omitted.
-    // Cast needed: `extends PrismaClient` defaults `LogOpts` to `never`,
-    // making `$on<'query'>` not type-safe. At runtime, the `log` option
-    // includes `{ emit: 'event', level: 'query' }` so the event fires.
-    (
-      this.$on as unknown as (
-        event: 'query',
-        cb: (e: Prisma.QueryEvent) => void,
-      ) => void
-    )('query', (e) => {
-      // `e.duration` is wall-clock from send to receive, so it includes time the
-      // query spent queued behind a blocked event loop. Recording it as a
-      // histogram (rather than only as log lines) makes it queryable, and the
-      // event-loop lag next to it tells "database slow" from "process starved".
-      const labels = prismaQueryLabels(e.query);
-      this._metrics?.recordPrismaQuery(
-        labels.model,
-        labels.operation,
-        e.duration / 1000,
-      );
-
-      if (e.duration >= this.slowQueryThresholdMs) {
-        // pino-native argument order: metadata first, message second.
-        // The wording names the event-loop caveat on purpose: on 2026-11-28
-        // this line reported 10,714 "slow queries" averaging 28.9 s — all of
-        // them primary-key lookups queued behind a wedged main thread, which
-        // reads as "the database is slow" and sends readers the wrong way.
-        this._logger.warn(
-          {
-            durationMs: e.duration,
-            model: labels.model,
-            operation: labels.operation,
-            query: e.query,
-            target: e.target,
-            traceId: getActiveTraceId(),
-          },
-          'Prisma query exceeded threshold (duration includes event-loop queueing)',
-        );
-      }
+    this._pool = new Pool({
+      connectionString,
+      max: poolMax,
+      idleTimeoutMillis,
+      connectionTimeoutMillis,
+      options: statementTimeoutOption,
     });
-
-    // ── Extended client for soft-delete variants ───────────────────────
-    // `$extends` returns a lightweight wrapper over the same connection;
-    // it does NOT open a second pool.
-    this._extended = applySoftDeleteExtension(this);
+    this.db = createLucentDb({
+      pool: this._pool,
+      middleware: [
+        createQueryObserver({
+          logger: this._logger,
+          getThresholdMs: () => this.slowQueryThresholdMs,
+          ...(this._metrics !== undefined ? { metrics: this._metrics } : {}),
+        }),
+      ],
+      log: {
+        info: (message) => {
+          this._logger.log(message);
+        },
+        warn: (message) => {
+          this._logger.warn(message);
+        },
+        error: (message) => {
+          this._logger.error(message);
+        },
+      },
+    });
   }
 
-  /**  /**
+  /**
    * Slow-query threshold: the snapshot value when published, otherwise the
    * environment baseline. Read per query event, so a publish applies to the
    * next query without restarting the pool.
@@ -186,26 +137,6 @@ export class PrismaService
     );
   }
 
-  /**
-   * Soft-delete-aware query variants for models with `deletedAt`.
-   *
-   * Each property exposes the `nonDeleted` namespace added by the Prisma
-   * client extension.  For example:
-   * ```ts
-   * await prisma.nonDeleted.user.findMany({ where: { email } });
-   * // equivalent to:
-   * await prisma.user.findMany({ where: { email, deletedAt: null } });
-   * ```
-   */
-  get nonDeleted() {
-    return {
-      user: this._extended.user.nonDeleted,
-      userRecord: this._extended.userRecord.nonDeleted,
-      userReminder: this._extended.userReminder.nonDeleted,
-      userDoseLog: this._extended.userDoseLog.nonDeleted,
-    };
-  }
-
   async onModuleInit() {
     if (
       this._configService.get<string>(EnvKey.OPENAPI_EXPORT_SKIP_DB_CONNECT) ===
@@ -213,11 +144,12 @@ export class PrismaService
     ) {
       return;
     }
-    await this.$connect();
+    await this.db.connect();
   }
 
   async onModuleDestroy() {
-    await this.$disconnect();
+    await this.db.close();
+    await this._pool.end();
   }
 }
 
@@ -226,8 +158,7 @@ export class PrismaService
  *
  * A missing or malformed value here means the client was built outside the
  * validated config path (tests, scripts). The fallback matters: leaving the
- * pool unbounded is the one outcome that must never happen, and `undefined`
- * passed to `PrismaPg` silently means "no limit".
+ * pool unbounded is the one outcome that must never happen.
  */
 function readPositiveInt(
   configService: ConfigService,

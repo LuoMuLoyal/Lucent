@@ -3,18 +3,25 @@ import { PostgresExtensionProbeService } from './postgres-extension.probe.js';
 import type { PrismaService } from './prisma.service.js';
 
 describe('PostgresExtensionProbeService', () => {
-  const queryRaw = vi.fn();
+  const query = vi.fn();
   let service: PostgresExtensionProbeService;
 
   beforeEach(() => {
-    queryRaw.mockReset();
+    query.mockReset();
+    const chain = {
+      returnsRow: () => chain,
+      build: () => ({}),
+    };
     service = new PostgresExtensionProbeService({
-      $queryRaw: queryRaw,
+      db: {
+        raw: { sql: vi.fn(() => chain) },
+        query,
+      },
     } as unknown as PrismaService);
   });
 
   it('reports which of vector / pg_trgm / zhparser are installed', async () => {
-    queryRaw.mockResolvedValueOnce([
+    query.mockResolvedValueOnce([
       { extname: 'vector' },
       { extname: 'pg_trgm' },
     ]);
@@ -31,18 +38,18 @@ describe('PostgresExtensionProbeService', () => {
   });
 
   it('caches the probe until force refresh', async () => {
-    queryRaw.mockResolvedValue([{ extname: 'vector' }]);
+    query.mockResolvedValue([{ extname: 'vector' }]);
 
     await service.probe();
     await service.probe();
-    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(1);
 
     await service.probe({ force: true });
-    expect(queryRaw).toHaveBeenCalledTimes(2);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it('returns ok=false when the catalog query fails', async () => {
-    queryRaw.mockRejectedValueOnce(new Error('connection refused'));
+    query.mockRejectedValueOnce(new Error('connection refused'));
 
     const result = await service.probe();
 

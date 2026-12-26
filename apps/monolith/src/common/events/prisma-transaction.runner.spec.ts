@@ -1,15 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Prisma } from '#generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/index.js';
 import { PrismaTransactionRunner } from './prisma-transaction.runner.js';
-import { activeTransaction } from './transaction-scope.js';
+import {
+  activeTransaction,
+  type LucentTransaction,
+} from './transaction-scope.js';
 
 function makePrisma() {
-  const tx = { marker: 'tx' } as unknown as Prisma.TransactionClient;
+  const tx = { marker: 'tx' } as unknown as LucentTransaction;
   const prisma = {
-    $transaction: vi.fn(
-      (fn: (client: Prisma.TransactionClient) => Promise<unknown>) => fn(tx),
-    ),
+    db: {
+      transaction: vi.fn(
+        (fn: (client: LucentTransaction) => Promise<unknown>) => fn(tx),
+      ),
+    },
   } as unknown as PrismaService;
   return { prisma, tx };
 }
@@ -36,17 +40,15 @@ describe('PrismaTransactionRunner (ADR-0025 E0)', () => {
     expect(runner.inTransaction).toBe(false);
   });
 
-  it('forwards Prisma transaction options', async () => {
+  it('forwards Prisma transaction timeout', async () => {
     const { prisma } = makePrisma();
     const runner = new PrismaTransactionRunner(prisma);
 
     await runner.transaction(() => Promise.resolve(), {
-      maxWait: 5_000,
       timeout: 20_000,
     });
 
-    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-      maxWait: 5_000,
+    expect(prisma.db.transaction).toHaveBeenCalledWith(expect.any(Function), {
       timeout: 20_000,
     });
   });
@@ -67,7 +69,7 @@ describe('PrismaTransactionRunner (ADR-0025 E0)', () => {
     ).rejects.toThrow(/Nested transaction/);
 
     // The outer transaction was the only one opened.
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.db.transaction).toHaveBeenCalledTimes(1);
   });
 
   it('clears the ambient transaction when the callback throws', async () => {

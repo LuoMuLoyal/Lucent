@@ -125,11 +125,7 @@ export {
 export type { SealedSecret } from './helpers/infra/secret-box.js';
 export { makeShortHash } from './helpers/infra/hash.utils.js';
 export { shuffleArray, chunkArray } from './helpers/infra/array.utils.js';
-export {
-  toNullableInputJsonValue,
-  toInputJsonValue,
-  safeParseLlmJson,
-} from './helpers/format/json.utils.js';
+export { safeParseLlmJson } from './helpers/format/json.utils.js';
 export {
   truncate,
   generatePrefixedId,
