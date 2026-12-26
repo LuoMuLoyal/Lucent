@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/index.js';
+import { UserStatus } from '../../../prisma/contract-types.js';
 import { now } from '../../../common/index.js';
 import {
   DATA_RETENTION_CRON,
@@ -18,7 +19,7 @@ export { DATA_RETENTION_CRON };
  * - Raw product events older than 90 days (by `occurredAt`)
  * - Soft-deleted accounts past the 30-day retention window (permanent cascade delete)
  *
- * Uses `deleteMany` for bulk deletion. Errors are logged but do not
+ * Uses `deleteAndCount` for bulk deletion. Errors are logged but do not
  * prevent the next cleanup category from running.
  */
 @Injectable()
@@ -68,14 +69,19 @@ export class RetentionService {
     currentTime: Date,
     dryRun: boolean,
   ): Promise<number> {
-    const where = { expiresAt: { lt: currentTime } };
+    const rows = this.prisma.orm.UserSession.where((session) =>
+      session.expiresAt.lt(currentTime),
+    );
     try {
-      if (dryRun) return await this.prisma.userSession.count({ where });
-      const result = await this.prisma.userSession.deleteMany({ where });
-      if (result.count > 0) {
-        this.logger.log(`Deleted ${String(result.count)} expired session(s)`);
+      if (dryRun) {
+        const counted = await rows.aggregate((agg) => ({ n: agg.count() }));
+        return counted.n;
       }
-      return result.count;
+      const deleted = await rows.deleteAndCount();
+      if (deleted > 0) {
+        this.logger.log(`Deleted ${String(deleted)} expired session(s)`);
+      }
+      return deleted;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup expired sessions: ${error instanceof Error ? error.message : String(error)}`,
@@ -93,16 +99,21 @@ export class RetentionService {
     threshold.setUTCDate(
       threshold.getUTCDate() - FIXED_RETENTION_DAYS.readNotification,
     );
-    const where = { isRead: true, readAt: { lt: threshold } };
+    const rows = this.prisma.orm.UserNotification.where({ isRead: true }).where(
+      (notification) => notification.readAt.lt(threshold),
+    );
     try {
-      if (dryRun) return await this.prisma.userNotification.count({ where });
-      const result = await this.prisma.userNotification.deleteMany({ where });
-      if (result.count > 0) {
+      if (dryRun) {
+        const counted = await rows.aggregate((agg) => ({ n: agg.count() }));
+        return counted.n;
+      }
+      const deleted = await rows.deleteAndCount();
+      if (deleted > 0) {
         this.logger.log(
-          `Deleted ${String(result.count)} read notification(s) older than ${String(FIXED_RETENTION_DAYS.readNotification)} days`,
+          `Deleted ${String(deleted)} read notification(s) older than ${String(FIXED_RETENTION_DAYS.readNotification)} days`,
         );
       }
-      return result.count;
+      return deleted;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup old read notifications: ${error instanceof Error ? error.message : String(error)}`,
@@ -116,19 +127,21 @@ export class RetentionService {
     currentTime: Date,
     dryRun: boolean,
   ): Promise<number> {
-    const where = { expiresAt: { lt: currentTime } };
+    const rows = this.prisma.orm.UserSuggestionFeedback.where((feedback) =>
+      feedback.expiresAt.lt(currentTime),
+    );
     try {
-      if (dryRun)
-        return await this.prisma.userSuggestionFeedback.count({ where });
-      const result = await this.prisma.userSuggestionFeedback.deleteMany({
-        where,
-      });
-      if (result.count > 0) {
+      if (dryRun) {
+        const counted = await rows.aggregate((agg) => ({ n: agg.count() }));
+        return counted.n;
+      }
+      const deleted = await rows.deleteAndCount();
+      if (deleted > 0) {
         this.logger.log(
-          `Deleted ${String(result.count)} expired feedback suppression(s)`,
+          `Deleted ${String(deleted)} expired feedback suppression(s)`,
         );
       }
-      return result.count;
+      return deleted;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup expired feedback: ${error instanceof Error ? error.message : String(error)}`,
@@ -146,18 +159,21 @@ export class RetentionService {
     threshold.setUTCDate(
       threshold.getUTCDate() - FIXED_RETENTION_DAYS.rawProductEvent,
     );
-    const where = { occurredAt: { lt: threshold } };
+    const rows = this.prisma.orm.UserProductEventLog.where((event) =>
+      event.occurredAt.lt(threshold),
+    );
     try {
-      if (dryRun) return await this.prisma.userProductEventLog.count({ where });
-      const result = await this.prisma.userProductEventLog.deleteMany({
-        where,
-      });
-      if (result.count > 0) {
+      if (dryRun) {
+        const counted = await rows.aggregate((agg) => ({ n: agg.count() }));
+        return counted.n;
+      }
+      const deleted = await rows.deleteAndCount();
+      if (deleted > 0) {
         this.logger.log(
-          `Deleted ${String(result.count)} raw product event(s) older than ${String(FIXED_RETENTION_DAYS.rawProductEvent)} days`,
+          `Deleted ${String(deleted)} raw product event(s) older than ${String(FIXED_RETENTION_DAYS.rawProductEvent)} days`,
         );
       }
-      return result.count;
+      return deleted;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup expired product events: ${error instanceof Error ? error.message : String(error)}`,
@@ -175,22 +191,24 @@ export class RetentionService {
     threshold.setUTCDate(
       threshold.getUTCDate() - FIXED_RETENTION_DAYS.softDeletedAccount,
     );
-    const where = {
-      deletedAt: { lt: threshold },
-      status: 'deleted' as const,
-    };
+    const rows = this.prisma.orm.User.where({
+      status: UserStatus.deleted,
+    }).where((user) => user.deletedAt.lt(threshold));
     try {
-      if (dryRun) return await this.prisma.user.count({ where });
+      if (dryRun) {
+        const counted = await rows.aggregate((agg) => ({ n: agg.count() }));
+        return counted.n;
+      }
       // Delete directly with the same WHERE clause to avoid loading all
       // expired user IDs into memory and to avoid an oversized IN clause.
       // Prisma cascade deletes all related records via onDelete: Cascade.
-      const result = await this.prisma.user.deleteMany({ where });
-      if (result.count > 0) {
+      const deleted = await rows.deleteAndCount();
+      if (deleted > 0) {
         this.logger.log(
-          `Permanently deleted ${String(result.count)} soft-deleted account(s) past ${String(FIXED_RETENTION_DAYS.softDeletedAccount)}-day retention`,
+          `Permanently deleted ${String(deleted)} soft-deleted account(s) past ${String(FIXED_RETENTION_DAYS.softDeletedAccount)}-day retention`,
         );
       }
-      return result.count;
+      return deleted;
     } catch (error) {
       this.logger.error(
         `Failed to cleanup soft-deleted accounts: ${error instanceof Error ? error.message : String(error)}`,
