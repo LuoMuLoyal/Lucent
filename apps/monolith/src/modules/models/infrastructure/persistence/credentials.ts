@@ -15,6 +15,15 @@ import {
   type SealedBox,
 } from '../../domain/credential/credential.js';
 
+const UPSERT_ATTEMPTS = 3;
+
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return code === '23505' || sqlState === '23505';
+}
+
 const CREDENTIAL_KINDS = [
   'api_key',
   'oauth_tokens',
@@ -41,28 +50,39 @@ export class PrismaModelCredentials extends CredentialRepository {
   }
 
   async upsert(input: CredentialWrite): Promise<CredentialRecord> {
-    return this.prisma.db.transaction(async (tx) => {
-      const existing = await tx.orm.public.AssistantModelCredential.where({
+    let lastConflict: unknown;
+    for (let attempt = 0; attempt < UPSERT_ATTEMPTS; attempt += 1) {
+      const existing = await this.prisma.orm.AssistantModelCredential.where({
         connectionId: input.connectionId,
       }).first();
       if (existing == null) {
-        const created = await tx.orm.public.AssistantModelCredential.create({
-          connectionId: input.connectionId,
-          userId: input.userId,
-          cipher: asBytes(input.sealed.cipher),
-          iv: asBytes(input.sealed.iv),
-          tag: asBytes(input.sealed.tag),
-          kind: input.kind,
-          tokenType: input.tokenType,
-          scopes: [...input.scopes],
-          keyVersion: input.keyVersion,
-          version: 1,
-          expiresAt: input.expiresAt,
-          refreshedAt: input.refreshedAt,
-        });
-        return toRecord(created);
+        try {
+          const created = await this.prisma.orm.AssistantModelCredential.create(
+            {
+              connectionId: input.connectionId,
+              userId: input.userId,
+              cipher: asBytes(input.sealed.cipher),
+              iv: asBytes(input.sealed.iv),
+              tag: asBytes(input.sealed.tag),
+              kind: input.kind,
+              tokenType: input.tokenType,
+              scopes: [...input.scopes],
+              keyVersion: input.keyVersion,
+              version: 1,
+              expiresAt: input.expiresAt,
+              refreshedAt: input.refreshedAt,
+            },
+          );
+          return toRecord(created);
+        } catch (error) {
+          if (isUniqueViolation(error)) {
+            lastConflict = error;
+            continue;
+          }
+          throw error;
+        }
       }
-      const row = await tx.orm.public.AssistantModelCredential.where({
+      const row = await this.prisma.orm.AssistantModelCredential.where({
         connectionId: input.connectionId,
       }).updateFirst((credential, { fns }) => ({
         cipher: asBytes(input.sealed.cipher),
@@ -77,17 +97,18 @@ export class PrismaModelCredentials extends CredentialRepository {
         refreshedAt: input.refreshedAt,
         revokedAt: null,
       }));
-      if (row == null) {
-        throw new DomainFailureException(
-          createDomainFailure({
-            kind: 'not_found',
-            code: 'RESOURCE_NOT_FOUND',
-            detail: 'Model credential disappeared during update',
-          }),
-        );
+      if (row != null) {
+        return toRecord(row);
       }
-      return toRecord(row);
-    });
+    }
+    throw new DomainFailureException(
+      createDomainFailure({
+        kind: 'conflict',
+        code: 'RESOURCE_CONFLICT',
+        detail: 'Model credential upsert lost repeated concurrent creates.',
+        cause: lastConflict,
+      }),
+    );
   }
 
   async delete(userId: string, connectionId: string): Promise<boolean> {
