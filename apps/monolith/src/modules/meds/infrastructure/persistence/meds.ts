@@ -1,6 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { toInputJsonValue } from '../../../../common/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyFromDbOrNull,
+  dateOnlyToDb,
+  dateOnlyToDbOrNull,
+  PrismaService,
+  toJsonValue,
+} from '../../../../prisma/index.js';
+import type { MedStock, MedTaper } from '../../../../prisma/contract-types.js';
 import { parseTaperPhases } from '../../domain/meds/meds.js';
 import {
   Meds,
@@ -9,6 +16,16 @@ import {
   type TaperData,
   type TaperWrite,
 } from '../../domain/meds/med-store.js';
+
+function toStockData(row: MedStock): StockData {
+  return {
+    medId: row.medId,
+    stock: row.stock,
+    total: row.total,
+    refillAt: dateOnlyFromDbOrNull(row.refillAt),
+    updatedAt: row.updatedAt,
+  };
+}
 
 @Injectable()
 export class PrismaMeds extends Meds {
@@ -19,14 +36,8 @@ export class PrismaMeds extends Meds {
   }
 
   async listStock(userId: string): Promise<StockData[]> {
-    const rows = await this.prisma.medStock.findMany({ where: { userId } });
-    return rows.map((row) => ({
-      medId: row.medId,
-      stock: row.stock,
-      total: row.total,
-      refillAt: row.refillAt,
-      updatedAt: row.updatedAt,
-    }));
+    const rows = await this.prisma.orm.MedStock.where({ userId }).all();
+    return rows.map(toStockData);
   }
 
   async saveStock(
@@ -34,51 +45,32 @@ export class PrismaMeds extends Meds {
     medId: string,
     input: StockWrite,
   ): Promise<StockData> {
-    const row = await this.prisma.medStock.upsert({
-      where: { medId },
+    const row = await this.prisma.orm.MedStock.upsert({
+      conflictOn: ['medId'],
       create: {
         userId,
         medId,
         stock: input.stock,
         total: input.total,
-        refillAt: input.refillAt,
+        refillAt: dateOnlyToDbOrNull(input.refillAt),
       },
       update: {
         stock: input.stock,
         total: input.total,
-        refillAt: input.refillAt,
+        refillAt: dateOnlyToDbOrNull(input.refillAt),
       },
     });
-    return {
-      medId: row.medId,
-      stock: row.stock,
-      total: row.total,
-      refillAt: row.refillAt,
-      updatedAt: row.updatedAt,
-    };
+    return toStockData(row);
   }
 
   async deleteStock(userId: string, medId: string): Promise<void> {
-    await this.prisma.medStock.deleteMany({ where: { userId, medId } });
+    await this.prisma.orm.MedStock.where({ userId, medId }).deleteAndCount();
   }
 
   async findTaper(userId: string, medId: string): Promise<TaperData | null> {
-    const row = await this.prisma.medTaper.findFirst({
-      where: { userId, medId },
-    });
+    const row = await this.prisma.orm.MedTaper.where({ userId, medId }).first();
     if (row == null) return null;
-    const phases = parseTaperPhases(row.phases);
-    if (phases.length === 0) {
-      this.logger.warn(
-        `Stored taper phases for medicine ${medId} are invalid; returning empty`,
-      );
-    }
-    return {
-      medId: row.medId,
-      startsOn: row.startsOn,
-      phases,
-      updatedAt: row.updatedAt,
-    };
+    return this.toTaperData(row);
   }
 
   async saveTaper(
@@ -86,28 +78,45 @@ export class PrismaMeds extends Meds {
     medId: string,
     input: TaperWrite,
   ): Promise<TaperData> {
-    const row = await this.prisma.medTaper.upsert({
-      where: { medId },
+    const phases = toJsonValue(
+      input.phases.map((phase) => ({
+        dose: phase.dose,
+        unit: phase.unit,
+        days: phase.days,
+      })),
+    );
+    const row = await this.prisma.orm.MedTaper.upsert({
+      conflictOn: ['medId'],
       create: {
         userId,
         medId,
-        startsOn: input.startsOn,
-        phases: toInputJsonValue(input.phases),
+        startsOn: dateOnlyToDb(input.startsOn),
+        phases,
       },
       update: {
-        startsOn: input.startsOn,
-        phases: toInputJsonValue(input.phases),
+        startsOn: dateOnlyToDb(input.startsOn),
+        phases,
       },
     });
-    return {
-      medId: row.medId,
-      startsOn: row.startsOn,
-      phases: parseTaperPhases(row.phases),
-      updatedAt: row.updatedAt,
-    };
+    return this.toTaperData(row);
   }
 
   async deleteTaper(userId: string, medId: string): Promise<void> {
-    await this.prisma.medTaper.deleteMany({ where: { userId, medId } });
+    await this.prisma.orm.MedTaper.where({ userId, medId }).deleteAndCount();
+  }
+
+  private toTaperData(row: MedTaper): TaperData {
+    const phases = parseTaperPhases(row.phases);
+    if (phases.length === 0) {
+      this.logger.warn(
+        `Stored taper phases for medicine ${row.medId} are invalid; returning empty`,
+      );
+    }
+    return {
+      medId: row.medId,
+      startsOn: dateOnlyFromDb(row.startsOn),
+      phases,
+      updatedAt: row.updatedAt,
+    };
   }
 }
