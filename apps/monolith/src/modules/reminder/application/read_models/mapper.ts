@@ -4,21 +4,25 @@ import { parseDateOnly } from '../../../../common/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { I18nService } from 'nestjs-i18n';
 
-import { Prisma } from '#generated/prisma/client.js';
 import type { CreateMedicineReminderDto } from '../../application/ports/create-reminder.js';
 
 import type { UpdateMedicineReminderDto } from '../../application/ports/update-reminder.js';
 import type { UpsertMedicineReminderGroupDto } from '../../application/ports/upsert-group.js';
 import type {
+  ReminderCreate,
+  ReminderDeliveryFilter,
   ReminderEntryRecord,
   OwnedMedicineReminderRecord,
   ReminderDeliveryRecord,
+  ReminderGroupShared,
+  ReminderUpdate,
 } from '../../application/ports/reminder-records.js';
+import type { JsonValue } from '../../../../prisma/contract-types.js';
 
 @Injectable()
 export class RemindersMapper {
   constructor(private readonly i18n: I18nService) {}
-  toCreateData(userId: string, dto: CreateMedicineReminderDto) {
+  toCreateData(userId: string, dto: CreateMedicineReminderDto): ReminderCreate {
     const startDate = this.parseOptionalDate(dto.startDate);
     const endDate = this.parseOptionalDate(dto.endDate);
     this.assertValidDateWindow(startDate, endDate);
@@ -34,19 +38,17 @@ export class RemindersMapper {
       endDate,
       isActive: dto.isActive ?? true,
       note: normalizeNullableText(dto.note),
-    } satisfies Prisma.UserReminderUncheckedCreateInput;
+    };
   }
 
   toUpdateData(
     dto: UpdateMedicineReminderDto,
     existing: OwnedMedicineReminderRecord,
-  ) {
-    const data: Prisma.UserReminderUpdateInput = {};
+  ): ReminderUpdate {
+    const data: ReminderUpdate = {};
 
     if (dto.currentMedicineId !== undefined) {
-      data.currentMedicine = dto.currentMedicineId
-        ? { connect: { id: dto.currentMedicineId } }
-        : { disconnect: true };
+      data.currentMedicineId = dto.currentMedicineId;
     }
     if (dto.label !== undefined) {
       data.label = normalizeNullableText(dto.label);
@@ -87,7 +89,10 @@ export class RemindersMapper {
     return data;
   }
 
-  toGroupUpsertData(userId: string, dto: UpsertMedicineReminderGroupDto) {
+  toGroupUpsertData(
+    userId: string,
+    dto: UpsertMedicineReminderGroupDto,
+  ): ReminderCreate[] {
     const shared = this.toGroupSharedData(dto);
 
     return dto.slots.map((slot) => ({
@@ -95,26 +100,25 @@ export class RemindersMapper {
       ...shared,
       scheduledHour: slot.scheduledHour,
       scheduledMinute: slot.scheduledMinute,
-    })) satisfies Prisma.UserReminderUncheckedCreateInput[];
+    }));
   }
 
-  toGroupUpdateData(dto: UpsertMedicineReminderGroupDto) {
-    return this.toGroupSharedData(
-      dto,
-    ) satisfies Prisma.UserReminderUncheckedUpdateInput;
+  toGroupUpdateData(dto: UpsertMedicineReminderGroupDto): ReminderGroupShared {
+    return this.toGroupSharedData(dto);
   }
 
-  toDeliveryWhere(userId: string, date?: string) {
-    const where: Prisma.UserReminderDeliveryWhereInput = { userId };
+  toDeliveryFilter(userId: string, date?: string): ReminderDeliveryFilter {
+    const filter: ReminderDeliveryFilter = { userId };
 
     if (date != null && date.trim().length > 0) {
       const start = this.parseRequiredDate(date);
       const end = new Date(start);
       end.setUTCDate(end.getUTCDate() + 1);
-      where.scheduledFor = { gte: start, lt: end };
+      filter.scheduledFrom = start;
+      filter.scheduledTo = end;
     }
 
-    return where;
+    return filter;
   }
 
   capDeliveryLimit(limit: number): number {
@@ -152,7 +156,9 @@ export class RemindersMapper {
     };
   }
 
-  private toGroupSharedData(dto: UpsertMedicineReminderGroupDto) {
+  private toGroupSharedData(
+    dto: UpsertMedicineReminderGroupDto,
+  ): ReminderGroupShared {
     const startDate = this.parseOptionalDate(dto.startDate);
     const endDate = this.parseOptionalDate(dto.endDate);
     this.assertValidDateWindow(startDate, endDate);
@@ -168,9 +174,9 @@ export class RemindersMapper {
     };
   }
 
-  private normalizeDaysOfWeek(value: number[] | null | undefined) {
+  private normalizeDaysOfWeek(value: number[] | null | undefined): JsonValue {
     if (value == null) {
-      return Prisma.JsonNull;
+      return null;
     }
 
     const unique = Array.from(new Set(value)).sort((a, b) => a - b);

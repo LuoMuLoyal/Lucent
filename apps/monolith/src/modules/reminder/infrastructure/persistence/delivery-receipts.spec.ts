@@ -23,15 +23,31 @@ async function unwrapOk<T>(result: ResultAsync<T, DomainFailure>): Promise<T> {
   return outcome.value;
 }
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    first: vi.fn(),
+    createAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.createAndCount.mockResolvedValue(1);
+  return collection;
+}
+
 function buildPrisma() {
+  const deliveries = buildCollection();
+  const profiles = buildCollection();
+  profiles.first.mockResolvedValue({ timezone: null });
   return {
-    userReminderDelivery: {
-      findFirst: vi.fn().mockResolvedValue(null),
-      createMany: vi.fn().mockResolvedValue({ count: 1 }),
+    orm: {
+      UserReminderDelivery: deliveries,
+      UserProfile: profiles,
     },
-    userProfile: {
-      findUnique: vi.fn().mockResolvedValue({ timezone: null }),
-    },
+    deliveries,
+    profiles,
   };
 }
 
@@ -123,8 +139,8 @@ describe('DeliveryReceiptsService', () => {
   // ── recordLocalReceipt ──────────────────────────────────────────
 
   it('writes a local delivered row using the default timezone when profile tz is null', async () => {
-    prisma.userProfile.findUnique.mockResolvedValue({ timezone: null });
-    prisma.userReminderDelivery.findFirst
+    prisma.profiles.first.mockResolvedValue({ timezone: null });
+    prisma.deliveries.first
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(DELIVERY_ROW);
 
@@ -134,69 +150,79 @@ describe('DeliveryReceiptsService', () => {
       'user-1',
       'reminder-1',
     );
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        userId: 'user-1',
-        reminderId: 'reminder-1',
-        channel: 'local',
-        status: 'delivered',
-        // Asia/Shanghai 08:30 → UTC 00:30（截断到分钟）
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-        deliveredAt: expect.any(Date),
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.deliveries.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          userId: 'user-1',
+          reminderId: 'reminder-1',
+          channel: 'local',
+          status: 'delivered',
+          // Asia/Shanghai 08:30 → UTC 00:30（截断到分钟）
+          scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+          deliveredAt: expect.any(Date),
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
     expect(item.id).toBe('delivery-1');
     expect(item.channel).toBe('local');
     expect(item.status).toBe('delivered');
   });
 
   it('converts wall clock to UTC using the profile timezone', async () => {
-    prisma.userProfile.findUnique.mockResolvedValue({
+    prisma.profiles.first.mockResolvedValue({
       timezone: 'America/New_York',
     });
-    prisma.userReminderDelivery.findFirst
+    prisma.deliveries.first
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(DELIVERY_ROW);
 
     await unwrapOk(service.recordLocalReceipt('user-1', dto));
 
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        // America/New_York（7月 UTC-4）08:30 → UTC 12:30
-        scheduledFor: new Date('2026-07-20T12:30:00.000Z'),
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.deliveries.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          // America/New_York（7月 UTC-4）08:30 → UTC 12:30
+          scheduledFor: new Date('2026-07-20T12:30:00.000Z'),
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
   });
 
   it('returns the existing local row without writing on duplicate receipt', async () => {
-    prisma.userReminderDelivery.findFirst.mockResolvedValue(DELIVERY_ROW);
+    prisma.deliveries.first.mockResolvedValue(DELIVERY_ROW);
 
     const item = await unwrapOk(service.recordLocalReceipt('user-1', dto));
 
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(prisma.deliveries.createAndCount).not.toHaveBeenCalled();
     expect(item.id).toBe('delivery-1');
   });
 
   it('returns the same row without error when concurrent double-reports race on createMany', async () => {
     // 并发双报：两个请求都在 createMany 前读到 null；第二个 createMany 命中
     // 唯一约束去重（count: 0），行仍由兜底读取返回，不抛错、不重复写入。
-    prisma.userReminderDelivery.findFirst
+    prisma.deliveries.first
       .mockResolvedValueOnce(null) // 请求 A 首次查找
       .mockResolvedValueOnce(null) // 请求 B 首次查找
       .mockResolvedValueOnce(DELIVERY_ROW) // A 写后兜底读取
       .mockResolvedValueOnce(DELIVERY_ROW); // B 写后兜底读取
-    prisma.userReminderDelivery.createMany
-      .mockResolvedValueOnce({ count: 1 })
-      .mockResolvedValueOnce({ count: 0 });
+    prisma.deliveries.createAndCount
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0);
 
     const [first, second] = await Promise.all([
       unwrapOk(service.recordLocalReceipt('user-1', dto)),
       unwrapOk(service.recordLocalReceipt('user-1', dto)),
     ]);
 
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledTimes(2);
+    expect(prisma.deliveries.createAndCount).toHaveBeenCalledTimes(2);
     expect(first.id).toBe('delivery-1');
     expect(second.id).toBe('delivery-1');
   });
@@ -220,9 +246,9 @@ describe('DeliveryReceiptsService', () => {
       ok: false,
       error: { kind: 'not_found', code: 'RESOURCE_NOT_FOUND' },
     });
-    expect(prisma.userProfile.findUnique).not.toHaveBeenCalled();
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(prisma.profiles.first).not.toHaveBeenCalled();
+    expect(prisma.deliveries.first).not.toHaveBeenCalled();
+    expect(prisma.deliveries.createAndCount).not.toHaveBeenCalled();
   });
 
   // ── reportLocalCapability ───────────────────────────────────────

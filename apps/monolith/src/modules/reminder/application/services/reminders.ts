@@ -1,11 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import {
-  DomainEventPublisher,
-  fromPrismaResult,
-  nonDeleted,
-  now,
-} from '../../../../common/index.js';
+import { DomainEventPublisher, now } from '../../../../common/index.js';
+import { DomainFailureException } from '../../../../common/result/index.js';
 import {
   createDomainFailure,
   err,
@@ -43,18 +38,7 @@ export class RemindersService {
   ) {}
 
   async list(userId: string, activeOnly = false) {
-    const items = await this.repository.findManyReminders(
-      {
-        userId,
-        ...nonDeleted,
-        ...(activeOnly ? { isActive: true } : {}),
-      },
-      [
-        { scheduledHour: 'asc' },
-        { scheduledMinute: 'asc' },
-        { createdAt: 'asc' },
-      ],
-    );
+    const items = await this.repository.listReminders(userId, activeOnly);
 
     return { items: items.map((item) => this.mapperService.toItem(item)) };
   }
@@ -96,7 +80,7 @@ export class RemindersService {
               this.mapperService.toUpdateData(dto, existing),
             ),
           )
-          .andThen((data) => this.repository.updateReminder({ id }, data))
+          .andThen((data) => this.repository.updateReminder(id, data))
           .andThen((record) =>
             this.afterWrite(userId, () => this.mapperService.toItem(record)),
           );
@@ -107,10 +91,10 @@ export class RemindersService {
     return this.ownershipService
       .ensureOwnedByUser(userId, id)
       .andThen(() =>
-        this.repository.updateReminder(
-          { id },
-          { deletedAt: now(), isActive: false },
-        ),
+        this.repository.updateReminder(id, {
+          deletedAt: now(),
+          isActive: false,
+        }),
       )
       .andThen(() =>
         fromPromise(this.emitReminderChanged(userId), (error) => {
@@ -141,98 +125,46 @@ export class RemindersService {
           this.mapperService.toGroupUpsertData(userId, dto),
         ),
       )
-      .andThen((createData) =>
+      .andThen((creates) =>
         this.mapperResult(() => this.mapperService.toGroupUpdateData(dto)).map(
-          (updateData) => ({ createData, updateData }),
+          (shared) => ({ creates, shared }),
         ),
       )
-      .andThen(({ createData, updateData }) => {
+      .andThen(({ creates, shared }) => {
         const incomingIds = Array.from(new Set(slotIds));
-        const transaction = this.repository.transaction(
-          async (
-            tx,
-          ): Promise<Result<ReminderEntryItemDto[], DomainFailure>> => {
-            // Slots carrying an id must belong to this user + medicine and not
-            // be soft-deleted; otherwise the whole group upsert fails with 404.
-            if (incomingIds.length > 0) {
-              const owned = await tx.userReminder.findMany({
-                where: {
-                  id: { in: incomingIds },
-                  userId,
-                  currentMedicineId: dto.currentMedicineId,
-                  ...nonDeleted,
-                },
-                select: { id: true },
-              });
-              if (owned.length !== incomingIds.length) {
-                return err(this.reminderNotFoundFailure());
-              }
-            }
-
-            // Soft-delete stale group rows before writing, so newly created
-            // rows are not swept up by the same filter. Rows kept for update
-            // are excluded via the incoming id set.
-            const staleWhere: Prisma.UserReminderWhereInput = {
+        // Inside the transaction on purpose (ADR-0025 E0): the outbox row
+        // joins this transaction, so a rollback drops the event too instead
+        // of leaving a "reminder changed" fact for a write that never
+        // committed. Delivery remains asynchronous and at-least-once.
+        return fromPromise(
+          this.repository.upsertGroup(
+            {
               userId,
               currentMedicineId: dto.currentMedicineId,
-              ...nonDeleted,
-            };
-            if (incomingIds.length > 0) {
-              staleWhere.id = { notIn: incomingIds };
-            }
-            await tx.userReminder.updateMany({
-              where: staleWhere,
-              data: { deletedAt: now(), isActive: false },
-            });
-
-            for (const [index, slot] of dto.slots.entries()) {
-              if (slot.id != null) {
-                await tx.userReminder.update({
-                  where: { id: slot.id },
-                  data: {
-                    ...updateData,
-                    scheduledHour: slot.scheduledHour,
-                    scheduledMinute: slot.scheduledMinute,
-                  },
-                });
-              } else {
-                const data = createData[index];
-                if (data !== undefined) {
-                  await tx.userReminder.create({ data });
-                }
-              }
-            }
-
-            const rows = await tx.userReminder.findMany({
-              where: {
+              incomingIds,
+              shared,
+              creates,
+              slots: dto.slots.map((slot) => ({
+                id: slot.id ?? null,
+                scheduledHour: slot.scheduledHour,
+                scheduledMinute: slot.scheduledMinute,
+              })),
+              deletedAt: now(),
+            },
+            () =>
+              this.publisher.publish(REMINDER_CHANGED, {
                 userId,
-                currentMedicineId: dto.currentMedicineId,
-                ...nonDeleted,
-              },
-              orderBy: [
-                { scheduledHour: 'asc' },
-                { scheduledMinute: 'asc' },
-                { createdAt: 'asc' },
-              ],
-            });
-
-            // Inside the transaction on purpose (ADR-0025 E0): the outbox row
-            // joins this transaction, so a rollback drops the event too instead
-            // of leaving a "reminder changed" fact for a write that never
-            // committed. Delivery remains asynchronous and at-least-once.
-            await this.publisher.publish(REMINDER_CHANGED, {
-              userId,
-            } satisfies ReminderChangedPayload);
-
-            return ok(rows.map((row) => this.mapperService.toItem(row)));
+              } satisfies ReminderChangedPayload),
+          ),
+          (error) => {
+            if (error instanceof DomainFailureException) {
+              return error.failure;
+            }
+            throw error;
           },
-        );
-
-        // Known Prisma request errors (P2002/P2025) from inside the
-        // transaction map to DomainFailure; unknown errors rethrow.
-        return fromPrismaResult(transaction)
-          .andThen((result) => result)
-          .map((items) => ({ items }));
+        ).map((rows) => ({
+          items: rows.map((row) => this.mapperService.toItem(row)),
+        }));
       });
   }
 
@@ -258,17 +190,16 @@ export class RemindersService {
     date?: string,
     limit = 20,
   ): ResultAsync<{ items: ReminderDeliveryItemDto[] }, DomainFailure> {
-    const where = this.mapperResult(() =>
-      this.mapperService.toDeliveryWhere(userId, date),
+    const filter = this.mapperResult(() =>
+      this.mapperService.toDeliveryFilter(userId, date),
     );
-    if (where.isErr()) {
-      return errAsync(where.error);
+    if (filter.isErr()) {
+      return errAsync(filter.error);
     }
 
     return fromPromise(
-      this.repository.findManyDeliveries(
-        where.value,
-        [{ scheduledFor: 'desc' }, { createdAt: 'desc' }],
+      this.repository.listDeliveries(
+        filter.value,
         this.mapperService.capDeliveryLimit(limit),
       ),
       (error) => {
@@ -309,13 +240,6 @@ export class RemindersService {
     return createDomainFailure({
       kind: 'validation',
       code: 'VALIDATION_FAILED',
-    });
-  }
-
-  private reminderNotFoundFailure(): DomainFailure {
-    return createDomainFailure({
-      kind: 'not_found',
-      code: 'RESOURCE_NOT_FOUND',
     });
   }
 }

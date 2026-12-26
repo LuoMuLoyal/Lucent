@@ -1,7 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
 import type { I18nService } from 'nestjs-i18n';
-import { Prisma } from '#generated/prisma/client.js';
-
 import { RemindersMapper } from '../../application/read_models/mapper.js';
 
 const now = new Date('2026-06-08T12:00:00.000Z');
@@ -19,6 +17,7 @@ function reminderRecord(overrides: Record<string, unknown> = {}) {
     endDate: null as Date | null,
     isActive: true,
     note: 'After breakfast' as string | null,
+    deletedAt: null,
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -88,14 +87,14 @@ describe('RemindersMapper', () => {
       expect(data.isActive).toBe(true);
     });
 
-    it('normalizes null daysOfWeek to Prisma.JsonNull', () => {
+    it('normalizes null daysOfWeek to null', () => {
       const data = service.toCreateData('user-1', {
         scheduledHour: 9,
         scheduledMinute: 0,
         daysOfWeek: null,
       });
 
-      expect(data.daysOfWeek).toBe(Prisma.JsonNull);
+      expect(data.daysOfWeek).toBeNull();
     });
 
     it('throws BadRequestException for empty daysOfWeek', () => {
@@ -197,7 +196,7 @@ describe('RemindersMapper', () => {
 
       expect(data[0]).toMatchObject({
         currentMedicineId: 'medicine-1',
-        daysOfWeek: Prisma.JsonNull,
+        daysOfWeek: null,
         isActive: true,
         scheduledHour: 9,
         scheduledMinute: 0,
@@ -252,19 +251,19 @@ describe('RemindersMapper', () => {
       expect(data).toEqual({});
     });
 
-    it('disconnects currentMedicine when null is sent', () => {
+    it('clears currentMedicineId when null is sent', () => {
       const data = service.toUpdateData({ currentMedicineId: null }, existing);
 
-      expect(data.currentMedicine).toEqual({ disconnect: true });
+      expect(data.currentMedicineId).toBeNull();
     });
 
-    it('connects currentMedicine when an id is sent', () => {
+    it('sets currentMedicineId when an id is sent', () => {
       const data = service.toUpdateData(
         { currentMedicineId: 'med-2' },
         existing,
       );
 
-      expect(data.currentMedicine).toEqual({ connect: { id: 'med-2' } });
+      expect(data.currentMedicineId).toBe('med-2');
     });
 
     it('normalizes label text', () => {
@@ -298,7 +297,7 @@ describe('RemindersMapper', () => {
     it('clears daysOfWeek to JsonNull when null is sent', () => {
       const data = service.toUpdateData({ daysOfWeek: null }, existing);
 
-      expect(data.daysOfWeek).toBe(Prisma.JsonNull);
+      expect(data.daysOfWeek).toBeNull();
     });
 
     it('updates startDate and endDate', () => {
@@ -362,39 +361,37 @@ describe('RemindersMapper', () => {
 
   // ── toDeliveryWhere ────────────────────────────────────────────────────
 
-  describe('toDeliveryWhere', () => {
+  describe('toDeliveryFilter', () => {
     it('returns userId-only filter when no date is provided', () => {
-      const where = service.toDeliveryWhere('user-1');
+      const filter = service.toDeliveryFilter('user-1');
 
-      expect(where).toEqual({ userId: 'user-1' });
+      expect(filter).toEqual({ userId: 'user-1' });
     });
 
     it('returns userId-only filter when date is empty string', () => {
-      const where = service.toDeliveryWhere('user-1', '');
+      const filter = service.toDeliveryFilter('user-1', '');
 
-      expect(where).toEqual({ userId: 'user-1' });
+      expect(filter).toEqual({ userId: 'user-1' });
     });
 
     it('returns userId-only filter when date is whitespace', () => {
-      const where = service.toDeliveryWhere('user-1', '  ');
+      const filter = service.toDeliveryFilter('user-1', '  ');
 
-      expect(where).toEqual({ userId: 'user-1' });
+      expect(filter).toEqual({ userId: 'user-1' });
     });
 
     it('builds a date range filter for a valid date', () => {
-      const where = service.toDeliveryWhere('user-1', '2026-06-10');
+      const filter = service.toDeliveryFilter('user-1', '2026-06-10');
 
-      expect(where).toEqual({
+      expect(filter).toEqual({
         userId: 'user-1',
-        scheduledFor: {
-          gte: new Date('2026-06-10T00:00:00.000Z'),
-          lt: new Date('2026-06-11T00:00:00.000Z'),
-        },
+        scheduledFrom: new Date('2026-06-10T00:00:00.000Z'),
+        scheduledTo: new Date('2026-06-11T00:00:00.000Z'),
       });
     });
 
     it('throws BadRequestException for an invalid date', () => {
-      expect(() => service.toDeliveryWhere('user-1', 'invalid')).toThrow(
+      expect(() => service.toDeliveryFilter('user-1', 'invalid')).toThrow(
         BadRequestException,
       );
     });

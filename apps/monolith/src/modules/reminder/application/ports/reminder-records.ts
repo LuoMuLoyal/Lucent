@@ -1,46 +1,110 @@
-import type { Prisma } from '#generated/prisma/client.js';
+import type {
+  JsonValue,
+  UserReminder,
+  UserReminderDelivery,
+} from '../../../../prisma/contract-types.js';
 
-const _reminderSelect = {
-  id: true,
-  currentMedicineId: true,
-  label: true,
-  scheduledHour: true,
-  scheduledMinute: true,
-  daysOfWeek: true,
-  startDate: true,
-  endDate: true,
-  isActive: true,
-  note: true,
-  createdAt: true,
-  updatedAt: true,
-} satisfies Prisma.UserReminderSelect;
+export type ReminderEntryRecord = Omit<
+  Pick<
+    UserReminder,
+    | 'id'
+    | 'userId'
+    | 'currentMedicineId'
+    | 'label'
+    | 'scheduledHour'
+    | 'scheduledMinute'
+    | 'daysOfWeek'
+    | 'startDate'
+    | 'endDate'
+    | 'isActive'
+    | 'note'
+    | 'deletedAt'
+    | 'createdAt'
+    | 'updatedAt'
+  >,
+  'startDate' | 'endDate'
+> & {
+  startDate: Date | null;
+  endDate: Date | null;
+};
 
-export type ReminderEntryRecord = Prisma.UserReminderGetPayload<{
-  select: typeof _reminderSelect;
-}>;
+export type ReminderDeliveryRecord = Pick<
+  UserReminderDelivery,
+  | 'id'
+  | 'reminderId'
+  | 'deviceId'
+  | 'channel'
+  | 'status'
+  | 'scheduledFor'
+  | 'deliveredAt'
+  | 'errorMessage'
+  | 'createdAt'
+>;
 
-const _deliverySelect = {
-  id: true,
-  reminderId: true,
-  deviceId: true,
-  channel: true,
-  status: true,
-  scheduledFor: true,
-  deliveredAt: true,
-  errorMessage: true,
-  createdAt: true,
-} satisfies Prisma.UserReminderDeliverySelect;
+export type OwnedMedicineReminderRecord = Pick<UserReminder, 'userId'> & {
+  startDate: Date | null;
+  endDate: Date | null;
+};
 
-export type ReminderDeliveryRecord = Prisma.UserReminderDeliveryGetPayload<{
-  select: typeof _deliverySelect;
-}>;
+export type ReminderCreate = Pick<
+  UserReminder,
+  | 'userId'
+  | 'currentMedicineId'
+  | 'label'
+  | 'scheduledHour'
+  | 'scheduledMinute'
+  | 'isActive'
+  | 'note'
+> & {
+  daysOfWeek: JsonValue;
+  startDate: Date | null;
+  endDate: Date | null;
+};
 
-const _ownedReminderSelect = {
-  userId: true,
-  startDate: true,
-  endDate: true,
-} satisfies Prisma.UserReminderSelect;
+export type ReminderUpdate = Partial<
+  Pick<
+    ReminderCreate,
+    | 'currentMedicineId'
+    | 'label'
+    | 'scheduledHour'
+    | 'scheduledMinute'
+    | 'daysOfWeek'
+    | 'startDate'
+    | 'endDate'
+    | 'isActive'
+    | 'note'
+  >
+> & {
+  deletedAt?: Date | null;
+};
 
-export type OwnedMedicineReminderRecord = Prisma.UserReminderGetPayload<{
-  select: typeof _ownedReminderSelect;
-}>;
+export interface ReminderDeliveryFilter {
+  userId: string;
+  scheduledFrom?: Date;
+  scheduledTo?: Date;
+}
+
+export type ReminderGroupShared = Pick<
+  ReminderCreate,
+  | 'currentMedicineId'
+  | 'label'
+  | 'daysOfWeek'
+  | 'startDate'
+  | 'endDate'
+  | 'isActive'
+  | 'note'
+>;
+
+export interface ReminderGroupUpsert {
+  userId: string;
+  currentMedicineId: string;
+  incomingIds: string[];
+  shared: ReminderGroupShared;
+  creates: ReminderCreate[];
+  slots: ReadonlyArray<{
+    id: string | null;
+    scheduledHour: number;
+    scheduledMinute: number;
+  }>;
+  deletedAt: Date;
+}

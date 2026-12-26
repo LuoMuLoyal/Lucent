@@ -1,8 +1,8 @@
-import { nonDeleted } from '../../../../common/index.js';
 import { I18nService } from 'nestjs-i18n';
 import { Test } from '@nestjs/testing';
 import { type Mocked } from 'vitest';
-import { Prisma } from '#generated/prisma/client.js';
+import { DomainFailureException } from '../../../../common/result/index.js';
+import { createDomainFailure } from '../../../../common/result/index.js';
 import { okAsync } from '../../../../common/result/index.js';
 import type {
   DomainFailure,
@@ -30,7 +30,7 @@ function reminderRecord(overrides: Record<string, unknown> = {}) {
     endDate: null,
     isActive: true,
     note: 'After breakfast',
-    ...nonDeleted,
+    deletedAt: null,
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -78,13 +78,13 @@ describe('RemindersService', () => {
         {
           provide: ReminderRepositoryPort,
           useValue: {
-            findManyReminders: vi.fn(),
+            listReminders: vi.fn(),
             createReminder: vi.fn(),
             updateReminder: vi.fn(),
-            findManyDeliveries: vi.fn(),
-            findReminderById: vi.fn(),
+            listDeliveries: vi.fn(),
+            findOwnedReminder: vi.fn(),
             findCurrentMedicine: vi.fn(),
-            transaction: vi.fn(),
+            upsertGroup: vi.fn(),
           },
         },
         {
@@ -182,31 +182,20 @@ describe('RemindersService', () => {
     expect(repository.createReminder).toHaveBeenCalledWith(
       expect.objectContaining({
         currentMedicineId: null,
-        daysOfWeek: Prisma.JsonNull,
+        daysOfWeek: null,
       }),
     );
     expect(result.daysOfWeek).toBeNull();
   });
 
   it('should list reminders and honor activeOnly', async () => {
-    repository.findManyReminders.mockResolvedValue([
+    repository.listReminders.mockResolvedValue([
       reminderRecord({ daysOfWeek: [2, 4] }),
     ]);
 
     const result = await service.list('user-1', true);
 
-    expect(repository.findManyReminders).toHaveBeenCalledWith(
-      {
-        userId: 'user-1',
-        ...nonDeleted,
-        isActive: true,
-      },
-      [
-        { scheduledHour: 'asc' },
-        { scheduledMinute: 'asc' },
-        { createdAt: 'asc' },
-      ],
-    );
+    expect(repository.listReminders).toHaveBeenCalledWith('user-1', true);
     expect(result.items[0]?.daysOfWeek).toEqual([2, 4]);
   });
 
@@ -244,7 +233,7 @@ describe('RemindersService', () => {
   });
 
   it('should update fields and clear the linked medicine when null is sent', async () => {
-    repository.findReminderById.mockResolvedValue({
+    repository.findOwnedReminder.mockResolvedValue({
       userId: 'user-1',
       startDate: null,
       endDate: null,
@@ -275,18 +264,15 @@ describe('RemindersService', () => {
       }),
     );
 
-    expect(repository.updateReminder).toHaveBeenCalledWith(
-      { id: 'reminder-1' },
-      {
-        currentMedicine: { disconnect: true },
-        scheduledHour: 21,
-        scheduledMinute: 5,
-        daysOfWeek: Prisma.JsonNull,
-        startDate: new Date('2026-06-09T00:00:00.000Z'),
-        endDate: new Date('2026-06-18T00:00:00.000Z'),
-        isActive: false,
-      },
-    );
+    expect(repository.updateReminder).toHaveBeenCalledWith('reminder-1', {
+      currentMedicineId: null,
+      scheduledHour: 21,
+      scheduledMinute: 5,
+      daysOfWeek: null,
+      startDate: new Date('2026-06-09T00:00:00.000Z'),
+      endDate: new Date('2026-06-18T00:00:00.000Z'),
+      isActive: false,
+    });
   });
 
   it('should reject an end date before the start date with VALIDATION_FAILED', async () => {
@@ -307,7 +293,7 @@ describe('RemindersService', () => {
   });
 
   it('should soft-delete reminders', async () => {
-    repository.findReminderById.mockResolvedValue({
+    repository.findOwnedReminder.mockResolvedValue({
       userId: 'user-1',
       startDate: null,
       endDate: null,
@@ -318,15 +304,17 @@ describe('RemindersService', () => {
 
     await unwrapOk(service.delete('user-1', 'reminder-1'));
 
-    expect(repository.updateReminder).toHaveBeenCalledWith(
-      { id: 'reminder-1' },
-      { deletedAt: expect.any(Date), isActive: false },
-    );
+    expect(repository.updateReminder).toHaveBeenCalledWith('reminder-1', {
+      deletedAt: expect.any(Date),
+      isActive: false,
+    });
   });
 
   it('should map foreign reminder updates to FORBIDDEN', async () => {
-    repository.findReminderById.mockResolvedValue({
+    repository.findOwnedReminder.mockResolvedValue({
       userId: 'other-user',
+      startDate: null,
+      endDate: null,
     });
 
     const result = await collectResult(
@@ -341,7 +329,7 @@ describe('RemindersService', () => {
   });
 
   it('should map a missing reminder delete to RESOURCE_NOT_FOUND', async () => {
-    repository.findReminderById.mockResolvedValue(null);
+    repository.findOwnedReminder.mockResolvedValue(null);
 
     const result = await collectResult(service.delete('user-1', 'reminder-1'));
 
@@ -355,10 +343,9 @@ describe('RemindersService', () => {
   it('should list delivery logs for a date with a capped limit', async () => {
     const scheduledFor = new Date('2026-06-10T08:00:00.000Z');
     const deliveredAt = new Date('2026-06-10T08:00:10.000Z');
-    repository.findManyDeliveries.mockResolvedValue([
+    repository.listDeliveries.mockResolvedValue([
       {
         id: 'delivery-1',
-        userId: 'user-1',
         reminderId: 'reminder-1',
         deviceId: 'device-1',
         channel: 'local',
@@ -374,15 +361,12 @@ describe('RemindersService', () => {
       service.listDeliveries('user-1', '2026-06-10', 200),
     );
 
-    expect(repository.findManyDeliveries).toHaveBeenCalledWith(
+    expect(repository.listDeliveries).toHaveBeenCalledWith(
       {
         userId: 'user-1',
-        scheduledFor: {
-          gte: new Date('2026-06-10T00:00:00.000Z'),
-          lt: new Date('2026-06-11T00:00:00.000Z'),
-        },
+        scheduledFrom: new Date('2026-06-10T00:00:00.000Z'),
+        scheduledTo: new Date('2026-06-11T00:00:00.000Z'),
       },
-      [{ scheduledFor: 'desc' }, { createdAt: 'desc' }],
       100,
     );
     expect(result.items[0]).toMatchObject({
@@ -407,35 +391,18 @@ describe('RemindersService', () => {
       ok: false,
       error: { kind: 'validation', code: 'VALIDATION_FAILED' },
     });
-    expect(repository.findManyDeliveries).not.toHaveBeenCalled();
+    expect(repository.listDeliveries).not.toHaveBeenCalled();
   });
 
   describe('upsertGroup', () => {
-    function transactionClient() {
-      return {
-        userReminder: {
-          findMany: vi.fn(),
-          create: vi.fn(),
-          update: vi.fn(),
-          updateMany: vi.fn(),
-        },
-      };
-    }
-
     it('should update, create, and soft-delete stale rows within one transaction', async () => {
       repository.findCurrentMedicine.mockResolvedValue({
         id: 'medicine-1',
         userId: 'user-1',
       });
-
-      const tx = transactionClient();
-      repository.transaction.mockImplementation((fn) =>
-        (fn as (txArg: unknown) => Promise<unknown>)(tx),
-      );
-
-      tx.userReminder.findMany
-        .mockResolvedValueOnce([{ id: 'slot-1' }])
-        .mockResolvedValueOnce([
+      repository.upsertGroup.mockImplementation(async (_write, afterWrite) => {
+        await afterWrite();
+        return [
           reminderRecord({
             id: 'slot-1',
             scheduledHour: 8,
@@ -446,14 +413,8 @@ describe('RemindersService', () => {
             scheduledHour: 20,
             scheduledMinute: 5,
           }),
-        ]);
-      tx.userReminder.update.mockResolvedValue(
-        reminderRecord({ id: 'slot-1' }),
-      );
-      tx.userReminder.create.mockResolvedValue(
-        reminderRecord({ id: 'slot-2' }),
-      );
-      tx.userReminder.updateMany.mockResolvedValue({ count: 1 });
+        ];
+      });
 
       const result = await unwrapOk(
         service.upsertGroup('user-1', {
@@ -465,50 +426,18 @@ describe('RemindersService', () => {
         }),
       );
 
-      expect(tx.userReminder.findMany).toHaveBeenNthCalledWith(1, {
-        where: {
-          id: { in: ['slot-1'] },
+      expect(repository.upsertGroup).toHaveBeenCalledWith(
+        expect.objectContaining({
           userId: 'user-1',
           currentMedicineId: 'medicine-1',
-          ...nonDeleted,
-        },
-        select: { id: true },
-      });
-
-      expect(tx.userReminder.update).toHaveBeenCalledTimes(1);
-      expect(tx.userReminder.update).toHaveBeenCalledWith({
-        where: { id: 'slot-1' },
-        data: expect.objectContaining({
-          scheduledHour: 8,
-          scheduledMinute: 30,
+          incomingIds: ['slot-1'],
         }),
-      });
-
-      expect(tx.userReminder.create).toHaveBeenCalledTimes(1);
-      expect(tx.userReminder.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          userId: 'user-1',
-          scheduledHour: 20,
-          scheduledMinute: 5,
-        }),
-      });
-
-      expect(tx.userReminder.updateMany).toHaveBeenCalledWith({
-        where: {
-          userId: 'user-1',
-          currentMedicineId: 'medicine-1',
-          ...nonDeleted,
-          id: { notIn: ['slot-1'] },
-        },
-        data: { deletedAt: expect.any(Date), isActive: false },
-      });
-
-      expect(repository.transaction).toHaveBeenCalledTimes(1);
+        expect.any(Function),
+      );
       expect(publisher.publish).toHaveBeenCalledTimes(1);
       expect(publisher.publish).toHaveBeenCalledWith(REMINDER_CHANGED, {
         userId: 'user-1',
       });
-
       expect(result.items).toHaveLength(2);
     });
 
@@ -517,12 +446,14 @@ describe('RemindersService', () => {
         id: 'medicine-1',
         userId: 'user-1',
       });
-
-      const tx = transactionClient();
-      repository.transaction.mockImplementation((fn) =>
-        (fn as (txArg: unknown) => Promise<unknown>)(tx),
+      repository.upsertGroup.mockRejectedValue(
+        new DomainFailureException(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+          }),
+        ),
       );
-      tx.userReminder.findMany.mockResolvedValueOnce([]);
 
       const result = await collectResult(
         service.upsertGroup('user-1', {
@@ -535,7 +466,6 @@ describe('RemindersService', () => {
         ok: false,
         error: { kind: 'not_found', code: 'RESOURCE_NOT_FOUND' },
       });
-      expect(tx.userReminder.updateMany).not.toHaveBeenCalled();
       expect(publisher.publish).not.toHaveBeenCalled();
     });
 
@@ -551,7 +481,7 @@ describe('RemindersService', () => {
         ok: false,
         error: { kind: 'validation', code: 'VALIDATION_FAILED' },
       });
-      expect(repository.transaction).not.toHaveBeenCalled();
+      expect(repository.upsertGroup).not.toHaveBeenCalled();
       expect(publisher.publish).not.toHaveBeenCalled();
     });
 
@@ -575,7 +505,7 @@ describe('RemindersService', () => {
         ok: false,
         error: { kind: 'validation', code: 'VALIDATION_FAILED' },
       });
-      expect(repository.transaction).not.toHaveBeenCalled();
+      expect(repository.upsertGroup).not.toHaveBeenCalled();
       expect(publisher.publish).not.toHaveBeenCalled();
     });
 
@@ -584,18 +514,10 @@ describe('RemindersService', () => {
         id: 'medicine-1',
         userId: 'user-1',
       });
-
-      const tx = transactionClient();
-      repository.transaction.mockImplementation((fn) =>
-        (fn as (txArg: unknown) => Promise<unknown>)(tx),
-      );
-      tx.userReminder.findMany.mockResolvedValueOnce([
-        reminderRecord({ id: 'slot-1' }),
-      ]);
-      tx.userReminder.create.mockResolvedValue(
-        reminderRecord({ id: 'slot-1' }),
-      );
-      tx.userReminder.updateMany.mockResolvedValue({ count: 0 });
+      repository.upsertGroup.mockImplementation(async (_write, afterWrite) => {
+        await afterWrite();
+        return [reminderRecord({ id: 'slot-1' })];
+      });
 
       await unwrapOk(
         service.upsertGroup('user-1', {
@@ -615,18 +537,7 @@ describe('RemindersService', () => {
         id: 'medicine-1',
         userId: 'user-1',
       });
-
-      // Atomic rollback is guaranteed by Prisma `$transaction`, delegated by the
-      // repository (verified in reminder.repository.spec.ts). This test focuses
-      // on the service not swallowing the error and on the event staying inside
-      // the transaction: the append runs against the same tx client, so a
-      // rollback discards the outbox row with the reminder writes (ADR-0025 E0).
-      const tx = transactionClient();
-      tx.userReminder.findMany.mockResolvedValue([]);
-      repository.transaction.mockImplementation(async (fn) => {
-        await (fn as (txArg: unknown) => Promise<unknown>)(tx);
-        throw new Error('boom');
-      });
+      repository.upsertGroup.mockRejectedValue(new Error('boom'));
 
       await expect(
         service.upsertGroup('user-1', {
@@ -635,24 +546,22 @@ describe('RemindersService', () => {
         }),
       ).rejects.toThrow('boom');
 
-      expect(repository.transaction).toHaveBeenCalledTimes(1);
-      expect(tx.userReminder.updateMany).toHaveBeenCalled();
-      expect(tx.userReminder.create).toHaveBeenCalled();
-      // The append happens inside the callback (not after it), so it shares the
-      // transaction's fate. Its own failure must surface, not be swallowed.
-      expect(publisher.publish).toHaveBeenCalledTimes(1);
+      expect(repository.upsertGroup).toHaveBeenCalledTimes(1);
+      expect(publisher.publish).not.toHaveBeenCalled();
     });
 
-    it('should map a P2002 race inside the transaction to RESOURCE_CONFLICT', async () => {
+    it('should map a unique race inside the transaction to RESOURCE_CONFLICT', async () => {
       repository.findCurrentMedicine.mockResolvedValue({
         id: 'medicine-1',
         userId: 'user-1',
       });
-
-      repository.transaction.mockRejectedValue(
-        Object.create(Prisma.PrismaClientKnownRequestError.prototype, {
-          code: { value: 'P2002' },
-        }),
+      repository.upsertGroup.mockRejectedValue(
+        new DomainFailureException(
+          createDomainFailure({
+            kind: 'conflict',
+            code: 'RESOURCE_CONFLICT',
+          }),
+        ),
       );
 
       const result = await collectResult(

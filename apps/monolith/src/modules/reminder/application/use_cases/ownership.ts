@@ -46,17 +46,9 @@ export class RemindersOwnership {
     userId: string,
     id: string,
   ): ResultAsync<OwnedMedicineReminderRecord, DomainFailure> {
-    return fromPromise(
-      this.repository.findReminderById(id, {
-        userId: true,
-        startDate: true,
-        endDate: true,
-      }),
-      (error) => {
-        throw error;
-      },
-    ).andThen((reminder) => {
-      const record = reminder as OwnedMedicineReminderRecord | null;
+    return fromPromise(this.repository.findOwnedReminder(id), (error) => {
+      throw error;
+    }).andThen((record) => {
       if (record == null) {
         return errAsync(this.reminderNotFoundFailure());
       }
