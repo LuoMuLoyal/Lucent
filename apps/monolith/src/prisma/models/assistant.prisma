@@ -1,0 +1,96 @@
+// Domain: AI Assistant (Conversations, Messages, Memory, Regeneration, Summary History)
+// Owning module: assistant
+
+model AssistantConversation {
+  id            String                               @id @onCreate(uuid())
+  userId        String                               @map("user_id")
+  title         String?
+  status        pg.enum(AssistantConversationStatus) @default("active")
+  lastMessageAt DateTime?                            @map("last_message_at")
+  createdAt     DateTime                             @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime                             @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  messages      AssistantMessage[]
+  user          User                                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_conversations_user_id_last_message_at_idx")
+
+  @@index([userId, lastMessageAt], map: "assistant_conversations_user_id_last_message_at_idx")
+  @@index([userId, status, updatedAt], map: "assistant_conversations_user_id_status_updated_at_idx")
+  @@map("assistant_conversations")
+}
+
+model AssistantMessage {
+  id             String                        @id @onCreate(uuid())
+  conversationId String                        @map("conversation_id")
+  userId         String                        @map("user_id")
+  role           pg.enum(AssistantMessageRole)
+  content        String
+  usedTools      Json(storage: jsonb)?         @map("used_tools")
+  generatedBy    Json(storage: jsonb)?         @map("generated_by")
+  attachmentIds  String[]                    @default([]) @map("attachment_ids")
+  createdAt      DateTime                      @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt      DateTime                      @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  conversation   AssistantConversation         @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_messages_conversation_id_created_at_idx")
+  user           User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_messages_user_id_created_at_idx")
+
+  @@index([conversationId, createdAt], map: "assistant_messages_conversation_id_created_at_idx")
+  @@index([userId, createdAt], map: "assistant_messages_user_id_created_at_idx")
+  @@map("assistant_messages")
+}
+
+model AssistantRegeneration {
+  id              String   @id @onCreate(uuid())
+  conversationId  String   @map("conversation_id")
+  userId          String   @map("user_id")
+  sourceMessageId String   @map("source_message_id")
+  checkpointId    String   @map("checkpoint_id")
+  createdAt       DateTime @default(now()) @onCreate(now()) @map("created_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_regenerations_user_id_created_at_idx")
+
+  @@index([conversationId, sourceMessageId], map: "assistant_regenerations_conversation_id_source_message_id_idx")
+  @@index([userId, createdAt], map: "assistant_regenerations_user_id_created_at_idx")
+  @@map("assistant_regenerations")
+}
+
+model AssistantSummaryHistory {
+  id                String                     @id @onCreate(uuid())
+  userId            String                     @map("user_id")
+  kind              pg.enum(DigestHistoryKind)
+  scopeKey          String                     @map("scope_key")
+  date              Date?
+  rangeKey          String?                    @map("range_key")
+  startDate         Date?                      @map("start_date")
+  endDate           Date?                      @map("end_date")
+  generatedAt       DateTime                   @map("generated_at")
+  summary           String
+  bullets           Json(storage: jsonb)
+  actionLabel       String                     @map("action_label")
+  action            String
+  confidenceNote    String                     @map("confidence_note")
+  payload           Json(storage: jsonb)?
+  briefingGenerated Boolean                    @default(false) @map("briefing_generated")
+  sourceVersion     Int?                       @map("source_version")
+  createdAt         DateTime                   @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         DateTime                   @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user              User                       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_summary_histories_user_id_scope_key_key")
+
+  @@index([userId, scopeKey], map: "assistant_summary_histories_user_id_scope_key_key", unique: true)
+  @@index([userId, kind, generatedAt], map: "assistant_summary_histories_user_id_kind_generated_at_idx")
+  @@index([userId, date], map: "assistant_summary_histories_user_id_date_idx")
+  @@index([userId, rangeKey, generatedAt], map: "assistant_summary_histories_user_id_range_key_generated_at_idx")
+  @@map("assistant_summary_histories")
+}
+
+native_enum AssistantConversationStatus {
+  active = "active"
+  archived = "archived"
+  deleted = "deleted"
+}
+
+native_enum AssistantMessageRole {
+  user = "user"
+  assistant = "assistant"
+}
+
+native_enum DigestHistoryKind {
+  today = "today"
+  report = "report"
+}

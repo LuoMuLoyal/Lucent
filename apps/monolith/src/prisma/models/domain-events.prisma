@@ -1,0 +1,26 @@
+// Domain: cross-context domain events outbox (ADR-0024, refined by ADR-0025)
+// Producers append inside their write transaction; the publisher fans each row
+// out to the subscriber queues in `src/common/events/subscriptions.ts`.
+// Rows are append-only: delivery only advances the two timestamps.
+
+model DomainEvent {
+  id             String                @id @onCreate(uuid())
+  context        String
+  aggregateType  String                @map("aggregate_type")
+  aggregateId    String                @map("aggregate_id")
+  eventName      String                @map("event_name")
+  payloadVersion Int                   @default(1) @map("payload_version")
+  payload        Json(storage: jsonb)
+  metadata       Json(storage: jsonb)?
+  dedupeKey      String?               @map("dedupe_key")
+  dispatchedAt   DateTime?             @map("dispatched_at")
+  publishedAt    DateTime?             @map("published_at")
+  attempts       Int                   @default(0)
+  lastError      String?               @map("last_error")
+  occurredAt     DateTime              @default(now()) @onCreate(now()) @map("occurred_at")
+  createdAt      DateTime              @default(now()) @onCreate(now()) @map("created_at")
+
+  @@index([dedupeKey], map: "domain_events_dedupe_key_key", unique: true)
+  @@index([publishedAt, occurredAt], map: "domain_events_published_at_occurred_at_idx")
+  @@map("domain_events")
+}

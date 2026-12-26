@@ -1,0 +1,31 @@
+// Domain: lightweight habit check-ins
+// Owning module: habit
+
+model Habit {
+  id           String         @id @onCreate(uuid())
+  userId       String         @map("user_id")
+  name         String
+  targetPerDay Int            @default(1) @map("target_per_day")
+  active       Boolean        @default(true)
+  createdAt    DateTime       @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt    DateTime       @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  checkins     HabitCheckin[]
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "habits_user_id_active_idx")
+
+  @@index([userId, active], map: "habits_user_id_active_idx")
+  @@map("habits")
+}
+
+model HabitCheckin {
+  id        String   @id @onCreate(uuid())
+  habitId   String   @map("habit_id")
+  date      Date
+  count     Int      @default(1)
+  createdAt DateTime @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "habit_checkins_habit_id_date_key")
+
+  @@index([habitId, date], map: "habit_checkins_habit_id_date_key", unique: true)
+  @@index([habitId, date], map: "habit_checkins_habit_id_date_idx")
+  @@map("habit_checkins")
+}

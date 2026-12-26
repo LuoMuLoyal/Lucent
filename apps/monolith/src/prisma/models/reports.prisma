@@ -1,0 +1,29 @@
+// Domain: Reports (dashboard insight feedback)
+// Owning module: reports
+
+/// Which derived dashboard insight block a feedback row refers to.
+
+model UserReportInsightFeedback {
+  id         String                              @id @onCreate(uuid())
+  userId     String                              @map("user_id")
+  targetType pg.enum(ReportInsightTargetType)    @map("target_type")
+  targetId   String                              @map("target_id")
+  feedback   pg.enum(ReportInsightFeedbackValue)
+  createdAt  DateTime                            @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt  DateTime                            @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user       User                                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, targetType, targetId], map: "user_report_insight_feedbacks_user_id_target_type_target_id_key", unique: true)
+  @@index([userId], map: "user_report_insight_feedbacks_user_id_idx")
+  @@map("user_report_insight_feedbacks")
+}
+
+native_enum ReportInsightTargetType {
+  finding = "finding"
+  pattern = "pattern"
+}
+
+native_enum ReportInsightFeedbackValue {
+  useful = "useful"
+  not_applicable = "not_applicable"
+}

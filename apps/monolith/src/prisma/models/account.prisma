@@ -1,0 +1,37 @@
+// Lucent identity accounts.
+//
+// One row per (provider, provider account) identity attached to a Lucent user.
+// Local email+password logins are a `credential` provider account holding the
+// argon2 hash; social logins store the provider profile snapshot.
+//
+// Ownership: `src/modules/auth/services/oauth/oauth.service.ts` is the single
+// writer for social identities; `identity/password-management.service.ts` for
+// credential rows.
+
+model Account {
+  id                      String                @id @onCreate(uuid())
+  userId                  String                @map("user_id")
+  issuer                  String
+  providerId              String                @map("provider_id")
+  accountId               String                @map("account_id")
+  password                String?
+  accessToken             String?               @map("access_token")
+  refreshToken            String?               @map("refresh_token")
+  idToken                 String?               @map("id_token")
+  accessTokenExpiresAt    DateTime?             @map("access_token_expires_at")
+  refreshTokenExpiresAt   DateTime?             @map("refresh_token_expires_at")
+  scope                   String?
+  providerUnionId         String?               @map("provider_union_id")
+  providerEmail           String?               @map("provider_email")
+  providerEmailVerifiedAt DateTime?             @map("provider_email_verified_at")
+  rawProfile              Json(storage: jsonb)? @map("raw_profile")
+  createdAt               DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt               DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user                    User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([providerId, accountId], map: "accounts_provider_id_account_id_key", unique: true)
+  @@index([userId], map: "accounts_user_id_idx")
+  @@index([providerUnionId], map: "accounts_provider_union_id_idx")
+  @@index([providerEmail], map: "accounts_provider_email_idx")
+  @@map("accounts")
+}

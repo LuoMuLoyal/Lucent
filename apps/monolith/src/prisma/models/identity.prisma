@@ -1,0 +1,140 @@
+// Domain: Identity & Access (User, Session, Account)
+// Owning modules: auth, user, account
+//
+// `User` is the aggregate root every other context's user-scoped table points
+// at, so it lives here. Its relation lists name models declared in sibling
+// files — Prisma merges the whole `prisma/models` folder into one schema, so a
+// relation may cross files.
+
+model User {
+  id                             String                              @id @onCreate(uuid())
+  email                          String?
+  isEmailVerified                Boolean                             @default(false) @map("is_email_verified")
+  nickname                       String?
+  avatar                         String?
+  status                         pg.enum(UserStatus)                 @default("active")
+  emailVerifiedAt                DateTime?                           @map("email_verified_at")
+  lastLoginAt                    DateTime?                           @map("last_login_at")
+  deletedAt                      DateTime?                           @map("deleted_at")
+  createdAt                      DateTime                            @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt                      DateTime                            @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  accounts                       Account[]
+  adminPushDeliveries            AdminPushDelivery[]
+  adminUser                      AdminUser?
+  agentEvals                     AgentEval[]
+  agentThreads                   AgentThread[]
+  agentTickets                   AgentTicket[]
+  agentTriggers                  AgentTrigger[]
+  allergies                      UserAllergy[]
+  assistantConversations         AssistantConversation[]
+  assistantMessages              AssistantMessage[]
+  assistantModelConnections      AssistantModelConnection[]
+  assistantModelCredentials      AssistantModelCredential[]
+  assistantModelOAuthStates      AssistantModelOAuthState[]
+  assistantModelProviders        AssistantModelProvider[]
+  assistantModels                AssistantModel[]
+  assistantModelSelection        AssistantModelSelection?
+  assistantRegenerations         AssistantRegeneration[]
+  assistantSummaryHistories      AssistantSummaryHistory[]
+  channelBindings                ChannelBinding[]
+  channelBotCredentials          ChannelBotCredential[]
+  channelPairingCodes            ChannelPairingCode[]
+  clinicSummaryShares            UserClinicSummaryShare[]
+  conditions                     UserCondition[]
+  connectors                     UserConnector[]
+  currentMedicines               UserCurrentMedicine[]
+  cycleEvents                    CycleEvent[]
+  dailyRecordAttachments         UserRecordAttachment[]
+  dailyRecords                   UserRecord[]
+  dataExportRequests             ExportRequest[]
+  doseLogs                       UserDoseLog[]
+  events                         Event[]
+  fileAttachments                UserFileAttachment[]
+  habits                         Habit[]
+  labReports                     LabReport[]
+  labResults                     LabResult[]
+  layouts                        Layout[]
+  lucentSessions                 UserSession[]
+  medicineNotifyMarks            UserMedicineNotifyMark[]
+  medicineReminders              UserReminder[]
+  medicineRiskCheckRecords       MedicineRiskCheckRecord[]
+  medStocks                      MedStock[]
+  medTapers                      MedTaper[]
+  notificationPreference         UserNotificationSettings?
+  notifications                  UserNotification[]
+  plans                          Plan[]
+  pluginInstalls                 PluginInstall[]
+  productEvents                  UserProductEventLog[]
+  profile                        UserProfile?
+  reminderDeliveries             UserReminderDelivery[]
+  reportInsightFeedbacks         UserReportInsightFeedback[]
+  runnerDevices                  RunnerDevice[]
+  runnerPairingCodes             RunnerPairingCode[]
+  settings                       UserSetting[]
+  skills                         UserSkill[]
+  suggestionBaselineObservations UserSuggestionBaselineObservation[]
+  suggestionBaselines            UserSuggestionBaseline[]
+  suggestionFeedbacks            UserSuggestionFeedback[]
+  suggestionMaterializations     UserSuggestionMaterialization[]
+  suggestions                    UserSuggestion[]
+  todayAnalysisMaterializations  UserAnalysisMaterialization[]
+  trails                         Trail[]
+
+  @@index([email], map: "users_email_key", unique: true)
+  @@map("users")
+}
+
+model UserSession {
+  id               String                          @id @onCreate(uuid())
+  userId           String                          @map("user_id")
+  refreshTokenHash String                          @map("refresh_token_hash")
+  deviceType       pg.enum(UserSessionDeviceType)? @map("device_type")
+  deviceName       String?                         @map("device_name")
+  platform         pg.enum(UserDevicePlatform)?
+  appVersion       String?                         @map("app_version")
+  ipAddress        String?                         @map("ip_address")
+  userAgent        String?                         @map("user_agent")
+  context          Json(storage: jsonb)?
+  lastUsedAt       DateTime?                       @map("last_used_at")
+  expiresAt        DateTime                        @map("expires_at")
+  revokedAt        DateTime?                       @map("revoked_at")
+  familyId         String                          @map("family_id")
+  rotatedAt        DateTime?                       @map("rotated_at")
+  createdAt        DateTime                        @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt        DateTime                        @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user             User                            @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_sessions_user_id_revoked_at_idx")
+
+  @@index([refreshTokenHash], map: "user_sessions_refresh_token_hash_key", unique: true)
+  @@index([familyId], map: "user_sessions_family_id_idx")
+  @@index([userId, revokedAt], map: "user_sessions_user_id_revoked_at_idx")
+  @@index([userId, expiresAt], map: "user_sessions_user_id_expires_at_idx")
+  @@index([expiresAt], map: "user_sessions_expires_at_idx")
+  @@map("user_sessions")
+}
+
+native_enum UserStatus {
+  active = "active"
+  suspended = "suspended"
+  deleted = "deleted"
+}
+
+native_enum UserSessionDeviceType {
+  mobile = "mobile"
+  tablet = "tablet"
+  desktop = "desktop"
+  web = "web"
+  watch = "watch"
+  server = "server"
+  other = "other"
+}
+
+native_enum UserDevicePlatform {
+  ios = "ios"
+  android = "android"
+  web = "web"
+  windows = "windows"
+  macos = "macos"
+  linux = "linux"
+  watchos = "watchos"
+  other = "other"
+}

@@ -1,0 +1,57 @@
+// Domain: Product Events
+// Owning module: product
+
+/// Fixed set of product measurement event names (privacy-minimal contract:
+/// enums and bounded attributes only — no free text, no metadata JSON).
+
+model UserProductEventLog {
+  id                 String                          @id @onCreate(uuid())
+  userId             String                          @map("user_id")
+  clientEventId      String                          @map("client_event_id")
+  name               pg.enum(ProductEventLogName)
+  surface            pg.enum(ProductEventLogSurface)
+  result             pg.enum(ProductEventLogResult)
+  eventStatus        pg.enum(EventStatus)?           @map("event_status")
+  suggestionRuleCode String?                         @map("suggestion_rule_code")
+  appVersion         String                          @map("app_version")
+  platform           pg.enum(UserDevicePlatform)
+  occurredAt         DateTime                        @map("occurred_at")
+  createdAt          DateTime                        @default(now()) @onCreate(now()) @map("created_at")
+  user               User                            @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "product_events_user_id_client_event_id_key")
+
+  @@index([userId, clientEventId], map: "product_events_user_id_client_event_id_key", unique: true)
+  @@index([occurredAt], map: "product_events_occurred_at_idx")
+  @@index([userId, occurredAt], map: "product_events_user_id_occurred_at_idx")
+  @@map("product_events")
+}
+
+native_enum ProductEventLogName {
+  health_event_started = "health_event_started"
+  health_event_ended = "health_event_ended"
+  health_event_outcome_confirmed = "health_event_outcome_confirmed"
+  suggestion_impression = "suggestion_impression"
+  suggestion_actioned = "suggestion_actioned"
+  review_opened = "review_opened"
+  visit_summary_previewed = "visit_summary_previewed"
+  visit_summary_exported = "visit_summary_exported"
+  visit_summary_share_created = "visit_summary_share_created"
+  visit_summary_share_opened = "visit_summary_share_opened"
+  visit_summary_share_revoked = "visit_summary_share_revoked"
+}
+
+native_enum ProductEventLogSurface {
+  today = "today"
+  record = "record"
+  review = "review"
+  more = "more"
+  notification = "notification"
+  system = "system"
+}
+
+native_enum ProductEventLogResult {
+  success = "success"
+  failure = "failure"
+  improved = "improved"
+  unchanged = "unchanged"
+  worsened = "worsened"
+}

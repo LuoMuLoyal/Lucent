@@ -1,0 +1,120 @@
+// Domain: SuperAgent-shaped wake dispatch (tickets module)
+// Owning module: tickets
+//
+// Resident process + Postgres store. Models are woken only for Eval / Worker
+// turns in later phases. Gate, assessor, subscription fan-out, and Router
+// sessions are not here yet — these tables are the durable skeleton.
+
+model AgentThread {
+  id               String                @id @onCreate(uuid())
+  userId           String                @map("user_id")
+  key              String
+  source           String
+  meta             Json(storage: jsonb)?
+  expiredEvalCount Int                   @default(0) @map("expired_eval_count")
+  createdAt        DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt        DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  evals            AgentEval[]
+  subscriptions    AgentSubscription[]
+  triggers         AgentTrigger[]
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, key], map: "agent_threads_user_id_key_key", unique: true)
+  @@index([userId], map: "agent_threads_user_id_idx")
+  @@map("agent_threads")
+}
+
+model AgentEval {
+  id                   String                @id @onCreate(uuid())
+  userId               String                @map("user_id")
+  threadId             String                @map("thread_id")
+  triggerIds           String[]            @map("trigger_ids")
+  primaryTriggerId     String                @map("primary_trigger_id")
+  status               String                @default("open")
+  candidateDeliveredAt DateTime?             @map("candidate_delivered_at")
+  deadlineAt           DateTime?             @map("deadline_at")
+  decision             String?
+  decisionReason       Json(storage: jsonb)? @map("decision_reason")
+  decidedAt            DateTime?             @map("decided_at")
+  createdAt            DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt            DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  ticket               AgentTicket?
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "agent_evals_user_id_status_idx")
+  thread               AgentThread           @relation(fields: [threadId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "agent_evals_thread_id_status_idx")
+
+  @@index([threadId, status], map: "agent_evals_thread_id_status_idx")
+  @@index([userId, status], map: "agent_evals_user_id_status_idx")
+  @@map("agent_evals")
+}
+
+model AgentTicket {
+  id              String                @id @onCreate(uuid())
+  userId          String                @map("user_id")
+  evalId          String                @map("eval_id")
+  originTriggerId String                @map("origin_trigger_id")
+  mandateVia      String                @map("mandate_via")
+  mandateMeta     Json(storage: jsonb)? @map("mandate_meta")
+  stage           String                @default("open")
+  workerSessionId String?               @map("worker_session_id")
+  endedAt         DateTime?             @map("ended_at")
+  endedOutcome    String?               @map("ended_outcome")
+  endedReason     String?               @map("ended_reason")
+  createdAt       DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  assignments     AgentAssignment[]
+  subscriptions   AgentSubscription[]
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "agent_tickets_user_id_stage_idx")
+  eval            AgentEval             @relation(fields: [evalId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([evalId], map: "agent_tickets_eval_id_key", unique: true)
+  @@index([userId, stage], map: "agent_tickets_user_id_stage_idx")
+  @@map("agent_tickets")
+}
+
+model AgentAssignment {
+  id               String                @id @onCreate(uuid())
+  ticketId         String                @map("ticket_id")
+  status           String                @default("pending")
+  startedAt        DateTime?             @map("started_at")
+  endedAt          DateTime?             @map("ended_at")
+  latestReportKind String?               @map("latest_report_kind")
+  latestReport     Json(storage: jsonb)? @map("latest_report")
+  createdAt        DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt        DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  ticket           AgentTicket           @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "agent_assignments_ticket_id_status_idx")
+
+  @@index([ticketId, status], map: "agent_assignments_ticket_id_status_idx")
+  @@map("agent_assignments")
+}
+
+model AgentSubscription {
+  ticketId  String      @map("ticket_id")
+  threadId  String      @map("thread_id")
+  kind      String      @default("followup")
+  createdAt DateTime    @default(now()) @onCreate(now()) @map("created_at")
+  ticket    AgentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+  thread    AgentThread @relation(fields: [threadId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([ticketId, threadId])
+  @@index([threadId], map: "agent_subscriptions_thread_id_idx")
+  @@map("agent_subscriptions")
+}
+
+model AgentTrigger {
+  id            String               @id @onCreate(uuid())
+  userId        String               @map("user_id")
+  threadId      String               @map("thread_id")
+  source        String
+  sourceEventId String               @map("source_event_id")
+  payload       Json(storage: jsonb)
+  disposition   String               @default("pending")
+  filterReason  String?              @map("filter_reason")
+  receivedAt    DateTime             @default(now()) @onCreate(now()) @map("received_at")
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "agent_triggers_user_id_source_source_event_id_key")
+  thread        AgentThread          @relation(fields: [threadId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "agent_triggers_thread_id_disposition_idx")
+
+  @@index([userId, source, sourceEventId], map: "agent_triggers_user_id_source_source_event_id_key", unique: true)
+  @@index([threadId, disposition], map: "agent_triggers_thread_id_disposition_idx")
+  @@index([userId, receivedAt], map: "agent_triggers_user_id_received_at_idx")
+  @@map("agent_triggers")
+}

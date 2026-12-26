@@ -1,0 +1,45 @@
+// Domain: user-paired lucent-runner devices (CI-style execution hosts)
+// Owning module: runner
+//
+// A runner is a machine-side process that outbound-connects to Lucent, exposes
+// fs / shell / local MCP, and executes jobs dispatched by assistant / tickets.
+// Device tokens are stored hashed (same posture as refresh tokens). Pairing
+// codes are single-use and short-lived.
+
+model RunnerDevice {
+  id                   String               @id @onCreate(uuid())
+  userId               String               @map("user_id")
+  displayName          String               @map("display_name")
+  platform             String
+  protocolVersion      Int                  @default(1) @map("protocol_version")
+  capabilities         Json(storage: jsonb) @default(json`[]`)
+  approvedCapabilities Json(storage: jsonb) @default(json`[]`) @map("approved_capabilities")
+  permissionTier       String               @default("ask") @map("permission_tier")
+  memoryMode           String               @default("both") @map("memory_mode")
+  workspacePack        String               @default("openclaw") @map("workspace_pack")
+  tokenHash            String               @map("token_hash")
+  lastSeenAt           DateTime?            @map("last_seen_at")
+  revokedAt            DateTime?            @map("revoked_at")
+  createdAt            DateTime             @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt            DateTime             @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "runner_devices_user_id_revoked_at_idx")
+
+  @@index([tokenHash], map: "runner_devices_token_hash_key", unique: true)
+  @@index([userId, revokedAt], map: "runner_devices_user_id_revoked_at_idx")
+  @@map("runner_devices")
+}
+
+model RunnerPairingCode {
+  id                   String                @id @onCreate(uuid())
+  userId               String                @map("user_id")
+  code                 String
+  approvedCapabilities Json(storage: jsonb)? @map("approved_capabilities")
+  expiresAt            DateTime              @map("expires_at")
+  usedAt               DateTime?             @map("used_at")
+  createdAt            DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "runner_pairing_codes_user_id_expires_at_idx")
+
+  @@index([code], map: "runner_pairing_codes_code_key", unique: true)
+  @@index([userId, expiresAt], map: "runner_pairing_codes_user_id_expires_at_idx")
+  @@map("runner_pairing_codes")
+}

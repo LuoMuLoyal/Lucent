@@ -94,6 +94,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # Prisma client output is local-only. Regenerate from schema with prisma/client
 # install hooks or `pnpm prisma:generate`; do not commit this directory.
 **/generated/prisma/
+**/generated/prisma8/
 **/scripts/deploy/dist/
 .codebase-memory/
 
@@ -200,3 +201,6 @@ apps/site/src/routeTree.gen.ts
 apps/monolith/dist-bun/
 .bun-tmp/
 apps/monolith/src/generated/
+
+# Prisma 8 contract is assembled from src/prisma/models/*.prisma
+apps/monolith/src/prisma/contract.prisma

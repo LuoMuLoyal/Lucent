@@ -1,0 +1,53 @@
+// Domain: User Profile (Profile, Settings)
+// Owning modules: user, settings
+
+model UserProfile {
+  userId                String                  @id @map("user_id")
+  birthDate             Date?                   @map("birth_date")
+  sexAtBirth            pg.enum(SexAtBirth)?    @map("sex_at_birth")
+  heightCm              Int?                    @map("height_cm")
+  locale                String?
+  timezone              String?
+  unitSystem            pg.enum(UnitSystem)?    @map("unit_system")
+  activityLevel         pg.enum(ActivityLevel)? @map("activity_level")
+  onboardingCompletedAt DateTime?               @map("onboarding_completed_at")
+  extras                Json(storage: jsonb)?
+  createdAt             DateTime                @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt             DateTime                @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserSetting {
+  id        String                @id @onCreate(uuid())
+  userId    String                @map("user_id")
+  key       String
+  value     Json(storage: jsonb)?
+  createdAt DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_settings_user_id_key_key")
+
+  @@index([userId, key], map: "user_settings_user_id_key_key", unique: true)
+  @@map("user_settings")
+}
+
+native_enum SexAtBirth {
+  female = "female"
+  male = "male"
+  intersex = "intersex"
+  unknown = "unknown"
+}
+
+native_enum UnitSystem {
+  metric = "metric"
+  imperial = "imperial"
+}
+
+native_enum ActivityLevel {
+  sedentary = "sedentary"
+  lightlyActive = "lightlyActive"
+  moderatelyActive = "moderatelyActive"
+  veryActive = "veryActive"
+  extremelyActive = "extremelyActive"
+}

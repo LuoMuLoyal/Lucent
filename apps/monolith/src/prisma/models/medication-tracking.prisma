@@ -1,0 +1,120 @@
+// Domain: Medication Tracking (Current Medicines, Reminders, Deliveries, Dose Logs)
+// Owning modules: dose, reminder
+
+model UserCurrentMedicine {
+  id             String                   @id @onCreate(uuid())
+  userId         String                   @map("user_id")
+  source         pg.enum(MedicineSource)
+  sourceRefId    String?                  @map("source_ref_id")
+  displayName    String                   @map("display_name")
+  strengthText   String?                  @map("strength_text")
+  doseText       String?                  @map("dose_text")
+  route          String?
+  startedAt      Date?                    @map("started_at")
+  endedAt        Date?                    @map("ended_at")
+  isCurrent      Boolean                  @default(true) @map("is_current")
+  note           String?
+  sourcePayload  Json(storage: jsonb)?    @map("source_payload")
+  createdAt      DateTime                 @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt      DateTime                 @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  doseLogs       UserDoseLog[]
+  eventMedicines EventMedicine[]
+  notifyMarks    UserMedicineNotifyMark[]
+  reminders      UserReminder[]
+  stock          MedStock?
+  taper          MedTaper?
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_current_medicines_user_id_source_idx")
+
+  @@index([userId, source], map: "user_current_medicines_user_id_source_idx")
+  @@map("user_current_medicines")
+}
+
+model UserReminder {
+  id                String                 @id @onCreate(uuid())
+  userId            String                 @map("user_id")
+  currentMedicineId String?                @map("current_medicine_id")
+  label             String?
+  scheduledHour     Int                    @map("scheduled_hour")
+  scheduledMinute   Int                    @map("scheduled_minute")
+  daysOfWeek        Json(storage: jsonb)?  @map("days_of_week")
+  startDate         Date?                  @map("start_date")
+  endDate           Date?                  @map("end_date")
+  isActive          Boolean                @default(true) @map("is_active")
+  note              String?
+  deletedAt         DateTime?              @map("deleted_at")
+  createdAt         DateTime               @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         DateTime               @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  deliveries        UserReminderDelivery[]
+  doseLogs          UserDoseLog[]
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "reminders_user_id_current_medicine_id_idx")
+  currentMedicine   UserCurrentMedicine?   @relation(fields: [currentMedicineId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([userId, currentMedicineId], map: "reminders_user_id_current_medicine_id_idx")
+  @@index([userId, deletedAt], map: "reminders_user_id_deleted_at_idx")
+  @@index([userId, startDate, endDate], map: "reminders_user_id_start_date_end_date_idx")
+  @@map("reminders")
+}
+
+model UserDoseLog {
+  id                String                               @id @onCreate(uuid())
+  userId            String                               @map("user_id")
+  currentMedicineId String?                              @map("current_medicine_id")
+  reminderId        String?                              @map("reminder_id")
+  eventId           String?                              @map("event_id")
+  status            pg.enum(DoseLogStatus)               @default("planned")
+  scheduledFor      Date                                 @map("scheduled_for")
+  scheduledTime     String(storage: varchar, length: 5)? @map("scheduled_time")
+  takenAt           DateTime?                            @map("taken_at")
+  doseText          String?
+  note              String?
+  source            String?                              @default("manual")
+  deletedAt         DateTime?                            @map("deleted_at")
+  createdAt         DateTime                             @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         DateTime                             @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user              User                                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "dose_logs_user_id_scheduled_for_idx")
+  currentMedicine   UserCurrentMedicine?                 @relation(fields: [currentMedicineId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  reminder          UserReminder?                        @relation(fields: [reminderId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  event             Event?                               @relation(fields: [eventId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([userId, scheduledFor], map: "dose_logs_user_id_scheduled_for_idx")
+  @@index([userId, reminderId, scheduledFor], map: "dose_logs_user_id_reminder_id_scheduled_for_idx")
+  @@index([userId, currentMedicineId, scheduledFor, scheduledTime], map: "dose_logs_user_id_current_medicine_id_scheduled_for_schedul_idx")
+  @@index([userId, deletedAt], map: "dose_logs_user_id_deleted_at_idx")
+  @@index([userId, eventId], map: "dose_logs_user_id_event_id_idx")
+  @@map("dose_logs")
+}
+
+model UserReminderDelivery {
+  id           String        @id @onCreate(uuid())
+  userId       String        @map("user_id")
+  reminderId   String?       @map("reminder_id")
+  deviceId     String?       @map("device_id")
+  channel      String
+  status       String
+  scheduledFor DateTime      @map("scheduled_for")
+  deliveredAt  DateTime?     @map("delivered_at")
+  errorMessage String?       @map("error_message")
+  createdAt    DateTime      @default(now()) @onCreate(now()) @map("created_at")
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "reminder_deliveries_user_id_reminder_id_scheduled_for_chann_key")
+  reminder     UserReminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([userId, reminderId, scheduledFor, channel], map: "reminder_deliveries_user_id_reminder_id_scheduled_for_chann_key", unique: true)
+  @@index([userId, scheduledFor], map: "reminder_deliveries_user_id_scheduled_for_idx")
+  @@index([userId, reminderId], map: "reminder_deliveries_user_id_reminder_id_idx")
+  @@index([userId, channel, status], map: "reminder_deliveries_user_id_channel_status_idx")
+  @@index([scheduledFor], map: "reminder_deliveries_scheduled_for_idx")
+  @@map("reminder_deliveries")
+}
+
+native_enum MedicineSource {
+  drugbank = "drugbank"
+  cn = "cn"
+  manual = "manual"
+}
+
+native_enum DoseLogStatus {
+  taken = "taken"
+  skipped = "skipped"
+  missed = "missed"
+  planned = "planned"
+}

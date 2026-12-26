@@ -1,0 +1,692 @@
+// Domain: Medicine Knowledge Base (DrugBank, CN Medicine, Leaflets, Chunks, QA)
+// Owning module: medicines (adapters)
+
+model DrugSourceImport {
+  id                       String                           @id @onCreate(uuid())
+  sourceKey                String                           @map("source_key")
+  sourceName               String                           @map("source_name")
+  sourceVersion            String?                          @map("source_version")
+  sourceFileName           String?                          @map("source_file_name")
+  sourceFileHash           String?                          @map("source_file_hash")
+  sourceExportedAt         DateTime?                        @map("source_exported_at")
+  status                   String                           @default("completed")
+  rawRowCount              Int?                             @map("raw_row_count")
+  importedRowCount         Int?                             @map("imported_row_count")
+  rejectedRowCount         Int?                             @map("rejected_row_count")
+  rejectionSummary         Json(storage: jsonb)?            @map("rejection_summary")
+  note                     String?
+  createdAt                DateTime                         @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt                DateTime                         @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  cnLeaflets               CnMedicineLeaflet[]
+  cnProductLeafletLinks    CnMedicineProductLeafletLink[]
+  cnProducts               CnMedicineProduct[]
+  drugbankClassifications  DrugbankClassification[]
+  drugbankDosages          DrugbankDosage[]
+  drugbankDrugs            DrugbankDrug[]
+  drugbankDrugSeqs         DrugbankDrugSequence[]
+  drugbankDrugTargets      DrugbankDrugTarget[]
+  drugbankExternalIds      DrugbankExternalIdentifier[]
+  drugbankFingerprints     DrugbankFingerprint[]
+  drugbankGroups           DrugbankGroup[]
+  drugbankInteractions     DrugbankDrugInteraction[]
+  drugbankLinks            DrugbankExternalLink[]
+  drugbankManufacturers    DrugbankManufacturer[]
+  drugbankPackagers        DrugbankPackager[]
+  drugbankPatents          DrugbankPatent[]
+  drugbankProducts         DrugbankProduct[]
+  drugbankProperties       DrugbankProperty[]
+  drugbankStructures       DrugbankStructure[]
+  drugbankSynonyms         DrugbankSynonym[]
+  drugbankTargets          DrugbankTarget[]
+  drugbankTargetSeqs       DrugbankTargetSequence[]
+  onsidesIngredientEffects OnsidesIngredientAdverseEffect[]
+
+  @@index([sourceKey, createdAt], map: "drug_source_imports_source_key_created_at_idx")
+  @@map("drug_source_imports")
+}
+
+model CnMedicineLeaflet {
+  id                     String                         @id @onCreate(uuid())
+  importRunId            String?                        @map("import_run_id")
+  instructionId          String                         @map("instruction_id")
+  sourceRow              Int?                           @map("source_row")
+  sourceUrl              String?                        @map("source_url")
+  genericName            String?                        @map("generic_name")
+  brandName              String?                        @map("brand_name")
+  approvalText           String?                        @map("approval_text")
+  approvalCodes          Json(storage: jsonb)?          @map("approval_codes")
+  category               String?
+  manufacturer           String?
+  manufacturerClean      String?                        @map("manufacturer_clean")
+  regulatoryClass        String?                        @map("regulatory_class")
+  relatedDiseases        String?                        @map("related_diseases")
+  appearance             String?
+  ingredients            String?
+  indications            String?
+  packageSpec            String?                        @map("package_spec")
+  adverseReactions       String?                        @map("adverse_reactions")
+  dosage                 String?
+  contraindications      String?
+  precautions            String?
+  pregnancyLactation     String?                        @map("pregnancy_lactation")
+  pediatricUse           String?                        @map("pediatric_use")
+  geriatricUse           String?                        @map("geriatric_use")
+  drugInteractions       String?                        @map("drug_interactions")
+  pharmacologyToxicology String?                        @map("pharmacology_toxicology")
+  pharmacokinetics       String?
+  storage                String?
+  validityPeriod         String?                        @map("validity_period")
+  createdAt              DateTime                       @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt              DateTime                       @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  chunks                 MedicineLeafletChunk[]
+  productLinks           CnMedicineProductLeafletLink[]
+  importRun              DrugSourceImport?              @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([instructionId], map: "cn_medicine_leaflets_instruction_id_key", unique: true)
+  @@index([genericName], map: "cn_medicine_leaflets_generic_name_idx")
+  @@index([manufacturer], map: "cn_medicine_leaflets_manufacturer_idx")
+  @@map("cn_medicine_leaflets")
+}
+
+model CnMedicineProduct {
+  id                String                         @id @onCreate(uuid())
+  importRunId       String?                        @map("import_run_id")
+  sourceName        String                         @map("source_name")
+  sourceRowNumber   Int?                           @map("source_row_number")
+  name              String
+  imageUrl          String?                        @map("image_url")
+  priceText         String?                        @map("price_text")
+  packageSpec       String?                        @map("package_spec")
+  approvalNumber    String?                        @map("approval_number")
+  manufacturer      String?
+  drugType          String?                        @map("drug_type")
+  mainCategory      String?                        @map("main_category")
+  subcategory       String?
+  sourceUrl         String?                        @map("source_url")
+  brandName         String?                        @map("brand_name")
+  overdose          String?
+  barcode           String?
+  nationalDrugCode  String?                        @map("national_drug_code")
+  manufacturerClean String?                        @map("manufacturer_clean")
+  approvalCodes     Json(storage: jsonb)?          @map("approval_codes")
+  searchText        String?                        @map("search_text")
+  extras            Json(storage: jsonb)?
+  createdAt         DateTime                       @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         DateTime                       @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  leafletLinks      CnMedicineProductLeafletLink[]
+  importRun         DrugSourceImport?              @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([name], map: "cn_medicine_products_name_idx")
+  @@index([approvalNumber], map: "cn_medicine_products_approval_number_idx")
+  @@index([manufacturer], map: "cn_medicine_products_manufacturer_idx")
+  @@index([barcode], map: "cn_medicine_products_barcode_idx")
+  @@index([nationalDrugCode], map: "cn_medicine_products_national_drug_code_idx")
+  @@index([searchText], map: "cn_medicine_products_search_text_idx")
+  @@index([approvalNumber], map: "cn_medicine_products_approval_number_trgm_idx", type: "gin")
+  @@index([barcode], map: "cn_medicine_products_barcode_trgm_idx", type: "gin")
+  @@index([brandName], map: "cn_medicine_products_brand_name_trgm_idx", type: "gin")
+  @@index([name], map: "cn_medicine_products_name_trgm_idx", type: "gin")
+  @@index([nationalDrugCode], map: "cn_medicine_products_national_drug_code_trgm_idx", type: "gin")
+  @@index([searchText], map: "cn_medicine_products_search_text_trgm_idx", type: "gin")
+  @@map("cn_medicine_products")
+}
+
+model CnMedicineProductLeafletLink {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  productId   String            @map("product_id")
+  leafletId   String            @map("leaflet_id")
+  matchType   String?           @map("match_type")
+  matchKey    String?           @map("match_key")
+  matchScore  Int?              @map("match_score")
+  isBestMatch Boolean?          @map("is_best_match")
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  product     CnMedicineProduct @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "cn_medicine_product_leaflet_links_product_id_leaflet_id_key")
+  leaflet     CnMedicineLeaflet @relation(fields: [leafletId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([productId, leafletId], map: "cn_medicine_product_leaflet_links_product_id_leaflet_id_key", unique: true)
+  @@index([leafletId], map: "cn_medicine_product_leaflet_links_leaflet_id_idx")
+  @@map("cn_medicine_product_leaflet_links")
+}
+
+model DrugbankDrug {
+  drugbankId             String                       @id @map("drugbank_id")
+  importRunId            String?                      @map("import_run_id")
+  secondaryDrugbankIds   Json(storage: jsonb)?        @map("secondary_drugbank_ids")
+  drugType               String?                      @map("drug_type")
+  sourceCreatedAt        DateTime?                    @map("source_created_at")
+  sourceUpdatedAt        DateTime?                    @map("source_updated_at")
+  name                   String
+  description            String?
+  casNumber              String?                      @map("cas_number")
+  unii                   String?
+  state                  String?
+  indication             String?
+  pharmacodynamics       String?
+  mechanismOfAction      String?                      @map("mechanism_of_action")
+  toxicity               String?
+  metabolism             String?
+  absorption             String?
+  halfLife               String?                      @map("half_life")
+  proteinBinding         String?                      @map("protein_binding")
+  routeOfElimination     String?                      @map("route_of_elimination")
+  volumeOfDistribution   String?                      @map("volume_of_distribution")
+  clearance              String?
+  internationalBrands    Json(storage: jsonb)?        @map("international_brands")
+  categories             Json(storage: jsonb)?
+  atcCodes               Json(storage: jsonb)?        @map("atc_codes")
+  foodInteractions       Json(storage: jsonb)?        @map("food_interactions")
+  externalLinks          Json(storage: jsonb)?        @map("external_links")
+  pathways               Json(storage: jsonb)?
+  reactions              Json(storage: jsonb)?
+  snpEffects             Json(storage: jsonb)?        @map("snp_effects")
+  snpAdverseEffects      Json(storage: jsonb)?        @map("snp_adverse_effects")
+  searchText             String?                      @map("search_text")
+  createdAt              DateTime                     @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt              DateTime                     @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  classificationRow      DrugbankClassification?
+  dosageRows             DrugbankDosage[]
+  externalIdentifierRows DrugbankExternalIdentifier[]
+  externalLinkRows       DrugbankExternalLink[]
+  fingerprint            DrugbankFingerprint?
+  groupRows              DrugbankGroup[]
+  interactions           DrugbankDrugInteraction[]
+  manufacturers          DrugbankManufacturer[]
+  packagers              DrugbankPackager[]
+  passageChunks          DrugbankPassageChunk[]
+  patents                DrugbankPatent[]
+  products               DrugbankProduct[]
+  properties             DrugbankProperty[]
+  sequences              DrugbankDrugSequence[]
+  structure              DrugbankStructure?
+  synonymRows            DrugbankSynonym[]
+  targetRelations        DrugbankDrugTarget[]
+  importRun              DrugSourceImport?            @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([name], map: "drugbank_drugs_name_idx")
+  @@index([casNumber], map: "drugbank_drugs_cas_number_idx")
+  @@index([unii], map: "drugbank_drugs_unii_idx")
+  @@index([casNumber], map: "drugbank_drugs_cas_number_trgm_idx", type: "gin")
+  @@index([name], map: "drugbank_drugs_name_trgm_idx", type: "gin")
+  @@index([searchText], map: "drugbank_drugs_search_text_trgm_idx", type: "gin")
+  @@index([unii], map: "drugbank_drugs_unii_trgm_idx", type: "gin")
+  @@index([searchText], map: "drugbank_drugs_search_text_idx")
+  @@map("drugbank_drugs")
+}
+
+model DrugbankClassification {
+  id           String            @id @onCreate(uuid())
+  importRunId  String?           @map("import_run_id")
+  drugbankId   String            @map("drugbank_id")
+  kingdom      String?
+  superclass   String?
+  className    String?           @map("class")
+  subclass     String?
+  directParent String?           @map("direct_parent")
+  description  String?
+  createdAt    DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt    DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun    DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug         DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId], map: "drugbank_classifications_drugbank_id_key", unique: true)
+  @@index([kingdom], map: "drugbank_classifications_kingdom_idx")
+  @@index([superclass], map: "drugbank_classifications_superclass_idx")
+  @@index([className], map: "drugbank_classifications_class_idx")
+  @@index([subclass], map: "drugbank_classifications_subclass_idx")
+  @@map("drugbank_classifications")
+}
+
+model DrugbankDosage {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  form        String?
+  route       String?
+  strength    String?
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_dosages_drugbank_id_form_route_strength_key")
+
+  @@index([drugbankId, form, route, strength], map: "drugbank_dosages_drugbank_id_form_route_strength_key", unique: true)
+  @@index([form], map: "drugbank_dosages_form_idx")
+  @@index([route], map: "drugbank_dosages_route_idx")
+  @@map("drugbank_dosages")
+}
+
+model DrugbankDrugInteraction {
+  id                String            @id @onCreate(uuid())
+  importRunId       String?           @map("import_run_id")
+  drugbankId        String            @map("drugbank_id")
+  interactsWithId   String            @map("interacts_with_id")
+  interactsWithName String?           @map("interacts_with_name")
+  description       String?
+  createdAt         DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun         DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug              DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_drug_interactions_drugbank_id_interacts_with_id_key")
+
+  @@index([drugbankId, interactsWithId], map: "drugbank_drug_interactions_drugbank_id_interacts_with_id_key", unique: true)
+  @@index([interactsWithId], map: "drugbank_drug_interactions_interacts_with_id_idx")
+  @@map("drugbank_drug_interactions")
+}
+
+model DrugbankDrugSequence {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  description String
+  sequence    String
+  length      Int
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId, description], map: "drugbank_drug_sequences_drugbank_id_description_key", unique: true)
+  @@index([drugbankId], map: "drugbank_drug_sequences_drugbank_id_idx")
+  @@map("drugbank_drug_sequences")
+}
+
+model DrugbankTarget {
+  id               String                @id @onCreate(uuid())
+  importRunId      String?               @map("import_run_id")
+  sourceDataset    String                @map("source_dataset")
+  sourceTargetId   String                @map("source_target_id")
+  name             String
+  geneName         String?               @map("gene_name")
+  genbankProteinId String?               @map("genbank_protein_id")
+  genbankGeneId    String?               @map("genbank_gene_id")
+  uniprotId        String?               @map("uniprot_id")
+  uniprotTitle     String?               @map("uniprot_title")
+  pdbIds           Json(storage: jsonb)? @map("pdb_ids")
+  geneCardId       String?               @map("gene_card_id")
+  genAtlasId       String?               @map("gen_atlas_id")
+  hgncId           String?               @map("hgnc_id")
+  species          String?
+  createdAt        DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt        DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  drugRelations    DrugbankDrugTarget[]
+  importRun        DrugSourceImport?     @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([sourceDataset, sourceTargetId], map: "drugbank_targets_source_dataset_source_target_id_key", unique: true)
+  @@index([name], map: "drugbank_targets_name_idx")
+  @@index([geneName], map: "drugbank_targets_gene_name_idx")
+  @@index([uniprotId], map: "drugbank_targets_uniprot_id_idx")
+  @@map("drugbank_targets")
+}
+
+model DrugbankDrugTarget {
+  id           String                @id @onCreate(uuid())
+  importRunId  String?               @map("import_run_id")
+  drugbankId   String                @map("drugbank_id")
+  targetId     String                @map("target_id")
+  relationKind String?               @map("relation_kind")
+  actions      Json(storage: jsonb)?
+  knownAction  String?               @map("known_action")
+  createdAt    DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt    DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun    DrugSourceImport?     @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug         DrugbankDrug          @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_drug_targets_drugbank_id_target_id_relation_kind_key")
+  target       DrugbankTarget        @relation(fields: [targetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId, targetId, relationKind], map: "drugbank_drug_targets_drugbank_id_target_id_relation_kind_key", unique: true)
+  @@index([targetId], map: "drugbank_drug_targets_target_id_idx")
+  @@map("drugbank_drug_targets")
+}
+
+model DrugbankExternalIdentifier {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  resource    String
+  identifier  String
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_external_identifiers_drugbank_id_resource_identifi_key")
+
+  @@index([drugbankId, resource, identifier], map: "drugbank_external_identifiers_drugbank_id_resource_identifi_key", unique: true)
+  @@index([resource, identifier], map: "drugbank_external_identifiers_resource_identifier_idx")
+  @@map("drugbank_external_identifiers")
+}
+
+model DrugbankExternalLink {
+  id                 String            @id @onCreate(uuid())
+  importRunId        String?           @map("import_run_id")
+  drugbankId         String            @map("drugbank_id")
+  drugName           String?           @map("drug_name")
+  casNumber          String?           @map("cas_number")
+  drugType           String?           @map("drug_type")
+  keggCompoundId     String?           @map("kegg_compound_id")
+  keggDrugId         String?           @map("kegg_drug_id")
+  pubchemCompoundId  String?           @map("pubchem_compound_id")
+  pubchemSubstanceId String?           @map("pubchem_substance_id")
+  chebiId            String?           @map("chebi_id")
+  pharmgkbId         String?           @map("pharmgkb_id")
+  hetId              String?           @map("het_id")
+  uniprotId          String?           @map("uniprot_id")
+  uniprotTitle       String?           @map("uniprot_title")
+  genbankId          String?           @map("genbank_id")
+  dpdId              String?           @map("dpd_id")
+  rxlistLink         String?           @map("rxlist_link")
+  pdrhealthLink      String?           @map("pdrhealth_link")
+  wikipediaId        String?           @map("wikipedia_id")
+  drugsComLink       String?           @map("drugs_com_link")
+  ndcId              String?           @map("ndc_id")
+  createdAt          DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt          DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun          DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug               DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId], map: "drugbank_external_links_drugbank_id_idx")
+  @@index([uniprotId], map: "drugbank_external_links_uniprot_id_idx")
+  @@index([ndcId], map: "drugbank_external_links_ndc_id_idx")
+  @@map("drugbank_external_links")
+}
+
+model DrugbankFingerprint {
+  drugbankId  String            @id @map("drugbank_id")
+  importRunId String?           @map("import_run_id")
+  fingerprint String
+  bitCount    Int               @map("bit_count")
+  radius      Int               @default(2)
+  nBits       Int               @default(2048) @map("n_bits")
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("drugbank_fingerprints")
+}
+
+model DrugbankGroup {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  groupName   String            @map("group_name")
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_groups_drugbank_id_group_name_key")
+
+  @@index([drugbankId, groupName], map: "drugbank_groups_drugbank_id_group_name_key", unique: true)
+  @@index([groupName], map: "drugbank_groups_group_name_idx")
+  @@map("drugbank_groups")
+}
+
+model DrugbankManufacturer {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  name        String
+  isGeneric   Boolean?          @map("is_generic")
+  url         String?
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_manufacturers_drugbank_id_name_key")
+
+  @@index([drugbankId, name], map: "drugbank_manufacturers_drugbank_id_name_key", unique: true)
+  @@index([name], map: "drugbank_manufacturers_name_idx")
+  @@map("drugbank_manufacturers")
+}
+
+model DrugbankPackager {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  name        String
+  url         String?
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_packagers_drugbank_id_name_key")
+
+  @@index([drugbankId, name], map: "drugbank_packagers_drugbank_id_name_key", unique: true)
+  @@index([name], map: "drugbank_packagers_name_idx")
+  @@map("drugbank_packagers")
+}
+
+model DrugbankPassageChunk {
+  id            String       @id @onCreate(uuid())
+  drugbankId    String       @map("drugbank_id")
+  sourceField   String       @map("source_field")
+  chunkText     String       @map("chunk_text")
+  chunkIndex    Int          @map("chunk_index")
+  sourceVersion String?      @map("source_version")
+  sourceHash    String?      @map("source_hash")
+  createdAt     DateTime     @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime     @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  drug          DrugbankDrug @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_passage_chunks_drugbank_id_source_field_chunk_inde_key")
+
+  @@index([drugbankId, sourceField, chunkIndex], map: "drugbank_passage_chunks_drugbank_id_source_field_chunk_inde_key", unique: true)
+  @@index([sourceField], map: "drugbank_passage_chunks_source_field_idx")
+  @@map("drugbank_passage_chunks")
+}
+
+model DrugbankPatent {
+  id                    String            @id @onCreate(uuid())
+  importRunId           String?           @map("import_run_id")
+  drugbankId            String            @map("drugbank_id")
+  patentNumber          String            @map("patent_number")
+  country               String?
+  approvedOn            Date?             @map("approved_on")
+  expiresOn             Date?             @map("expires_on")
+  hasPediatricExtension Boolean?          @map("has_pediatric_extension")
+  createdAt             DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt             DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun             DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug                  DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId, patentNumber, country], map: "drugbank_patents_drugbank_id_patent_number_country_key", unique: true)
+  @@index([expiresOn], map: "drugbank_patents_expires_on_idx")
+  @@index([drugbankId], map: "drugbank_patents_drugbank_id_idx")
+  @@map("drugbank_patents")
+}
+
+model DrugbankProduct {
+  id                   String            @id @onCreate(uuid())
+  importRunId          String?           @map("import_run_id")
+  drugbankId           String            @map("drugbank_id")
+  name                 String
+  labeller             String?
+  ndcId                String?           @map("ndc_id")
+  ndcProductCode       String?           @map("ndc_product_code")
+  dpdId                String?           @map("dpd_id")
+  emaProductCode       String?           @map("ema_product_code")
+  emaMaNumber          String?           @map("ema_ma_number")
+  dosageForm           String?           @map("dosage_form")
+  strength             String?
+  route                String?
+  fdaApplicationNumber String?           @map("fda_application_number")
+  isGeneric            Boolean?          @map("is_generic")
+  isOverTheCounter     Boolean?          @map("is_over_the_counter")
+  isApproved           Boolean?          @map("is_approved")
+  country              String?
+  startedMarketingOn   Date?             @map("started_marketing_on")
+  endedMarketingOn     Date?             @map("ended_marketing_on")
+  source               String?
+  createdAt            DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt            DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun            DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug                 DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId], map: "drugbank_products_drugbank_id_idx")
+  @@index([name], map: "drugbank_products_name_idx")
+  @@index([ndcProductCode], map: "drugbank_products_ndc_product_code_idx")
+  @@index([labeller], map: "drugbank_products_labeller_idx")
+  @@index([endedMarketingOn], map: "drugbank_products_ended_marketing_on_idx")
+  @@map("drugbank_products")
+}
+
+model DrugbankProperty {
+  id             String            @id @onCreate(uuid())
+  importRunId    String?           @map("import_run_id")
+  drugbankId     String            @map("drugbank_id")
+  kind           String
+  valueText      String            @map("value_text")
+  valueNum       Float?            @map("value_num")
+  unit           String?
+  source         String?
+  isExperimental Boolean           @default(true) @map("is_experimental")
+  createdAt      DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt      DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun      DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug           DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([drugbankId, kind, source], map: "drugbank_properties_drugbank_id_kind_source_key", unique: true)
+  @@index([kind, valueNum], map: "drugbank_properties_kind_value_num_idx")
+  @@index([drugbankId], map: "drugbank_properties_drugbank_id_idx")
+  @@map("drugbank_properties")
+}
+
+model DrugbankStructure {
+  drugbankId                            String                @id @map("drugbank_id")
+  importRunId                           String?               @map("import_run_id")
+  smiles                                String?
+  inchiIdentifier                       String?               @map("inchi_identifier")
+  inchiKey                              String?               @map("inchi_key")
+  formula                               String?
+  molecularWeight                       Float?                @map("molecular_weight")
+  exactMass                             Float?                @map("exact_mass")
+  jchemIupac                            String?               @map("jchem_iupac")
+  alogpsSolubility                      String?               @map("alogps_solubility")
+  salts                                 Json(storage: jsonb)?
+  jchemAtomCount                        Int?                  @map("jchem_atom_count")
+  jchemFormalCharge                     Int?                  @map("jchem_formal_charge")
+  jchemGhoseFilter                      Int?                  @map("jchem_ghose_filter")
+  jchemRuleOfFive                       Int?                  @map("jchem_rule_of_five")
+  jchemAcceptorCount                    Int?                  @map("jchem_acceptor_count")
+  jchemDonorCount                       Int?                  @map("jchem_donor_count")
+  jchemBioavailability                  Int?                  @map("jchem_bioavailability")
+  jchemMddrLikeRule                     Int?                  @map("jchem_mddr_like_rule")
+  jchemNumberOfRings                    Int?                  @map("jchem_number_of_rings")
+  jchemRotatableBondCount               Int?                  @map("jchem_rotatable_bond_count")
+  jchemVeberRule                        Int?                  @map("jchem_veber_rule")
+  jchemPhysiologicalCharge              Int?                  @map("jchem_physiological_charge")
+  jchemNeutralCharge                    Int?                  @map("jchem_neutral_charge")
+  jchemAveragePolarizability            Float?                @map("jchem_average_polarizability")
+  jchemPolarSurfaceArea                 Float?                @map("jchem_polar_surface_area")
+  jchemRefractivity                     Float?                @map("jchem_refractivity")
+  jchemLogp                             Float?                @map("jchem_logp")
+  jchemPka                              Float?                @map("jchem_pka")
+  jchemPkaStrongestAcidic               Float?                @map("jchem_pka_strongest_acidic")
+  jchemPkaStrongestBasic                Float?                @map("jchem_pka_strongest_basic")
+  jchemAverageNeutralMicrospeciesCharge Float?                @map("jchem_average_neutral_microspecies_charge")
+  alogpsLogp                            Float?                @map("alogps_logp")
+  alogpsLogs                            Float?                @map("alogps_logs")
+  createdAt                             DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt                             DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun                             DrugSourceImport?     @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug                                  DrugbankDrug          @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([inchiKey], map: "drugbank_structures_inchi_key_idx")
+  @@map("drugbank_structures")
+}
+
+model DrugbankSynonym {
+  id          String            @id @onCreate(uuid())
+  importRunId String?           @map("import_run_id")
+  drugbankId  String            @map("drugbank_id")
+  synonym     String
+  language    String?
+  coder       String?
+  createdAt   DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun   DrugSourceImport? @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  drug        DrugbankDrug      @relation(fields: [drugbankId], references: [drugbankId], onDelete: Cascade, onUpdate: Cascade, index: "drugbank_synonyms_drugbank_id_synonym_key")
+
+  @@index([drugbankId, synonym], map: "drugbank_synonyms_drugbank_id_synonym_key", unique: true)
+  @@index([synonym], map: "drugbank_synonyms_synonym_idx")
+  @@map("drugbank_synonyms")
+}
+
+model DrugbankTargetSequence {
+  id            String                @id @onCreate(uuid())
+  importRunId   String?               @map("import_run_id")
+  sourceDataset String                @map("source_dataset")
+  uniprotId     String                @map("uniprot_id")
+  targetName    String?               @map("target_name")
+  drugbankIds   Json(storage: jsonb)? @map("drugbank_ids")
+  sequence      String
+  length        Int
+  createdAt     DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun     DrugSourceImport?     @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+
+  @@index([sourceDataset, uniprotId], map: "drugbank_target_sequences_source_dataset_uniprot_id_key", unique: true)
+  @@index([uniprotId], map: "drugbank_target_sequences_uniprot_id_idx")
+  @@map("drugbank_target_sequences")
+}
+
+model MedicalQaChunk {
+  id          String   @id @onCreate(uuid())
+  qaId        String   @map("qa_id")
+  question    String
+  answer      String
+  safetyLabel String   @map("safety_label")
+  createdAt   DateTime @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  @@index([qaId], map: "medicine_qa_chunks_qa_id_key", unique: true)
+  @@index([safetyLabel], map: "medicine_qa_chunks_safety_label_idx")
+  @@map("medicine_qa_chunks")
+}
+
+model MedicineLeafletChunk {
+  id            String            @id @onCreate(uuid())
+  sourceKind    String            @map("source_kind")
+  leafletId     String            @map("leaflet_id")
+  sourceField   String            @map("source_field")
+  chunkText     String            @map("chunk_text")
+  chunkIndex    Int               @map("chunk_index")
+  tokenCount    Int?              @map("token_count")
+  sourceVersion String?           @map("source_version")
+  sourceHash    String?           @map("source_hash")
+  createdAt     DateTime          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  leaflet       CnMedicineLeaflet @relation(fields: [leafletId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "medicine_leaflet_chunks_leaflet_id_source_field_chunk_index_key")
+
+  @@index([leafletId, sourceField, chunkIndex], map: "medicine_leaflet_chunks_leaflet_id_source_field_chunk_index_key", unique: true)
+  @@index([sourceField], map: "medicine_leaflet_chunks_source_field_idx")
+  @@map("medicine_leaflet_chunks")
+}
+
+model OnsidesAdverseReaction {
+  id             String(storage: varchar)         @id @onCreate(uuid())
+  meddraId       String(storage: varchar)         @map("meddra_id")
+  meddraName     String(storage: varchar)         @map("meddra_name")
+  meddraTermType String(storage: varchar)         @map("meddra_term_type")
+  createdAt      DateTime                         @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt      DateTime                         @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  effectLinks    OnsidesIngredientAdverseEffect[]
+
+  @@index([meddraId], map: "onsides_adverse_reactions_meddra_id_key", unique: true)
+  @@map("onsides_adverse_reactions")
+}
+
+model OnsidesIngredientAdverseEffect {
+  id            String(storage: varchar) @id @onCreate(uuid())
+  importRunId   String(storage: varchar)? @map("import_run_id")
+  rxnormCui     String(storage: varchar) @map("rxnorm_cui")
+  reactionId    String(storage: varchar) @map("reaction_id")
+  labelCount    Int                    @map("label_count")
+  labelSections Json(storage: jsonb)   @map("label_sections")
+  sources       Json(storage: jsonb)
+  confidenceMax Float?                 @map("confidence_max")
+  pred0Max      Float?                 @map("pred0_max")
+  sourceVersion String(storage: varchar) @map("source_version")
+  createdAt     DateTime               @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime               @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  importRun     DrugSourceImport?      @relation(fields: [importRunId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  reaction      OnsidesAdverseReaction @relation(fields: [reactionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([rxnormCui, reactionId], map: "onsides_ingredient_adverse_effects_rxnorm_cui_reaction_id_key", unique: true)
+  @@index([rxnormCui], map: "onsides_ingredient_adverse_effects_rxnorm_cui_idx")
+  @@index([reactionId], map: "onsides_ingredient_adverse_effects_reaction_id_idx")
+  @@map("onsides_ingredient_adverse_effects")
+}

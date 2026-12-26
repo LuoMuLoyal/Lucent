@@ -1,0 +1,70 @@
+// Domain: user-installed assistant connectors
+// Owning module: connectors
+//
+// A connector is one remote MCP server the user attached. Skills live in
+// `skills.prisma` as a separate aggregate.
+
+model UserConnector {
+  id                    String                @id @onCreate(uuid())
+  userId                String                @map("user_id")
+  slug                  String
+  displayName           String                @map("display_name")
+  kind                  String                @default("mcp")
+  transport             String
+  url                   String
+  staticHeaders         Json(storage: jsonb)? @map("static_headers")
+  authMode              String                @map("auth_mode")
+  tokenIn               String                @default("header") @map("token_in")
+  tokenName             String                @default("Authorization") @map("token_name")
+  enabled               Boolean               @default(true)
+  toolAllowList         Json(storage: jsonb)? @map("tool_allow_list")
+  toolDenyList          Json(storage: jsonb)? @map("tool_deny_list")
+  requireConfirm        Boolean               @default(false) @map("require_confirm")
+  timeoutMs             Int?                  @map("timeout_ms")
+  oauthAuthorizationUrl String?               @map("oauth_authorization_url")
+  oauthTokenUrl         String?               @map("oauth_token_url")
+  oauthClientId         String?               @map("oauth_client_id")
+  oauthScopes           String[]            @default([]) @map("oauth_scopes")
+  oauthResource         String?               @map("oauth_resource")
+  lastStatus            String                @default("ready") @map("last_status")
+  lastError             String?               @map("last_error")
+  lastProbedAt          DateTime?             @map("last_probed_at")
+  createdAt             DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt             DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  credential            ConnectorCredential?
+  tools                 ConnectorToolCache[]
+  user                  User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_connectors_user_id_slug_key")
+
+  @@index([userId, slug], map: "user_connectors_user_id_slug_key", unique: true)
+  @@index([userId, enabled], map: "user_connectors_user_id_enabled_idx")
+  @@map("user_connectors")
+}
+
+model ConnectorCredential {
+  connectorId   String        @id @map("connector_id")
+  cipher        Bytes
+  iv            Bytes
+  tag           Bytes
+  refreshCipher Bytes?        @map("refresh_cipher")
+  refreshIv     Bytes?        @map("refresh_iv")
+  refreshTag    Bytes?        @map("refresh_tag")
+  expiresAt     DateTime?     @map("expires_at")
+  scopes        String[]    @default([])
+  updatedAt     DateTime      @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  connector     UserConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("connector_credentials")
+}
+
+model ConnectorToolCache {
+  connectorId String               @map("connector_id")
+  remoteName  String               @map("remote_name")
+  description String
+  inputSchema Json(storage: jsonb) @map("input_schema")
+  hash        String
+  fetchedAt   DateTime             @default(now()) @onCreate(now()) @map("fetched_at")
+  connector   UserConnector        @relation(fields: [connectorId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@id([connectorId, remoteName])
+  @@map("connector_tool_cache")
+}
