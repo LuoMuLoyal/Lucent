@@ -2,7 +2,7 @@ import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import {
   DEFAULT_USER_TIMEZONE,
   formatDateOnlyInTimezone,

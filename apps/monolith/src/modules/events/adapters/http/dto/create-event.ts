@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EventKind } from '#generated/prisma/client.js';
+import { EventKind } from '../../../../../prisma/contract-types.js';
 
 /**
  * Request schema for `POST /events` (start a user-confirmed event).

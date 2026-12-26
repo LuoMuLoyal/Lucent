@@ -1,11 +1,20 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { EventOutcome, EventStatus, Prisma } from '#generated/prisma/client.js';
-import { fromPrismaResult, parseDateOnly } from '../../../../common/index.js';
+import { dateOnlyFromDb, PrismaService } from '../../../../prisma/index.js';
+import type {
+  Event,
+  EventCheckIn,
+  EventMedicine,
+} from '../../../../prisma/contract-types.js';
+import {
+  EventOutcome,
+  EventStatus,
+} from '../../../../prisma/contract-types.js';
+import { fromPrismaResult } from '../../../../common/index.js';
 import type {
   DomainFailure,
   ResultAsync,
 } from '../../../../common/result/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
 import {
   EventRepositoryPort,
   type EventCheckInRecord,
@@ -16,37 +25,35 @@ import {
   type EventUpdateInput,
 } from '../../application/ports/events.js';
 
-const eventSelect = {
-  id: true,
-  userId: true,
-  title: true,
-  kind: true,
-  status: true,
-  startedAt: true,
-  endedAt: true,
-  outcome: true,
-  reasonRecordId: true,
-  deletedAt: true,
-  medicines: { select: { currentMedicineId: true } },
-} satisfies Prisma.EventSelect;
+const EVENT_SELECT = [
+  'id',
+  'userId',
+  'title',
+  'kind',
+  'status',
+  'startedAt',
+  'endedAt',
+  'outcome',
+  'reasonRecordId',
+  'deletedAt',
+] as const;
 
-const checkInSelect = {
-  id: true,
-  eventId: true,
-  date: true,
-  outcome: true,
-  createdAt: true,
-  updatedAt: true,
-} satisfies Prisma.EventCheckInSelect;
+const CHECK_IN_SELECT = [
+  'id',
+  'eventId',
+  'date',
+  'outcome',
+  'createdAt',
+  'updatedAt',
+] as const;
 
-type EventRow = Prisma.EventGetPayload<{
-  select: typeof eventSelect;
-}>;
-
-type LockedEventRow = {
-  id: string;
-  status: EventStatus;
+type EventRow = Pick<Event, (typeof EVENT_SELECT)[number]> & {
+  medicines: Array<Pick<EventMedicine, 'currentMedicineId'>>;
 };
+
+type CheckInRow = Pick<EventCheckIn, (typeof CHECK_IN_SELECT)[number]>;
+
+type EventOrm = PrismaService['orm'];
 
 @Injectable()
 export class PrismaEvents extends EventRepositoryPort {
@@ -55,115 +62,91 @@ export class PrismaEvents extends EventRepositoryPort {
   }
 
   override async findActiveByUserId(userId: string) {
-    const row = await this.prisma.event.findFirst({
-      where: {
+    const row = await this.eventQuery(this.prisma.orm)
+      .where({
         userId,
         status: EventStatus.active,
         deletedAt: null,
-      },
-      select: eventSelect,
-    });
+      })
+      .first();
     return row == null ? null : this.toEventRecord(row);
   }
 
   override async findById(eventId: string) {
-    const row = await this.prisma.event.findFirst({
-      where: {
+    const row = await this.eventQuery(this.prisma.orm)
+      .where({
         id: eventId,
         deletedAt: null,
-      },
-      select: eventSelect,
-    });
+      })
+      .first();
     return row == null ? null : this.toEventRecord(row);
   }
 
   override async findManyByUserId(userId: string) {
-    const rows = await this.prisma.event.findMany({
-      where: { userId, deletedAt: null },
-      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      select: eventSelect,
-    });
+    const rows = await this.eventQuery(this.prisma.orm)
+      .where({ userId, deletedAt: null })
+      .orderBy([(row) => row.startedAt.desc(), (row) => row.id.desc()])
+      .all();
     return rows.map((row) => this.toEventRecord(row));
   }
 
   override async findPageByUserId(userId: string, query: EventPageQuery) {
-    const statusWhere: Prisma.EventWhereInput = {
-      userId,
-      deletedAt: null,
-    };
-    if (query.status != null) {
-      statusWhere.status = query.status;
-    }
-    const pageWhere: Prisma.EventWhereInput =
-      query.cursor == null
-        ? statusWhere
-        : {
-            ...statusWhere,
-            OR: [
-              { startedAt: { lt: query.cursor.startedAt } },
-              {
-                startedAt: query.cursor.startedAt,
-                id: { lt: query.cursor.id },
-              },
-            ],
-          };
+    const status = query.status;
+    const cursor = query.cursor;
+    const events = this.eventQuery(this.prisma.orm)
+      .where({ userId, deletedAt: null })
+      .with((q) => status != null && q.where({ status }));
+    const page = events
+      .orderBy([(row) => row.startedAt.desc(), (row) => row.id.desc()])
+      .with(
+        (q) =>
+          cursor != null &&
+          q.cursor({ startedAt: cursor.startedAt, id: cursor.id }),
+      )
+      .limit(query.limit + 1);
 
     // Two independent queries: the page rows (one extra row probes whether
     // another page exists) and the status-filtered total. The cursor bound
     // deliberately does not apply to the count, so `total` is an approximate
     // snapshot — it counts the whole filter, not the remaining pages.
-    const [rows, total] = await Promise.all([
-      this.prisma.event.findMany({
-        where: pageWhere,
-        orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-        // One extra row probes whether another page exists.
-        take: query.limit + 1,
-        select: eventSelect,
-      }),
-      this.prisma.event.count({ where: statusWhere }),
+    const [rows, counted] = await Promise.all([
+      page.all(),
+      events.aggregate((agg) => ({ n: agg.count() })),
     ]);
     const hasMore = rows.length > query.limit;
     return {
       items: rows.slice(0, query.limit).map((row) => this.toEventRecord(row)),
       hasMore,
-      total,
+      total: counted.n,
     };
   }
 
   override async findMostRecentEndedByUserId(userId: string) {
-    const row = await this.prisma.event.findFirst({
-      where: {
+    const row = await this.eventQuery(this.prisma.orm)
+      .where({
         userId,
         status: EventStatus.ended,
         deletedAt: null,
-      },
-      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      select: eventSelect,
-    });
+      })
+      .orderBy([(event) => event.startedAt.desc(), (event) => event.id.desc()])
+      .first();
     return row == null ? null : this.toEventRecord(row);
   }
 
   override async findCheckIn(userId: string, eventId: string, date: string) {
-    const row = await this.prisma.eventCheckIn.findFirst({
-      where: {
-        eventId,
-        date: parseDateOnly(date),
-        event: { userId, deletedAt: null },
-      },
-      select: checkInSelect,
-    });
+    const row = await this.prisma.orm.EventCheckIn.where({ eventId, date })
+      .where((checkIn) => checkIn.event.some({ userId, deletedAt: null }))
+      .select(...CHECK_IN_SELECT)
+      .first();
     return row == null ? null : this.toCheckInRecord(row);
   }
 
   override async findCheckIns(userId: string, eventId: string) {
-    const rows = await this.prisma.eventCheckIn.findMany({
-      where: {
-        eventId,
-        event: { userId, deletedAt: null },
-      },
-      select: checkInSelect,
-      orderBy: { date: 'asc' },
-    });
+    const rows = await this.prisma.orm.EventCheckIn.where({ eventId })
+      .where((checkIn) => checkIn.event.some({ userId, deletedAt: null }))
+      .select(...CHECK_IN_SELECT)
+      .orderBy((checkIn) => checkIn.date.asc())
+      .all();
     return rows.map((row) => this.toCheckInRecord(row));
   }
 
@@ -171,18 +154,17 @@ export class PrismaEvents extends EventRepositoryPort {
     userId: string,
     eventId: string,
   ): Promise<EventCoverageRecord> {
-    const rows = await this.prisma.eventCheckIn.findMany({
-      where: {
-        eventId,
-        event: { userId, deletedAt: null },
-      },
-      select: { date: true },
-      orderBy: { date: 'asc' },
-    });
+    const rows = await this.prisma.orm.EventCheckIn.where({ eventId })
+      .where((checkIn) => checkIn.event.some({ userId, deletedAt: null }))
+      .select('date')
+      .orderBy((checkIn) => checkIn.date.asc())
+      .all();
+    const first = rows[0];
+    const last = rows.at(-1);
     return {
       checkInCount: rows.length,
-      firstCheckInDate: rows[0]?.date ?? null,
-      lastCheckInDate: rows.at(-1)?.date ?? null,
+      firstCheckInDate: first == null ? null : dateOnlyFromDb(first.date),
+      lastCheckInDate: last == null ? null : dateOnlyFromDb(last.date),
     };
   }
 
@@ -194,10 +176,13 @@ export class PrismaEvents extends EventRepositoryPort {
       return [];
     }
 
-    const rows = await this.prisma.userCurrentMedicine.findMany({
-      where: { userId, id: { in: medicineIds }, isCurrent: true },
-      select: { id: true },
-    });
+    const rows = await this.prisma.orm.UserCurrentMedicine.where({
+      userId,
+      isCurrent: true,
+    })
+      .where((medicine) => medicine.id.in(medicineIds))
+      .select('id')
+      .all();
     return rows.map((row) => row.id);
   }
 
@@ -205,48 +190,47 @@ export class PrismaEvents extends EventRepositoryPort {
     userId: string,
     recordId: string,
   ): Promise<boolean> {
-    const row = await this.prisma.userRecord.findFirst({
-      where: { id: recordId, userId, deletedAt: null },
-      select: { id: true },
-    });
+    const row = await this.prisma.orm.UserRecord.where({
+      id: recordId,
+      userId,
+      deletedAt: null,
+    })
+      .select('id')
+      .first();
     return row != null;
   }
 
   override create(
     input: EventCreateInput,
   ): ResultAsync<EventRecord, DomainFailure> {
-    // P2002 (active-event or clientEventId unique constraint race) maps to
+    // Unique constraint races (active-event or clientEventId) map to
     // RESOURCE_CONFLICT via fromPrismaResult; unknown errors are re-thrown.
     return fromPrismaResult(this.createRow(input));
   }
 
   private async createRow(input: EventCreateInput): Promise<EventRecord> {
-    const row = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.event.create({
-        data: {
-          userId: input.userId,
-          title: input.title,
-          kind: input.kind,
-          status: input.status,
-          startedAt: input.startedAt,
-          reasonRecordId: input.reasonRecordId,
-        },
-        select: { id: true },
+    const row = await this.prisma.db.transaction(async (tx) => {
+      const created = await tx.orm.public.Event.select('id').create({
+        userId: input.userId,
+        title: input.title,
+        kind: input.kind,
+        status: input.status,
+        startedAt: input.startedAt,
+        reasonRecordId: input.reasonRecordId,
       });
 
       if (input.currentMedicineIds.length > 0) {
-        await tx.eventMedicine.createMany({
-          data: input.currentMedicineIds.map((currentMedicineId) => ({
+        await tx.orm.public.EventMedicine.createAll(
+          input.currentMedicineIds.map((currentMedicineId) => ({
             eventId: created.id,
             currentMedicineId,
           })),
-        });
+        );
       }
 
-      return tx.event.findFirst({
-        where: { id: created.id, userId: input.userId, deletedAt: null },
-        select: eventSelect,
-      });
+      return this.eventQuery(tx.orm.public)
+        .where({ id: created.id, userId: input.userId, deletedAt: null })
+        .first();
     });
 
     if (row == null) {
@@ -270,27 +254,24 @@ export class PrismaEvents extends EventRepositoryPort {
     eventId: string,
     input: EventUpdateInput,
   ): Promise<EventRecord | null> {
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.db.transaction(async (tx) => {
       const event = await this.lockEvent(tx, userId, eventId);
       if (event?.status !== EventStatus.active) {
         return null;
       }
 
-      const result = await tx.event.updateMany({
-        where: {
-          id: eventId,
-          userId,
-          status: EventStatus.active,
-          deletedAt: null,
-        },
-        data: {
-          status: input.status,
-          endedAt: input.endedAt,
-          outcome: input.outcome,
-        },
+      const count = await tx.orm.public.Event.where({
+        id: eventId,
+        userId,
+        status: EventStatus.active,
+        deletedAt: null,
+      }).updateAndCount({
+        status: input.status,
+        endedAt: input.endedAt,
+        outcome: input.outcome,
       });
 
-      if (result.count === 0) {
+      if (count === 0) {
         return null;
       }
 
@@ -301,10 +282,9 @@ export class PrismaEvents extends EventRepositoryPort {
       return null;
     }
 
-    const row = await this.prisma.event.findFirst({
-      where: { id: eventId, userId, deletedAt: null },
-      select: eventSelect,
-    });
+    const row = await this.eventQuery(this.prisma.orm)
+      .where({ id: eventId, userId, deletedAt: null })
+      .first();
     return row == null ? null : this.toEventRecord(row);
   }
 
@@ -325,45 +305,56 @@ export class PrismaEvents extends EventRepositoryPort {
     date: string,
     outcome: EventOutcome,
   ): Promise<EventCheckInRecord | null> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.db.transaction(async (tx) => {
       const event = await this.lockEvent(tx, userId, eventId);
       if (event?.status !== EventStatus.active) {
         return null;
       }
 
-      return tx.eventCheckIn.upsert({
-        where: {
-          eventId_date: { eventId, date: parseDateOnly(date) },
-        },
-        create: { eventId, date: parseDateOnly(date), outcome },
+      const row = await tx.orm.public.EventCheckIn.select(
+        ...CHECK_IN_SELECT,
+      ).upsert({
+        conflictOn: ['eventId', 'date'],
+        create: { eventId, date, outcome },
         update: { outcome },
-        select: checkInSelect,
       });
+      return this.toCheckInRecord(row);
     });
   }
 
   private async lockEvent(
-    tx: Prisma.TransactionClient,
+    tx: LucentTransaction,
     userId: string,
     eventId: string,
-  ): Promise<LockedEventRow | null> {
-    const rows = await tx.$queryRaw<LockedEventRow[]>(Prisma.sql`
-      SELECT id, status
-      FROM events
-      WHERE id = ${eventId}
-        AND user_id = ${userId}
-        AND deleted_at IS NULL
-      FOR UPDATE
-    `);
-    return rows[0] ?? null;
+  ): Promise<{ id: string; status: EventStatus } | null> {
+    // `forNoKeyUpdate` blocks writers of this event without taking
+    // `FOR UPDATE`, which would conflict with the `FOR KEY SHARE` that
+    // check-in and medicine inserts take on the parent row.
+    return tx.orm.public.Event.where({
+      id: eventId,
+      userId,
+      deletedAt: null,
+    })
+      .select('id', 'status')
+      .forNoKeyUpdate()
+      .first();
   }
 
   override async findUserTimezone(userId: string): Promise<string | null> {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
-      select: { profile: { select: { timezone: true } } },
-    });
+    const user = await this.prisma.orm.User.where({
+      id: userId,
+      deletedAt: null,
+    })
+      .select('id')
+      .include('profile', (profile) => profile.select('timezone'))
+      .first();
     return user?.profile?.timezone ?? null;
+  }
+
+  private eventQuery(orm: EventOrm) {
+    return orm.Event.select(...EVENT_SELECT).include('medicines', (medicines) =>
+      medicines.select('currentMedicineId'),
+    );
   }
 
   private toEventRecord(row: EventRow): EventRecord {
@@ -384,11 +375,14 @@ export class PrismaEvents extends EventRepositoryPort {
     };
   }
 
-  private toCheckInRecord(
-    row: Prisma.EventCheckInGetPayload<{
-      select: typeof checkInSelect;
-    }>,
-  ): EventCheckInRecord {
-    return row;
+  private toCheckInRecord(row: CheckInRow): EventCheckInRecord {
+    return {
+      id: row.id,
+      eventId: row.eventId,
+      date: dateOnlyFromDb(row.date),
+      outcome: row.outcome,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 }
