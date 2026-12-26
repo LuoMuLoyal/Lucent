@@ -45,10 +45,11 @@ export class PrismaMedicineNetworkReader implements MedicinesNetworkReader {
   constructor(private readonly prisma: PrismaService) {}
 
   async read(query: NetworkQuery): Promise<NetworkFacts> {
-    const center = await this.prisma.drugbankDrug.findUnique({
-      where: { drugbankId: query.drugbankId },
-      select: { drugbankId: true, name: true },
-    });
+    const center = await this.prisma.orm.DrugbankDrug.where({
+      drugbankId: query.drugbankId,
+    })
+      .select('drugbankId', 'name')
+      .first();
 
     if (!center) {
       return {
@@ -62,46 +63,48 @@ export class PrismaMedicineNetworkReader implements MedicinesNetworkReader {
     const [interactions, interactionCount, targetRows, targetCount] =
       await Promise.all([
         // 索引序截断：走 (drugbank_id, interacts_with_id) 索引的 Index Scan。
-        this.prisma.drugbankDrugInteraction.findMany({
-          where: { drugbankId: query.drugbankId },
-          orderBy: { interactsWithId: 'asc' },
-          take: query.limit,
-          select: {
-            interactsWithId: true,
-            interactsWithName: true,
-          },
-        }),
-        this.prisma.drugbankDrugInteraction.count({
-          where: { drugbankId: query.drugbankId },
-        }),
-        this.prisma.drugbankDrugTarget.findMany({
-          where: { drugbankId: query.drugbankId },
-          orderBy: [{ relationKind: 'asc' }, { targetId: 'asc' }],
-          take: query.limit,
-          select: {
-            relationKind: true,
-            actions: true,
-            target: {
-              select: { id: true, name: true },
-            },
-          },
-        }),
-        this.prisma.drugbankDrugTarget.count({
-          where: { drugbankId: query.drugbankId },
-        }),
+        this.prisma.orm.DrugbankDrugInteraction.where({
+          drugbankId: query.drugbankId,
+        })
+          .select('interactsWithId', 'interactsWithName')
+          .orderBy((row) => row.interactsWithId.asc())
+          .limit(query.limit)
+          .all(),
+        this.prisma.orm.DrugbankDrugInteraction.where({
+          drugbankId: query.drugbankId,
+        }).aggregate((agg) => ({ n: agg.count() })),
+        this.prisma.orm.DrugbankDrugTarget.where({
+          drugbankId: query.drugbankId,
+        })
+          .select('relationKind', 'actions')
+          .include('target', (target) => target.select('id', 'name'))
+          .orderBy([
+            (row) => row.relationKind.asc(),
+            (row) => row.targetId.asc(),
+          ])
+          .limit(query.limit)
+          .all(),
+        this.prisma.orm.DrugbankDrugTarget.where({
+          drugbankId: query.drugbankId,
+        }).aggregate((agg) => ({ n: agg.count() })),
       ]);
 
     // 名额分配：靶点优先，相互作用补足余额（见 `splitNeighbourBudget`）。
     // 两条查询都先按 `limit` 取上界，再按预算切片——比「先 count 再 fetch」
     // 少一次往返，而 `limit` ≤ 100 时多取的那部分可以忽略。
     const budget = splitNeighbourBudget(
-      targetCount,
-      interactionCount,
+      targetCount.n,
+      interactionCount.n,
       query.limit,
     );
 
     const trimmedInteractions = interactions.slice(0, budget.interactions);
-    const trimmedTargets = targetRows.slice(0, budget.targets);
+    const trimmedTargets = targetRows
+      .filter(
+        (row): row is typeof row & { target: { id: string; name: string } } =>
+          row.target != null,
+      )
+      .slice(0, budget.targets);
 
     // 库内判定：一次 IN 查询，只针对本次要展示的伙伴。
     const partnerIds = trimmedInteractions.map((row) => row.interactsWithId);
@@ -110,10 +113,11 @@ export class PrismaMedicineNetworkReader implements MedicinesNetworkReader {
         ? new Set<string>()
         : new Set(
             (
-              await this.prisma.drugbankDrug.findMany({
-                where: { drugbankId: { in: partnerIds } },
-                select: { drugbankId: true },
-              })
+              await this.prisma.orm.DrugbankDrug.where((drug) =>
+                drug.drugbankId.in(partnerIds),
+              )
+                .select('drugbankId')
+                .all()
             ).map((row) => row.drugbankId),
           );
 
@@ -150,7 +154,7 @@ export class PrismaMedicineNetworkReader implements MedicinesNetworkReader {
 
     return {
       center: { id: center.drugbankId, name: center.name },
-      degree: { interactions: interactionCount, targets: targetCount },
+      degree: { interactions: interactionCount.n, targets: targetCount.n },
       neighbours,
       edges,
     };

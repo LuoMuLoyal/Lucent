@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import type { CnMedicineProduct } from '#generated/prisma/client.js';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { CnMedicineProduct } from '../../../../prisma/contract-types.js';
 import {
   composeSubtitle,
   detectMatchedBy,
@@ -37,55 +37,51 @@ export class CnMedicinesService implements MedicinesSourceReader<MedicineDetailV
     // back to substring discovery when no identifier matches. This keeps a full
     // barcode from returning every product that shares a leading segment.
     if (numeric) {
-      const exactWhere = this.buildExactIdentifierWhere(trimmed);
-      const [exactRows, exactTotal] = await Promise.all([
-        this.prisma.cnMedicineProduct.findMany({
-          where: exactWhere,
-          orderBy: [{ name: 'asc' }],
-          skip,
-          take: criteria.pageSize,
-        }),
-        this.prisma.cnMedicineProduct.count({ where: exactWhere }),
+      const exact = this.exactIdentifierQuery(trimmed);
+      const [exactRows, exactCounted] = await Promise.all([
+        exact
+          .orderBy((row) => row.name.asc())
+          .offset(skip)
+          .limit(criteria.pageSize)
+          .all(),
+        exact.aggregate((agg) => ({ n: agg.count() })),
       ]);
-      if (exactTotal > 0) {
+      if (exactCounted.n > 0) {
         return {
           items: exactRows.map((row) => this.toSearchItem(row, criteria.q)),
           pagination: toPagination(
             criteria.page,
             criteria.pageSize,
-            exactTotal,
+            exactCounted.n,
           ),
         };
       }
     }
 
-    const where = this.buildWhere(criteria.q);
-    const [rows, total] = await Promise.all([
-      this.prisma.cnMedicineProduct.findMany({
-        where,
-        orderBy: [{ name: 'asc' }],
-        skip,
-        take: criteria.pageSize,
-      }),
-      this.prisma.cnMedicineProduct.count({ where }),
+    const products = this.searchQuery(criteria.q);
+    const [rows, counted] = await Promise.all([
+      products
+        .orderBy((row) => row.name.asc())
+        .offset(skip)
+        .limit(criteria.pageSize)
+        .all(),
+      products.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
     return {
       items: rows.map((row) => this.toSearchItem(row, criteria.q)),
-      pagination: toPagination(criteria.page, criteria.pageSize, total),
+      pagination: toPagination(criteria.page, criteria.pageSize, counted.n),
     };
   }
 
-  private buildExactIdentifierWhere(
-    q: string,
-  ): Prisma.CnMedicineProductWhereInput {
-    return {
-      OR: [
-        { approvalNumber: { equals: q, mode: 'insensitive' } },
-        { barcode: { equals: q, mode: 'insensitive' } },
-        { nationalDrugCode: { equals: q, mode: 'insensitive' } },
-      ],
-    };
+  private exactIdentifierQuery(q: string) {
+    return this.prisma.orm.CnMedicineProduct.where((row) =>
+      or(
+        row.approvalNumber.ilike(q),
+        row.barcode.ilike(q),
+        row.nationalDrugCode.ilike(q),
+      ),
+    );
   }
 
   /**
@@ -108,15 +104,9 @@ export class CnMedicinesService implements MedicinesSourceReader<MedicineDetailV
   }
 
   async getDetail(id: string): Promise<MedicineDetailView | null> {
-    const row = await this.prisma.cnMedicineProduct.findUnique({
-      where: { id },
-      include: {
-        leafletLinks: {
-          include: { leaflet: true },
-          take: 1,
-        },
-      },
-    });
+    const row = await this.prisma.orm.CnMedicineProduct.where({ id })
+      .include('leafletLinks', (links) => links.include('leaflet').limit(1))
+      .first();
 
     if (!row) {
       return null;
@@ -159,25 +149,24 @@ export class CnMedicinesService implements MedicinesSourceReader<MedicineDetailV
     };
   }
 
-  private buildWhere(q: string): Prisma.CnMedicineProductWhereInput {
+  private searchQuery(q: string) {
     if (!q) {
-      return {};
+      return this.prisma.orm.CnMedicineProduct;
     }
 
-    return {
-      OR: [
-        { searchText: { contains: q, mode: 'insensitive' } },
-        {
-          OR: [
-            { name: { contains: q, mode: 'insensitive' } },
-            { brandName: { contains: q, mode: 'insensitive' } },
-            { approvalNumber: { contains: q, mode: 'insensitive' } },
-            { barcode: { contains: q, mode: 'insensitive' } },
-            { nationalDrugCode: { contains: q, mode: 'insensitive' } },
-          ],
-        },
-      ],
-    };
+    const pattern = `%${q}%`;
+    return this.prisma.orm.CnMedicineProduct.where((row) =>
+      or(
+        row.searchText.ilike(pattern),
+        or(
+          row.name.ilike(pattern),
+          row.brandName.ilike(pattern),
+          row.approvalNumber.ilike(pattern),
+          row.barcode.ilike(pattern),
+          row.nationalDrugCode.ilike(pattern),
+        ),
+      ),
+    );
   }
 
   private toSearchItem(row: CnMedicineProduct, query: string) {

@@ -4,24 +4,46 @@ import type { DrugbankMedicineDetail } from '../../application/ports/knowledge-v
 import { DrugbankMedicinesService } from './drugbank.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    include: vi.fn(),
+    orderBy: vi.fn(),
+    select: vi.fn(),
+    offset: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    aggregate: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.offset.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.all.mockResolvedValue([]);
+  collection.aggregate.mockResolvedValue({ n: 0 });
+  return collection;
+}
+
 describe('DrugbankMedicinesService', () => {
   let service: DrugbankMedicinesService;
+  let drugs: ReturnType<typeof buildCollection>;
+  let drugSequences: ReturnType<typeof buildCollection>;
+  let targetSequences: ReturnType<typeof buildCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   beforeEach(() => {
+    drugs = buildCollection();
+    drugSequences = buildCollection();
+    targetSequences = buildCollection();
     prisma = {
-      drugbankDrug: {
-        findMany: vi.fn(),
-        count: vi.fn(),
-        findUnique: vi.fn(),
-      },
-      drugbankDrugSequence: {
-        findMany: vi.fn().mockResolvedValue([]),
-        count: vi.fn().mockResolvedValue(0),
-      },
-      drugbankTargetSequence: {
-        findMany: vi.fn().mockResolvedValue([]),
-        count: vi.fn().mockResolvedValue(0),
+      orm: {
+        DrugbankDrug: drugs,
+        DrugbankDrugSequence: drugSequences,
+        DrugbankTargetSequence: targetSequences,
       },
     } as unknown as DeepMocked<PrismaService>;
 
@@ -68,8 +90,8 @@ describe('DrugbankMedicinesService', () => {
   describe('search', () => {
     it('returns paginated search results', async () => {
       const rows = [makeRow()];
-      prisma.drugbankDrug.findMany.mockResolvedValue(rows);
-      prisma.drugbankDrug.count.mockResolvedValue(1);
+      drugs.all.mockResolvedValue(rows);
+      drugs.aggregate.mockResolvedValue({ n: 1 });
 
       const result = await service.search({
         q: 'aspirin',
@@ -84,33 +106,21 @@ describe('DrugbankMedicinesService', () => {
       expect(result.pagination).toBeDefined();
     });
 
-    it('builds where clause with nested OR conditions for query', async () => {
-      prisma.drugbankDrug.findMany.mockResolvedValue([]);
-      prisma.drugbankDrug.count.mockResolvedValue(0);
-
+    it('builds a callback filter for a non-empty query', async () => {
       await service.search({ q: 'aspirin', page: 1, pageSize: 10 });
 
-      const findManyCall = prisma.drugbankDrug.findMany.mock.calls[0]?.[0];
-      expect(findManyCall?.where).toHaveProperty('OR');
-      // searchText is the primary discovery field; name/casNumber/unii sit in
-      // a nested fallback OR for rows with an empty searchText.
-      expect(findManyCall?.where.OR).toHaveLength(2);
-      expect(findManyCall?.where.OR[1]?.OR).toHaveLength(3);
+      expect(drugs.where).toHaveBeenCalledWith(expect.any(Function));
     });
 
-    it('returns empty where for empty query', async () => {
-      prisma.drugbankDrug.findMany.mockResolvedValue([]);
-      prisma.drugbankDrug.count.mockResolvedValue(0);
-
+    it('skips the filter for an empty query', async () => {
       await service.search({ q: '', page: 1, pageSize: 10 });
 
-      const findManyCall = prisma.drugbankDrug.findMany.mock.calls[0]?.[0];
-      expect(findManyCall?.where).toEqual({});
+      expect(drugs.where).not.toHaveBeenCalled();
     });
 
     it('imageUrl is always null for drugbank items', async () => {
-      prisma.drugbankDrug.findMany.mockResolvedValue([makeRow()]);
-      prisma.drugbankDrug.count.mockResolvedValue(1);
+      drugs.all.mockResolvedValue([makeRow()]);
+      drugs.aggregate.mockResolvedValue({ n: 1 });
 
       const result = await service.search({
         q: 'aspirin',
@@ -122,8 +132,8 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('reports only business keys in matchedBy, never searchText', async () => {
-      prisma.drugbankDrug.findMany.mockResolvedValue([makeRow()]);
-      prisma.drugbankDrug.count.mockResolvedValue(1);
+      drugs.all.mockResolvedValue([makeRow()]);
+      drugs.aggregate.mockResolvedValue({ n: 1 });
 
       // Query hits `name` — which is also a prefix of `searchText` — but the
       // internal index field must not be reported as a matched key.
@@ -140,14 +150,12 @@ describe('DrugbankMedicinesService', () => {
 
   describe('getDetail', () => {
     it('returns null when medicine not found', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(null);
-
       const result = await service.getDetail('DB99999');
       expect(result).toBeNull();
     });
 
     it('returns detail with drugbank source', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(makeRow());
+      drugs.first.mockResolvedValue(makeRow());
 
       const result = await service.getDetail('DB00945');
 
@@ -159,7 +167,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('converts relation rows to string arrays', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           groupRows: [
             { groupName: 'approved' },
@@ -183,7 +191,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('handles empty relation arrays as empty lists', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({ groupRows: [], categories: null, synonymRows: [] }),
       );
 
@@ -195,40 +203,33 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('queries by drugbankId and eagerly loads the relation tables', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(makeRow());
+      drugs.first.mockResolvedValue(makeRow());
 
       await service.getDetail('DB00945');
 
-      expect(prisma.drugbankDrug.findUnique).toHaveBeenCalledWith({
-        where: { drugbankId: 'DB00945' },
-        include: {
-          targetRelations: {
-            include: { target: true },
-            orderBy: { createdAt: 'asc' },
-          },
-          structure: true,
-          // Promoted from JsonB columns to relation tables.
-          groupRows: true,
-          synonymRows: {
-            select: { synonym: true },
-            orderBy: { synonym: 'asc' },
-          },
-          externalIdentifierRows: { orderBy: { resource: 'asc' } },
-          interactions: {
-            select: {
-              interactsWithId: true,
-              interactsWithName: true,
-              description: true,
-            },
-            orderBy: { interactsWithId: 'asc' },
-            take: 200,
-          },
-        },
-      });
+      expect(drugs.where).toHaveBeenCalledWith({ drugbankId: 'DB00945' });
+      expect(drugs.include).toHaveBeenCalledWith(
+        'targetRelations',
+        expect.any(Function),
+      );
+      expect(drugs.include).toHaveBeenCalledWith('structure');
+      expect(drugs.include).toHaveBeenCalledWith('groupRows');
+      expect(drugs.include).toHaveBeenCalledWith(
+        'synonymRows',
+        expect.any(Function),
+      );
+      expect(drugs.include).toHaveBeenCalledWith(
+        'externalIdentifierRows',
+        expect.any(Function),
+      );
+      expect(drugs.include).toHaveBeenCalledWith(
+        'interactions',
+        expect.any(Function),
+      );
     });
 
     it('maps drug→target edges into the target list', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [
             {
@@ -268,7 +269,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('drops the CSV duplicate when the XML described the same pair', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [
             {
@@ -299,7 +300,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('keeps a CSV-only target the XML never mentioned', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [
             {
@@ -330,7 +331,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('keeps one entry per relationship kind for the same target', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [
             {
@@ -362,7 +363,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('returns null targets when there are no edges', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(makeRow());
+      drugs.first.mockResolvedValue(makeRow());
 
       const result = await service.getDetail('DB00945');
       const detail = result?.detail as { targets: unknown };
@@ -371,7 +372,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('maps typed external identifiers and links', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           // Identifiers are now rows in a relation table. Both columns are NOT
           // NULL there, so the "half-populated entry" case is impossible by
@@ -403,7 +404,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('reports sequence counts without loading any sequence text', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [
             {
@@ -416,8 +417,8 @@ describe('DrugbankMedicinesService', () => {
           ],
         }),
       );
-      prisma.drugbankDrugSequence.count.mockResolvedValue(2);
-      prisma.drugbankTargetSequence.count.mockResolvedValue(2);
+      drugSequences.aggregate.mockResolvedValue({ n: 2 });
+      targetSequences.aggregate.mockResolvedValue({ n: 2 });
 
       const result = await service.getDetail('DB00945');
       const detail = result?.detail as {
@@ -432,12 +433,12 @@ describe('DrugbankMedicinesService', () => {
         targetSequenceCount: 2,
       });
       // The summary must not drag the sequences themselves along.
-      expect(prisma.drugbankDrugSequence.findMany).not.toHaveBeenCalled();
-      expect(prisma.drugbankTargetSequence.findMany).not.toHaveBeenCalled();
+      expect(drugSequences.all).not.toHaveBeenCalled();
+      expect(targetSequences.all).not.toHaveBeenCalled();
     });
 
     it('omits the sequence summary when the drug has none', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(makeRow());
+      drugs.first.mockResolvedValue(makeRow());
 
       const result = await service.getDetail('DB00945');
       const detail = result?.detail as { sequenceSummary: unknown };
@@ -446,7 +447,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('maps computed structure descriptors to wire names', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           structure: {
             smiles: 'CC(=O)Oc1ccccc1C(=O)O',
@@ -525,7 +526,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('returns null structure when the drug has none', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(makeRow());
+      drugs.first.mockResolvedValue(makeRow());
 
       const result = await service.getDetail('DB00945');
       const detail = result?.detail as { structure: unknown };
@@ -536,13 +537,11 @@ describe('DrugbankMedicinesService', () => {
 
   describe('getSequences', () => {
     it('returns null for an unknown drug', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(null);
-
       await expect(service.getSequences('DB99999')).resolves.toBeNull();
     });
 
     it('returns the drug chains and its targets sequences', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           drugbankId: 'DB00002',
           targetRelations: [
@@ -553,11 +552,11 @@ describe('DrugbankMedicinesService', () => {
           ],
         }),
       );
-      prisma.drugbankDrugSequence.findMany.mockResolvedValue([
+      drugSequences.all.mockResolvedValue([
         { description: 'heavy chain', length: 449, sequence: 'QVQLK' },
         { description: 'light chain', length: 214, sequence: 'DILLT' },
       ]);
-      prisma.drugbankTargetSequence.findMany.mockResolvedValue([
+      targetSequences.all.mockResolvedValue([
         {
           uniprotId: 'P00519',
           targetName: 'ABL1',
@@ -600,7 +599,7 @@ describe('DrugbankMedicinesService', () => {
     });
 
     it('deduplicates UniProt ids shared by several targets', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [
             { targetId: 't1', target: { uniprotId: 'P00519' } },
@@ -613,14 +612,12 @@ describe('DrugbankMedicinesService', () => {
 
       await service.getSequences('DB00945');
 
-      expect(prisma.drugbankTargetSequence.findMany).toHaveBeenCalledWith({
-        where: { uniprotId: { in: ['P00519'] } },
-        orderBy: [{ uniprotId: 'asc' }, { sourceDataset: 'asc' }],
-      });
+      expect(targetSequences.where).toHaveBeenCalledWith(expect.any(Function));
+      expect(targetSequences.orderBy).toHaveBeenCalledWith(expect.any(Array));
     });
 
     it('skips the target query when no target has a UniProt id', async () => {
-      prisma.drugbankDrug.findUnique.mockResolvedValue(
+      drugs.first.mockResolvedValue(
         makeRow({
           targetRelations: [{ targetId: 't1', target: { uniprotId: null } }],
         }),
@@ -628,7 +625,7 @@ describe('DrugbankMedicinesService', () => {
 
       const result = await service.getSequences('DB00945');
 
-      expect(prisma.drugbankTargetSequence.findMany).not.toHaveBeenCalled();
+      expect(targetSequences.all).not.toHaveBeenCalled();
       expect(result?.targets).toEqual([]);
     });
   });

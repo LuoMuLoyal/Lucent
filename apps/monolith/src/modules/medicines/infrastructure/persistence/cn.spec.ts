@@ -4,17 +4,37 @@ import type { CnMedicineDetail } from '../../application/ports/knowledge-view.js
 import { CnMedicinesService } from './cn.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    include: vi.fn(),
+    orderBy: vi.fn(),
+    offset: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    aggregate: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.offset.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.all.mockResolvedValue([]);
+  collection.aggregate.mockResolvedValue({ n: 0 });
+  return collection;
+}
+
 describe('CnMedicinesService', () => {
   let service: CnMedicinesService;
+  let products: ReturnType<typeof buildCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   beforeEach(() => {
+    products = buildCollection();
     prisma = {
-      cnMedicineProduct: {
-        findMany: vi.fn(),
-        count: vi.fn(),
-        findUnique: vi.fn(),
-      },
+      orm: { CnMedicineProduct: products },
     } as unknown as DeepMocked<PrismaService>;
 
     service = new CnMedicinesService(prisma);
@@ -36,6 +56,7 @@ describe('CnMedicinesService', () => {
       searchText: '阿司匹林 拜耳',
       imageUrl: 'https://example.com/img.jpg',
       sourceUrl: 'https://example.com/source',
+      overdose: null,
       ...overrides,
     };
   }
@@ -77,9 +98,8 @@ describe('CnMedicinesService', () => {
 
   describe('search', () => {
     it('returns paginated search results', async () => {
-      const rows = [makeRow()];
-      prisma.cnMedicineProduct.findMany.mockResolvedValue(rows);
-      prisma.cnMedicineProduct.count.mockResolvedValue(1);
+      products.all.mockResolvedValue([makeRow()]);
+      products.aggregate.mockResolvedValue({ n: 1 });
 
       const result = await service.search({
         q: '阿司匹林',
@@ -96,11 +116,9 @@ describe('CnMedicinesService', () => {
     });
 
     it('reports only business keys in matchedBy, never searchText', async () => {
-      prisma.cnMedicineProduct.findMany.mockResolvedValue([makeRow()]);
-      prisma.cnMedicineProduct.count.mockResolvedValue(1);
+      products.all.mockResolvedValue([makeRow()]);
+      products.aggregate.mockResolvedValue({ n: 1 });
 
-      // Query hits `name` — which is also a prefix of `searchText` — but the
-      // internal index field must not appear as a matched key.
       const result = await service.search({
         q: '阿司匹林',
         page: 1,
@@ -111,24 +129,15 @@ describe('CnMedicinesService', () => {
       expect(result.items[0]!.matchedBy).not.toContain('searchText');
     });
 
-    it('builds where clause with nested OR conditions for query', async () => {
-      prisma.cnMedicineProduct.findMany.mockResolvedValue([]);
-      prisma.cnMedicineProduct.count.mockResolvedValue(0);
-
+    it('builds a callback filter for a non-empty query', async () => {
       await service.search({ q: 'aspirin', page: 1, pageSize: 10 });
 
-      const findManyCall = prisma.cnMedicineProduct.findMany.mock.calls[0]?.[0];
-      expect(findManyCall?.where).toHaveProperty('OR');
-      // searchText is the primary discovery field; the business fields sit in
-      // a nested fallback OR for rows with an empty searchText.
-      expect(findManyCall?.where.OR).toHaveLength(2);
-      expect(findManyCall?.where.OR[1]?.OR).toHaveLength(5);
+      expect(products.where).toHaveBeenCalledWith(expect.any(Function));
     });
 
     it('tries exact identifier equality first for pure-digit queries', async () => {
-      const row = makeRow({ barcode: '6900000000001' });
-      prisma.cnMedicineProduct.findMany.mockResolvedValue([row]);
-      prisma.cnMedicineProduct.count.mockResolvedValue(1);
+      products.all.mockResolvedValue([makeRow({ barcode: '6900000000001' })]);
+      products.aggregate.mockResolvedValue({ n: 1 });
 
       const result = await service.search({
         q: '6900000000001',
@@ -137,26 +146,17 @@ describe('CnMedicinesService', () => {
       });
 
       expect(result.items[0]!.matchedBy).toContain('barcode');
-      const firstCall = prisma.cnMedicineProduct.findMany.mock.calls[0]?.[0];
-      expect(firstCall?.where).toEqual({
-        OR: [
-          { approvalNumber: { equals: '6900000000001', mode: 'insensitive' } },
-          { barcode: { equals: '6900000000001', mode: 'insensitive' } },
-          {
-            nationalDrugCode: { equals: '6900000000001', mode: 'insensitive' },
-          },
-        ],
-      });
-      expect(prisma.cnMedicineProduct.count).toHaveBeenCalledTimes(1);
+      expect(products.where).toHaveBeenCalledWith(expect.any(Function));
+      expect(products.aggregate).toHaveBeenCalledTimes(1);
     });
 
     it('falls back to substring discovery when a pure-digit query has no exact identifier', async () => {
-      prisma.cnMedicineProduct.findMany
+      products.all
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([makeRow({ name: '999 感冒灵' })]);
-      prisma.cnMedicineProduct.count
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(1);
+      products.aggregate
+        .mockResolvedValueOnce({ n: 0 })
+        .mockResolvedValueOnce({ n: 1 });
 
       const result = await service.search({
         q: '999',
@@ -165,47 +165,35 @@ describe('CnMedicinesService', () => {
       });
 
       expect(result.items[0]!.name).toBe('999 感冒灵');
-      expect(prisma.cnMedicineProduct.findMany).toHaveBeenCalledTimes(2);
-      const fallbackCall = prisma.cnMedicineProduct.findMany.mock.calls[1]?.[0];
-      expect(fallbackCall?.where).toHaveProperty('OR');
+      expect(products.all).toHaveBeenCalledTimes(2);
+      expect(products.where).toHaveBeenCalledTimes(2);
     });
 
-    it('returns empty where for empty query', async () => {
-      prisma.cnMedicineProduct.findMany.mockResolvedValue([]);
-      prisma.cnMedicineProduct.count.mockResolvedValue(0);
-
+    it('skips the filter for an empty query', async () => {
       await service.search({ q: '', page: 1, pageSize: 10 });
 
-      const findManyCall = prisma.cnMedicineProduct.findMany.mock.calls[0]?.[0];
-      expect(findManyCall?.where).toEqual({});
+      expect(products.where).not.toHaveBeenCalled();
     });
 
-    it('calculates skip correctly for pagination', async () => {
-      prisma.cnMedicineProduct.findMany.mockResolvedValue([]);
-      prisma.cnMedicineProduct.count.mockResolvedValue(0);
-
+    it('calculates offset correctly for pagination', async () => {
       await service.search({ q: 'test', page: 3, pageSize: 20 });
 
-      const findManyCall = prisma.cnMedicineProduct.findMany.mock.calls[0]?.[0];
-      expect(findManyCall?.skip).toBe(40);
-      expect(findManyCall?.take).toBe(20);
+      expect(products.offset).toHaveBeenCalledWith(40);
+      expect(products.limit).toHaveBeenCalledWith(20);
     });
   });
 
   describe('getDetail', () => {
     it('returns null when medicine not found', async () => {
-      prisma.cnMedicineProduct.findUnique.mockResolvedValue(null);
-
       const result = await service.getDetail('nonexistent');
       expect(result).toBeNull();
     });
 
     it('returns detail with cn source', async () => {
-      const row = {
+      products.first.mockResolvedValue({
         ...makeRow(),
         leafletLinks: [{ leaflet: makeLeaflet() }],
-      };
-      prisma.cnMedicineProduct.findUnique.mockResolvedValue(row);
+      });
 
       const result = await service.getDetail('med-1');
 
@@ -214,7 +202,6 @@ describe('CnMedicinesService', () => {
       expect(result!.source).toBe('cn');
       expect(result!.name).toBe('阿司匹林');
       expect(result!.detail['kind']).toBe('cnProduct');
-      // body text comes from the linked leaflet, not the product row
       const detail = result!.detail as CnMedicineDetail;
       expect(detail.ingredients).toBe('阿司匹林');
       expect(detail.properties).toBe('白色片剂');

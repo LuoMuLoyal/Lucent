@@ -3,6 +3,26 @@ import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
 import { PrismaOnsidesReactions } from './onsides.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    include: vi.fn(),
+    orderBy: vi.fn(),
+    select: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.all.mockResolvedValue([]);
+  return collection;
+}
+
 /**
  * Two things in this adapter are easy to get wrong and are asserted here:
  *
@@ -13,6 +33,9 @@ import type { PrismaService } from '../../../../prisma/index.js';
  */
 describe('PrismaOnsidesReactions', () => {
   let service: PrismaOnsidesReactions;
+  let effects: ReturnType<typeof buildCollection>;
+  let reactions: ReturnType<typeof buildCollection>;
+  let identifiers: ReturnType<typeof buildCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   const reaction = {
@@ -23,10 +46,15 @@ describe('PrismaOnsidesReactions', () => {
   };
 
   beforeEach(() => {
+    effects = buildCollection();
+    reactions = buildCollection();
+    identifiers = buildCollection();
     prisma = {
-      onsidesIngredientAdverseEffect: { findMany: vi.fn() },
-      onsidesAdverseReaction: { findUnique: vi.fn() },
-      drugbankExternalIdentifier: { findFirst: vi.fn(), findMany: vi.fn() },
+      orm: {
+        OnsidesIngredientAdverseEffect: effects,
+        OnsidesAdverseReaction: reactions,
+        DrugbankExternalIdentifier: identifiers,
+      },
     } as unknown as DeepMocked<PrismaService>;
 
     service = new PrismaOnsidesReactions(prisma);
@@ -34,23 +62,20 @@ describe('PrismaOnsidesReactions', () => {
 
   describe('getByIngredient', () => {
     it('returns null when the ingredient has no rows', async () => {
-      prisma.onsidesIngredientAdverseEffect.findMany.mockResolvedValue([]);
-
       await expect(service.getByIngredient('5640')).resolves.toBeNull();
     });
 
     it('orders sections AR-first and keeps an unscored pair null', async () => {
-      prisma.onsidesIngredientAdverseEffect.findMany.mockResolvedValue([
+      effects.all.mockResolvedValue([
         {
           reaction,
           labelCount: 7,
-          // Deliberately out of order and with an unknown extra section.
           labelSections: ['WP', 'AR', 'ZZ'],
           sources: ['JP', 'US'],
           confidenceMax: null,
           sourceVersion: 'v3.1.1',
         },
-      ] as never);
+      ]);
 
       const view = await service.getByIngredient('5640');
 
@@ -69,19 +94,13 @@ describe('PrismaOnsidesReactions', () => {
 
   describe('getByDrugbankId', () => {
     it('returns null when the drug has no RxCUI bridge', async () => {
-      prisma.drugbankExternalIdentifier.findFirst.mockResolvedValue(null);
-
       await expect(service.getByDrugbankId('DB00001')).resolves.toBeNull();
-      expect(
-        prisma.onsidesIngredientAdverseEffect.findMany,
-      ).not.toHaveBeenCalled();
+      expect(effects.all).not.toHaveBeenCalled();
     });
 
     it('bridges through the RxCUI identifier', async () => {
-      prisma.drugbankExternalIdentifier.findFirst.mockResolvedValue({
-        identifier: '5640',
-      } as never);
-      prisma.onsidesIngredientAdverseEffect.findMany.mockResolvedValue([
+      identifiers.first.mockResolvedValue({ identifier: '5640' });
+      effects.all.mockResolvedValue([
         {
           reaction,
           labelCount: 2,
@@ -90,30 +109,26 @@ describe('PrismaOnsidesReactions', () => {
           confidenceMax: 5.74,
           sourceVersion: 'v3.1.1',
         },
-      ] as never);
+      ]);
 
       const view = await service.getByDrugbankId('DB01050');
 
       expect(view?.rxnormCui).toBe('5640');
       expect(view?.reactions).toHaveLength(1);
-      expect(prisma.drugbankExternalIdentifier.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { drugbankId: 'DB01050', resource: 'RxCUI' },
-        }),
-      );
+      expect(identifiers.where).toHaveBeenCalledWith({
+        drugbankId: 'DB01050',
+        resource: 'RxCUI',
+      });
     });
   });
 
   describe('getReactionDrugs', () => {
     it('returns null for an unknown MedDRA term', async () => {
-      prisma.onsidesAdverseReaction.findUnique.mockResolvedValue(null);
-
       await expect(service.getReactionDrugs('999', 50)).resolves.toBeNull();
     });
 
     it('returns an empty list when the term exists but has no pairs', async () => {
-      prisma.onsidesAdverseReaction.findUnique.mockResolvedValue(reaction);
-      prisma.onsidesIngredientAdverseEffect.findMany.mockResolvedValue([]);
+      reactions.first.mockResolvedValue(reaction);
 
       const view = await service.getReactionDrugs('10037844', 50);
 
@@ -126,24 +141,23 @@ describe('PrismaOnsidesReactions', () => {
     });
 
     it('merges the same drug reached through several ingredient CUIs', async () => {
-      prisma.onsidesAdverseReaction.findUnique.mockResolvedValue(reaction);
-      prisma.onsidesIngredientAdverseEffect.findMany.mockResolvedValue([
+      reactions.first.mockResolvedValue(reaction);
+      effects.all.mockResolvedValue([
         { rxnormCui: '5640', labelCount: 3, confidenceMax: 4.2 },
         { rxnormCui: '2000', labelCount: 1, confidenceMax: 5.9 },
-      ] as never);
-      prisma.drugbankExternalIdentifier.findMany.mockResolvedValue([
+      ]);
+      identifiers.all.mockResolvedValue([
         {
           identifier: '5640',
           drugbankId: 'DB01050',
           drug: { name: 'Ibuprofen' },
         },
-        // Same drug, second CUI: the counts must add up, the confidence must max.
         {
           identifier: '2000',
           drugbankId: 'DB01050',
           drug: { name: 'Ibuprofen' },
         },
-      ] as never);
+      ]);
 
       const view = await service.getReactionDrugs('10037844', 50);
 
@@ -157,17 +171,17 @@ describe('PrismaOnsidesReactions', () => {
     });
 
     it('keeps an unscored culprit null rather than zero', async () => {
-      prisma.onsidesAdverseReaction.findUnique.mockResolvedValue(reaction);
-      prisma.onsidesIngredientAdverseEffect.findMany.mockResolvedValue([
+      reactions.first.mockResolvedValue(reaction);
+      effects.all.mockResolvedValue([
         { rxnormCui: '5640', labelCount: 2, confidenceMax: null },
-      ] as never);
-      prisma.drugbankExternalIdentifier.findMany.mockResolvedValue([
+      ]);
+      identifiers.all.mockResolvedValue([
         {
           identifier: '5640',
           drugbankId: 'DB01050',
           drug: { name: 'Ibuprofen' },
         },
-      ] as never);
+      ]);
 
       const view = await service.getReactionDrugs('10037844', 50);
 
