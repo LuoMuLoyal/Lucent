@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/0581e0b311e660df557c87bb8a6a385cf7e42492b5fe854561d3ed0c12975a15/contract';
-import endContract from '../../snapshots/0581e0b311e660df557c87bb8a6a385cf7e42492b5fe854561d3ed0c12975a15/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/d54940e30d1eff2e37317fd4ab46a2cc63d370413bc4ab374917642b7664ffcd/contract';
+import endContract from '../../snapshots/d54940e30d1eff2e37317fd4ab46a2cc63d370413bc4ab374917642b7664ffcd/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -9,6 +9,7 @@ import {
   fn,
   lit,
   primaryKey,
+  rawSql,
   sql,
 } from '@prisma/orm-postgres/migration';
 
@@ -18,6 +19,7 @@ export default class M extends Migration<never, End> {
   override get operations() {
     return [
       this.createSchema({ schema: 'public' }),
+      this.createExtension({ schema: 'public', extension: 'pg_trgm' }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'ActivityLevel',
@@ -3044,7 +3046,13 @@ export default class M extends Migration<never, End> {
           }),
           col('user_id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
         ],
-        constraints: [primaryKey(['id'])],
+        constraints: [
+          primaryKey(['id']),
+          checkExpression(
+            'user_conditions_dates_check',
+            sql`((resolved_at IS NULL) OR (diagnosed_at IS NULL) OR (resolved_at >= diagnosed_at))`,
+          ),
+        ],
       }),
       this.createTable({
         schema: 'public',
@@ -3157,7 +3165,13 @@ export default class M extends Migration<never, End> {
           }),
           col('user_id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
         ],
-        constraints: [primaryKey(['id'])],
+        constraints: [
+          primaryKey(['id']),
+          checkExpression(
+            'user_current_medicines_dates_check',
+            sql`((ended_at IS NULL) OR (started_at IS NULL) OR (ended_at >= started_at))`,
+          ),
+        ],
       }),
       this.createTable({
         schema: 'public',
@@ -3255,7 +3269,13 @@ export default class M extends Migration<never, End> {
           }),
           col('user_id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
         ],
-        constraints: [primaryKey(['user_id'])],
+        constraints: [
+          primaryKey(['user_id']),
+          checkExpression(
+            'user_profiles_height_cm_check',
+            sql`((height_cm IS NULL) OR (height_cm > 0))`,
+          ),
+        ],
       }),
       this.createTable({
         schema: 'public',
@@ -3982,29 +4002,8 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'cn_medicine_products',
-        index: 'cn_medicine_products_approval_number_trgm_idx',
-        columns: ['approval_number'],
-        extras: { type: 'gin' },
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'cn_medicine_products',
         index: 'cn_medicine_products_barcode_idx',
         columns: ['barcode'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'cn_medicine_products',
-        index: 'cn_medicine_products_barcode_trgm_idx',
-        columns: ['barcode'],
-        extras: { type: 'gin' },
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'cn_medicine_products',
-        index: 'cn_medicine_products_brand_name_trgm_idx',
-        columns: ['brand_name'],
-        extras: { type: 'gin' },
       }),
       this.createIndex({
         schema: 'public',
@@ -4021,35 +4020,14 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'cn_medicine_products',
-        index: 'cn_medicine_products_name_trgm_idx',
-        columns: ['name'],
-        extras: { type: 'gin' },
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'cn_medicine_products',
         index: 'cn_medicine_products_national_drug_code_idx',
         columns: ['national_drug_code'],
       }),
       this.createIndex({
         schema: 'public',
         table: 'cn_medicine_products',
-        index: 'cn_medicine_products_national_drug_code_trgm_idx',
-        columns: ['national_drug_code'],
-        extras: { type: 'gin' },
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'cn_medicine_products',
         index: 'cn_medicine_products_search_text_idx',
         columns: ['search_text'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'cn_medicine_products',
-        index: 'cn_medicine_products_search_text_trgm_idx',
-        columns: ['search_text'],
-        extras: { type: 'gin' },
       }),
       this.createIndex({
         schema: 'public',
@@ -4069,6 +4047,13 @@ export default class M extends Migration<never, End> {
         table: 'domain_events',
         index: 'domain_events_published_at_occurred_at_idx',
         columns: ['published_at', 'occurred_at'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'dose_logs',
+        index: 'dose_logs_slot_uniq',
+        columns: ['user_id', 'reminder_id', 'scheduled_for', 'scheduled_time'],
+        extras: { where: sql`((deleted_at IS NULL) AND (reminder_id IS NOT NULL))`, unique: true },
       }),
       this.createIndex({
         schema: 'public',
@@ -4204,22 +4189,8 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'drugbank_drugs',
-        index: 'drugbank_drugs_cas_number_trgm_idx',
-        columns: ['cas_number'],
-        extras: { type: 'gin' },
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'drugbank_drugs',
         index: 'drugbank_drugs_name_idx',
         columns: ['name'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'drugbank_drugs',
-        index: 'drugbank_drugs_name_trgm_idx',
-        columns: ['name'],
-        extras: { type: 'gin' },
       }),
       this.createIndex({
         schema: 'public',
@@ -4230,22 +4201,8 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'drugbank_drugs',
-        index: 'drugbank_drugs_search_text_trgm_idx',
-        columns: ['search_text'],
-        extras: { type: 'gin' },
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'drugbank_drugs',
         index: 'drugbank_drugs_unii_idx',
         columns: ['unii'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'drugbank_drugs',
-        index: 'drugbank_drugs_unii_trgm_idx',
-        columns: ['unii'],
-        extras: { type: 'gin' },
       }),
       this.createIndex({
         schema: 'public',
@@ -4468,6 +4425,16 @@ export default class M extends Migration<never, End> {
         index: 'event_medicines_event_id_current_medicine_id_key',
         columns: ['event_id', 'current_medicine_id'],
         extras: { unique: true },
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'events',
+        index: 'events_one_active_per_user_idx',
+        columns: ['user_id'],
+        extras: {
+          where: sql`((status = 'active'::"EventStatus") AND (deleted_at IS NULL))`,
+          unique: true,
+        },
       }),
       this.createIndex({
         schema: 'public',
@@ -4762,6 +4729,13 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'reminders',
+        index: 'reminders_active_idx',
+        columns: ['user_id', 'scheduled_hour', 'scheduled_minute'],
+        extras: { where: sql`((is_active = true) AND (deleted_at IS NULL))` },
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'reminders',
         index: 'reminders_user_id_current_medicine_id_idx',
         columns: ['user_id', 'current_medicine_id'],
       }),
@@ -4857,6 +4831,13 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'user_current_medicines',
+        index: 'user_current_medicines_current_idx',
+        columns: ['user_id'],
+        extras: { where: sql`(is_current = true)` },
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'user_current_medicines',
         index: 'user_current_medicines_user_id_source_idx',
         columns: ['user_id', 'source'],
       }),
@@ -4872,6 +4853,13 @@ export default class M extends Migration<never, End> {
         table: 'user_file_attachments',
         index: 'user_file_attachments_user_id_created_at_idx',
         columns: ['user_id', 'created_at'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'user_notifications',
+        index: 'user_notifications_unread_idx',
+        columns: ['user_id', { name: 'created_at', direction: 'desc' }],
+        extras: { where: sql`(is_read = false)` },
       }),
       this.createIndex({
         schema: 'public',
@@ -5030,6 +5018,13 @@ export default class M extends Migration<never, End> {
         table: 'user_suggestions',
         index: 'user_suggestions_user_id_type_generated_at_idx',
         columns: ['user_id', 'type', 'generated_at'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'users',
+        index: 'users_email_active_unique',
+        expression: sql`lower(email)`,
+        extras: { where: sql`(deleted_at IS NULL)`, unique: true },
       }),
       this.createIndex({
         schema: 'public',
@@ -6566,6 +6561,40 @@ export default class M extends Migration<never, End> {
           onDelete: 'cascade',
           onUpdate: 'cascade',
         },
+      }),
+      // Trigram GIN indexes for ILIKE search. Prisma 8 cannot express the
+      // gin_trgm_ops operator class in the contract, so the baseline creates
+      // these indexes with raw DDL instead of the plain GIN indexes the
+      // contract's `type: "gin"` shorthand would generate.
+      rawSql({
+        id: 'create_trigram_search_indexes',
+        label: 'Create pg_trgm GIN indexes for medicine search',
+        operationClass: 'additive',
+        target: { id: 'postgres' },
+        precheck: [
+          {
+            description: 'medicine search tables exist',
+            sql: `SELECT to_regclass('public.cn_medicine_products') IS NOT NULL AND to_regclass('public.drugbank_drugs') IS NOT NULL AS "result"`,
+          },
+        ],
+        execute: [
+          { description: 'create cn_medicine_products name trigram index', sql: `CREATE INDEX IF NOT EXISTS "cn_medicine_products_name_trgm_idx" ON "cn_medicine_products" USING gin ("name" gin_trgm_ops)` },
+          { description: 'create cn_medicine_products brand_name trigram index', sql: `CREATE INDEX IF NOT EXISTS "cn_medicine_products_brand_name_trgm_idx" ON "cn_medicine_products" USING gin ("brand_name" gin_trgm_ops)` },
+          { description: 'create cn_medicine_products approval_number trigram index', sql: `CREATE INDEX IF NOT EXISTS "cn_medicine_products_approval_number_trgm_idx" ON "cn_medicine_products" USING gin ("approval_number" gin_trgm_ops)` },
+          { description: 'create cn_medicine_products barcode trigram index', sql: `CREATE INDEX IF NOT EXISTS "cn_medicine_products_barcode_trgm_idx" ON "cn_medicine_products" USING gin ("barcode" gin_trgm_ops)` },
+          { description: 'create cn_medicine_products national_drug_code trigram index', sql: `CREATE INDEX IF NOT EXISTS "cn_medicine_products_national_drug_code_trgm_idx" ON "cn_medicine_products" USING gin ("national_drug_code" gin_trgm_ops)` },
+          { description: 'create cn_medicine_products search_text trigram index', sql: `CREATE INDEX IF NOT EXISTS "cn_medicine_products_search_text_trgm_idx" ON "cn_medicine_products" USING gin ("search_text" gin_trgm_ops)` },
+          { description: 'create drugbank_drugs name trigram index', sql: `CREATE INDEX IF NOT EXISTS "drugbank_drugs_name_trgm_idx" ON "drugbank_drugs" USING gin ("name" gin_trgm_ops)` },
+          { description: 'create drugbank_drugs cas_number trigram index', sql: `CREATE INDEX IF NOT EXISTS "drugbank_drugs_cas_number_trgm_idx" ON "drugbank_drugs" USING gin ("cas_number" gin_trgm_ops)` },
+          { description: 'create drugbank_drugs unii trigram index', sql: `CREATE INDEX IF NOT EXISTS "drugbank_drugs_unii_trgm_idx" ON "drugbank_drugs" USING gin ("unii" gin_trgm_ops)` },
+          { description: 'create drugbank_drugs search_text trigram index', sql: `CREATE INDEX IF NOT EXISTS "drugbank_drugs_search_text_trgm_idx" ON "drugbank_drugs" USING gin ("search_text" gin_trgm_ops)` },
+        ],
+        postcheck: [
+          {
+            description: 'all ten trigram search indexes exist',
+            sql: `SELECT count(*) = 10 AS "result" FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('cn_medicine_products_name_trgm_idx', 'cn_medicine_products_brand_name_trgm_idx', 'cn_medicine_products_approval_number_trgm_idx', 'cn_medicine_products_barcode_trgm_idx', 'cn_medicine_products_national_drug_code_trgm_idx', 'cn_medicine_products_search_text_trgm_idx', 'drugbank_drugs_name_trgm_idx', 'drugbank_drugs_cas_number_trgm_idx', 'drugbank_drugs_unii_trgm_idx', 'drugbank_drugs_search_text_trgm_idx')`,
+          },
+        ],
       }),
     ];
   }

@@ -16,6 +16,7 @@ model UserProfile {
   updatedAt             DateTime                @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
   user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
+  @@check(expression: sql`((height_cm IS NULL) OR (height_cm > 0))`, map: "user_profiles_height_cm_check")
   @@map("user_profiles")
 }
 

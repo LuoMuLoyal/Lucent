@@ -23,6 +23,7 @@ model Event {
 
   @@index([userId, status, startedAt], map: "events_user_id_status_started_at_idx")
   @@index([userId, deletedAt], map: "events_user_id_deleted_at_idx")
+  @@index([userId], unique: true, where: sql`((status = 'active'::"EventStatus") AND (deleted_at IS NULL))`, map: "events_one_active_per_user_idx")
   @@map("events")
 }
 

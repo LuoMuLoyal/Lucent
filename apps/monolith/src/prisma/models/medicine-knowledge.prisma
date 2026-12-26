@@ -122,12 +122,15 @@ model CnMedicineProduct {
   @@index([barcode], map: "cn_medicine_products_barcode_idx")
   @@index([nationalDrugCode], map: "cn_medicine_products_national_drug_code_idx")
   @@index([searchText], map: "cn_medicine_products_search_text_idx")
-  @@index([approvalNumber], map: "cn_medicine_products_approval_number_trgm_idx", type: "gin")
-  @@index([barcode], map: "cn_medicine_products_barcode_trgm_idx", type: "gin")
-  @@index([brandName], map: "cn_medicine_products_brand_name_trgm_idx", type: "gin")
-  @@index([name], map: "cn_medicine_products_name_trgm_idx", type: "gin")
-  @@index([nationalDrugCode], map: "cn_medicine_products_national_drug_code_trgm_idx", type: "gin")
-  @@index([searchText], map: "cn_medicine_products_search_text_trgm_idx", type: "gin")
+  // Trigram indexes. Prisma 8 verifies these as gin indexes on the column and
+  // cannot express the gin_trgm_ops operator class in the contract; the
+  // operator class is written by the baseline migration's raw SQL step.
+  @@index([name], type: "gin", map: "cn_medicine_products_name_trgm_idx")
+  @@index([brandName], type: "gin", map: "cn_medicine_products_brand_name_trgm_idx")
+  @@index([approvalNumber], type: "gin", map: "cn_medicine_products_approval_number_trgm_idx")
+  @@index([barcode], type: "gin", map: "cn_medicine_products_barcode_trgm_idx")
+  @@index([nationalDrugCode], type: "gin", map: "cn_medicine_products_national_drug_code_trgm_idx")
+  @@index([searchText], type: "gin", map: "cn_medicine_products_search_text_trgm_idx")
   @@map("cn_medicine_products")
 }
 
@@ -208,11 +211,11 @@ model DrugbankDrug {
   @@index([name], map: "drugbank_drugs_name_idx")
   @@index([casNumber], map: "drugbank_drugs_cas_number_idx")
   @@index([unii], map: "drugbank_drugs_unii_idx")
-  @@index([casNumber], map: "drugbank_drugs_cas_number_trgm_idx", type: "gin")
-  @@index([name], map: "drugbank_drugs_name_trgm_idx", type: "gin")
-  @@index([searchText], map: "drugbank_drugs_search_text_trgm_idx", type: "gin")
-  @@index([unii], map: "drugbank_drugs_unii_trgm_idx", type: "gin")
   @@index([searchText], map: "drugbank_drugs_search_text_idx")
+  @@index([name], type: "gin", map: "drugbank_drugs_name_trgm_idx")
+  @@index([casNumber], type: "gin", map: "drugbank_drugs_cas_number_trgm_idx")
+  @@index([unii], type: "gin", map: "drugbank_drugs_unii_trgm_idx")
+  @@index([searchText], type: "gin", map: "drugbank_drugs_search_text_trgm_idx")
   @@map("drugbank_drugs")
 }
 

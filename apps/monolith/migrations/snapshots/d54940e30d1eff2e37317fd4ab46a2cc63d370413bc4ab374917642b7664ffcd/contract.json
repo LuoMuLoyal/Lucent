@@ -14158,6 +14158,9 @@
     "namespaces": {
       "public": {
         "entries": {
+          "extension": {
+            "pg_trgm": { "kind": "extension", "name": "pg_trgm" }
+          },
           "native_enum": {
             "ActivityLevel": {
               "kind": "postgres-enum",
@@ -18103,6 +18106,17 @@
                 {
                   "columns": [
                     "user_id",
+                    "reminder_id",
+                    "scheduled_for",
+                    "scheduled_time"
+                  ],
+                  "name": "dose_logs_slot_uniq",
+                  "unique": true,
+                  "where": "((deleted_at IS NULL) AND (reminder_id IS NOT NULL))"
+                },
+                {
+                  "columns": [
+                    "user_id",
                     "current_medicine_id",
                     "scheduled_for",
                     "scheduled_time"
@@ -20934,6 +20948,12 @@
               ],
               "indexes": [
                 {
+                  "columns": ["user_id"],
+                  "name": "events_one_active_per_user_idx",
+                  "unique": true,
+                  "where": "((status = 'active'::\"EventStatus\") AND (deleted_at IS NULL))"
+                },
+                {
                   "columns": ["user_id", "deleted_at"],
                   "name": "events_user_id_deleted_at_idx",
                   "unique": false
@@ -23311,6 +23331,12 @@
               ],
               "indexes": [
                 {
+                  "columns": ["user_id", "scheduled_hour", "scheduled_minute"],
+                  "name": "reminders_active_idx",
+                  "unique": false,
+                  "where": "((is_active = true) AND (deleted_at IS NULL))"
+                },
+                {
                   "columns": ["user_id", "current_medicine_id"],
                   "name": "reminders_user_id_current_medicine_id_idx",
                   "unique": false
@@ -23862,6 +23888,12 @@
               "uniques": []
             },
             "user_conditions": {
+              "checks": [
+                {
+                  "expression": "((resolved_at IS NULL) OR (diagnosed_at IS NULL) OR (resolved_at >= diagnosed_at))",
+                  "name": "user_conditions_dates_check"
+                }
+              ],
               "columns": {
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -24138,6 +24170,12 @@
               "uniques": []
             },
             "user_current_medicines": {
+              "checks": [
+                {
+                  "expression": "((ended_at IS NULL) OR (started_at IS NULL) OR (ended_at >= started_at))",
+                  "name": "user_current_medicines_dates_check"
+                }
+              ],
               "columns": {
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -24247,6 +24285,12 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": ["user_id"],
+                  "name": "user_current_medicines_current_idx",
+                  "unique": false,
+                  "where": "(is_current = true)"
+                },
                 {
                   "columns": ["user_id", "source"],
                   "name": "user_current_medicines_user_id_source_idx",
@@ -24435,6 +24479,15 @@
               ],
               "indexes": [
                 {
+                  "columns": [
+                    "user_id",
+                    { "direction": "desc", "name": "created_at" }
+                  ],
+                  "name": "user_notifications_unread_idx",
+                  "unique": false,
+                  "where": "(is_read = false)"
+                },
+                {
                   "columns": ["user_id", "created_at"],
                   "name": "user_notifications_user_id_created_at_idx",
                   "unique": false
@@ -24449,6 +24502,12 @@
               "uniques": []
             },
             "user_profiles": {
+              "checks": [
+                {
+                  "expression": "((height_cm IS NULL) OR (height_cm > 0))",
+                  "name": "user_profiles_height_cm_check"
+                }
+              ],
               "columns": {
                 "activity_level": {
                   "codecId": "pg/enum@1",
@@ -25662,6 +25721,12 @@
               "foreignKeys": [],
               "indexes": [
                 {
+                  "expression": "lower(email)",
+                  "name": "users_email_active_unique",
+                  "unique": true,
+                  "where": "(deleted_at IS NULL)"
+                },
+                {
                   "columns": ["email"],
                   "name": "users_email_key",
                   "unique": true
@@ -25922,7 +25987,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0581e0b311e660df557c87bb8a6a385cf7e42492b5fe854561d3ed0c12975a15"
+    "storageHash": "d54940e30d1eff2e37317fd4ab46a2cc63d370413bc4ab374917642b7664ffcd"
   },
   "target": "postgres",
   "targetFamily": "sql"

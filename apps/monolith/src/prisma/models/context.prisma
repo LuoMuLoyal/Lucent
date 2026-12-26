@@ -34,6 +34,7 @@ model UserCondition {
   user        User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_conditions_user_id_status_idx")
 
   @@index([userId, status], map: "user_conditions_user_id_status_idx")
+  @@check(expression: sql`((resolved_at IS NULL) OR (diagnosed_at IS NULL) OR (resolved_at >= diagnosed_at))`, map: "user_conditions_dates_check")
   @@map("user_conditions")
 }
 

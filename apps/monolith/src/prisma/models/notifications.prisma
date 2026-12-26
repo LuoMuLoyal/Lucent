@@ -51,6 +51,7 @@ model UserNotification {
 
   @@index([userId, type, scopeKey], map: "user_notifications_user_id_type_scope_key_key", unique: true)
   @@index([userId, createdAt], map: "user_notifications_user_id_created_at_idx")
+  @@index([userId, sort(createdAt, Desc)], where: sql`(is_read = false)`, map: "user_notifications_unread_idx")
   @@map("user_notifications")
 }
 

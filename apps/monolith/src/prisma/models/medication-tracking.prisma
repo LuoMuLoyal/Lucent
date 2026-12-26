@@ -26,6 +26,8 @@ model UserCurrentMedicine {
   user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_current_medicines_user_id_source_idx")
 
   @@index([userId, source], map: "user_current_medicines_user_id_source_idx")
+  @@index([userId], where: sql`(is_current = true)`, map: "user_current_medicines_current_idx")
+  @@check(expression: sql`((ended_at IS NULL) OR (started_at IS NULL) OR (ended_at >= started_at))`, map: "user_current_medicines_dates_check")
   @@map("user_current_medicines")
 }
 
@@ -52,6 +54,7 @@ model UserReminder {
   @@index([userId, currentMedicineId], map: "reminders_user_id_current_medicine_id_idx")
   @@index([userId, deletedAt], map: "reminders_user_id_deleted_at_idx")
   @@index([userId, startDate, endDate], map: "reminders_user_id_start_date_end_date_idx")
+  @@index([userId, scheduledHour, scheduledMinute], where: sql`((is_active = true) AND (deleted_at IS NULL))`, map: "reminders_active_idx")
   @@map("reminders")
 }
 
@@ -81,6 +84,7 @@ model UserDoseLog {
   @@index([userId, currentMedicineId, scheduledFor, scheduledTime], map: "dose_logs_user_id_current_medicine_id_scheduled_for_schedul_idx")
   @@index([userId, deletedAt], map: "dose_logs_user_id_deleted_at_idx")
   @@index([userId, eventId], map: "dose_logs_user_id_event_id_idx")
+  @@index([userId, reminderId, scheduledFor, scheduledTime], unique: true, where: sql`((deleted_at IS NULL) AND (reminder_id IS NOT NULL))`, map: "dose_logs_slot_uniq")
   @@map("dose_logs")
 }
 

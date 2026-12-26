@@ -26,3 +26,5 @@ capabilities {
   db.rightJoin
   db.scalarList
 }
+
+extension pg_trgm {}

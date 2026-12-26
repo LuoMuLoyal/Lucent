@@ -17,6 +17,47 @@
     "postcheck": []
   },
   {
+    "id": "extension.pg_trgm",
+    "label": "Create extension \"pg_trgm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "pg_trgm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "verify extension \"pg_trgm\" is not installed",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_extension\" WHERE \"extname\" = $1) AS \"result\"",
+        "params": ["pg_trgm"],
+        "expectation": {
+          "expects": "absent",
+          "object": "extension \"pg_trgm\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create extension \"pg_trgm\"",
+        "sql": "CREATE EXTENSION IF NOT EXISTS \"pg_trgm\" WITH SCHEMA \"public\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "confirm extension \"pg_trgm\" is installed",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_extension\" WHERE \"extname\" = $1) AS \"result\"",
+        "params": ["pg_trgm"],
+        "expectation": {
+          "expects": "present",
+          "object": "extension \"pg_trgm\""
+        }
+      }
+    ]
+  },
+  {
     "id": "createNativeEnumType.ActivityLevel",
     "label": "Create enum type \"ActivityLevel\"",
     "operationClass": "additive",
@@ -4607,7 +4648,7 @@
     "execute": [
       {
         "description": "create table \"user_conditions\"",
-        "sql": "CREATE TABLE \"public\".\"user_conditions\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"diagnosed_at\" date,\n  \"extras\" jsonb,\n  \"id\" text NOT NULL,\n  \"label\" text NOT NULL,\n  \"note\" text,\n  \"resolved_at\" date,\n  \"status\" \"UserConditionStatus\" DEFAULT 'active'::\"UserConditionStatus\" NOT NULL,\n  \"updated_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"user_conditions\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"diagnosed_at\" date,\n  \"extras\" jsonb,\n  \"id\" text NOT NULL,\n  \"label\" text NOT NULL,\n  \"note\" text,\n  \"resolved_at\" date,\n  \"status\" \"UserConditionStatus\" DEFAULT 'active'::\"UserConditionStatus\" NOT NULL,\n  \"updated_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"user_conditions_dates_check\" CHECK (((resolved_at IS NULL) OR (diagnosed_at IS NULL) OR (resolved_at >= diagnosed_at)))\n)",
         "params": []
       }
     ],
@@ -4693,7 +4734,7 @@
     "execute": [
       {
         "description": "create table \"user_current_medicines\"",
-        "sql": "CREATE TABLE \"public\".\"user_current_medicines\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"display_name\" text NOT NULL,\n  \"dose_text\" text,\n  \"ended_at\" date,\n  \"id\" text NOT NULL,\n  \"is_current\" bool DEFAULT true NOT NULL,\n  \"note\" text,\n  \"route\" text,\n  \"source\" \"MedicineSource\" NOT NULL,\n  \"source_payload\" jsonb,\n  \"source_ref_id\" text,\n  \"started_at\" date,\n  \"strength_text\" text,\n  \"updated_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"user_current_medicines\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"display_name\" text NOT NULL,\n  \"dose_text\" text,\n  \"ended_at\" date,\n  \"id\" text NOT NULL,\n  \"is_current\" bool DEFAULT true NOT NULL,\n  \"note\" text,\n  \"route\" text,\n  \"source\" \"MedicineSource\" NOT NULL,\n  \"source_payload\" jsonb,\n  \"source_ref_id\" text,\n  \"started_at\" date,\n  \"strength_text\" text,\n  \"updated_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"user_current_medicines_dates_check\" CHECK (((ended_at IS NULL) OR (started_at IS NULL) OR (ended_at >= started_at)))\n)",
         "params": []
       }
     ],
@@ -4822,7 +4863,7 @@
     "execute": [
       {
         "description": "create table \"user_profiles\"",
-        "sql": "CREATE TABLE \"public\".\"user_profiles\" (\n  \"activity_level\" \"ActivityLevel\",\n  \"birth_date\" date,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"extras\" jsonb,\n  \"height_cm\" int4,\n  \"locale\" text,\n  \"onboarding_completed_at\" timestamptz(3),\n  \"sex_at_birth\" \"SexAtBirth\",\n  \"timezone\" text,\n  \"unit_system\" \"UnitSystem\",\n  \"updated_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"user_id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"user_profiles\" (\n  \"activity_level\" \"ActivityLevel\",\n  \"birth_date\" date,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"extras\" jsonb,\n  \"height_cm\" int4,\n  \"locale\" text,\n  \"onboarding_completed_at\" timestamptz(3),\n  \"sex_at_birth\" \"SexAtBirth\",\n  \"timezone\" text,\n  \"unit_system\" \"UnitSystem\",\n  \"updated_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"user_id\"),\n  CONSTRAINT \"user_profiles_height_cm_check\" CHECK (((height_cm IS NULL) OR (height_cm > 0)))\n)",
         "params": []
       }
     ],
@@ -7863,55 +7904,6 @@
     ]
   },
   {
-    "id": "index.cn_medicine_products.cn_medicine_products_approval_number_trgm_idx",
-    "label": "Create index \"cn_medicine_products_approval_number_trgm_idx\" on \"cn_medicine_products\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "cn_medicine_products_approval_number_trgm_idx",
-        "table": "cn_medicine_products"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"cn_medicine_products_approval_number_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_approval_number_trgm_idx\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"cn_medicine_products_approval_number_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"cn_medicine_products_approval_number_trgm_idx\"",
-        "sql": "CREATE INDEX \"cn_medicine_products_approval_number_trgm_idx\" ON \"public\".\"cn_medicine_products\" USING \"gin\" (\"approval_number\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"cn_medicine_products_approval_number_trgm_idx\" exists on \"cn_medicine_products\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_approval_number_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"cn_medicine_products\"",
-          "gin",
-          "[\"approval_number\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
     "id": "index.cn_medicine_products.cn_medicine_products_barcode_idx",
     "label": "Create index \"cn_medicine_products_barcode_idx\" on \"cn_medicine_products\"",
     "operationClass": "additive",
@@ -7953,100 +7945,6 @@
           "\"public\".\"cn_medicine_products\"",
           "btree",
           "[\"barcode\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.cn_medicine_products.cn_medicine_products_barcode_trgm_idx",
-    "label": "Create index \"cn_medicine_products_barcode_trgm_idx\" on \"cn_medicine_products\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "cn_medicine_products_barcode_trgm_idx",
-        "table": "cn_medicine_products"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"cn_medicine_products_barcode_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"cn_medicine_products_barcode_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"cn_medicine_products_barcode_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"cn_medicine_products_barcode_trgm_idx\"",
-        "sql": "CREATE INDEX \"cn_medicine_products_barcode_trgm_idx\" ON \"public\".\"cn_medicine_products\" USING \"gin\" (\"barcode\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"cn_medicine_products_barcode_trgm_idx\" exists on \"cn_medicine_products\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_barcode_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"cn_medicine_products\"",
-          "gin",
-          "[\"barcode\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.cn_medicine_products.cn_medicine_products_brand_name_trgm_idx",
-    "label": "Create index \"cn_medicine_products_brand_name_trgm_idx\" on \"cn_medicine_products\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "cn_medicine_products_brand_name_trgm_idx",
-        "table": "cn_medicine_products"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"cn_medicine_products_brand_name_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"cn_medicine_products_brand_name_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"cn_medicine_products_brand_name_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"cn_medicine_products_brand_name_trgm_idx\"",
-        "sql": "CREATE INDEX \"cn_medicine_products_brand_name_trgm_idx\" ON \"public\".\"cn_medicine_products\" USING \"gin\" (\"brand_name\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"cn_medicine_products_brand_name_trgm_idx\" exists on \"cn_medicine_products\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_brand_name_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"cn_medicine_products\"",
-          "gin",
-          "[\"brand_name\"]",
           "[0]"
         ]
       }
@@ -8147,53 +8045,6 @@
     ]
   },
   {
-    "id": "index.cn_medicine_products.cn_medicine_products_name_trgm_idx",
-    "label": "Create index \"cn_medicine_products_name_trgm_idx\" on \"cn_medicine_products\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "cn_medicine_products_name_trgm_idx",
-        "table": "cn_medicine_products"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"cn_medicine_products_name_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"cn_medicine_products_name_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"cn_medicine_products_name_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"cn_medicine_products_name_trgm_idx\"",
-        "sql": "CREATE INDEX \"cn_medicine_products_name_trgm_idx\" ON \"public\".\"cn_medicine_products\" USING \"gin\" (\"name\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"cn_medicine_products_name_trgm_idx\" exists on \"cn_medicine_products\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_name_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"cn_medicine_products\"",
-          "gin",
-          "[\"name\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
     "id": "index.cn_medicine_products.cn_medicine_products_national_drug_code_idx",
     "label": "Create index \"cn_medicine_products_national_drug_code_idx\" on \"cn_medicine_products\"",
     "operationClass": "additive",
@@ -8243,55 +8094,6 @@
     ]
   },
   {
-    "id": "index.cn_medicine_products.cn_medicine_products_national_drug_code_trgm_idx",
-    "label": "Create index \"cn_medicine_products_national_drug_code_trgm_idx\" on \"cn_medicine_products\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "cn_medicine_products_national_drug_code_trgm_idx",
-        "table": "cn_medicine_products"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"cn_medicine_products_national_drug_code_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_national_drug_code_trgm_idx\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"cn_medicine_products_national_drug_code_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"cn_medicine_products_national_drug_code_trgm_idx\"",
-        "sql": "CREATE INDEX \"cn_medicine_products_national_drug_code_trgm_idx\" ON \"public\".\"cn_medicine_products\" USING \"gin\" (\"national_drug_code\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"cn_medicine_products_national_drug_code_trgm_idx\" exists on \"cn_medicine_products\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_national_drug_code_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"cn_medicine_products\"",
-          "gin",
-          "[\"national_drug_code\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
     "id": "index.cn_medicine_products.cn_medicine_products_search_text_idx",
     "label": "Create index \"cn_medicine_products_search_text_idx\" on \"cn_medicine_products\"",
     "operationClass": "additive",
@@ -8332,53 +8134,6 @@
           "I",
           "\"public\".\"cn_medicine_products\"",
           "btree",
-          "[\"search_text\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.cn_medicine_products.cn_medicine_products_search_text_trgm_idx",
-    "label": "Create index \"cn_medicine_products_search_text_trgm_idx\" on \"cn_medicine_products\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "cn_medicine_products_search_text_trgm_idx",
-        "table": "cn_medicine_products"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"cn_medicine_products_search_text_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"cn_medicine_products_search_text_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"cn_medicine_products_search_text_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"cn_medicine_products_search_text_trgm_idx\"",
-        "sql": "CREATE INDEX \"cn_medicine_products_search_text_trgm_idx\" ON \"public\".\"cn_medicine_products\" USING \"gin\" (\"search_text\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"cn_medicine_products_search_text_trgm_idx\" exists on \"cn_medicine_products\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"cn_medicine_products_search_text_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"cn_medicine_products\"",
-          "gin",
           "[\"search_text\"]",
           "[0]"
         ]
@@ -8522,6 +8277,53 @@
           "btree",
           "[\"published_at\",\"occurred_at\"]",
           "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dose_logs.dose_logs_slot_uniq",
+    "label": "Create index \"dose_logs_slot_uniq\" on \"dose_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dose_logs_slot_uniq",
+        "table": "dose_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dose_logs_slot_uniq\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"dose_logs_slot_uniq\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dose_logs_slot_uniq\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dose_logs_slot_uniq\"",
+        "sql": "CREATE UNIQUE INDEX \"dose_logs_slot_uniq\" ON \"public\".\"dose_logs\" (\"user_id\", \"reminder_id\", \"scheduled_for\", \"scheduled_time\") WHERE (((deleted_at IS NULL) AND (reminder_id IS NOT NULL)))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dose_logs_slot_uniq\" exists on \"dose_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dose_logs_slot_uniq\"",
+          "i",
+          "I",
+          "\"public\".\"dose_logs\"",
+          "btree",
+          "[\"user_id\",\"reminder_id\",\"scheduled_for\",\"scheduled_time\"]",
+          "[0,0,0,0]"
         ]
       }
     ]
@@ -9530,53 +9332,6 @@
     ]
   },
   {
-    "id": "index.drugbank_drugs.drugbank_drugs_cas_number_trgm_idx",
-    "label": "Create index \"drugbank_drugs_cas_number_trgm_idx\" on \"drugbank_drugs\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "drugbank_drugs_cas_number_trgm_idx",
-        "table": "drugbank_drugs"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"drugbank_drugs_cas_number_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"drugbank_drugs_cas_number_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"drugbank_drugs_cas_number_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"drugbank_drugs_cas_number_trgm_idx\"",
-        "sql": "CREATE INDEX \"drugbank_drugs_cas_number_trgm_idx\" ON \"public\".\"drugbank_drugs\" USING \"gin\" (\"cas_number\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"drugbank_drugs_cas_number_trgm_idx\" exists on \"drugbank_drugs\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"drugbank_drugs_cas_number_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"drugbank_drugs\"",
-          "gin",
-          "[\"cas_number\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
     "id": "index.drugbank_drugs.drugbank_drugs_name_idx",
     "label": "Create index \"drugbank_drugs_name_idx\" on \"drugbank_drugs\"",
     "operationClass": "additive",
@@ -9617,53 +9372,6 @@
           "I",
           "\"public\".\"drugbank_drugs\"",
           "btree",
-          "[\"name\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.drugbank_drugs.drugbank_drugs_name_trgm_idx",
-    "label": "Create index \"drugbank_drugs_name_trgm_idx\" on \"drugbank_drugs\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "drugbank_drugs_name_trgm_idx",
-        "table": "drugbank_drugs"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"drugbank_drugs_name_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"drugbank_drugs_name_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"drugbank_drugs_name_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"drugbank_drugs_name_trgm_idx\"",
-        "sql": "CREATE INDEX \"drugbank_drugs_name_trgm_idx\" ON \"public\".\"drugbank_drugs\" USING \"gin\" (\"name\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"drugbank_drugs_name_trgm_idx\" exists on \"drugbank_drugs\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"drugbank_drugs_name_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"drugbank_drugs\"",
-          "gin",
           "[\"name\"]",
           "[0]"
         ]
@@ -9718,53 +9426,6 @@
     ]
   },
   {
-    "id": "index.drugbank_drugs.drugbank_drugs_search_text_trgm_idx",
-    "label": "Create index \"drugbank_drugs_search_text_trgm_idx\" on \"drugbank_drugs\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "drugbank_drugs_search_text_trgm_idx",
-        "table": "drugbank_drugs"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"drugbank_drugs_search_text_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"drugbank_drugs_search_text_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"drugbank_drugs_search_text_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"drugbank_drugs_search_text_trgm_idx\"",
-        "sql": "CREATE INDEX \"drugbank_drugs_search_text_trgm_idx\" ON \"public\".\"drugbank_drugs\" USING \"gin\" (\"search_text\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"drugbank_drugs_search_text_trgm_idx\" exists on \"drugbank_drugs\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"drugbank_drugs_search_text_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"drugbank_drugs\"",
-          "gin",
-          "[\"search_text\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
     "id": "index.drugbank_drugs.drugbank_drugs_unii_idx",
     "label": "Create index \"drugbank_drugs_unii_idx\" on \"drugbank_drugs\"",
     "operationClass": "additive",
@@ -9805,53 +9466,6 @@
           "I",
           "\"public\".\"drugbank_drugs\"",
           "btree",
-          "[\"unii\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.drugbank_drugs.drugbank_drugs_unii_trgm_idx",
-    "label": "Create index \"drugbank_drugs_unii_trgm_idx\" on \"drugbank_drugs\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "drugbank_drugs_unii_trgm_idx",
-        "table": "drugbank_drugs"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"drugbank_drugs_unii_trgm_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"drugbank_drugs_unii_trgm_idx\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"drugbank_drugs_unii_trgm_idx\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"drugbank_drugs_unii_trgm_idx\"",
-        "sql": "CREATE INDEX \"drugbank_drugs_unii_trgm_idx\" ON \"public\".\"drugbank_drugs\" USING \"gin\" (\"unii\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"drugbank_drugs_unii_trgm_idx\" exists on \"drugbank_drugs\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"drugbank_drugs_unii_trgm_idx\"",
-          "i",
-          "I",
-          "\"public\".\"drugbank_drugs\"",
-          "gin",
           "[\"unii\"]",
           "[0]"
         ]
@@ -11517,6 +11131,53 @@
           "btree",
           "[\"event_id\",\"current_medicine_id\"]",
           "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.events.events_one_active_per_user_idx",
+    "label": "Create index \"events_one_active_per_user_idx\" on \"events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "events_one_active_per_user_idx",
+        "table": "events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"events_one_active_per_user_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"events_one_active_per_user_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"events_one_active_per_user_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"events_one_active_per_user_idx\"",
+        "sql": "CREATE UNIQUE INDEX \"events_one_active_per_user_idx\" ON \"public\".\"events\" (\"user_id\") WHERE (((status = 'active'::\"EventStatus\") AND (deleted_at IS NULL)))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"events_one_active_per_user_idx\" exists on \"events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"events_one_active_per_user_idx\"",
+          "i",
+          "I",
+          "\"public\".\"events\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
         ]
       }
     ]
@@ -13716,6 +13377,53 @@
     ]
   },
   {
+    "id": "index.reminders.reminders_active_idx",
+    "label": "Create index \"reminders_active_idx\" on \"reminders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "reminders_active_idx",
+        "table": "reminders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"reminders_active_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"reminders_active_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"reminders_active_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"reminders_active_idx\"",
+        "sql": "CREATE INDEX \"reminders_active_idx\" ON \"public\".\"reminders\" (\"user_id\", \"scheduled_hour\", \"scheduled_minute\") WHERE (((is_active = true) AND (deleted_at IS NULL)))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"reminders_active_idx\" exists on \"reminders\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"reminders_active_idx\"",
+          "i",
+          "I",
+          "\"public\".\"reminders\"",
+          "btree",
+          "[\"user_id\",\"scheduled_hour\",\"scheduled_minute\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
     "id": "index.reminders.reminders_user_id_current_medicine_id_idx",
     "label": "Create index \"reminders_user_id_current_medicine_id_idx\" on \"reminders\"",
     "operationClass": "additive",
@@ -14425,6 +14133,53 @@
     ]
   },
   {
+    "id": "index.user_current_medicines.user_current_medicines_current_idx",
+    "label": "Create index \"user_current_medicines_current_idx\" on \"user_current_medicines\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_current_medicines_current_idx",
+        "table": "user_current_medicines"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_current_medicines_current_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"user_current_medicines_current_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_current_medicines_current_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_current_medicines_current_idx\"",
+        "sql": "CREATE INDEX \"user_current_medicines_current_idx\" ON \"public\".\"user_current_medicines\" (\"user_id\") WHERE ((is_current = true))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_current_medicines_current_idx\" exists on \"user_current_medicines\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_current_medicines_current_idx\"",
+          "i",
+          "I",
+          "\"public\".\"user_current_medicines\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
     "id": "index.user_current_medicines.user_current_medicines_user_id_source_idx",
     "label": "Create index \"user_current_medicines_user_id_source_idx\" on \"user_current_medicines\"",
     "operationClass": "additive",
@@ -14563,6 +14318,53 @@
           "btree",
           "[\"user_id\",\"created_at\"]",
           "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_notifications.user_notifications_unread_idx",
+    "label": "Create index \"user_notifications_unread_idx\" on \"user_notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_notifications_unread_idx",
+        "table": "user_notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_notifications_unread_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"user_notifications_unread_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_notifications_unread_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_notifications_unread_idx\"",
+        "sql": "CREATE INDEX \"user_notifications_unread_idx\" ON \"public\".\"user_notifications\" (\"user_id\", \"created_at\" DESC) WHERE ((is_read = false))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_notifications_unread_idx\" exists on \"user_notifications\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_notifications_unread_idx\"",
+          "i",
+          "I",
+          "\"public\".\"user_notifications\"",
+          "btree",
+          "[\"user_id\",\"created_at\"]",
+          "[0,3]"
         ]
       }
     ]
@@ -15764,6 +15566,51 @@
           "btree",
           "[\"user_id\",\"type\",\"generated_at\"]",
           "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.users.users_email_active_unique",
+    "label": "Create index \"users_email_active_unique\" on \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "users_email_active_unique",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"users_email_active_unique\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"users_email_active_unique\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"users_email_active_unique\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"users_email_active_unique\"",
+        "sql": "CREATE UNIQUE INDEX \"users_email_active_unique\" ON \"public\".\"users\" (lower(email)) WHERE ((deleted_at IS NULL))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"users_email_active_unique\" exists on \"users\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"users_email_active_unique\"",
+          "i",
+          "I",
+          "\"public\".\"users\"",
+          "btree"
         ]
       }
     ]
@@ -23008,6 +22855,68 @@
           "c",
           "c"
         ]
+      }
+    ]
+  },
+  {
+    "id": "create_trigram_search_indexes",
+    "label": "Create pg_trgm GIN indexes for medicine search",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "medicine search tables exist",
+        "sql": "SELECT to_regclass('public.cn_medicine_products') IS NOT NULL AND to_regclass('public.drugbank_drugs') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "create cn_medicine_products name trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"cn_medicine_products_name_trgm_idx\" ON \"cn_medicine_products\" USING gin (\"name\" gin_trgm_ops)"
+      },
+      {
+        "description": "create cn_medicine_products brand_name trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"cn_medicine_products_brand_name_trgm_idx\" ON \"cn_medicine_products\" USING gin (\"brand_name\" gin_trgm_ops)"
+      },
+      {
+        "description": "create cn_medicine_products approval_number trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"cn_medicine_products_approval_number_trgm_idx\" ON \"cn_medicine_products\" USING gin (\"approval_number\" gin_trgm_ops)"
+      },
+      {
+        "description": "create cn_medicine_products barcode trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"cn_medicine_products_barcode_trgm_idx\" ON \"cn_medicine_products\" USING gin (\"barcode\" gin_trgm_ops)"
+      },
+      {
+        "description": "create cn_medicine_products national_drug_code trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"cn_medicine_products_national_drug_code_trgm_idx\" ON \"cn_medicine_products\" USING gin (\"national_drug_code\" gin_trgm_ops)"
+      },
+      {
+        "description": "create cn_medicine_products search_text trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"cn_medicine_products_search_text_trgm_idx\" ON \"cn_medicine_products\" USING gin (\"search_text\" gin_trgm_ops)"
+      },
+      {
+        "description": "create drugbank_drugs name trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"drugbank_drugs_name_trgm_idx\" ON \"drugbank_drugs\" USING gin (\"name\" gin_trgm_ops)"
+      },
+      {
+        "description": "create drugbank_drugs cas_number trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"drugbank_drugs_cas_number_trgm_idx\" ON \"drugbank_drugs\" USING gin (\"cas_number\" gin_trgm_ops)"
+      },
+      {
+        "description": "create drugbank_drugs unii trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"drugbank_drugs_unii_trgm_idx\" ON \"drugbank_drugs\" USING gin (\"unii\" gin_trgm_ops)"
+      },
+      {
+        "description": "create drugbank_drugs search_text trigram index",
+        "sql": "CREATE INDEX IF NOT EXISTS \"drugbank_drugs_search_text_trgm_idx\" ON \"drugbank_drugs\" USING gin (\"search_text\" gin_trgm_ops)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "all ten trigram search indexes exist",
+        "sql": "SELECT count(*) = 10 AS \"result\" FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('cn_medicine_products_name_trgm_idx', 'cn_medicine_products_brand_name_trgm_idx', 'cn_medicine_products_approval_number_trgm_idx', 'cn_medicine_products_barcode_trgm_idx', 'cn_medicine_products_national_drug_code_trgm_idx', 'cn_medicine_products_search_text_trgm_idx', 'drugbank_drugs_name_trgm_idx', 'drugbank_drugs_cas_number_trgm_idx', 'drugbank_drugs_unii_trgm_idx', 'drugbank_drugs_search_text_trgm_idx')"
       }
     ]
   }

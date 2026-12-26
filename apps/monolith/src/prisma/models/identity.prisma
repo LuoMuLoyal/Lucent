@@ -81,6 +81,7 @@ model User {
   trails                         Trail[]
 
   @@index([email], map: "users_email_key", unique: true)
+  @@index(expression: sql`lower(email)`, unique: true, where: sql`(deleted_at IS NULL)`, map: "users_email_active_unique")
   @@map("users")
 }
 
