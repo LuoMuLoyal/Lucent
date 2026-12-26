@@ -17,7 +17,24 @@
  * spelling out the condition.
  */
 
-import type { UserClinicSummaryShare } from '#generated/prisma/client.js';
+import type { ClinicSummaryShareField } from '../../../../prisma/contract-types.js';
+
+/** Persistence row for one clinic-summary share. Date-only columns stay `Date`. */
+export interface ClinicSummaryShareRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  eventId: string | null;
+  dateFrom: Date | null;
+  dateTo: Date | null;
+  selectedFields: ClinicSummaryShareField[];
+  expiresAt: Date;
+  revokedAt: Date | null;
+  firstAccessedAt: Date | null;
+  lastAccessedAt: Date | null;
+  accessCount: number;
+  createdAt: Date;
+}
 
 /** Injection token for {@link ClinicSummaryShares}. */
 export const CLINIC_SUMMARY_SHARES = Symbol('ClinicSummaryShares');
@@ -34,13 +51,13 @@ export interface ClinicSummaryShares {
     dateFrom: Date | null;
     dateTo: Date | null;
     selectedFields: string[];
-  }): Promise<UserClinicSummaryShare>;
+  }): Promise<ClinicSummaryShareRecord>;
 
   /** Resolves an accessible (unrevoked, unexpired) share by token hash. */
   findAccessibleByTokenHash(
     tokenHash: string,
     at: Date,
-  ): Promise<UserClinicSummaryShare | null>;
+  ): Promise<ClinicSummaryShareRecord | null>;
 
   /**
    * Finds a share by token hash **without** the accessibility filter.
@@ -50,7 +67,7 @@ export interface ClinicSummaryShares {
    * from "row exists but revoked/expired". Collapsing the two would let a
    * revoked share keep serving its cached copy.
    */
-  findByTokenHash(tokenHash: string): Promise<UserClinicSummaryShare | null>;
+  findByTokenHash(tokenHash: string): Promise<ClinicSummaryShareRecord | null>;
 
   /**
    * Records one access atomically, re-checking accessibility in the `WHERE`.
@@ -64,10 +81,10 @@ export interface ClinicSummaryShares {
   recordAccess(
     shareId: string,
     at: Date,
-  ): Promise<UserClinicSummaryShare | null>;
+  ): Promise<ClinicSummaryShareRecord | null>;
 
   /** Every share owned by the user, newest first (revoked included). */
-  listByUser(userId: string): Promise<UserClinicSummaryShare[]>;
+  listByUser(userId: string): Promise<ClinicSummaryShareRecord[]>;
 
   /** Ownership-scoped revoke; `false` for unknown ids or non-owners. */
   revoke(userId: string, shareId: string, at: Date): Promise<boolean>;

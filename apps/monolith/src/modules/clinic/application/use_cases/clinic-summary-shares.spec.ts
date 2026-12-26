@@ -4,7 +4,7 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import type { ClinicSummaryShares } from '../ports/clinic-summary.js';
 import type { ProductEventLogService } from '../../../product/index.js';
 import { ShareService } from './clinic-summary-shares.js';
