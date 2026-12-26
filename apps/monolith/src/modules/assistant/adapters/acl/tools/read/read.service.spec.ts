@@ -31,9 +31,22 @@ describe('AssistantToolReadService', () => {
   let userSettings: vi.Mocked<UserSettingsService>;
   let recordQuery: vi.Mocked<AssistantToolRecordQueryService>;
 
+  let userCollection: {
+    where: vi.Mock;
+    select: vi.Mock;
+    firstOrThrow: vi.Mock;
+  };
+
   beforeEach(() => {
+    userCollection = {
+      where: vi.fn(),
+      select: vi.fn(),
+      firstOrThrow: vi.fn(),
+    };
+    userCollection.where.mockReturnValue(userCollection);
+    userCollection.select.mockReturnValue(userCollection);
     prisma = {
-      user: { findFirstOrThrow: vi.fn() },
+      orm: { User: userCollection },
     } as unknown as DeepMocked<PrismaService>;
 
     digest = {
@@ -253,9 +266,7 @@ describe('AssistantToolReadService', () => {
 
   describe('getUserProfile', () => {
     it('returns profile data', async () => {
-      (prisma.user.findFirstOrThrow as vi.Mock).mockResolvedValue({
-        nickname: 'TestUser',
-      });
+      userCollection.firstOrThrow.mockResolvedValue({ nickname: 'TestUser' });
       context.getForUser.mockReturnValue(
         okAsync({
           profile: {

@@ -6,7 +6,7 @@ import type {
   AssistantUpdateUserSettingsProposalPayload,
 } from '../../../application/ports/assistant.js';
 import type { ToolName } from '../../../domain/policies/tool-permission.js';
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../../../prisma/contract-types.js';
 import { nowIsoString } from '../../../../../common/index.js';
 import {
   RANGE_TRUNCATED_MESSAGE,

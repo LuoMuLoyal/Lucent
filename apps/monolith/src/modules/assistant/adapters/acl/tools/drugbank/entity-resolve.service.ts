@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../../../prisma/index.js';
 import type {
   AssistantReadResultEnvelope,
@@ -40,25 +41,20 @@ export class AssistantToolDrugbankEntityResolveService {
       });
     }
 
-    const entities = await this.prisma.drugbankDrug.findMany({
-      where: {
-        OR: [
-          { drugbankId: { equals: query, mode: 'insensitive' } },
-          { name: { contains: query, mode: 'insensitive' } },
-          { casNumber: { contains: query, mode: 'insensitive' } },
-          { unii: { contains: query, mode: 'insensitive' } },
-          { searchText: { contains: query, mode: 'insensitive' } },
-        ],
-      },
-      orderBy: [{ name: 'asc' }],
-      take: DRUGBANK_ENTITY_LIMIT,
-      select: {
-        drugbankId: true,
-        name: true,
-        casNumber: true,
-        unii: true,
-      },
-    });
+    const pattern = `%${query}%`;
+    const entities = await this.prisma.orm.DrugbankDrug.where((row) =>
+      or(
+        row.drugbankId.ilike(query),
+        row.name.ilike(pattern),
+        row.casNumber.ilike(pattern),
+        row.unii.ilike(pattern),
+        row.searchText.ilike(pattern),
+      ),
+    )
+      .orderBy((row) => row.name.asc())
+      .limit(DRUGBANK_ENTITY_LIMIT)
+      .select('drugbankId', 'name', 'casNumber', 'unii')
+      .all();
 
     if (entities.length === 0) {
       return buildReadEnvelope({

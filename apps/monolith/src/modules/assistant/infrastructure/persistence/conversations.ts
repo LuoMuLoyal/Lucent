@@ -21,10 +21,19 @@
 
 import { Injectable } from '@nestjs/common';
 import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
+import {
+  PrismaService,
+  toJsonValue,
+  toJsonValueOrNull,
+} from '../../../../prisma/index.js';
+import {
   AssistantConversationStatus,
-  Prisma,
-} from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
+  type AssistantConversation,
+  type AssistantMessage,
+} from '../../../../prisma/contract-types.js';
 import {
   orderMessages,
   type AppendedMessage,
@@ -44,40 +53,13 @@ import {
   type ConversationSummary,
 } from '../../domain/conversation/conversations.js';
 
-const conversationWithMessagesArgs = {
-  include: {
-    messages: {
-      orderBy: { createdAt: 'asc' as const },
-    },
-  },
-} satisfies Prisma.AssistantConversationDefaultArgs;
+type ConversationRow = AssistantConversation & {
+  messages: AssistantMessage[];
+};
 
-const conversationSummaryArgs = {
-  select: {
-    id: true,
-    title: true,
-    status: true,
-    lastMessageAt: true,
-    createdAt: true,
-    updatedAt: true,
-  },
-} satisfies Prisma.AssistantConversationDefaultArgs;
+const TRANSACTION_OPTIONS = { timeout: 10000 } as const;
 
-type ConversationRow = Prisma.AssistantConversationGetPayload<
-  typeof conversationWithMessagesArgs
->;
-
-const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 } as const;
-
-function toStoredMessage(row: {
-  id: string;
-  role: string;
-  content: string;
-  usedTools: unknown;
-  attachmentIds: unknown;
-  generatedBy: unknown;
-  createdAt: Date;
-}): StoredConversationMessage {
+function toStoredMessage(row: AssistantMessage): StoredConversationMessage {
   return {
     id: row.id,
     // The column is an enum on the database side; anything else is rejected on
@@ -109,31 +91,35 @@ function toState(row: ConversationRow): ConversationState {
 export class PrismaConversations implements ConversationRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
+  private withMessages() {
+    return this.prisma.orm.AssistantConversation.include(
+      'messages',
+      (messages) => messages.orderBy((message) => message.createdAt.asc()),
+    );
+  }
+
   async find(
     userId: string,
     conversationId: string,
   ): Promise<ConversationState | null> {
-    const row = await this.prisma.assistantConversation.findFirst({
-      ...conversationWithMessagesArgs,
-      where: {
-        id: conversationId,
-        userId,
-        status: { not: AssistantConversationStatus.deleted },
-      },
-    });
+    const row = await this.withMessages()
+      .where({ id: conversationId, userId })
+      .where((conversation) =>
+        conversation.status.neq(AssistantConversationStatus.deleted),
+      )
+      .first();
     return row == null ? null : toState(row);
   }
 
   async findActive(userId: string): Promise<ConversationState | null> {
-    const row = await this.prisma.assistantConversation.findFirst({
-      ...conversationWithMessagesArgs,
-      where: { userId, status: AssistantConversationStatus.active },
-      orderBy: [
-        { lastMessageAt: 'desc' },
-        { updatedAt: 'desc' },
-        { createdAt: 'desc' },
-      ],
-    });
+    const row = await this.withMessages()
+      .where({ userId, status: AssistantConversationStatus.active })
+      .orderBy([
+        (conversation) => conversation.lastMessageAt.desc({ nulls: 'last' }),
+        (conversation) => conversation.updatedAt.desc(),
+        (conversation) => conversation.createdAt.desc(),
+      ])
+      .first();
     return row == null ? null : toState(row);
   }
 
@@ -142,70 +128,78 @@ export class PrismaConversations implements ConversationRepositoryPort {
     userId: string;
     title: string | null;
   }): Promise<ConversationState> {
-    const row = await this.prisma.assistantConversation.create({
-      ...conversationWithMessagesArgs,
-      data: { id: input.id, userId: input.userId, title: input.title },
+    const row = await this.prisma.orm.AssistantConversation.create({
+      id: input.id,
+      userId: input.userId,
+      title: input.title,
     });
-    return toState(row);
+    return toState({ ...row, messages: [] });
   }
 
   async save(conversation: Conversation): Promise<ConversationState> {
     const state = conversation.snapshot();
-    const row = await this.prisma.assistantConversation.update({
-      ...conversationWithMessagesArgs,
-      where: { id: state.id, userId: state.userId },
-      data: {
-        title: state.title,
-        status: state.status,
-        ...(state.lastMessageAt != null
-          ? { lastMessageAt: state.lastMessageAt }
-          : {}),
-      },
+    const row = await this.prisma.orm.AssistantConversation.where({
+      id: state.id,
+      userId: state.userId,
+    }).updateFirst({
+      title: state.title,
+      status: state.status,
+      ...(state.lastMessageAt != null
+        ? { lastMessageAt: state.lastMessageAt }
+        : {}),
     });
-    return toState(row);
+    if (row == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'internal',
+          code: 'INTERNAL_ERROR',
+          detail: `Assistant conversation ${state.id} disappeared before it was saved.`,
+        }),
+      );
+    }
+    return {
+      ...row,
+      messages: orderMessages(state.messages),
+    };
   }
 
   async activate(userId: string, conversationId: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.assistantConversation.updateMany({
-        where: {
-          userId,
-          status: AssistantConversationStatus.active,
-          id: { not: conversationId },
-        },
-        data: { status: AssistantConversationStatus.archived },
-      });
-      await tx.assistantConversation.update({
-        where: { id: conversationId, userId },
-        data: { status: AssistantConversationStatus.active },
-      });
+    await this.prisma.db.transaction(async (tx) => {
+      await tx.orm.public.AssistantConversation.where({
+        userId,
+        status: AssistantConversationStatus.active,
+      })
+        .where((conversation) => conversation.id.neq(conversationId))
+        .updateAndCount({ status: AssistantConversationStatus.archived });
+      await tx.orm.public.AssistantConversation.where({
+        id: conversationId,
+        userId,
+      }).updateAndCount({ status: AssistantConversationStatus.active });
     }, TRANSACTION_OPTIONS);
   }
 
   async appendTurn(turn: ConversationTurn): Promise<ConversationState> {
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.db.transaction(async (tx) => {
       // One insert per message, in order: the aggregate assigned the timestamps,
       // and they must be written verbatim for the ordering rule to hold.
       for (const message of turn.messages) {
-        await tx.assistantMessage.create({
-          data: {
-            conversationId: turn.conversationId,
-            userId: turn.userId,
-            role: message.role,
-            content: message.content,
-            usedTools: [...message.usedTools],
-            attachmentIds: [...message.attachmentIds],
-            generatedBy:
-              message.generatedBy == null
-                ? Prisma.DbNull
-                : (message.generatedBy as unknown as Prisma.InputJsonValue),
-            createdAt: message.createdAt,
-          },
+        await tx.orm.public.AssistantMessage.create({
+          conversationId: turn.conversationId,
+          userId: turn.userId,
+          role: message.role,
+          content: message.content,
+          usedTools: toJsonValue(message.usedTools),
+          attachmentIds: [...message.attachmentIds],
+          generatedBy: toJsonValueOrNull(message.generatedBy),
+          createdAt: message.createdAt,
         });
       }
-      await tx.assistantConversation.update({
-        where: { id: turn.conversationId, userId: turn.userId },
-        data: { title: turn.title, lastMessageAt: turn.assistantAt },
+      await tx.orm.public.AssistantConversation.where({
+        id: turn.conversationId,
+        userId: turn.userId,
+      }).updateAndCount({
+        title: turn.title,
+        lastMessageAt: turn.assistantAt,
       });
     }, TRANSACTION_OPTIONS);
 
@@ -217,25 +211,22 @@ export class PrismaConversations implements ConversationRepositoryPort {
     conversationId: string,
     message: AppendedMessage,
   ): Promise<ConversationState> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.assistantMessage.create({
-        data: {
-          conversationId,
-          userId,
-          role: message.role,
-          content: message.content,
-          usedTools: [...message.usedTools],
-          attachmentIds: [...message.attachmentIds],
-          generatedBy:
-            message.generatedBy == null
-              ? Prisma.DbNull
-              : (message.generatedBy as unknown as Prisma.InputJsonValue),
-          createdAt: message.createdAt,
-        },
+    await this.prisma.db.transaction(async (tx) => {
+      await tx.orm.public.AssistantMessage.create({
+        conversationId,
+        userId,
+        role: message.role,
+        content: message.content,
+        usedTools: toJsonValue(message.usedTools),
+        attachmentIds: [...message.attachmentIds],
+        generatedBy: toJsonValueOrNull(message.generatedBy),
+        createdAt: message.createdAt,
       });
-      await tx.assistantConversation.update({
-        where: { id: conversationId, userId },
-        data: { lastMessageAt: message.createdAt },
+      await tx.orm.public.AssistantConversation.where({
+        id: conversationId,
+        userId,
+      }).updateAndCount({
+        lastMessageAt: message.createdAt,
       });
     }, TRANSACTION_OPTIONS);
 
@@ -246,19 +237,25 @@ export class PrismaConversations implements ConversationRepositoryPort {
     userId: string,
     limit: number,
   ): Promise<ConversationSummary[]> {
-    const rows = await this.prisma.assistantConversation.findMany({
-      ...conversationSummaryArgs,
-      where: {
-        userId,
-        status: { not: AssistantConversationStatus.deleted },
-      },
-      orderBy: [
-        { lastMessageAt: 'desc' },
-        { updatedAt: 'desc' },
-        { createdAt: 'desc' },
-      ],
-      take: limit,
-    });
+    const rows = await this.prisma.orm.AssistantConversation.where({ userId })
+      .where((conversation) =>
+        conversation.status.neq(AssistantConversationStatus.deleted),
+      )
+      .select(
+        'id',
+        'title',
+        'status',
+        'lastMessageAt',
+        'createdAt',
+        'updatedAt',
+      )
+      .orderBy([
+        (conversation) => conversation.lastMessageAt.desc({ nulls: 'last' }),
+        (conversation) => conversation.updatedAt.desc(),
+        (conversation) => conversation.createdAt.desc(),
+      ])
+      .limit(limit)
+      .all();
     return rows.map((row) => ({
       id: row.id,
       title: row.title,
@@ -274,11 +271,14 @@ export class PrismaConversations implements ConversationRepositoryPort {
     sourceMessageId: string,
   ): Promise<{ id: string; createdAt: Date } | null> {
     const since = new Date(Date.now() - REGENERATION_IDEMPOTENCY_WINDOW_MS);
-    return this.prisma.assistantRegeneration.findFirst({
-      where: { conversationId, sourceMessageId, createdAt: { gte: since } },
-      select: { id: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.prisma.orm.AssistantRegeneration.where({
+      conversationId,
+      sourceMessageId,
+    })
+      .where((regeneration) => regeneration.createdAt.gte(since))
+      .select('id', 'createdAt')
+      .orderBy((regeneration) => regeneration.createdAt.desc())
+      .first();
   }
 
   async createRegeneration(input: {
@@ -287,10 +287,7 @@ export class PrismaConversations implements ConversationRepositoryPort {
     sourceMessageId: string;
     checkpointId: string;
   }): Promise<{ id: string }> {
-    return this.prisma.assistantRegeneration.create({
-      data: input,
-      select: { id: true },
-    });
+    return this.prisma.orm.AssistantRegeneration.select('id').create(input);
   }
 
   private async requireById(

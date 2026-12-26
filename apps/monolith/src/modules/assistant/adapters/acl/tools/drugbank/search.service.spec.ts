@@ -7,6 +7,21 @@ import {
   encodeVectorCursor,
 } from '../vector/vector-cursor.js';
 
+function prismaWithDrugbank(rows: unknown[]) {
+  const collection = {
+    where: vi.fn(),
+    orderBy: vi.fn(),
+    limit: vi.fn(),
+    select: vi.fn(),
+    all: vi.fn().mockResolvedValue(rows),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  return { prisma: { orm: { DrugbankDrug: collection } } as never };
+}
+
 const mockSimilaritySearchWithScore = vi.fn();
 const mockEnsureTable = vi.fn();
 
@@ -73,18 +88,16 @@ describe('AssistantToolDrugbankSearchService', () => {
       ],
     ]);
 
-    const resolveService = new AssistantToolDrugbankEntityResolveService({
-      drugbankDrug: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            drugbankId: 'DB01050',
-            name: 'Ibuprofen',
-            casNumber: '15687-27-1',
-            unii: 'WK2XYI10QM',
-          },
-        ]),
-      },
-    } as never);
+    const resolveService = new AssistantToolDrugbankEntityResolveService(
+      prismaWithDrugbank([
+        {
+          drugbankId: 'DB01050',
+          name: 'Ibuprofen',
+          casNumber: '15687-27-1',
+          unii: 'WK2XYI10QM',
+        },
+      ]).prisma,
+    );
 
     const service = new AssistantToolDrugbankSearchService(
       mockVectorStoreFactory as never,
@@ -105,9 +118,9 @@ describe('AssistantToolDrugbankSearchService', () => {
   it('clamps the passage window to the limit published in the snapshot', async () => {
     mockSimilaritySearchWithScore.mockResolvedValue([]);
 
-    const resolveService = new AssistantToolDrugbankEntityResolveService({
-      drugbankDrug: { findMany: vi.fn().mockResolvedValue([]) },
-    } as never);
+    const resolveService = new AssistantToolDrugbankEntityResolveService(
+      prismaWithDrugbank([]).prisma,
+    );
     const runtime: RuntimeConfigPort = {
       getSnapshot: () => ({
         values: { [EnvKey.ASSISTANT_VECTOR_MAX_LIMIT]: 1 } as never,
@@ -144,11 +157,9 @@ describe('AssistantToolDrugbankSearchService', () => {
   });
 
   it('returns empty coverage when no resolved entity scope is supplied', async () => {
-    const resolveService = new AssistantToolDrugbankEntityResolveService({
-      drugbankDrug: {
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-    } as never);
+    const resolveService = new AssistantToolDrugbankEntityResolveService(
+      prismaWithDrugbank([]).prisma,
+    );
 
     const service = new AssistantToolDrugbankSearchService(
       mockVectorStoreFactory as never,
@@ -167,18 +178,16 @@ describe('AssistantToolDrugbankSearchService', () => {
 
   it('marks a missing vector store as unavailable rather than as no evidence', async () => {
     mockVectorStoreFactory.getStore.mockResolvedValueOnce(null);
-    const resolveService = new AssistantToolDrugbankEntityResolveService({
-      drugbankDrug: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            drugbankId: 'DB01050',
-            name: 'Ibuprofen',
-            casNumber: '15687-27-1',
-            unii: 'WK2XYI10QM',
-          },
-        ]),
-      },
-    } as never);
+    const resolveService = new AssistantToolDrugbankEntityResolveService(
+      prismaWithDrugbank([
+        {
+          drugbankId: 'DB01050',
+          name: 'Ibuprofen',
+          casNumber: '15687-27-1',
+          unii: 'WK2XYI10QM',
+        },
+      ]).prisma,
+    );
 
     const service = new AssistantToolDrugbankSearchService(
       mockVectorStoreFactory as never,
@@ -200,9 +209,9 @@ describe('AssistantToolDrugbankSearchService', () => {
   });
 
   it('keeps an unresolved scope as empty and names the actionable argument', async () => {
-    const resolveService = new AssistantToolDrugbankEntityResolveService({
-      drugbankDrug: { findMany: vi.fn().mockResolvedValue([]) },
-    } as never);
+    const resolveService = new AssistantToolDrugbankEntityResolveService(
+      prismaWithDrugbank([]).prisma,
+    );
 
     const service = new AssistantToolDrugbankSearchService(
       mockVectorStoreFactory as never,
