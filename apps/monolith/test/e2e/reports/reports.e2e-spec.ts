@@ -786,9 +786,9 @@ describe('Reports API (e2e)', () => {
         .get(`${CLINIC_SHARED_PATH}/${token}/pdf`)
         .expect(200);
 
-      const record = await ctx.prisma.userClinicSummaryShare.findUnique({
-        where: { id: share.shareId },
-      });
+      const record = await ctx.prisma.orm.UserClinicSummaryShare.where({
+        id: share.shareId,
+      }).first();
       expect(record?.accessCount).toBe(3);
     });
   });
