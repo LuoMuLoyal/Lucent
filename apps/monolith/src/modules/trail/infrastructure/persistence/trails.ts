@@ -1,7 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import { nonDeleted, toInputJsonValue } from '../../../../common/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import { and } from '@prisma/orm-postgres/orm-client';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+  type JsonValue,
+} from '../../../../prisma/index.js';
+import type { Trail } from '../../../../prisma/contract-types.js';
 import {
   normalizeTrailPoints,
   type TrailPoint,
@@ -13,16 +18,6 @@ import {
   type TrailRangeResult,
   type TrailSummary,
 } from '../../domain/trail/trails.js';
-
-interface TrailRow {
-  recordId: string;
-  points: Prisma.JsonValue;
-  pointCount: number;
-  startedAt: Date | null;
-  endedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
 
 /** Prisma 实现：一条活动记录一条轨迹，写入即整体替换。 */
 @Injectable()
@@ -42,18 +37,19 @@ export class PrismaTrails extends Trails {
     const last = points[points.length - 1];
     const startedAt = first ? new Date(first.timestamp) : null;
     const endedAt = last ? new Date(last.timestamp) : null;
-    const row = await this.prisma.trail.upsert({
-      where: { recordId },
+    const storedPoints = toStoredPoints(points);
+    const row = await this.prisma.orm.Trail.upsert({
+      conflictOn: ['recordId'],
       create: {
         userId,
         recordId,
-        points: toInputJsonValue(points),
+        points: storedPoints,
         pointCount: points.length,
         startedAt,
         endedAt,
       },
       update: {
-        points: toInputJsonValue(points),
+        points: storedPoints,
         pointCount: points.length,
         startedAt,
         endedAt,
@@ -66,63 +62,69 @@ export class PrismaTrails extends Trails {
     userId: string,
     recordId: string,
   ): Promise<TrailData | null> {
-    const row = await this.prisma.trail.findFirst({
-      where: {
-        userId,
-        recordId,
-        record: { ...nonDeleted },
-      },
-    });
+    const row = await this.prisma.orm.Trail.where({ userId, recordId })
+      .where((trail) => trail.record.some({ deletedAt: null }))
+      .first();
     return row == null ? null : this.toData(row);
   }
 
   async deleteByRecord(userId: string, recordId: string): Promise<void> {
-    await this.prisma.trail.deleteMany({
-      where: { userId, recordId },
-    });
+    await this.prisma.orm.Trail.where({ userId, recordId }).deleteAndCount();
   }
 
   async listByDateRange(query: TrailRangeQuery): Promise<TrailRangeResult> {
-    const where: Prisma.TrailWhereInput = {
-      userId: query.userId,
-      record: {
-        userId: query.userId,
-        kind: 'activity',
-        ...nonDeleted,
-        occurredAt: { gte: query.from, lte: query.to },
-      },
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.trail.findMany({
-        where,
-        select: {
-          recordId: true,
-          pointCount: true,
-          startedAt: true,
-          endedAt: true,
-          createdAt: true,
-          updatedAt: true,
-          record: { select: { occurredAt: true } },
-        },
-        orderBy: [{ record: { occurredAt: 'desc' } }, { createdAt: 'desc' }],
-        take: query.limit,
-      }),
-      this.prisma.trail.count({ where }),
+    const from = dateOnlyToDb(query.from);
+    const to = dateOnlyToDb(query.to);
+    const trails = this.prisma.orm.Trail.where({ userId: query.userId }).where(
+      (trail) =>
+        trail.record.some((record) =>
+          and(
+            record.userId.eq(query.userId),
+            record.kind.eq('activity'),
+            record.deletedAt.eq(null),
+            record.occurredAt.gte(from),
+            record.occurredAt.lte(to),
+          ),
+        ),
+    );
+    const [rows, counted] = await Promise.all([
+      trails
+        .select(
+          'recordId',
+          'pointCount',
+          'startedAt',
+          'endedAt',
+          'createdAt',
+          'updatedAt',
+        )
+        .include('record', (record) => record.select('occurredAt'))
+        .orderBy([
+          (row) => row.record.occurredAt.desc(),
+          (row) => row.createdAt.desc(),
+        ])
+        .limit(query.limit)
+        .all(),
+      trails.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
-    const items: TrailSummary[] = rows.map((row) => ({
-      recordId: row.recordId,
-      occurredAt: row.record.occurredAt,
-      pointCount: row.pointCount,
-      startedAt: row.startedAt,
-      endedAt: row.endedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }));
-    return { items, total };
+    const items: TrailSummary[] = rows.flatMap((row) => {
+      if (row.record == null) return [];
+      return [
+        {
+          recordId: row.recordId,
+          occurredAt: dateOnlyFromDb(row.record.occurredAt),
+          pointCount: row.pointCount,
+          startedAt: row.startedAt,
+          endedAt: row.endedAt,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        },
+      ];
+    });
+    return { items, total: counted.n };
   }
 
-  private toData(row: TrailRow): TrailData {
+  private toData(row: Trail): TrailData {
     const normalized = normalizeTrailPoints(row.points);
     if (!normalized.ok) {
       this.logger.warn(
@@ -139,4 +141,14 @@ export class PrismaTrails extends Trails {
       updatedAt: row.updatedAt,
     };
   }
+}
+
+function toStoredPoints(points: TrailPoint[]): JsonValue {
+  return points.map((point) => ({
+    lat: point.lat,
+    lng: point.lng,
+    timestamp: point.timestamp,
+    altitudeM: point.altitudeM,
+    speedMps: point.speedMps,
+  }));
 }
