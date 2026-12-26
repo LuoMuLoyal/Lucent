@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { all } from '@prisma/orm-postgres/orm-client';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 
@@ -80,14 +81,14 @@ describe('Legal Documents API (e2e)', () => {
     }
 
     // Clean up any existing legal documents and insert test data
-    await ctx.prisma.legalDocument.deleteMany({});
+    await ctx.prisma.orm.LegalDocument.where(all()).deleteAndCount();
     for (const doc of testDocs) {
-      await ctx.prisma.legalDocument.create({ data: doc });
+      await ctx.prisma.orm.LegalDocument.create(doc);
     }
   });
 
   afterAll(async () => {
-    await ctx.prisma.legalDocument.deleteMany({});
+    await ctx.prisma.orm.LegalDocument.where(all()).deleteAndCount();
     await app.close();
   });
 
