@@ -15,7 +15,7 @@ import type {
   E2eApp,
   TestUser,
 } from '../../helpers/e2e-helpers.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../src/prisma/contract-types.js';
 import { WechatWebOAuthProvider } from '../../../src/modules/auth/index.js';
 import { WechatMobileOAuthProvider } from '../../../src/modules/auth/index.js';
 // 局部别名：既有夹具沿用 OAuthProfile 这个变量名，而那个类型已删除——
@@ -159,12 +159,10 @@ describe('Account API (e2e)', () => {
     it('should set password for an OAuth-only user (no existing password)', async () => {
       // Create an OAuth-only user (no credential account)
       const oauthEmail = uniqueEmail('oauth-setpw');
-      const oauthUser = await ctx.prisma.user.create({
-        data: {
-          email: oauthEmail,
-          nickname: 'OAuthUser',
-          status: UserStatus.active,
-        },
+      const oauthUser = await ctx.prisma.orm.User.create({
+        email: oauthEmail,
+        nickname: 'OAuthUser',
+        status: UserStatus.active,
       });
       const oauthToken = await createAccessToken(
         ctx.jwtService,
@@ -218,12 +216,10 @@ describe('Account API (e2e)', () => {
     it('should reject set-password with non-existent verification code (400)', async () => {
       // Create another OAuth-only user
       const oauthEmail = uniqueEmail('oauth-bad-code');
-      const oauthUser = await ctx.prisma.user.create({
-        data: {
-          email: oauthEmail,
-          nickname: 'OAuthUser2',
-          status: UserStatus.active,
-        },
+      const oauthUser = await ctx.prisma.orm.User.create({
+        email: oauthEmail,
+        nickname: 'OAuthUser2',
+        status: UserStatus.active,
       });
       const oauthToken = await createAccessToken(
         ctx.jwtService,
@@ -246,12 +242,10 @@ describe('Account API (e2e)', () => {
     it('should reject set-password with wrong verification code (400)', async () => {
       // Create another OAuth-only user
       const oauthEmail = uniqueEmail('oauth-wrong-code');
-      const oauthUser = await ctx.prisma.user.create({
-        data: {
-          email: oauthEmail,
-          nickname: 'OAuthUser3',
-          status: UserStatus.active,
-        },
+      const oauthUser = await ctx.prisma.orm.User.create({
+        email: oauthEmail,
+        nickname: 'OAuthUser3',
+        status: UserStatus.active,
       });
       const oauthToken = await createAccessToken(
         ctx.jwtService,
@@ -282,12 +276,10 @@ describe('Account API (e2e)', () => {
 
     it('should reject set-password with weak password (400)', async () => {
       const oauthEmail = uniqueEmail('oauth-weak-pw');
-      const oauthUser = await ctx.prisma.user.create({
-        data: {
-          email: oauthEmail,
-          nickname: 'OAuthUser4',
-          status: UserStatus.active,
-        },
+      const oauthUser = await ctx.prisma.orm.User.create({
+        email: oauthEmail,
+        nickname: 'OAuthUser4',
+        status: UserStatus.active,
       });
       const oauthToken = await createAccessToken(
         ctx.jwtService,
@@ -455,12 +447,10 @@ describe('Account API (e2e)', () => {
 
       // Create a fresh user for this test
       const linkEmail = uniqueEmail('wx-web-link');
-      const linkUser = await ctx.prisma.user.create({
-        data: {
-          email: linkEmail,
-          nickname: 'WxWebLinkUser',
-          status: UserStatus.active,
-        },
+      const linkUser = await ctx.prisma.orm.User.create({
+        email: linkEmail,
+        nickname: 'WxWebLinkUser',
+        status: UserStatus.active,
       });
       const linkToken = await createAccessToken(
         ctx.jwtService,
@@ -539,12 +529,10 @@ describe('Account API (e2e)', () => {
 
       // Create a fresh user for this test
       const linkEmail = uniqueEmail('wx-mobile-link');
-      const linkUser = await ctx.prisma.user.create({
-        data: {
-          email: linkEmail,
-          nickname: 'WxMobileLinkUser',
-          status: UserStatus.active,
-        },
+      const linkUser = await ctx.prisma.orm.User.create({
+        email: linkEmail,
+        nickname: 'WxMobileLinkUser',
+        status: UserStatus.active,
       });
       const linkToken = await createAccessToken(
         ctx.jwtService,
