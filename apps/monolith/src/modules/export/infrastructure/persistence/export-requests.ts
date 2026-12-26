@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Prisma } from '#generated/prisma/client.js';
 import {
   createDomainFailure,
   DomainFailureException,
@@ -14,20 +13,20 @@ import {
 } from '../../application/ports/export-requests.js';
 
 /** 读侧固定选取的列。与端点的响应字段一一对应。 */
-const ROW_SELECT = {
-  id: true,
-  kind: true,
-  format: true,
-  range: true,
-  status: true,
-  createdAt: true,
-  completedAt: true,
-  downloadUrl: true,
-  objectKey: true,
-  fileName: true,
-  fileSizeBytes: true,
-  errorMessage: true,
-} satisfies Prisma.ExportRequestSelect;
+const ROW_SELECT = [
+  'id',
+  'kind',
+  'format',
+  'range',
+  'status',
+  'createdAt',
+  'completedAt',
+  'downloadUrl',
+  'objectKey',
+  'fileName',
+  'fileSizeBytes',
+  'errorMessage',
+] as const;
 
 /**
  * `ExportRequests` 端口的 Prisma 实现。
@@ -47,18 +46,15 @@ export class PrismaExportRequests extends ExportRequests {
 
   async create(input: NewExportRequest): Promise<ExportRequestRow> {
     try {
-      return await this.prisma.exportRequest.create({
-        data: {
-          userId: input.userId,
-          kind: input.kind,
-          format: input.format,
-          range: input.range,
-          status: input.status,
-          ...(input.errorMessage !== undefined && {
-            errorMessage: input.errorMessage,
-          }),
-        },
-        select: ROW_SELECT,
+      return await this.prisma.orm.ExportRequest.select(...ROW_SELECT).create({
+        userId: input.userId,
+        kind: input.kind,
+        format: input.format,
+        range: input.range,
+        status: input.status,
+        ...(input.errorMessage !== undefined && {
+          errorMessage: input.errorMessage,
+        }),
       });
     } catch (error) {
       throw infraFailure(error, 'Failed to create data export request');
@@ -67,10 +63,9 @@ export class PrismaExportRequests extends ExportRequests {
 
   async findById(id: string): Promise<ExportRequestRow | null> {
     try {
-      return await this.prisma.exportRequest.findUnique({
-        where: { id },
-        select: ROW_SELECT,
-      });
+      return await this.prisma.orm.ExportRequest.where({ id })
+        .select(...ROW_SELECT)
+        .first();
     } catch (error) {
       throw infraFailure(error, 'Failed to load data export request');
     }
@@ -78,11 +73,10 @@ export class PrismaExportRequests extends ExportRequests {
 
   async findLatestByUser(userId: string): Promise<ExportRequestRow | null> {
     try {
-      return await this.prisma.exportRequest.findFirst({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        select: ROW_SELECT,
-      });
+      return await this.prisma.orm.ExportRequest.where({ userId })
+        .orderBy((row) => row.createdAt.desc())
+        .select(...ROW_SELECT)
+        .first();
     } catch (error) {
       throw infraFailure(error, 'Failed to load latest data export request');
     }
@@ -90,35 +84,47 @@ export class PrismaExportRequests extends ExportRequests {
 
   async markProcessing(id: string): Promise<void> {
     try {
-      await this.prisma.exportRequest.update({
-        where: { id },
-        data: { status: 'processing', errorMessage: null },
-      });
+      const updated = await this.prisma.orm.ExportRequest.where({
+        id,
+      }).updateAndCount({ status: 'processing', errorMessage: null });
+      if (updated === 0) {
+        throw infraFailure(
+          { code: 'ORM.MUTATION_ROW_MISSING' },
+          'Failed to mark export as processing',
+        );
+      }
     } catch (error) {
+      if (error instanceof DomainFailureException) throw error;
       throw infraFailure(error, 'Failed to mark export as processing');
     }
   }
 
   async complete(id: string, patch: ExportRequestCompletion): Promise<void> {
     try {
-      await this.prisma.exportRequest.update({
-        where: { id },
-        data: {
-          status: patch.status,
-          ...(patch.objectKey !== undefined && { objectKey: patch.objectKey }),
-          ...(patch.fileName !== undefined && { fileName: patch.fileName }),
-          ...(patch.fileSizeBytes !== undefined && {
-            fileSizeBytes: patch.fileSizeBytes,
-          }),
-          ...(patch.errorMessage !== undefined && {
-            errorMessage: patch.errorMessage,
-          }),
-          ...(patch.completedAt !== undefined && {
-            completedAt: patch.completedAt,
-          }),
-        },
+      const updated = await this.prisma.orm.ExportRequest.where({
+        id,
+      }).updateAndCount({
+        status: patch.status,
+        ...(patch.objectKey !== undefined && { objectKey: patch.objectKey }),
+        ...(patch.fileName !== undefined && { fileName: patch.fileName }),
+        ...(patch.fileSizeBytes !== undefined && {
+          fileSizeBytes: patch.fileSizeBytes,
+        }),
+        ...(patch.errorMessage !== undefined && {
+          errorMessage: patch.errorMessage,
+        }),
+        ...(patch.completedAt !== undefined && {
+          completedAt: patch.completedAt,
+        }),
       });
+      if (updated === 0) {
+        throw infraFailure(
+          { code: 'ORM.MUTATION_ROW_MISSING' },
+          'Failed to complete data export request',
+        );
+      }
     } catch (error) {
+      if (error instanceof DomainFailureException) throw error;
       throw infraFailure(error, 'Failed to complete data export request');
     }
   }
