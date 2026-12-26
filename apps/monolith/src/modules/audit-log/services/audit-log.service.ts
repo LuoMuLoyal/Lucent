@@ -1,9 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../../../prisma/index.js';
-import {
-  fromPrismaResult,
-  toNullableInputJsonValue,
-} from '../../../common/index.js';
+import { optionalFilters } from '@prisma/orm-postgres/orm-client';
+import { PrismaService, toJsonValueOrNull } from '../../../prisma/index.js';
+import { fromPrismaResult } from '../../../common/index.js';
 import type {
   DomainFailure,
   ResultAsync,
@@ -77,56 +75,50 @@ export class AuditLogService {
    */
   log(entry: AuditLogEntry): ResultAsync<void, DomainFailure> {
     return fromPrismaResult(
-      this.prisma.auditLog.create({
-        data: {
+      Promise.resolve(
+        this.prisma.orm.AuditLog.create({
           userId: entry.userId,
           action: entry.action,
           resourceType: entry.resourceType ?? null,
           resourceId: entry.resourceId ?? null,
-          metadata: toNullableInputJsonValue(entry.metadata ?? null),
+          metadata: toJsonValueOrNull(entry.metadata ?? null),
           ipAddress: entry.ipAddress ?? null,
           userAgent: entry.userAgent ?? null,
-        },
-      }),
-    ).map(() => undefined);
+        }),
+      ).then(() => undefined),
+    );
   }
 
   async listEntries(query: AuditLogListQuery): Promise<AuditLogListResult> {
-    const where = {
-      ...(query.userId === undefined ? {} : { userId: query.userId }),
-      ...(query.action === undefined ? {} : { action: query.action }),
-      ...(query.resourceType === undefined
-        ? {}
-        : { resourceType: query.resourceType }),
-      ...(query.createdFrom === undefined && query.createdTo === undefined
-        ? {}
-        : {
-            createdAt: {
-              ...(query.createdFrom === undefined
-                ? {}
-                : { gte: query.createdFrom }),
-              ...(query.createdTo === undefined
-                ? {}
-                : { lte: query.createdTo }),
-            },
-          }),
-    };
-    const [entries, total] = await Promise.all([
-      this.prisma.auditLog.findMany({
-        where,
-        select: {
-          id: true,
-          userId: true,
-          action: true,
-          resourceType: true,
-          resourceId: true,
-          createdAt: true,
-        },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-      }),
-      this.prisma.auditLog.count({ where }),
+    const { userId, action, resourceType, createdFrom, createdTo } = query;
+    const filtered = this.prisma.orm.AuditLog.with(
+      optionalFilters({ userId, action, resourceType }),
+    )
+      .with(
+        (logs) =>
+          createdFrom !== undefined &&
+          logs.where((log) => log.createdAt.gte(createdFrom)),
+      )
+      .with(
+        (logs) =>
+          createdTo !== undefined &&
+          logs.where((log) => log.createdAt.lte(createdTo)),
+      );
+    const [entries, counted] = await Promise.all([
+      filtered
+        .select(
+          'id',
+          'userId',
+          'action',
+          'resourceType',
+          'resourceId',
+          'createdAt',
+        )
+        .orderBy([(log) => log.createdAt.desc(), (log) => log.id.desc()])
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      filtered.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
     return {
@@ -138,7 +130,7 @@ export class AuditLogService {
         resourceId: entry.resourceId,
         createdAt: entry.createdAt.toISOString(),
       })),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
