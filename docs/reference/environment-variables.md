@@ -104,7 +104,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 - `pnpm test:runtime:start` / `test:runtime:stop` — 全栈 lane 的 test 运行时启动/停止
 - `pnpm export:openapi` — build 后导出 `docs/reference/generated/openapi.json` 与 `openapi.yaml`(生成物,禁手改)
 - `pnpm dev:stack:down` / `dev:stack:reset` — 停止 / 重建本地 Docker dev 栈
-- `pnpm db:reset:dev` / `db:reset:test` — 重置对应数据库(`prisma migrate reset --force`)
+- `pnpm db:adopt` — 将既有 Prisma 7 数据库对齐并签名到 Prisma 8 契约（每个已有库一次性执行）；新库用 `pnpm db:migrate`
 - `pnpm import:medicine:all` — 药品知识库默认导入序列(数据源细节见模块 README 与导入脚本)
 - `pnpm import:onsides:reactions` / `pnpm import:onsides` — OnSIDES 不良反应两张表(先字典后事实表)
 - 导入脚本读的是**仓库旁边**的 `DrugDataBase/`(解压件与派生 parquet 都不入库),默认按
@@ -120,7 +120,7 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
   `.env`。⚠️ 不要把三台的变量合到一份:compose 对整个文件插值,合表会让图库机也必须
   凑齐主站的口令才能启动
 - 非 development 目标的 Prisma 命令须显式指定 NODE_ENV,例如
-  `NODE_ENV=test pnpm exec prisma migrate deploy`
+  `NODE_ENV=test pnpm exec prisma db migrate`
 
 ## 完整变量表（生成）
 
@@ -400,7 +400,7 @@ METRICS_PASSWORD
 
 `LANGGRAPH_CHECKPOINTER_SCHEMA`(默认 `langgraph`)决定 assistant 的 LangGraph
 checkpoint 表落在哪个 schema。取值须符合 PostgreSQL 标识符规则(小写字母/数字/下划线,
-首字符非数字)。**不要设成 `public`**:`public` 只由 `prisma/models/**` 管理,而
+首字符非数字)。**不要设成 `public`**:`public` 只由 `src/prisma/models/**` 管理,而
 `PostgresSaver.setup()` 会在首次启动时自建 `checkpoints` / `checkpoint_blobs` /
 `checkpoint_writes` / `checkpoint_migrations` 并跑它自己的迁移——放在 `public` 就是
 全仓唯一绕过 Prisma 迁移的表结构。独立 schema 由 checkpointer 自己
@@ -1074,7 +1074,7 @@ MEM0_TIMEOUT_MS # 默认 5000；记忆读写都在请求路径上
 
 **建库是启动时自动做的，不是运维手动步骤。**
 `apps/monolith/scripts/db/ensure-mem0-databases.ts` 在 `MEM0_ENABLED=true` 时由
-`entrypoint.sh` 调用（在 `prisma migrate deploy` 之后、应用启动之前），建好两个库
+`entrypoint.sh` 调用（在 `prisma db migrate` 之后、应用启动之前），建好两个库
 并 `CREATE EXTENSION IF NOT EXISTS vector`。每条语句先做存在性检查，重复启动是
 空操作；`MEM0_ENABLED` 不为 `true` 时脚本直接返回，不碰数据库。
 

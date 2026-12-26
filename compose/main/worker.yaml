@@ -10,7 +10,7 @@ services:
   #
   # 几个约束:
   #   - **迁移只由 app 跑**:worker 设 MIGRATE_SKIP,否则两边并发跑
-  #     `prisma migrate deploy`,在 Prisma 的 advisory lock 上互相等待。
+  #     `prisma db migrate`,在 Prisma 的 advisory lock 上互相等待。
   #   - **rnacos 卷必须独立**:SDK 的磁盘缓存/日志是进程级状态,两个进程共写
   #     同一卷会出现「worker 读到 api 未提交的半份文档」。
   #   - **3001 只放行监控机**:它是 worker 的 /healthz 与 /metrics 探针口。

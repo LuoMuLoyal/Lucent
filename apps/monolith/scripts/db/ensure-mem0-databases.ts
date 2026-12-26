@@ -15,7 +15,7 @@
  * directory is empty**. Every existing volume (the dev stack and the production
  * machines) is already initialised, so an initdb script would be silently
  * skipped exactly where it is needed. This runs from the app container on every
- * start instead — the same place `prisma migrate deploy` already runs — and every
+ * start instead — the same place `prisma db migrate` already runs — and every
  * statement is existence-checked, so re-running is a no-op.
  *
  * ## Privileges

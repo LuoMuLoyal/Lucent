@@ -103,7 +103,7 @@ cp .env.test.example .env.test
 pnpm test:runtime:start
 ```
 
-That helper runs `prisma migrate deploy` against the test database, waits for
+That helper runs `prisma db migrate` against the test database, waits for
 `GET /api/v1/health/ready`, then starts the runtime. The runtime enables
 `POST /api/v1/testing/fullstack-e2e/record-lane/prepare`, which repairs a dedicated password-login
 test user, resets that user's AI summary toggle, and clears that user's daily records for one target
@@ -139,7 +139,7 @@ date before the Flutter lane starts.
   `docs/reference/generated/openapi.json` (also written as `openapi.yaml`) export.
 - Self-host capability catalog: `docs/reference/generated/capabilities.json`
   (`pnpm export:capabilities` / `pnpm capabilities:check`).
-- Database model: `apps/monolith/prisma/schema.prisma`.
+- Database model: `apps/monolith/src/prisma/models/*.prisma`（`contract.prisma` 由 `prisma:build` 拼装）。
 - Runtime configuration: [docs/reference/environment-variables.md](docs/reference/environment-variables.md).
 - Medicine data imports: `apps/monolith/src/modules/medicines/README.md`.
 - Product direction: [../Luminous/docs/product/product-vision.md](../Luminous/docs/product/product-vision.md).
@@ -166,8 +166,8 @@ pnpm --filter @luminary/lumine contract
 
 Generated artifact policy in this repo:
 
-- `apps/monolith/generated/prisma/` is intentionally local-only and stays ignored. Regenerate it from
-  `prisma/schema.prisma` plus migrations through the normal Prisma flow instead of committing it.
+- `apps/monolith/generated/prisma8/` is intentionally local-only and stays ignored. Regenerate it from
+  `src/prisma/models/*.prisma` with `pnpm prisma:generate` instead of committing it.
 - `docs/reference/generated/openapi.json` (marked as `linguist-generated`) and the equivalent
   `openapi.yaml` are tracked in git. Regenerate both with `pnpm export:openapi` after API changes, then commit.
 - `apps/site/content/docs/{lucent,luminous}/`, `apps/site/.source/` and
@@ -179,7 +179,7 @@ Lucent CI re-exports the spec and fails when the committed
 ## Stack
 
 - NestJS 12 (ESM / SWC builder), zod 4 + Standard Schema validation
-- Prisma 7 / PostgreSQL 18 (self-built image: `pgvector/pgvector:pg18` + zhparser; `pg_trgm` ships
+- Prisma 8 / PostgreSQL 18 (self-built image: `pgvector/pgvector:pg18` + zhparser; `pg_trgm` ships
   with PostgreSQL contrib)
 - Redis 8 / BullMQ
 - Neo4j 5.26 Community as the English-side OAG graph backend, with the Semantica sidecar
@@ -349,7 +349,7 @@ Documentation gates: `pnpm docs:verify` (structure, freshness, append-only) and 
   (main host), `.env.graph.example` (graph host), `.env.monitoring.example`
   (monitoring host).
 - `entrypoint.sh` at the repo root is the container startup entrypoint (copied into the
-  image): it runs `prisma migrate deploy` before starting the app, so migrations are
+  image): it runs `prisma db migrate` before starting the app, so migrations are
   applied automatically on container start and a failed migration aborts startup.
 - `apps/monolith/test/e2e/` groups e2e specs by feature instead of keeping every suite flat.
 
@@ -373,7 +373,7 @@ Documentation gates: `pnpm docs:verify` (structure, freshness, append-only) and 
   that does not need them. Cross-host traffic goes over the public internet (the clouds'
   VPCs are not peered), so inter-host addresses must be public. Releases: update the
   `LUCENT_IMAGE` reference in the host's `.env`, then pull and `up -d --force-recreate <service>`
-  (the container entrypoint runs `prisma migrate deploy` on start); rollback is the same
+  (the container entrypoint runs `prisma db migrate` on start; an existing Prisma 7 database is adopted once with `pnpm db:adopt` before the first Prisma 8 deploy); rollback is the same
   sequence with the previous `sha-` tag. Because the tag points at a multi-arch manifest, the
   architecture is chosen by Docker — switching hosts never changes the tag. There is no reverse
   proxy, no domain and no TLS for the API today — it is served over plain HTTP. See
