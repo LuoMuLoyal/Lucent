@@ -11,7 +11,7 @@ x-lucent-owner: backend
 
 # 数据库设计规范
 
-本文件是 `prisma/models/**` 的建模与命名约定。内容来源是成熟产品的公开规范，并结合
+本文件是 `src/prisma/models/*.prisma`（拼装为 `src/prisma/contract.prisma`）的建模与命名约定。内容来源是成熟产品的公开规范，并结合
 本仓 65 张表的实测现状裁决：**已经一致的部分固化为规则，尚未一致的部分标注为待办或明确豁免**。
 
 参考来源：
@@ -146,7 +146,7 @@ Bytebase「Unify Time Zone」一条的直接落地。
 
 ### 3.0 表结构的唯一来源
 
-表结构的唯一来源是 `prisma/migrations/**`。**应用代码、导入脚本、运维脚本都不得执行
+表结构的唯一来源是 `src/prisma/models/*.prisma`（拼装为 `src/prisma/contract.prisma`）与 `migrations/app/**`；旧 Prisma 7 迁移归档在 `prisma7-migrations/`。**应用代码、导入脚本、运维脚本都不得执行
 `CREATE TABLE` / `ALTER TABLE` / `CREATE TYPE`**。
 
 早期 `scripts/import/medicine/import-medical-qa.ts` 曾用 `CREATE TABLE IF NOT EXISTS`
