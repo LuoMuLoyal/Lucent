@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Prisma } from '#generated/prisma/client.js';
 import {
   createDomainFailure,
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { LucentDb } from '../../../../prisma/index.js';
+import type { Account } from '../../../../prisma/contract-types.js';
 import { CREDENTIAL_PROVIDER_ID } from '../../../auth/index.js';
 import {
   IdentityUnlinkRejected,
@@ -14,12 +15,14 @@ import {
   type TransactionScope,
 } from '../../application/ports/linked-identities.js';
 
+type AuthOrm = LucentDb['orm']['public'];
+
 /**
  * `LinkedIdentities` 端口的 Prisma 实现。
  *
  * ## 事务边界的归属
  *
- * `unlinkInTransaction` 自己开 `$transaction` 并把 `tx` 作为不透明
+ * `unlinkInTransaction` 自己开 `db.transaction` 并把 `tx` 作为不透明
  * `TransactionScope` 传给 `hasPassword` 回调——**跨上下文读仍在同一事务里**，
  * 这是 `account.unlinkIdentity` 的既有约束（见 `application/use_cases/account.ts`
  * 里关于「一个事务只改一个聚合」的债务说明）。
@@ -32,10 +35,10 @@ export class PrismaLinkedIdentities extends LinkedIdentities {
 
   async listForUser(userId: string): Promise<LinkedIdentityRow[]> {
     try {
-      return await this.prisma.account.findMany({
-        where: { userId, providerId: { not: CREDENTIAL_PROVIDER_ID } },
-        orderBy: { createdAt: 'asc' },
-      });
+      const rows = await this.linkedAccounts(this.prisma.orm, userId)
+        .orderBy((account) => account.createdAt.asc())
+        .all();
+      return rows.map(toLinkedIdentityRow);
     } catch (error) {
       throw infraFailure(error, 'Failed to load linked identities');
     }
@@ -45,10 +48,8 @@ export class PrismaLinkedIdentities extends LinkedIdentities {
     scope: TransactionScope,
     userId: string,
   ): Promise<LinkedIdentityRow[]> {
-    const tx = scope as Prisma.TransactionClient;
-    return await tx.account.findMany({
-      where: { userId, providerId: { not: CREDENTIAL_PROVIDER_ID } },
-    });
+    const rows = await this.linkedAccounts(this.ormOf(scope), userId).all();
+    return rows.map(toLinkedIdentityRow);
   }
 
   async unlinkInTransaction(input: {
@@ -57,15 +58,13 @@ export class PrismaLinkedIdentities extends LinkedIdentities {
     hasPassword: (scope: TransactionScope) => Promise<boolean>;
   }): Promise<void> {
     try {
-      await this.prisma.$transaction(async (tx) => {
+      await this.prisma.db.transaction(async (tx) => {
         // 事务内重查：并发事务可能刚加了凭据、或刚删掉最后一个社交身份。
         const stillHasPassword = await input.hasPassword(tx);
-        const remaining = await tx.account.findMany({
-          where: {
-            userId: input.userId,
-            providerId: { not: CREDENTIAL_PROVIDER_ID },
-          },
-        });
+        const remaining = await this.linkedAccounts(
+          tx.orm.public,
+          input.userId,
+        ).all();
 
         const target = remaining.find((item) => item.id === input.identityId);
         if (!target) {
@@ -75,14 +74,10 @@ export class PrismaLinkedIdentities extends LinkedIdentities {
           throw new IdentityUnlinkRejected('last-identity');
         }
 
-        const deleted = await tx.account.deleteMany({
-          where: {
-            id: input.identityId,
-            userId: input.userId,
-            providerId: { not: CREDENTIAL_PROVIDER_ID },
-          },
-        });
-        if (deleted.count === 0) {
+        const deleted = await this.linkedAccounts(tx.orm.public, input.userId)
+          .where({ id: input.identityId })
+          .deleteAndCount();
+        if (deleted === 0) {
           throw new IdentityUnlinkRejected('not-found');
         }
       });
@@ -92,6 +87,26 @@ export class PrismaLinkedIdentities extends LinkedIdentities {
       throw infraFailure(error, 'Failed to unlink identity');
     }
   }
+
+  private linkedAccounts(orm: AuthOrm, userId: string) {
+    return orm.Account.where({ userId }).where((account) =>
+      account.providerId.neq(CREDENTIAL_PROVIDER_ID),
+    );
+  }
+
+  private ormOf(scope: TransactionScope): AuthOrm {
+    return (scope as Pick<LucentDb, 'orm'>).orm.public;
+  }
+}
+
+function toLinkedIdentityRow(row: Account): LinkedIdentityRow {
+  return {
+    id: row.id,
+    providerId: row.providerId,
+    providerEmail: row.providerEmail,
+    providerEmailVerifiedAt: row.providerEmailVerifiedAt,
+    createdAt: row.createdAt,
+  };
 }
 
 function infraFailure(error: unknown, context: string): Error {

@@ -22,7 +22,7 @@ import {
 import { AuditLogService } from '../../../audit-log/index.js';
 import type { UpdateAccountDto } from './dto/update.js';
 import type { AccountDto } from './dto/response.js';
-import type { User } from '#generated/prisma/client.js';
+import type { User } from '../../../../prisma/contract-types.js';
 
 const mockUser: UserPayload = {
   sub: 'user-uuid-1',
