@@ -171,10 +171,19 @@ export class PrismaConversations implements ConversationRepositoryPort {
       })
         .where((conversation) => conversation.id.neq(conversationId))
         .updateAndCount({ status: AssistantConversationStatus.archived });
-      await tx.orm.public.AssistantConversation.where({
+      const activated = await tx.orm.public.AssistantConversation.where({
         id: conversationId,
         userId,
       }).updateAndCount({ status: AssistantConversationStatus.active });
+      if (activated === 0) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+            detail: `Assistant conversation ${conversationId} is missing or not owned by the user.`,
+          }),
+        );
+      }
     }, TRANSACTION_OPTIONS);
   }
 
@@ -194,13 +203,22 @@ export class PrismaConversations implements ConversationRepositoryPort {
           createdAt: message.createdAt,
         });
       }
-      await tx.orm.public.AssistantConversation.where({
+      const updated = await tx.orm.public.AssistantConversation.where({
         id: turn.conversationId,
         userId: turn.userId,
       }).updateAndCount({
         title: turn.title,
         lastMessageAt: turn.assistantAt,
       });
+      if (updated === 0) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+            detail: `Assistant conversation ${turn.conversationId} disappeared before the turn was saved.`,
+          }),
+        );
+      }
     }, TRANSACTION_OPTIONS);
 
     return this.requireById(turn.userId, turn.conversationId);
@@ -222,12 +240,21 @@ export class PrismaConversations implements ConversationRepositoryPort {
         generatedBy: toJsonValueOrNull(message.generatedBy),
         createdAt: message.createdAt,
       });
-      await tx.orm.public.AssistantConversation.where({
+      const updated = await tx.orm.public.AssistantConversation.where({
         id: conversationId,
         userId,
       }).updateAndCount({
         lastMessageAt: message.createdAt,
       });
+      if (updated === 0) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+            detail: `Assistant conversation ${conversationId} disappeared before the message was saved.`,
+          }),
+        );
+      }
     }, TRANSACTION_OPTIONS);
 
     return this.requireById(userId, conversationId);
