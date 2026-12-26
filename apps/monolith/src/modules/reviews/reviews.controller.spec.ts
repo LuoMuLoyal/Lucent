@@ -1,5 +1,5 @@
 import { Test, type TestingModule } from '@nestjs/testing';
-import { EventKind, EventStatus } from '#generated/prisma/client.js';
+import { EventKind, EventStatus } from '../../prisma/contract-types.js';
 import type { EventReviewDataDto } from './adapters/http/dto/response.js';
 import { EventReviewService } from './application/read_models/review.js';
 import { ReviewsController } from './adapters/http/reviews.controller.js';

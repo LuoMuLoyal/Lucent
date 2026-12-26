@@ -6,7 +6,7 @@ import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import type { EventsOwnershipService } from '../../../events/index.js';
 import type { DailyRecordReaderPort } from '../../../record/index.js';
 import type { DoseLogEntryReaderPort } from '../../../dose/index.js';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EventStatus } from '#generated/prisma/client.js';
+import { EventStatus } from '../../../../../prisma/contract-types.js';
 
 /**
  * Standard Schema (zod 4) for the `GET /reviews` query parameters.
