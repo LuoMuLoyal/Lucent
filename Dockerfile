@@ -25,9 +25,9 @@ COPY --from=deps /app/node_modules ./node_modules
 # the root lockfile and node_modules layout.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/monolith/package.json ./apps/monolith/package.json
-COPY apps/monolith/prisma ./apps/monolith/prisma
 COPY apps/monolith/prisma.config.ts ./apps/monolith/prisma.config.ts
 COPY apps/monolith/tsconfig.json apps/monolith/tsconfig.build.json apps/monolith/.swcrc apps/monolith/nest-cli.json ./apps/monolith/
+COPY apps/monolith/scripts/prisma ./apps/monolith/scripts/prisma
 COPY apps/monolith/src ./apps/monolith/src
 # PDF 用的 CJK 静态字体（`nest build` 的 assets 配置会把它复制进 dist/fonts/）。
 # 它是本仓库的构建产物而非 node_modules 资产，必须显式带进来，否则运行时会
@@ -43,13 +43,9 @@ COPY apps/monolith/src ./apps/monolith/src
 COPY tools/fonts ./tools/fonts
 RUN node tools/fonts/fetch-pdf-font.mjs
 COPY apps/monolith/assets ./apps/monolith/assets
-# 生成 Prisma Client（输出到 generated/prisma，由 schema.prisma output 字段决定）
-# 使用 pnpm prisma:generate 而非直接 prisma generate：prisma 7 的 prisma-client
-# provider 只生成 .ts 文件，prisma:generate 脚本会额外运行
-# prisma/fix-generated-prisma-internal.ts（已随 prisma/ COPY 进镜像）
-# 将 .ts 编译为 .js（运行时 dist/ 中的 import() 需要 .js 文件）
+# 生成 Prisma 8 契约产物（generated/prisma8）。
 # prisma.config.ts requires DATABASE_URL to load; the build stage doesn't
-# connect to a database, but prisma generate needs it for config validation.
+# connect to a database, but contract emit needs it for config validation.
 ENV DATABASE_URL=postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder?schema=public
 RUN pnpm --filter monolith prisma:generate
 # 编译 TypeScript（nest build 会根据 assets 配置复制 i18n JSON 到 dist/）
@@ -61,7 +57,7 @@ RUN --mount=type=cache,id=swc,target=/root/.swc \
 RUN pnpm prune --prod --ignore-scripts
 # ── 运行时瘦身 ─────────────────────────────────────────────────
 # 只删除运行时不会读取的文件与包；每一项都在容器内用真实请求验证过
-# （prisma migrate deploy + /api/v1/health 深探针 + /admin），依据见
+# （prisma db migrate + /api/v1/health 深探针 + /admin），依据见
 # docs/logs/migration-log/2026-09-18.md（原验证清单还含 /api/docs 与
 # /scalar/standalone.js，二者已随 Scalar 退役移除）。
 RUN set -eux; \
@@ -128,18 +124,18 @@ COPY --chown=lucent:lucent --from=builder /app/node_modules ./node_modules
 COPY --chown=lucent:lucent --from=builder /app/apps/monolith/dist ./apps/monolith/dist
 # 管理控制台 SPA（后端在 /admin 同源挂载;默认目录即 /app/admin/dist）
 COPY --chown=lucent:lucent --from=admin-console /app/admin/dist ./admin/dist
-# Prisma 生成的客户端（schema.prisma output = ../generated/prisma，即 apps/monolith/generated/）
-# package.json imports 字段 "#generated/*": "./generated/*" 依赖此路径
-COPY --chown=lucent:lucent --from=builder /app/apps/monolith/generated/prisma ./apps/monolith/generated/prisma
-# Prisma schema + config（migrate 独立步骤用，见 Phase 3）
-COPY --chown=lucent:lucent apps/monolith/prisma ./apps/monolith/prisma
+# Prisma 8 契约产物
+COPY --chown=lucent:lucent --from=builder /app/apps/monolith/generated/prisma8 ./apps/monolith/generated/prisma8
+# 契约源 + config（db migrate 独立步骤用）
+COPY --chown=lucent:lucent --from=builder /app/apps/monolith/src/prisma/contract.prisma ./apps/monolith/src/prisma/contract.prisma
 COPY --chown=lucent:lucent apps/monolith/prisma.config.ts ./apps/monolith/prisma.config.ts
+COPY --chown=lucent:lucent apps/monolith/migrations ./apps/monolith/migrations
 # src/config/env/env-file-paths.ts — prisma.config.ts 的导入依赖
 COPY --chown=lucent:lucent --from=builder /app/apps/monolith/src/config/env/env-file-paths.ts ./apps/monolith/src/config/env/env-file-paths.ts
 # 工作区清单与成员清单（启动时 `node apps/monolith/dist/main` 依赖 workspace 结构）
 COPY --chown=lucent:lucent package.json pnpm-workspace.yaml ./
 COPY --chown=lucent:lucent apps/monolith/package.json ./apps/monolith/package.json
-# 启动入口:先 prisma migrate deploy 再启动应用(见脚本头注释)
+# 启动入口:先 prisma db migrate 再启动应用(见脚本头注释)
 COPY --chown=lucent:lucent --chmod=755 entrypoint.sh ./entrypoint.sh
 # Mem0 sidecar 的 database + pgvector 引导（entrypoint 在 MEM0_ENABLED=true 时调用）。
 # 以 `.ts` 交付：Node 26 原生剥离类型，仓库也禁止 `.js`（pre-commit 的 check-no-js

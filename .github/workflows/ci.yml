@@ -217,7 +217,7 @@ jobs:
         run: pnpm --filter monolith prisma:generate
 
       - name: Apply test migrations
-        run: pnpm --filter monolith exec prisma migrate deploy
+        run: pnpm --filter monolith exec prisma db migrate
 
       - name: Cache SWC
         uses: actions/cache@v6

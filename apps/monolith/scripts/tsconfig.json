@@ -16,6 +16,6 @@
     "noPropertyAccessFromIndexSignature": false,
     "allowImportingTsExtensions": true
   },
-  "include": ["./**/*.ts", "../prisma/fix-generated-prisma-internal.ts"],
+  "include": ["./**/*.ts"],
   "exclude": ["../node_modules", "../dist", "verify-victorialogs-ingest.ts"]
 }

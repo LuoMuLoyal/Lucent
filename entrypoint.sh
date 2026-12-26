@@ -3,7 +3,7 @@
 # Lucent 容器启动入口(生产镜像)。
 #
 # 职责:
-#   1. 启动前执行 `prisma migrate deploy`(应用数据库迁移)。
+#   1. 启动前执行 `prisma db migrate`(应用数据库迁移)。
 #      失败时按指数重试(默认 10 次 × 5s),最终失败则退出 —— 绝不在
 #      schema 未就绪时带病启动应用。
 #   2. 迁移就绪后 `exec node apps/monolith/dist/main.js` 启动应用(exec 使 node 成为
@@ -17,7 +17,7 @@
 #
 # MIGRATE_SKIP=true:跳过所有数据库前置步骤(migrate + mem0 引导),直接启动应用。
 # 只给**worker** 进程用 —— api/worker 共用同一份 env 与同一份镜像,若两边都跑
-# `prisma migrate deploy`,并发迁移会在 Prisma 的 advisory lock 上互相等待,
+# `prisma db migrate`,并发迁移会在 Prisma 的 advisory lock 上互相等待,
 # 慢的那一侧超时后容器退出。迁移的唯一执行者是 app,worker 只消费队列。
 # 其余任何取值(含空)都视为"不跳过",保持既有行为。
 # ─────────────────────────────────────────────────────────────────────────────
@@ -29,15 +29,15 @@ RETRY_DELAY="${MIGRATE_RETRY_DELAY:-5}"
 if [ "${MIGRATE_SKIP}" = "true" ]; then
   echo "[entrypoint] MIGRATE_SKIP=true; skipping migrations (the app service owns them)."
 else
-  echo "[entrypoint] applying database migrations (prisma migrate deploy)..."
+  echo "[entrypoint] applying database migrations (prisma db migrate)..."
   attempt=1
-  until apps/monolith/node_modules/.bin/prisma migrate deploy; do
+  until apps/monolith/node_modules/.bin/prisma db migrate; do
     status=$?
     if [ "$attempt" -ge "$MAX_RETRIES" ]; then
-      echo "[entrypoint] prisma migrate deploy failed after ${MAX_RETRIES} attempts (exit ${status}); aborting startup." >&2
+      echo "[entrypoint] prisma db migrate failed after ${MAX_RETRIES} attempts (exit ${status}); aborting startup." >&2
       exit "$status"
     fi
-    echo "[entrypoint] prisma migrate deploy failed (exit ${status}); retry ${attempt}/${MAX_RETRIES} in ${RETRY_DELAY}s..." >&2
+    echo "[entrypoint] prisma db migrate failed (exit ${status}); retry ${attempt}/${MAX_RETRIES} in ${RETRY_DELAY}s..." >&2
     attempt=$((attempt + 1))
     sleep "$RETRY_DELAY"
   done

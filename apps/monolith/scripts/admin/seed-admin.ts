@@ -1,9 +1,8 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import {
-  AdminRole,
-  PrismaClient,
-  UserStatus,
-} from '../../generated/prisma/client.js';
+import { Pool } from 'pg';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import contractJson from '../../generated/prisma8/contract.json' with { type: 'json' };
+import { AdminRole, UserStatus } from '../../src/prisma/contract-types.js';
 import { loadEnvironment } from '../shared/env.ts';
 
 loadEnvironment();
@@ -26,29 +25,31 @@ if (
   } else {
     const email = emailArgument.trim().toLowerCase();
     const role = roleArgument as AdminRole;
-    const prisma = new PrismaClient({
-      adapter: new PrismaPg({ connectionString }),
+    const pool = new Pool({ connectionString });
+    const db = postgres({
+      contract: contractFromJson(contractJson),
+      pg: pool,
     });
 
     try {
-      const user = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true, status: true, isEmailVerified: true },
-      });
+      const user = await db.orm.public.User.where({ email })
+        .select('id', 'status', 'isEmailVerified')
+        .first();
 
       if (user === null || user.status !== UserStatus.active || !user.isEmailVerified) {
         console.error('An active user with a verified email is required.');
         process.exitCode = 1;
       } else {
-        await prisma.adminUser.upsert({
-          where: { userId: user.id },
+        await db.orm.public.AdminUser.upsert({
+          conflictOn: ['userId'],
           create: { userId: user.id, role },
           update: { role },
         });
         console.info(`Granted ${role} to ${email}.`);
       }
     } finally {
-      await prisma.$disconnect();
+      await db.close();
+      await pool.end();
     }
   }
 }
