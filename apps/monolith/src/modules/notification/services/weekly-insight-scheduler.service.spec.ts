@@ -23,17 +23,30 @@ function buildSummary(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildUserCollection(
+  users: Array<{
+    id: string;
+    profile: { timezone: string; locale?: string } | null;
+  }>,
+) {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    all: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.all.mockResolvedValue(users);
+  return collection;
+}
+
 describe('WeeklyInsightSchedulerService', () => {
   it('creates one weekly insight notification for an enabled user with real series', async () => {
-    const prisma = {
-      user: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            { id: 'user-1', profile: { timezone: 'Asia/Shanghai' } },
-          ]),
-      },
-    };
+    const users = buildUserCollection([
+      { id: 'user-1', profile: { timezone: 'Asia/Shanghai' } },
+    ]);
     const preferences = {
       get: vi.fn().mockResolvedValue({ isWeeklyInsightEnabled: true }),
     };
@@ -50,7 +63,7 @@ describe('WeeklyInsightSchedulerService', () => {
       sendToUser: vi.fn().mockResolvedValue({ sent: true }),
     };
     const service = new WeeklyInsightSchedulerService(
-      prisma as never,
+      { orm: { User: users } } as never,
       preferences as never,
       reports as never,
       notifications as never,
@@ -84,15 +97,9 @@ describe('WeeklyInsightSchedulerService', () => {
   });
 
   it('does not notify when the summary has no real series', async () => {
-    const prisma = {
-      user: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            { id: 'user-1', profile: { timezone: 'Asia/Shanghai' } },
-          ]),
-      },
-    };
+    const users = buildUserCollection([
+      { id: 'user-1', profile: { timezone: 'Asia/Shanghai' } },
+    ]);
     const preferences = {
       get: vi.fn().mockResolvedValue({ isWeeklyInsightEnabled: true }),
     };
@@ -109,7 +116,7 @@ describe('WeeklyInsightSchedulerService', () => {
     };
     const notifications = { createOrReplaceScoped: vi.fn() };
     const service = new WeeklyInsightSchedulerService(
-      prisma as never,
+      { orm: { User: users } } as never,
       preferences as never,
       reports as never,
       notifications as never,
@@ -123,22 +130,16 @@ describe('WeeklyInsightSchedulerService', () => {
   });
 
   it('does not generate a summary when weekly insights are disabled', async () => {
-    const prisma = {
-      user: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            { id: 'user-1', profile: { timezone: 'Asia/Shanghai' } },
-          ]),
-      },
-    };
+    const users = buildUserCollection([
+      { id: 'user-1', profile: { timezone: 'Asia/Shanghai' } },
+    ]);
     const preferences = {
       get: vi.fn().mockResolvedValue({ isWeeklyInsightEnabled: false }),
     };
     const reports = { generate: vi.fn() };
     const notifications = { createOrReplaceScoped: vi.fn() };
     const service = new WeeklyInsightSchedulerService(
-      prisma as never,
+      { orm: { User: users } } as never,
       preferences as never,
       reports as never,
       notifications as never,
@@ -152,15 +153,9 @@ describe('WeeklyInsightSchedulerService', () => {
   });
 
   it('uses the previous complete local week for America/Los_Angeles', async () => {
-    const prisma = {
-      user: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            { id: 'user-1', profile: { timezone: 'America/Los_Angeles' } },
-          ]),
-      },
-    };
+    const users = buildUserCollection([
+      { id: 'user-1', profile: { timezone: 'America/Los_Angeles' } },
+    ]);
     const preferences = {
       get: vi.fn().mockResolvedValue({ isWeeklyInsightEnabled: true }),
     };
@@ -174,7 +169,7 @@ describe('WeeklyInsightSchedulerService', () => {
       sendToUser: vi.fn().mockResolvedValue({ sent: true }),
     };
     const service = new WeeklyInsightSchedulerService(
-      prisma as never,
+      { orm: { User: users } } as never,
       preferences as never,
       reports as never,
       notifications as never,
