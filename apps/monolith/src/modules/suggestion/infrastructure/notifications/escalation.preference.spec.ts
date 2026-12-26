@@ -28,15 +28,22 @@ function candidate(ruleId: string): SuggestionCandidate {
   };
 }
 
+function suggestionClaim() {
+  const suggestions = {
+    where: vi.fn(),
+    updateAndCount: vi.fn().mockResolvedValue(1),
+  };
+  suggestions.where.mockReturnValue(suggestions);
+  return { orm: { UserSuggestion: suggestions } };
+}
+
 describe('EscalationService notification preference gates', () => {
   it.each(['sleep_shortfall', 'event_check_in_trend', 'deteriorating_symptom'])(
     'blocks %s when health alerts are disabled',
     async (ruleId) => {
       const notifications = { createOrReplaceScoped: vi.fn() };
       const push = { sendToUser: vi.fn() };
-      const prisma = {
-        userSuggestion: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-      };
+      const prisma = suggestionClaim();
       const preferences = {
         isRuleEnabled: vi.fn().mockResolvedValue(false),
       };
@@ -56,7 +63,7 @@ describe('EscalationService notification preference gates', () => {
           { title: 'Title', reason: 'Reason' },
         ),
       ).resolves.toBe(false);
-      expect(prisma.userSuggestion.updateMany).not.toHaveBeenCalled();
+      expect(prisma.orm.UserSuggestion.updateAndCount).not.toHaveBeenCalled();
       expect(notifications.createOrReplaceScoped).not.toHaveBeenCalled();
     },
   );
@@ -66,9 +73,7 @@ describe('EscalationService notification preference gates', () => {
       createOrReplaceScoped: vi.fn().mockReturnValue(okAsync({} as never)),
     };
     const push = { sendToUser: vi.fn().mockResolvedValue(undefined) };
-    const prisma = {
-      userSuggestion: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    };
+    const prisma = suggestionClaim();
     const preferences = {
       isRuleEnabled: vi.fn().mockResolvedValue(false),
     };
@@ -96,9 +101,7 @@ describe('EscalationService notification preference gates', () => {
       createOrReplaceScoped: vi.fn().mockReturnValue(okAsync({} as never)),
     };
     const push = { sendToUser: vi.fn().mockResolvedValue(undefined) };
-    const prisma = {
-      userSuggestion: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    };
+    const prisma = suggestionClaim();
     const preferences = {
       isRuleEnabled: vi.fn().mockResolvedValue(true),
     };
@@ -124,9 +127,7 @@ describe('EscalationService notification preference gates', () => {
   it('does not let a failed gated read reach suggestion generation', async () => {
     const notifications = { createOrReplaceScoped: vi.fn() };
     const push = { sendToUser: vi.fn() };
-    const prisma = {
-      userSuggestion: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    };
+    const prisma = suggestionClaim();
     const preferences = {
       isRuleEnabled: vi.fn().mockResolvedValue(false),
     };

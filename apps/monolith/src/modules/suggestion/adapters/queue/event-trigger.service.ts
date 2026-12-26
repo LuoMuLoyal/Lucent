@@ -167,10 +167,10 @@ export class RecomputeEventTriggerService {
    * own. A missing profile falls back to the product default.
    */
   private async todayForUser(userId: string): Promise<string> {
-    const profile = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { profile: { select: { timezone: true } } },
-    });
-    return formatDateOnlyInTimezone(now(), profile?.profile?.timezone ?? null);
+    const user = await this.prisma.orm.User.where({ id: userId })
+      .select('id')
+      .include('profile', (profile) => profile.select('timezone'))
+      .first();
+    return formatDateOnlyInTimezone(now(), user?.profile?.timezone ?? null);
   }
 }

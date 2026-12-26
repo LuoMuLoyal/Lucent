@@ -3,7 +3,7 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import { formatDateOnly } from '../../../../common/index.js';
 import {
   fromPromise,

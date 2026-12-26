@@ -11,11 +11,11 @@ import {
  *
  * ## How `claimMark` stays atomic
  *
- * `createMany({ skipDuplicates: true })` returns the number of rows it actually
- * inserted. `0` means the unique key was already taken — the caller lost, and it
- * must not emit. That count is the authoritative answer: it comes from the same
- * statement that attempted the write, so no window exists between "decide" and
- * "record".
+ * `createAndCount({ onConflict: 'skip' })` returns the number of rows it
+ * actually inserted. `0` means the unique key was already taken — the caller
+ * lost, and it must not emit. That count is the authoritative answer: it comes
+ * from the same statement that attempted the write, so no window exists between
+ * "decide" and "record".
  *
  * ## Why not `upsert`
  *
@@ -34,20 +34,13 @@ export class PrismaNotifyLedger extends NotifyLedgerPort {
     currentMedicineId: string,
     notifyDate: string,
   ): Promise<NotifyMark | null> {
-    const row = await this.prisma.userMedicineNotifyMark.findUnique({
-      where: {
-        userId_currentMedicineId_notifyDate: {
-          userId,
-          currentMedicineId,
-          notifyDate,
-        },
-      },
-      select: {
-        currentMedicineId: true,
-        notifyDate: true,
-        notifiedAt: true,
-      },
-    });
+    const row = await this.prisma.orm.UserMedicineNotifyMark.where({
+      userId,
+      currentMedicineId,
+      notifyDate,
+    })
+      .select('currentMedicineId', 'notifyDate', 'notifiedAt')
+      .first();
     return row ?? null;
   }
 
@@ -56,12 +49,16 @@ export class PrismaNotifyLedger extends NotifyLedgerPort {
     currentMedicineId: string,
     notifyDate: string,
   ): Promise<boolean> {
-    const inserted = await this.prisma.userMedicineNotifyMark.createMany({
-      data: [{ userId, currentMedicineId, notifyDate }],
-      skipDuplicates: true,
-    });
+    const inserted =
+      await this.prisma.orm.UserMedicineNotifyMark.createAndCount(
+        [{ userId, currentMedicineId, notifyDate }],
+        {
+          onConflict: 'skip',
+          conflictOn: ['userId', 'currentMedicineId', 'notifyDate'],
+        },
+      );
     // `count` is the number of rows this statement inserted. Anything other than
     // 1 means the row was already there and another run owns today's hint.
-    return inserted.count === 1;
+    return inserted === 1;
   }
 }

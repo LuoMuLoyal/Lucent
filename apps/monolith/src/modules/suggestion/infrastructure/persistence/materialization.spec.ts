@@ -4,11 +4,17 @@ import type {
   MaterializationStatus,
 } from '../../application/ports/materialization.js';
 
-function row(overrides: Partial<MaterializationRow> = {}): MaterializationRow {
+type MaterializationDbRow = Omit<MaterializationRow, 'localDate'> & {
+  localDate: string;
+};
+
+function row(
+  overrides: Partial<MaterializationDbRow> = {},
+): MaterializationDbRow {
   return {
     id: 'materialization-1',
     userId: 'user-1',
-    localDate: new Date('2026-08-09T00:00:00.000Z'),
+    localDate: '2026-08-09',
     sourceVersion: 1,
     computedVersion: 0,
     status: 'pending',
@@ -21,16 +27,25 @@ function row(overrides: Partial<MaterializationRow> = {}): MaterializationRow {
   };
 }
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    first: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+    updateAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.create.mockResolvedValue(row());
+  collection.updateFirst.mockResolvedValue(row());
+  collection.updateAndCount.mockResolvedValue(1);
+  return collection;
+}
+
 describe('MaterializationStore', () => {
   let store: MaterializationStore;
-  let prisma: {
-    userSuggestionMaterialization: {
-      findUnique: vi.Mock;
-      create: vi.Mock;
-      update: vi.Mock;
-      updateMany: vi.Mock;
-    };
-  };
+  let rows: ReturnType<typeof buildCollection>;
   let metrics: {
     recordSuggestionMaterializationReady: vi.Mock;
     recordSuggestionMaterializationFailed: vi.Mock;
@@ -38,21 +53,14 @@ describe('MaterializationStore', () => {
   };
 
   beforeEach(() => {
-    prisma = {
-      userSuggestionMaterialization: {
-        findUnique: vi.fn().mockResolvedValue(null),
-        create: vi.fn().mockResolvedValue(row()),
-        update: vi.fn().mockResolvedValue(row()),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
-    };
+    rows = buildCollection();
     metrics = {
       recordSuggestionMaterializationReady: vi.fn(),
       recordSuggestionMaterializationFailed: vi.fn(),
       recordSuggestionStaleAge: vi.fn(),
     };
     store = new MaterializationStore(
-      prisma as never,
+      { orm: { UserSuggestionMaterialization: rows } } as never,
       undefined,
       metrics as never,
     );
@@ -76,9 +84,7 @@ describe('MaterializationStore', () => {
   ] as const)(
     'maps persisted %s to its public materialization status',
     async (expected, persisted) => {
-      prisma.userSuggestionMaterialization.findUnique.mockResolvedValue(
-        persisted,
-      );
+      rows.first.mockResolvedValue(persisted);
 
       await expect(
         store.readStatus('user-1', '2026-08-09'),
@@ -98,24 +104,19 @@ describe('MaterializationStore', () => {
       reasonCodes: ['event_changed'],
     });
 
-    expect(prisma.userSuggestionMaterialization.create).toHaveBeenCalledWith(
+    expect(rows.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
-          userId: 'user-1',
-          sourceVersion: 4,
-          status: 'pending',
-          reasonCodes: ['event_changed'],
-        }),
+        userId: 'user-1',
+        sourceVersion: 4,
+        status: 'pending',
+        reasonCodes: ['event_changed'],
       }),
     );
-    expect(
-      prisma.userSuggestionMaterialization.create.mock.calls[0]?.[0]?.data,
-    ).not.toHaveProperty('payload');
+    expect(rows.create.mock.calls[0]?.[0]).not.toHaveProperty('payload');
   });
 
   it('does not let an older pending version overwrite a newer source version', async () => {
-    const current = row({ sourceVersion: 5, status: 'pending' });
-    prisma.userSuggestionMaterialization.findUnique.mockResolvedValue(current);
+    rows.first.mockResolvedValue(row({ sourceVersion: 5, status: 'pending' }));
 
     await store.markPending({
       userId: 'user-1',
@@ -124,18 +125,13 @@ describe('MaterializationStore', () => {
       reasonCodes: ['daily_record_changed'],
     });
 
-    expect(prisma.userSuggestionMaterialization.update).not.toHaveBeenCalled();
-    expect(
-      prisma.userSuggestionMaterialization.updateMany,
-    ).not.toHaveBeenCalled();
+    expect(rows.updateFirst).not.toHaveBeenCalled();
+    expect(rows.updateAndCount).not.toHaveBeenCalled();
   });
 
   it('does not mark a newer pending version ready when an older job completes', async () => {
-    const current = row({ sourceVersion: 3, status: 'pending' });
-    prisma.userSuggestionMaterialization.findUnique.mockResolvedValue(current);
-    prisma.userSuggestionMaterialization.updateMany.mockResolvedValue({
-      count: 0,
-    });
+    rows.first.mockResolvedValue(row({ sourceVersion: 3, status: 'pending' }));
+    rows.updateAndCount.mockResolvedValue(0);
 
     const result = await store.markReady({
       userId: 'user-1',
@@ -143,23 +139,20 @@ describe('MaterializationStore', () => {
       sourceVersion: 2,
     });
 
-    expect(
-      prisma.userSuggestionMaterialization.updateMany,
-    ).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ sourceVersion: 2 }),
-      }),
+    expect(rows.where).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceVersion: 2 }),
     );
     expect(result.status).toBe('pending');
   });
 
   it('does not mark a ready materialization failed', async () => {
-    const current = row({
-      status: 'ready',
-      sourceVersion: 3,
-      computedVersion: 3,
-    });
-    prisma.userSuggestionMaterialization.findUnique.mockResolvedValue(current);
+    rows.first.mockResolvedValue(
+      row({
+        status: 'ready',
+        sourceVersion: 3,
+        computedVersion: 3,
+      }),
+    );
 
     await store.markFailed({
       userId: 'user-1',
@@ -168,21 +161,16 @@ describe('MaterializationStore', () => {
       errorCode: 'RECOMPUTE_FAILED',
     });
 
-    expect(
-      prisma.userSuggestionMaterialization.updateMany,
-    ).toHaveBeenCalledWith(
+    expect(rows.where).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          sourceVersion: 3,
-          status: 'pending',
-        }),
+        sourceVersion: 3,
+        status: 'pending',
       }),
     );
   });
 
   it('advances computedVersion for a baseline observation failure so generated cards remain readable', async () => {
-    const current = row({ sourceVersion: 4, computedVersion: 0 });
-    prisma.userSuggestionMaterialization.findUnique.mockResolvedValue(current);
+    rows.first.mockResolvedValue(row({ sourceVersion: 4, computedVersion: 0 }));
 
     await store.markFailed({
       userId: 'user-1',
@@ -192,21 +180,17 @@ describe('MaterializationStore', () => {
       errorCode: 'BASELINE_OBSERVATION_FAILED',
     });
 
-    expect(
-      prisma.userSuggestionMaterialization.updateMany,
-    ).toHaveBeenCalledWith(
+    expect(rows.updateAndCount).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
-          computedVersion: 4,
-          status: 'failed',
-          lastErrorCode: 'BASELINE_OBSERVATION_FAILED',
-        }),
+        computedVersion: 4,
+        status: 'failed',
+        lastErrorCode: 'BASELINE_OBSERVATION_FAILED',
       }),
     );
   });
 
   it('records ready, failed, and stale-age observations', async () => {
-    prisma.userSuggestionMaterialization.findUnique
+    rows.first
       .mockResolvedValueOnce(row({ status: 'pending' }))
       .mockResolvedValueOnce(
         row({

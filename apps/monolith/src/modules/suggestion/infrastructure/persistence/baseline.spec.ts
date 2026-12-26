@@ -1,43 +1,62 @@
 import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
 import type { PrismaService } from '../../../../prisma/index.js';
-import type { Prisma } from '#generated/prisma/client.js';
 import { BaselineService } from './baseline.js';
 import { BaselineDimension } from '../../domain/baseline/baseline.js';
 import { TriggerType } from '../../domain/suggestion/suggestion.types.js';
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    upsert: vi.fn(),
+    updateAndCount: vi.fn(),
+    createAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.all.mockResolvedValue([]);
+  collection.upsert.mockResolvedValue({});
+  collection.updateAndCount.mockResolvedValue(1);
+  collection.createAndCount.mockResolvedValue(1);
+  return collection;
+}
+
 describe('BaselineService', () => {
   let service: BaselineService;
+  let baselines: ReturnType<typeof buildCollection>;
+  let observations: ReturnType<typeof buildCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   beforeEach(() => {
+    baselines = buildCollection();
+    observations = buildCollection();
     prisma = {
-      $transaction: vi.fn(),
-      userSuggestionBaseline: {
-        findUnique: vi.fn(),
-        findMany: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        updateMany: vi.fn(),
-        upsert: vi.fn(),
+      db: {
+        transaction: vi.fn(
+          (callback: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+            callback({
+              orm: {
+                public: {
+                  UserSuggestionBaseline: baselines,
+                  UserSuggestionBaselineObservation: observations,
+                },
+              },
+            }),
+        ),
       },
-      userSuggestionBaselineObservation: {
-        createMany: vi.fn().mockResolvedValue({ count: 1 }),
-        findMany: vi.fn().mockResolvedValue([]),
+      orm: {
+        UserSuggestionBaseline: baselines,
+        UserSuggestionBaselineObservation: observations,
       },
     } as unknown as DeepMocked<PrismaService>;
-    (prisma.$transaction as vi.Mock).mockImplementation(
-      async (callback: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
-        callback(prisma as unknown as Prisma.TransactionClient),
-    );
     service = new BaselineService(prisma);
   });
 
   describe('getBaseline', () => {
     it('returns null when no baseline record exists', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-
       const result = await service.getBaseline(
         'user-1',
         BaselineDimension.WATER_INTAKE,
@@ -48,7 +67,7 @@ describe('BaselineService', () => {
 
     it('returns the stored baseline record', async () => {
       const establishedAt = new Date('2026-07-07');
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue({
+      baselines.first.mockResolvedValue({
         userId: 'user-1',
         dimension: BaselineDimension.WATER_INTAKE,
         daysCollected: 5,
@@ -73,49 +92,38 @@ describe('BaselineService', () => {
 
   describe('isBaselineReady', () => {
     it('returns true when establishedAt is set', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue({
+      baselines.first.mockResolvedValue({
+        daysCollected: 5,
+        baselineValue: 6,
         establishedAt: new Date('2026-07-07'),
       });
 
-      const result = await service.isBaselineReady(
-        'user-1',
-        BaselineDimension.SLEEP_DURATION,
-      );
-
-      expect(result).toBe(true);
+      await expect(
+        service.isBaselineReady('user-1', BaselineDimension.SLEEP_DURATION),
+      ).resolves.toBe(true);
     });
 
     it('returns false when establishedAt is null', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue({
+      baselines.first.mockResolvedValue({
+        daysCollected: 1,
+        baselineValue: null,
         establishedAt: null,
       });
 
-      const result = await service.isBaselineReady(
-        'user-1',
-        BaselineDimension.SLEEP_DURATION,
-      );
-
-      expect(result).toBe(false);
+      await expect(
+        service.isBaselineReady('user-1', BaselineDimension.SLEEP_DURATION),
+      ).resolves.toBe(false);
     });
 
     it('returns false when no baseline record exists', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-
-      const result = await service.isBaselineReady(
-        'user-1',
-        BaselineDimension.MOOD,
-      );
-
-      expect(result).toBe(false);
+      await expect(
+        service.isBaselineReady('user-1', BaselineDimension.MOOD),
+      ).resolves.toBe(false);
     });
   });
 
   describe('getBaselineStatus', () => {
     it('returns a map with all dimensions set to false when no records exist', async () => {
-      (prisma.userSuggestionBaseline.findMany as vi.Mock).mockResolvedValue([]);
-
       const status = await service.getBaselineStatus('user-1');
 
       for (const dim of Object.values(BaselineDimension)) {
@@ -124,7 +132,7 @@ describe('BaselineService', () => {
     });
 
     it('marks dimensions as ready when establishedAt is set', async () => {
-      (prisma.userSuggestionBaseline.findMany as vi.Mock).mockResolvedValue([
+      baselines.all.mockResolvedValue([
         {
           dimension: BaselineDimension.WATER_INTAKE,
           establishedAt: new Date('2026-07-07'),
@@ -149,10 +157,7 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(
-        prisma.userSuggestionBaselineObservation.createMany,
-      ).not.toHaveBeenCalled();
-      expect(prisma.userSuggestionBaseline.create).not.toHaveBeenCalled();
+      expect(observations.createAndCount).not.toHaveBeenCalled();
     });
 
     it.each(['2026-02-30', '2026-13-01', '2026-00-01'])(
@@ -165,17 +170,15 @@ describe('BaselineService', () => {
           date,
         );
 
-        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expect(prisma.db.transaction).not.toHaveBeenCalled();
       },
     );
 
     it('counts consecutive observations for dimensions without a daily-record kind', async () => {
-      (
-        prisma.userSuggestionBaselineObservation.findMany as vi.Mock
-      ).mockResolvedValue([
-        { localDate: new Date('2026-07-09T00:00:00.000Z') },
-        { localDate: new Date('2026-07-08T00:00:00.000Z') },
-        { localDate: new Date('2026-07-07T00:00:00.000Z') },
+      observations.all.mockResolvedValue([
+        { localDate: '2026-07-09' },
+        { localDate: '2026-07-08' },
+        { localDate: '2026-07-07' },
       ]);
       await service.recordObservation(
         'user-1',
@@ -184,13 +187,8 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.upsert).toHaveBeenCalledWith({
-        where: {
-          userId_dimension: {
-            userId: 'user-1',
-            dimension: BaselineDimension.MEDICATION_ADHERENCE,
-          },
-        },
+      expect(baselines.upsert).toHaveBeenCalledWith({
+        conflictOn: ['userId', 'dimension'],
         create: {
           userId: 'user-1',
           dimension: BaselineDimension.MEDICATION_ADHERENCE,
@@ -198,16 +196,11 @@ describe('BaselineService', () => {
           baselineValue: 2,
           establishedAt: expect.any(Date),
         },
-        update: { daysCollected: { increment: 0 } },
+        update: {},
       });
     });
 
     it('records an explicit zero and skips missing, non-finite, or insufficient signals', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
-
       await service.recordObservations('user-1', '2026-07-09', [
         {
           signalId: 'explicit-zero',
@@ -256,28 +249,24 @@ describe('BaselineService', () => {
         },
       ]);
 
-      expect(
-        prisma.userSuggestionBaselineObservation.createMany,
-      ).toHaveBeenCalledTimes(1);
-      expect(
-        prisma.userSuggestionBaselineObservation.createMany,
-      ).toHaveBeenCalledWith({
-        data: {
-          userId: 'user-1',
-          dimension: BaselineDimension.WATER_INTAKE,
-          localDate: new Date('2026-07-09T00:00:00.000Z'),
-          value: 0,
+      expect(observations.createAndCount).toHaveBeenCalledTimes(1);
+      expect(observations.createAndCount).toHaveBeenCalledWith(
+        [
+          {
+            userId: 'user-1',
+            dimension: BaselineDimension.WATER_INTAKE,
+            localDate: '2026-07-09',
+            value: 0,
+          },
+        ],
+        {
+          onConflict: 'skip',
+          conflictOn: ['userId', 'dimension', 'localDate'],
         },
-        skipDuplicates: true,
-      });
+      );
     });
 
     it('stores one observation per user, dimension, and local date before updating the baseline', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
-
       await service.recordObservation(
         'user-1',
         BaselineDimension.WATER_INTAKE,
@@ -285,25 +274,24 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(
-        prisma.userSuggestionBaselineObservation.createMany,
-      ).toHaveBeenCalledWith({
-        data: {
-          userId: 'user-1',
-          dimension: BaselineDimension.WATER_INTAKE,
-          localDate: new Date('2026-07-09T00:00:00.000Z'),
-          value: 6,
+      expect(observations.createAndCount).toHaveBeenCalledWith(
+        [
+          {
+            userId: 'user-1',
+            dimension: BaselineDimension.WATER_INTAKE,
+            localDate: '2026-07-09',
+            value: 6,
+          },
+        ],
+        {
+          onConflict: 'skip',
+          conflictOn: ['userId', 'dimension', 'localDate'],
         },
-        skipDuplicates: true,
-      });
+      );
     });
 
     it('reconciles the aggregate baseline when the date observation already exists', async () => {
-      (
-        prisma.userSuggestionBaselineObservation.createMany as vi.Mock
-      ).mockResolvedValue({
-        count: 0,
-      });
+      observations.createAndCount.mockResolvedValue(0);
       await service.recordObservation(
         'user-1',
         BaselineDimension.WATER_INTAKE,
@@ -311,20 +299,12 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.upsert).toHaveBeenCalled();
-      expect(prisma.userSuggestionBaseline.updateMany).toHaveBeenCalled();
+      expect(baselines.upsert).toHaveBeenCalled();
+      expect(baselines.updateAndCount).toHaveBeenCalled();
     });
 
     it('creates a new baseline record when one observation day is present', async () => {
-      (
-        prisma.userSuggestionBaselineObservation.findMany as vi.Mock
-      ).mockResolvedValue([
-        { localDate: new Date('2026-07-09T00:00:00.000Z') },
-      ]);
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
+      observations.all.mockResolvedValue([{ localDate: '2026-07-09' }]);
 
       await service.recordObservation(
         'user-1',
@@ -333,13 +313,8 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.upsert).toHaveBeenCalledWith({
-        where: {
-          userId_dimension: {
-            userId: 'user-1',
-            dimension: BaselineDimension.WATER_INTAKE,
-          },
-        },
+      expect(baselines.upsert).toHaveBeenCalledWith({
+        conflictOn: ['userId', 'dimension'],
         create: {
           userId: 'user-1',
           dimension: BaselineDimension.WATER_INTAKE,
@@ -347,22 +322,16 @@ describe('BaselineService', () => {
           baselineValue: null,
           establishedAt: null,
         },
-        update: { daysCollected: { increment: 0 } },
+        update: {},
       });
     });
 
     it('creates a new baseline record with establishedAt after three observation days', async () => {
-      (
-        prisma.userSuggestionBaselineObservation.findMany as vi.Mock
-      ).mockResolvedValue([
-        { localDate: new Date('2026-07-09T00:00:00.000Z') },
-        { localDate: new Date('2026-07-08T00:00:00.000Z') },
-        { localDate: new Date('2026-07-07T00:00:00.000Z') },
+      observations.all.mockResolvedValue([
+        { localDate: '2026-07-09' },
+        { localDate: '2026-07-08' },
+        { localDate: '2026-07-07' },
       ]);
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
 
       await service.recordObservation(
         'user-1',
@@ -371,13 +340,8 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.upsert).toHaveBeenCalledWith({
-        where: {
-          userId_dimension: {
-            userId: 'user-1',
-            dimension: BaselineDimension.WATER_INTAKE,
-          },
-        },
+      expect(baselines.upsert).toHaveBeenCalledWith({
+        conflictOn: ['userId', 'dimension'],
         create: {
           userId: 'user-1',
           dimension: BaselineDimension.WATER_INTAKE,
@@ -385,16 +349,12 @@ describe('BaselineService', () => {
           baselineValue: 7,
           establishedAt: expect.any(Date),
         },
-        update: { daysCollected: { increment: 0 } },
+        update: {},
       });
     });
 
     it('updates existing baseline record when it exists', async () => {
-      (
-        prisma.userSuggestionBaselineObservation.findMany as vi.Mock
-      ).mockResolvedValue([
-        { localDate: new Date('2026-07-09T00:00:00.000Z') },
-      ]);
+      observations.all.mockResolvedValue([{ localDate: '2026-07-09' }]);
       await service.recordObservation(
         'user-1',
         BaselineDimension.WATER_INTAKE,
@@ -402,26 +362,13 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.updateMany).toHaveBeenCalledWith({
-        where: {
-          userId: 'user-1',
-          dimension: BaselineDimension.WATER_INTAKE,
-          daysCollected: { lt: 1 },
-        },
-        data: { daysCollected: 1 },
+      expect(baselines.updateAndCount).toHaveBeenCalledWith({
+        daysCollected: 1,
       });
     });
 
     it('does not establish with fewer than three observation days', async () => {
-      (
-        prisma.userSuggestionBaselineObservation.findMany as vi.Mock
-      ).mockResolvedValue([
-        { localDate: new Date('2026-07-09T00:00:00.000Z') },
-      ]);
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
+      observations.all.mockResolvedValue([{ localDate: '2026-07-09' }]);
 
       await service.recordObservation(
         'user-1',
@@ -430,13 +377,8 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.upsert).toHaveBeenCalledWith({
-        where: {
-          userId_dimension: {
-            userId: 'user-1',
-            dimension: BaselineDimension.MEDICATION_ADHERENCE,
-          },
-        },
+      expect(baselines.upsert).toHaveBeenCalledWith({
+        conflictOn: ['userId', 'dimension'],
         create: {
           userId: 'user-1',
           dimension: BaselineDimension.MEDICATION_ADHERENCE,
@@ -444,25 +386,17 @@ describe('BaselineService', () => {
           baselineValue: null,
           establishedAt: null,
         },
-        update: { daysCollected: { increment: 0 } },
+        update: {},
       });
     });
 
     it('counts consecutive days backwards from the target date', async () => {
-      // Days: 7/9, 7/8, 7/7 present, 7/6 missing → 3 consecutive
-      (
-        prisma.userSuggestionBaselineObservation.findMany as vi.Mock
-      ).mockResolvedValue([
-        { localDate: new Date('2026-07-09T00:00:00.000Z') },
-        { localDate: new Date('2026-07-08T00:00:00.000Z') },
-        { localDate: new Date('2026-07-07T00:00:00.000Z') },
-        // 7/6 missing — gap
-        { localDate: new Date('2026-07-05T00:00:00.000Z') },
+      observations.all.mockResolvedValue([
+        { localDate: '2026-07-09' },
+        { localDate: '2026-07-08' },
+        { localDate: '2026-07-07' },
+        { localDate: '2026-07-05' },
       ]);
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
 
       await service.recordObservation(
         'user-1',
@@ -471,17 +405,13 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      const createCall = (prisma.userSuggestionBaseline.upsert as vi.Mock).mock
-        .calls[0]?.[0];
+      const createCall = baselines.upsert.mock.calls[0]?.[0] as {
+        create: { daysCollected: number };
+      };
       expect(createCall.create.daysCollected).toBe(3);
     });
 
     it('does not establish a baseline before three covered observation days', async () => {
-      (prisma.userSuggestionBaseline.findUnique as vi.Mock).mockResolvedValue(
-        null,
-      );
-      (prisma.userSuggestionBaseline.create as vi.Mock).mockResolvedValue({});
-
       await service.recordObservation(
         'user-1',
         BaselineDimension.WATER_INTAKE,
@@ -489,13 +419,8 @@ describe('BaselineService', () => {
         '2026-07-09',
       );
 
-      expect(prisma.userSuggestionBaseline.upsert).toHaveBeenCalledWith({
-        where: {
-          userId_dimension: {
-            userId: 'user-1',
-            dimension: BaselineDimension.WATER_INTAKE,
-          },
-        },
+      expect(baselines.upsert).toHaveBeenCalledWith({
+        conflictOn: ['userId', 'dimension'],
         create: {
           userId: 'user-1',
           dimension: BaselineDimension.WATER_INTAKE,
@@ -503,7 +428,7 @@ describe('BaselineService', () => {
           baselineValue: null,
           establishedAt: null,
         },
-        update: { daysCollected: { increment: 0 } },
+        update: {},
       });
     });
   });

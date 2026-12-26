@@ -1,4 +1,4 @@
-import { EventKind } from '#generated/prisma/client.js';
+import { EventKind } from '../../../../prisma/contract-types.js';
 import { formatDateOnlyInTimezone } from '../../../../common/index.js';
 import type { DomainEventJobData } from '../../../../common/index.js';
 import { RecomputeEventTriggerService } from './event-trigger.service.js';
@@ -35,11 +35,28 @@ function event(
   };
 }
 
+const DEFAULT_USER_PROFILE = { timezone: 'Asia/Shanghai' };
+
+function userCollection(
+  profile: { timezone: string | null } | null = DEFAULT_USER_PROFILE,
+) {
+  const users = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    first: vi.fn().mockResolvedValue({ id: 'user-1', profile }),
+  };
+  users.where.mockReturnValue(users);
+  users.select.mockReturnValue(users);
+  users.include.mockReturnValue(users);
+  return users;
+}
+
 describe('RecomputeEventTriggerService', () => {
   let service: RecomputeEventTriggerService;
   let store: { readStatus: vi.Mock; markPending: vi.Mock };
   let cache: { invalidateSignals: vi.Mock; invalidateBaseline: vi.Mock };
-  let prisma: { user: { findUnique: vi.Mock } };
+  let prisma: { orm: { User: ReturnType<typeof userCollection> } };
 
   beforeEach(() => {
     store = {
@@ -59,11 +76,7 @@ describe('RecomputeEventTriggerService', () => {
       invalidateBaseline: vi.fn().mockResolvedValue(undefined),
     };
     prisma = {
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          profile: { timezone: 'Asia/Shanghai' },
-        }),
-      },
+      orm: { User: userCollection() },
     };
     service = new RecomputeEventTriggerService(
       store as unknown as MaterializationStorePort,
@@ -228,7 +241,7 @@ describe('RecomputeEventTriggerService', () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date('2026-08-01T18:00:00.000Z'));
-      prisma.user.findUnique.mockResolvedValue({ profile: null });
+      prisma.orm.User.first.mockResolvedValue({ id: 'user-1', profile: null });
       await service.resolve(event('reminder.changed'));
       expect(cache.invalidateSignals).toHaveBeenCalledWith(
         'user-1',

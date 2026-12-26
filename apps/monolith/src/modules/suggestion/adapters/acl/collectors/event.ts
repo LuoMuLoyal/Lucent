@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../../../prisma/contract-types.js';
 import { DailyRecordReaderPort } from '../../../../record/index.js';
 import {
   EventsOwnershipService,

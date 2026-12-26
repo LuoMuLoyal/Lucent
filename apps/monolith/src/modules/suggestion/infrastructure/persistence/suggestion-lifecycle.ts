@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/index.js';
-import { nowIsoString } from '../../../../common/index.js';
+import {
+  PrismaService,
+  toJsonValue,
+  toJsonValueOrNull,
+} from '../../../../prisma/index.js';
+import { now } from '../../../../common/index.js';
 import { SuggestionLifecycleState } from '../../domain/suggestion/suggestion.types.js';
 import {
   SuggestionLifecycleStore,
@@ -13,7 +17,7 @@ import {
  *
  * Holds every query `LifecycleService` used to run itself, so the application
  * layer no longer imports Prisma (ADR-0024 §4.2). The batch transitions stay
- * `updateMany`: it is idempotent and its `WHERE` clause prevents a
+ * `updateAndCount`: it is idempotent and its `WHERE` clause prevents a
  * double-transition, which a load-modify-save loop would have to re-earn.
  */
 @Injectable()
@@ -24,32 +28,32 @@ export class PrismaSuggestionLifecycleStore extends SuggestionLifecycleStore {
 
   async createActive(input: PersistActiveInput): Promise<string> {
     const { candidate, copy } = input;
-    const record = await this.prisma.userSuggestion.create({
-      data: {
-        userId: input.userId,
-        date: input.date,
-        type: candidate.type,
-        triggerType: candidate.triggerType,
-        ruleId: candidate.ruleId,
-        ruleVersion: candidate.ruleVersion,
-        title: copy.title,
-        reason: copy.reason,
-        boundary: copy.boundary,
-        evidence: candidate.evidence as never,
-        primaryAction: candidate.primaryAction as never,
-        ...optionalSecondaryActions(candidate.secondaryActions),
-        priorityScore: candidate.priorityScore,
-        confidence: candidate.confidence,
-        lifecycleState: SuggestionLifecycleState.ACTIVE,
-        isNotificationEligible: candidate.isNotificationEligible,
-        ...optionalSubtype(candidate.subtype),
-        locale: input.locale,
-        ...(input.sourceVersion != null
-          ? { sourceVersion: input.sourceVersion }
-          : {}),
-        generatedAt: input.generatedAt,
-        activatedAt: input.generatedAt,
-      },
+    const record = await this.prisma.orm.UserSuggestion.create({
+      userId: input.userId,
+      date: input.date,
+      type: candidate.type,
+      triggerType: candidate.triggerType,
+      ruleId: candidate.ruleId,
+      ruleVersion: candidate.ruleVersion,
+      title: copy.title,
+      reason: copy.reason,
+      boundary: copy.boundary,
+      evidence: toJsonValue(candidate.evidence),
+      primaryAction: toJsonValue(candidate.primaryAction),
+      ...(candidate.secondaryActions != null
+        ? { secondaryActions: toJsonValueOrNull(candidate.secondaryActions) }
+        : {}),
+      priorityScore: candidate.priorityScore,
+      confidence: candidate.confidence,
+      lifecycleState: SuggestionLifecycleState.ACTIVE,
+      isNotificationEligible: candidate.isNotificationEligible,
+      ...(candidate.subtype != null ? { subtype: candidate.subtype } : {}),
+      locale: input.locale,
+      ...(input.sourceVersion != null
+        ? { sourceVersion: input.sourceVersion }
+        : {}),
+      generatedAt: new Date(input.generatedAt),
+      activatedAt: new Date(input.generatedAt),
     });
 
     return record.id;
@@ -61,88 +65,62 @@ export class PrismaSuggestionLifecycleStore extends SuggestionLifecycleStore {
     expiredAt: string,
     sourceVersion?: number,
   ): Promise<number> {
-    const result = await this.prisma.userSuggestion.updateMany({
-      where: {
-        userId,
-        date,
-        lifecycleState: SuggestionLifecycleState.ACTIVE,
-        ...(sourceVersion != null
-          ? { sourceVersion: { lte: sourceVersion } }
-          : {}),
-      },
-      data: {
+    return this.prisma.orm.UserSuggestion.where({
+      userId,
+      date,
+      lifecycleState: SuggestionLifecycleState.ACTIVE,
+    })
+      .with(
+        (query) =>
+          sourceVersion !== undefined &&
+          query.where((row) => row.sourceVersion.lte(sourceVersion)),
+      )
+      .updateAndCount({
         lifecycleState: SuggestionLifecycleState.EXPIRED,
-        expiredAt,
-      },
-    });
-
-    return result.count;
+        expiredAt: new Date(expiredAt),
+      });
   }
 
   async dismissActive(userId: string, suggestionId: string): Promise<void> {
-    await this.prisma.userSuggestion.updateMany({
-      where: {
-        id: suggestionId,
-        userId,
-        lifecycleState: SuggestionLifecycleState.ACTIVE,
-      },
-      data: { lifecycleState: SuggestionLifecycleState.DISMISSED },
-    });
+    await this.prisma.orm.UserSuggestion.where({
+      id: suggestionId,
+      userId,
+      lifecycleState: SuggestionLifecycleState.ACTIVE,
+    }).updateAndCount({ lifecycleState: SuggestionLifecycleState.DISMISSED });
   }
 
   async listActiveCardKeys(
     userId: string,
     date: string,
   ): Promise<ActiveCardKey[]> {
-    return this.prisma.userSuggestion.findMany({
-      where: {
-        userId,
-        date,
-        lifecycleState: SuggestionLifecycleState.ACTIVE,
-      },
-      select: { ruleId: true, subtype: true },
-    });
+    return this.prisma.orm.UserSuggestion.where({
+      userId,
+      date,
+      lifecycleState: SuggestionLifecycleState.ACTIVE,
+    })
+      .select('ruleId', 'subtype')
+      .all();
   }
 
   async fadeActiveBefore(threshold: Date): Promise<number> {
-    const result = await this.prisma.userSuggestion.updateMany({
-      where: {
-        lifecycleState: SuggestionLifecycleState.ACTIVE,
-        activatedAt: { lt: threshold },
-      },
-      data: {
+    return this.prisma.orm.UserSuggestion.where({
+      lifecycleState: SuggestionLifecycleState.ACTIVE,
+    })
+      .where((row) => row.activatedAt.lt(threshold))
+      .updateAndCount({
         lifecycleState: SuggestionLifecycleState.FADING,
-        fadingAt: nowIsoString(),
-      },
-    });
-
-    return result.count;
+        fadingAt: now(),
+      });
   }
 
   async expireFadingBefore(threshold: Date): Promise<number> {
-    const result = await this.prisma.userSuggestion.updateMany({
-      where: {
-        lifecycleState: SuggestionLifecycleState.FADING,
-        activatedAt: { lt: threshold },
-      },
-      data: {
+    return this.prisma.orm.UserSuggestion.where({
+      lifecycleState: SuggestionLifecycleState.FADING,
+    })
+      .where((row) => row.activatedAt.lt(threshold))
+      .updateAndCount({
         lifecycleState: SuggestionLifecycleState.EXPIRED,
-        expiredAt: nowIsoString(),
-      },
-    });
-
-    return result.count;
+        expiredAt: now(),
+      });
   }
-}
-
-function optionalSecondaryActions(
-  actions: readonly unknown[] | undefined,
-): Record<string, unknown> {
-  if (actions == null) return {};
-  return { secondaryActions: actions };
-}
-
-function optionalSubtype(subtype: string | undefined): Record<string, unknown> {
-  if (subtype == null) return {};
-  return { subtype };
 }
