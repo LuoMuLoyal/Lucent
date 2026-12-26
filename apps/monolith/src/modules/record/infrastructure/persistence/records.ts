@@ -1,23 +1,36 @@
 /**
  * `Records`（写侧聚合端口）的 Prisma 实现。
  *
- * ## 为什么写数据是结构化类型而不是 Prisma 生成类型
+ * ## 为什么写数据是结构化类型而不是 ORM 生成类型
  *
- * 端口在这里被**实现**，所以实现可以知道 Prisma；但端口签名里的
+ * 端口在这里被**实现**，所以实现可以知道契约；但端口签名里的
  * `RecordWriteValues` 只含数据列（`RecordRow` 的列名），这里在入口处做一次
- * 收敛 cast。好处是应用层永远不需要 import `@prisma/client`，
+ * 收敛。好处是应用层永远不需要 import ORM 生成物，
  * `ddd-application-no-direct-prisma` 不需要豁免。
  *
  * ## ALS 事务语义
  *
  * `transaction()` 借助 `AsyncLocalStorage` 检测嵌套事务并告警：Prisma 的嵌套
- * `$transaction` 会**静默**退化成独立连接（丢掉原子性），这是最贵的静默失败之一。
+ * 事务会**静默**退化成独立连接（丢掉原子性），这是最贵的静默失败之一。
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import type { Prisma } from '#generated/prisma/client.js';
-import { nonDeleted } from '../../../../common/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+  toJsonValueOrNull,
+} from '../../../../prisma/index.js';
+import type {
+  MealAnalysisStatus,
+  MealCalorieBucket,
+  RecordKind,
+} from '../../../../prisma/contract-types.js';
+import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
+import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
 import type { RecordRow } from '../../domain/record/record-row.js';
 import { asDailyRecordKind } from '../../domain/record/record-kind.js';
 import type { RecordTrendSourceRow } from '../../domain/record/trend.js';
@@ -31,13 +44,145 @@ import {
   type RecordWriteValues,
 } from '../../domain/record/records.js';
 import {
-  recordWithAttachments,
-  toDbAttachmentKind,
+  isRecordAttachmentKind,
   toDbKind,
   toRecordRow,
 } from './record-mapper.js';
 
-type TransactionClient = Prisma.TransactionClient;
+type RecordOrm = PrismaService['orm'];
+
+const MEAL_ANALYSIS_STATUSES: ReadonlySet<string> = new Set([
+  'analyzing',
+  'analyzed',
+  'analysis_failed',
+]);
+const MEAL_CALORIE_BUCKETS: ReadonlySet<string> = new Set([
+  'low',
+  'medium',
+  'high',
+]);
+
+function missingRow(): never {
+  throw Object.assign(new Error('missing'), {
+    code: 'ORM.MUTATION_ROW_MISSING',
+  });
+}
+
+function asString(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return typeof value === 'string' ? value : undefined;
+}
+
+function asNumber(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return typeof value === 'number' ? value : undefined;
+}
+
+function asDate(value: unknown): Date | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return value instanceof Date ? value : undefined;
+}
+
+function asMealStatus(value: unknown): MealAnalysisStatus | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return typeof value === 'string' && MEAL_ANALYSIS_STATUSES.has(value)
+    ? (value as MealAnalysisStatus)
+    : undefined;
+}
+
+function asMealBucket(value: unknown): MealCalorieBucket | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return typeof value === 'string' && MEAL_CALORIE_BUCKETS.has(value)
+    ? (value as MealCalorieBucket)
+    : undefined;
+}
+
+function requireCreateFields(values: RecordWriteValues): {
+  userId: string;
+  kind: RecordKind;
+  occurredAt: string;
+} {
+  const userId = values['userId'];
+  const kind =
+    typeof values['kind'] === 'string'
+      ? asDailyRecordKind(values['kind'])
+      : null;
+  const occurredAt = asDate(values['occurredAt']);
+  if (typeof userId !== 'string' || kind == null || occurredAt == null) {
+    throw new DomainFailureException(
+      createDomainFailure({
+        kind: 'validation',
+        code: 'VALIDATION_FAILED',
+      }),
+    );
+  }
+  return { userId, kind, occurredAt: dateOnlyToDb(occurredAt) };
+}
+
+function toRecordPatch(values: RecordWriteValues): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (values['kind'] !== undefined) {
+    patch['kind'] =
+      typeof values['kind'] === 'string' ? toDbKind(values['kind']) : 'note';
+  }
+  if (values['occurredAt'] !== undefined) {
+    const occurredAt = asDate(values['occurredAt']);
+    if (occurredAt != null) patch['occurredAt'] = dateOnlyToDb(occurredAt);
+  }
+  const occurredTime = asString(values['occurredTime']);
+  if (occurredTime !== undefined) patch['occurredTime'] = occurredTime;
+  const title = asString(values['title']);
+  if (title !== undefined) patch['title'] = title;
+  const value = asString(values['value']);
+  if (value !== undefined) patch['value'] = value;
+  const unit = asString(values['unit']);
+  if (unit !== undefined) patch['unit'] = unit;
+  const note = asString(values['note']);
+  if (note !== undefined) patch['note'] = note;
+  const source = asString(values['source']);
+  if (source !== undefined) patch['source'] = source;
+  const eventId = asString(values['eventId']);
+  if (eventId !== undefined) patch['eventId'] = eventId;
+  if (values['payload'] !== undefined) {
+    patch['payload'] = toJsonValueOrNull(values['payload']);
+  }
+  const mealAnalysisStatus = asMealStatus(values['mealAnalysisStatus']);
+  if (mealAnalysisStatus !== undefined) {
+    patch['mealAnalysisStatus'] = mealAnalysisStatus;
+  }
+  const mealAnalysisUpdatedAt = asDate(values['mealAnalysisUpdatedAt']);
+  if (mealAnalysisUpdatedAt !== undefined) {
+    patch['mealAnalysisUpdatedAt'] = mealAnalysisUpdatedAt;
+  }
+  const mealAnalysisFailureReason = asString(
+    values['mealAnalysisFailureReason'],
+  );
+  if (mealAnalysisFailureReason !== undefined) {
+    patch['mealAnalysisFailureReason'] = mealAnalysisFailureReason;
+  }
+  const mealHeadline = asString(values['mealHeadline']);
+  if (mealHeadline !== undefined) patch['mealHeadline'] = mealHeadline;
+  const mealCalorieMin = asNumber(values['mealCalorieMin']);
+  if (mealCalorieMin !== undefined) patch['mealCalorieMin'] = mealCalorieMin;
+  const mealCalorieMax = asNumber(values['mealCalorieMax']);
+  if (mealCalorieMax !== undefined) patch['mealCalorieMax'] = mealCalorieMax;
+  const mealCalorieBucket = asMealBucket(values['mealCalorieBucket']);
+  if (mealCalorieBucket !== undefined) {
+    patch['mealCalorieBucket'] = mealCalorieBucket;
+  }
+  const mealSourceRevision = asNumber(values['mealSourceRevision']);
+  if (typeof mealSourceRevision === 'number') {
+    patch['mealSourceRevision'] = mealSourceRevision;
+  }
+  const deletedAt = asDate(values['deletedAt']);
+  if (deletedAt !== undefined) patch['deletedAt'] = deletedAt;
+  return patch;
+}
 
 @Injectable()
 export class PrismaRecords implements Records {
@@ -49,77 +194,84 @@ export class PrismaRecords implements Records {
   private static readonly transactionAls = new AsyncLocalStorage<boolean>();
 
   /** 事务内实例只带 `tx`，其余字段留空（构造器重载保证不会用它做非事务操作）。 */
-  private readonly tx: TransactionClient | null;
+  private readonly tx: LucentTransaction | null;
 
   constructor(
     private readonly prisma: PrismaService,
-    // `TransactionClient` is a Prisma type alias, not a class: without
+    // `LucentTransaction` is a Prisma type alias, not a class: without
     // `@Optional()` Nest tries to resolve it as a provider and fails with
     // "can't resolve dependencies of the PrismaRecords (PrismaService, ?)".
     // The DI-constructed instance always passes `undefined`; transaction-scoped
     // instances are created by `transaction()` directly.
-    @Optional() tx?: TransactionClient,
+    @Optional() tx?: LucentTransaction,
   ) {
     this.tx = tx ?? null;
   }
 
-  /**
-   * 取本次操作该用的客户端：事务内是 `tx`，事务外是全局 client。
-   *
-   * 返回的结构只暴露本端口实际用到的两张表，避免不小心在事务里跑别的表。
-   */
-  private get db(): Pick<
-    PrismaService | TransactionClient,
-    'userRecord' | 'userRecordAttachment'
-  > {
-    return this.tx ?? this.prisma;
+  private get orm(): RecordOrm {
+    return this.tx?.orm.public ?? this.prisma.orm;
+  }
+
+  private async readRow(id: string): Promise<RecordRow | null> {
+    const row = await this.orm.UserRecord.where({ id })
+      .include('attachments', (attachments) =>
+        attachments.orderBy((attachment) => attachment.createdAt.asc()),
+      )
+      .first();
+    return row == null ? null : toRecordRow(row);
   }
 
   async listPage(
     filter: RecordListFilter,
     page: RecordPage,
   ): Promise<RecordPageResult> {
-    const where: Prisma.UserRecordWhereInput = {
+    const records = this.orm.UserRecord.where({
       userId: filter.userId,
-      occurredAt: filter.occurredAt,
-      ...nonDeleted,
-      ...(filter.kind != null ? { kind: toDbKind(filter.kind) } : {}),
-    };
-
-    const [rows, total] = await Promise.all([
-      this.db.userRecord.findMany({
-        where,
-        include: recordWithAttachments,
-        orderBy: [
-          { occurredTime: { sort: 'desc', nulls: 'last' } },
-          { createdAt: 'desc' },
-        ],
-        skip: (page.page - 1) * page.pageSize,
-        take: page.pageSize,
-      }),
-      this.db.userRecord.count({ where }),
+      occurredAt: dateOnlyToDb(filter.occurredAt),
+      deletedAt: null,
+      ...(filter.kind != null ? { kind: filter.kind } : {}),
+    });
+    const [rows, counted] = await Promise.all([
+      records
+        .include('attachments', (attachments) =>
+          attachments.orderBy((attachment) => attachment.createdAt.asc()),
+        )
+        .orderBy([
+          (row) => row.occurredTime.desc({ nulls: 'last' }),
+          (row) => row.createdAt.desc(),
+        ])
+        .offset((page.page - 1) * page.pageSize)
+        .limit(page.pageSize)
+        .all(),
+      records.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
-    return { items: rows.map(toRecordRow), total };
+    return { items: rows.map(toRecordRow), total: counted.n };
   }
 
   async listByDay(userId: string, occurredAt: Date): Promise<RecordRow[]> {
-    const rows = await this.db.userRecord.findMany({
-      where: { userId, occurredAt, ...nonDeleted },
-      include: recordWithAttachments,
-      orderBy: [
-        { occurredTime: { sort: 'desc', nulls: 'last' } },
-        { createdAt: 'desc' },
-      ],
-    });
+    const rows = await this.orm.UserRecord.where({
+      userId,
+      occurredAt: dateOnlyToDb(occurredAt),
+      deletedAt: null,
+    })
+      .include('attachments', (attachments) =>
+        attachments.orderBy((attachment) => attachment.createdAt.asc()),
+      )
+      .orderBy([
+        (row) => row.occurredTime.desc({ nulls: 'last' }),
+        (row) => row.createdAt.desc(),
+      ])
+      .all();
     return rows.map(toRecordRow);
   }
 
   async findById(id: string): Promise<RecordRow | null> {
-    const row = await this.db.userRecord.findFirst({
-      where: { id, ...nonDeleted },
-      include: recordWithAttachments,
-    });
+    const row = await this.orm.UserRecord.where({ id, deletedAt: null })
+      .include('attachments', (attachments) =>
+        attachments.orderBy((attachment) => attachment.createdAt.asc()),
+      )
+      .first();
     return row == null ? null : toRecordRow(row);
   }
 
@@ -128,24 +280,18 @@ export class PrismaRecords implements Records {
     from: Date,
     to: Date,
   ): Promise<RecordTrendSourceRow[]> {
-    const rows = await this.db.userRecord.findMany({
-      where: {
-        userId,
-        ...nonDeleted,
-        occurredAt: { gte: from, lte: to },
-      },
-      select: {
-        kind: true,
-        occurredAt: true,
-        value: true,
-        unit: true,
-        payload: true,
-      },
-      orderBy: [{ occurredAt: 'asc' }, { createdAt: 'asc' }],
-    });
+    const rows = await this.orm.UserRecord.where({
+      userId,
+      deletedAt: null,
+    })
+      .where((row) => row.occurredAt.gte(dateOnlyToDb(from)))
+      .where((row) => row.occurredAt.lte(dateOnlyToDb(to)))
+      .select('kind', 'occurredAt', 'value', 'unit', 'payload')
+      .orderBy([(row) => row.occurredAt.asc(), (row) => row.createdAt.asc()])
+      .all();
     return rows.map((row) => ({
       kind: asDailyRecordKind(row.kind) ?? 'note',
-      occurredAt: row.occurredAt,
+      occurredAt: dateOnlyFromDb(row.occurredAt),
       value: row.value,
       unit: row.unit,
       payload: row.payload,
@@ -153,10 +299,9 @@ export class PrismaRecords implements Records {
   }
 
   async findOwnership(id: string): Promise<RecordOwnershipRow | null> {
-    const row = await this.db.userRecord.findFirst({
-      where: { id, ...nonDeleted },
-      select: { userId: true, kind: true, payload: true, occurredAt: true },
-    });
+    const row = await this.orm.UserRecord.where({ id, deletedAt: null })
+      .select('userId', 'kind', 'payload', 'occurredAt')
+      .first();
     if (row == null) {
       return null;
     }
@@ -164,25 +309,38 @@ export class PrismaRecords implements Records {
       userId: row.userId,
       kind: toDbKind(row.kind),
       payload: row.payload,
-      occurredAt: row.occurredAt,
+      occurredAt: dateOnlyFromDb(row.occurredAt),
     };
   }
 
   async insert(values: RecordWriteValues): Promise<RecordRow> {
-    const row = await this.db.userRecord.create({
-      data: values as Prisma.UserRecordUncheckedCreateInput,
-      include: recordWithAttachments,
+    const created = await this.orm.UserRecord.create({
+      ...requireCreateFields(values),
+      ...toRecordPatch(values),
     });
-    return toRecordRow(row);
+    const row = await this.readRow(created.id);
+    if (row == null) {
+      missingRow();
+    }
+    return row;
   }
 
   async update(id: string, values: RecordWriteValues): Promise<RecordRow> {
-    const row = await this.db.userRecord.update({
-      where: { id },
-      data: values,
-      include: recordWithAttachments,
-    });
-    return toRecordRow(row);
+    const patch = toRecordPatch(values);
+    if (Object.keys(patch).length === 0) {
+      const existing = await this.readRow(id);
+      if (existing == null) missingRow();
+      return existing;
+    }
+    const updated = await this.orm.UserRecord.where({ id }).updateFirst(patch);
+    if (updated == null) {
+      missingRow();
+    }
+    const row = await this.readRow(id);
+    if (row == null) {
+      missingRow();
+    }
+    return row;
   }
 
   async replaceAttachments(
@@ -190,18 +348,39 @@ export class PrismaRecords implements Records {
     recordId: string,
     attachments: AttachmentWriteValues[],
   ): Promise<void> {
-    await this.db.userRecordAttachment.deleteMany({
-      where: { userId, recordId },
-    });
+    await this.orm.UserRecordAttachment.where({
+      userId,
+      recordId,
+    }).deleteAndCount();
     if (attachments.length === 0) {
       return;
     }
-    await this.db.userRecordAttachment.createMany({
-      data: attachments.map((attachment) => ({
-        ...attachment,
-        kind: toDbAttachmentKind(attachment.kind),
-      })),
-    });
+    await this.orm.UserRecordAttachment.createAll(
+      attachments.map((attachment) => {
+        if (!isRecordAttachmentKind(attachment.kind)) {
+          throw new DomainFailureException(
+            createDomainFailure({
+              kind: 'validation',
+              code: 'VALIDATION_FAILED',
+            }),
+          );
+        }
+        return {
+          userId: attachment.userId,
+          recordId: attachment.recordId,
+          kind: attachment.kind,
+          objectKey: attachment.objectKey,
+          bucket: attachment.bucket,
+          provider: attachment.provider,
+          fileName: attachment.fileName,
+          contentType: attachment.contentType,
+          sizeBytes: attachment.sizeBytes,
+          width: attachment.width,
+          height: attachment.height,
+          publicUrl: attachment.publicUrl,
+        };
+      }),
+    );
   }
 
   /**
@@ -209,10 +388,10 @@ export class PrismaRecords implements Records {
    * 调用方按成功处理即可——目标状态已经成立。
    */
   async softDelete(id: string, deletedAt: Date): Promise<boolean> {
-    const { count } = await this.db.userRecord.updateMany({
-      where: { id, ...nonDeleted },
-      data: { deletedAt },
-    });
+    const count = await this.orm.UserRecord.where({
+      id,
+      deletedAt: null,
+    }).updateAndCount({ deletedAt });
     return count > 0;
   }
 
@@ -226,7 +405,7 @@ export class PrismaRecords implements Records {
       );
     }
 
-    return this.prisma.$transaction((tx) =>
+    return this.prisma.db.transaction((tx) =>
       PrismaRecords.transactionAls.run(true, () =>
         fn(new PrismaRecords(this.prisma, tx)),
       ),
