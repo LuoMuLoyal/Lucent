@@ -1,4 +1,4 @@
-import { EventKind, RecordKind } from '#generated/prisma/client.js';
+import { EventKind, RecordKind } from '../../../../prisma/contract-types.js';
 import { AnalysisEventConsumerService } from './event-consumer.js';
 import type { DomainEventJobData } from '../../../../common/index.js';
 import type { AnalysisMaterialization } from '../../application/ports/materialization.js';

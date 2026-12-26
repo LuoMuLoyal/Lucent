@@ -8,7 +8,7 @@ import {
 import { BullmqQueueFactory } from '../../../../common/queue/queue.factory.js';
 import { QUEUE_NAMES } from '../../../../common/queue/queue-names.js';
 import { TRIGGER_DIMENSIONS } from '../../domain/analysis/trigger-gate.js';
-import { RecordKind, EventKind } from '#generated/prisma/client.js';
+import { RecordKind, EventKind } from '../../../../prisma/contract-types.js';
 import {
   ANALYSIS_MATERIALIZATION,
   type AnalysisMaterialization,

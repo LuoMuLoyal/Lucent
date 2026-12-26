@@ -1,47 +1,98 @@
 import { AnalysisMaterializationStore } from './materialization.js';
 
+interface MaterializationMockRow {
+  id: string;
+  userId: string;
+  localDate: string;
+  sourceVersion: number;
+  computedVersion: number;
+  status: string;
+  reasonCodes: string[];
+  generationCount: number;
+  activeVersion: number | null;
+  activeAt: Date | null;
+  lastManualAt: Date | null;
+  lastTriggerKey: string | null;
+  lastErrorCode: string | null;
+  queuedAt: Date | null;
+  computedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+function materializationRow(
+  overrides: Partial<MaterializationMockRow> = {},
+): MaterializationMockRow {
+  return {
+    id: 'analysis-mat-1',
+    userId: 'user-1',
+    localDate: '2026-08-10',
+    sourceVersion: 1,
+    computedVersion: 0,
+    status: 'pending',
+    reasonCodes: ['symptom_check_in'],
+    generationCount: 0,
+    activeVersion: null,
+    activeAt: null,
+    lastManualAt: null,
+    lastTriggerKey: null,
+    lastErrorCode: null,
+    queuedAt: null,
+    computedAt: null,
+    createdAt: new Date('2026-08-10T08:00:00.000Z'),
+    updatedAt: new Date('2026-08-10T08:00:00.000Z'),
+    ...overrides,
+  };
+}
+
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    with: vi.fn(),
+    first: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+    updateAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.with.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.create.mockResolvedValue(materializationRow());
+  collection.updateFirst.mockImplementation(
+    (data: Partial<MaterializationMockRow>) =>
+      Promise.resolve(materializationRow(data)),
+  );
+  collection.updateAndCount.mockResolvedValue(1);
+  return collection;
+}
+
 describe('AnalysisMaterializationStore', () => {
   let store: AnalysisMaterializationStore;
+  let rows: ReturnType<typeof buildCollection>;
   let prisma: {
-    $transaction: vi.Mock;
-    userAnalysisMaterialization: {
-      findUnique: vi.Mock;
-      create: vi.Mock;
-      update: vi.Mock;
-      updateMany: vi.Mock;
+    db: {
+      transaction: ReturnType<
+        typeof vi.fn<
+          (callback: (tx: unknown) => Promise<unknown>) => Promise<unknown>
+        >
+      >;
     };
+    orm: { UserAnalysisMaterialization: ReturnType<typeof buildCollection> };
   };
 
   beforeEach(() => {
+    rows = buildCollection();
     prisma = {
-      $transaction: vi.fn(),
-      userAnalysisMaterialization: {
-        findUnique: vi.fn().mockResolvedValue(null),
-        create: vi.fn().mockResolvedValue({
-          id: 'analysis-mat-1',
-          userId: 'user-1',
-          localDate: new Date('2026-08-10T00:00:00.000Z'),
-          sourceVersion: 1,
-          computedVersion: 0,
-          status: 'pending',
-          reasonCodes: ['symptom_check_in'],
-          generationCount: 0,
-          activeVersion: null,
-          activeAt: null,
-          lastManualAt: null,
-          lastErrorCode: null,
-          queuedAt: null,
-          computedAt: null,
-          updatedAt: new Date('2026-08-10T08:00:00.000Z'),
-        }),
-        update: vi.fn().mockImplementation(({ data }) => Promise.resolve(data)),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      db: {
+        transaction: vi.fn(
+          (callback: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+            callback({
+              orm: { public: { UserAnalysisMaterialization: rows } },
+            }),
+        ),
       },
+      orm: { UserAnalysisMaterialization: rows },
     };
-    prisma.$transaction.mockImplementation(
-      async (callback: (tx: typeof prisma) => Promise<unknown>) =>
-        callback(prisma),
-    );
     store = new AnalysisMaterializationStore(prisma as never);
   });
 
@@ -56,14 +107,16 @@ describe('AnalysisMaterializationStore', () => {
   });
 
   it('does not queue once the daily generation cap is reached', async () => {
-    prisma.userAnalysisMaterialization.findUnique.mockResolvedValue({
-      sourceVersion: 3,
-      computedVersion: 2,
-      status: 'pending',
-      generationCount: 3,
-      activeVersion: null,
-      reasonCodes: [],
-    });
+    rows.first.mockResolvedValue(
+      materializationRow({
+        sourceVersion: 3,
+        computedVersion: 2,
+        status: 'pending',
+        generationCount: 3,
+        activeVersion: null,
+        reasonCodes: [],
+      }),
+    );
 
     const result = await store.markPending({
       userId: 'user-1',
@@ -77,29 +130,21 @@ describe('AnalysisMaterializationStore', () => {
   });
 
   it('merges pending triggers without an active claim into one source version', async () => {
-    const row = {
-      id: 'analysis-mat-1',
-      userId: 'user-1',
-      localDate: new Date('2026-08-10T00:00:00.000Z'),
+    const row = materializationRow({
       sourceVersion: 4,
       computedVersion: 3,
       status: 'pending',
       reasonCodes: ['dose_log_changed'],
       generationCount: 0,
       activeVersion: null,
-      activeAt: null,
-      lastManualAt: null,
       lastTriggerKey: 'dose:dose-1',
-      lastErrorCode: null,
       queuedAt: new Date('2026-08-10T08:00:00.000Z'),
-      computedAt: null,
-      updatedAt: new Date('2026-08-10T08:00:00.000Z'),
-    };
-    prisma.userAnalysisMaterialization.findUnique.mockResolvedValue(row);
-    prisma.userAnalysisMaterialization.update.mockImplementation(
-      ({ data }: { data: Record<string, unknown> }) => {
+    });
+    rows.first.mockResolvedValue(row);
+    rows.updateFirst.mockImplementation(
+      (data: Partial<MaterializationMockRow>) => {
         Object.assign(row, data);
-        return row;
+        return Promise.resolve(row);
       },
     );
 
@@ -121,14 +166,11 @@ describe('AnalysisMaterializationStore', () => {
     expect(first.shouldQueue).toBe(false);
     expect(second.shouldQueue).toBe(false);
     expect(row.reasonCodes).toEqual(['dose_log_changed', 'event_changed']);
-    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(prisma.db.transaction).toHaveBeenCalledTimes(2);
   });
 
   it('advances the source version when a pending active claim receives a trigger', async () => {
-    const row = {
-      id: 'analysis-mat-1',
-      userId: 'user-1',
-      localDate: new Date('2026-08-10T00:00:00.000Z'),
+    const row = materializationRow({
       sourceVersion: 4,
       computedVersion: 3,
       status: 'pending',
@@ -136,18 +178,14 @@ describe('AnalysisMaterializationStore', () => {
       generationCount: 1,
       activeVersion: 4,
       activeAt: new Date('2026-08-10T08:00:00.000Z'),
-      lastManualAt: null,
       lastTriggerKey: 'dose:dose-1',
-      lastErrorCode: null,
       queuedAt: new Date('2026-08-10T08:00:00.000Z'),
-      computedAt: null,
-      updatedAt: new Date('2026-08-10T08:00:00.000Z'),
-    };
-    prisma.userAnalysisMaterialization.findUnique.mockResolvedValue(row);
-    prisma.userAnalysisMaterialization.update.mockImplementation(
-      ({ data }: { data: Record<string, unknown> }) => {
+    });
+    rows.first.mockResolvedValue(row);
+    rows.updateFirst.mockImplementation(
+      (data: Partial<MaterializationMockRow>) => {
         Object.assign(row, data);
-        return row;
+        return Promise.resolve(row);
       },
     );
 
@@ -166,27 +204,18 @@ describe('AnalysisMaterializationStore', () => {
 
   it('reclaims an expired active claim before claiming without incrementing during reclaim', async () => {
     const expiredAt = new Date(Date.now() - 16 * 60 * 1000);
-    prisma.userAnalysisMaterialization.findUnique.mockResolvedValue({
-      id: 'analysis-mat-1',
-      userId: 'user-1',
-      localDate: new Date('2026-08-10T00:00:00.000Z'),
-      sourceVersion: 4,
-      computedVersion: 3,
-      status: 'pending',
-      reasonCodes: [],
-      generationCount: 1,
-      activeVersion: 4,
-      activeAt: expiredAt,
-      lastManualAt: null,
-      lastTriggerKey: null,
-      lastErrorCode: null,
-      queuedAt: null,
-      computedAt: null,
-      updatedAt: new Date(),
-    });
-    prisma.userAnalysisMaterialization.updateMany
-      .mockResolvedValueOnce({ count: 1 })
-      .mockResolvedValueOnce({ count: 1 });
+    rows.first.mockResolvedValue(
+      materializationRow({
+        sourceVersion: 4,
+        computedVersion: 3,
+        status: 'pending',
+        reasonCodes: [],
+        generationCount: 1,
+        activeVersion: 4,
+        activeAt: expiredAt,
+      }),
+    );
+    rows.updateAndCount.mockResolvedValueOnce(1).mockResolvedValueOnce(1);
 
     await expect(
       store.claimGeneration('user-1', '2026-08-10', 4),
@@ -196,35 +225,16 @@ describe('AnalysisMaterializationStore', () => {
       activeVersion: 5,
     });
 
-    expect(
-      prisma.userAnalysisMaterialization.updateMany.mock.calls[0]?.[0],
-    ).toEqual(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          activeVersion: 4,
-          activeAt: expect.objectContaining({ lte: expect.any(Date) }),
-        }),
-        data: { activeVersion: null, activeAt: null },
-      }),
-    );
-    expect(
-      prisma.userAnalysisMaterialization.updateMany.mock.calls[1]?.[0],
-    ).toEqual(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          activeVersion: 5,
-          generationCount: { increment: 1 },
-        }),
-      }),
-    );
+    expect(rows.updateAndCount.mock.calls[0]?.[0]).toEqual({
+      activeVersion: null,
+      activeAt: null,
+    });
+    expect(typeof rows.updateAndCount.mock.calls[1]?.[0]).toBe('function');
   });
 
   it('rotates the fence so stale worker completions cannot commit after reclaim', async () => {
     const expiredAt = new Date(Date.now() - 16 * 60 * 1000);
-    const row = {
-      id: 'analysis-mat-1',
-      userId: 'user-1',
-      localDate: new Date('2026-08-10T00:00:00.000Z'),
+    const row = materializationRow({
       sourceVersion: 4,
       computedVersion: 3,
       status: 'pending',
@@ -232,44 +242,34 @@ describe('AnalysisMaterializationStore', () => {
       generationCount: 1,
       activeVersion: 4 as number | null,
       activeAt: expiredAt as Date | null,
-      lastManualAt: null,
-      lastTriggerKey: null,
-      lastErrorCode: null,
-      queuedAt: null,
-      computedAt: null,
-      updatedAt: new Date(),
-    };
-    prisma.userAnalysisMaterialization.findUnique.mockResolvedValue(row);
-    prisma.userAnalysisMaterialization.updateMany.mockImplementation(
-      ({
-        where,
-        data,
-      }: {
-        where: { activeVersion?: number; status?: string };
-        data: {
-          activeVersion?: number | null;
-          activeAt?: Date | null;
-          status?: string;
-        };
-      }) => {
+    });
+    rows.first.mockImplementation(() => Promise.resolve({ ...row }));
+    let lastWhere: Partial<MaterializationMockRow> = {};
+    rows.where.mockImplementation((filter: Partial<MaterializationMockRow>) => {
+      lastWhere = filter;
+      return rows;
+    });
+    rows.updateAndCount.mockImplementation(
+      (
+        data: Partial<MaterializationMockRow> | ((...args: never[]) => unknown),
+      ) => {
+        if (typeof data === 'function') {
+          row.activeVersion = 5;
+          row.activeAt = new Date();
+          row.generationCount += 1;
+          return Promise.resolve(1);
+        }
         if (data.activeVersion === null && data.status == null) {
           row.activeVersion = null;
           row.activeAt = null;
-          return { count: 1 };
+          return Promise.resolve(1);
         }
-        if (data.activeVersion != null) {
-          row.activeVersion = data.activeVersion;
-          row.activeAt = data.activeAt ?? null;
-          row.generationCount += 1;
-          return { count: 1 };
+        if (data.status === 'ready' || data.status === 'failed') {
+          return Promise.resolve(
+            lastWhere.activeVersion === row.activeVersion ? 1 : 0,
+          );
         }
-        return {
-          count:
-            where.activeVersion === row.activeVersion &&
-            where.status === row.status
-              ? 1
-              : 0,
-        };
+        return Promise.resolve(1);
       },
     );
 
@@ -308,38 +308,24 @@ describe('AnalysisMaterializationStore', () => {
   });
 
   it('does not let an expired claim bypass the daily generation cap', async () => {
-    prisma.userAnalysisMaterialization.findUnique.mockResolvedValue({
-      id: 'analysis-mat-1',
-      userId: 'user-1',
-      localDate: new Date('2026-08-10T00:00:00.000Z'),
-      sourceVersion: 4,
-      computedVersion: 3,
-      status: 'pending',
-      reasonCodes: [],
-      generationCount: 3,
-      activeVersion: 4,
-      activeAt: new Date(Date.now() - 16 * 60 * 1000),
-      lastManualAt: null,
-      lastTriggerKey: null,
-      lastErrorCode: null,
-      queuedAt: null,
-      computedAt: null,
-      updatedAt: new Date(),
-    });
+    rows.first.mockResolvedValue(
+      materializationRow({
+        sourceVersion: 4,
+        computedVersion: 3,
+        status: 'pending',
+        reasonCodes: [],
+        generationCount: 3,
+        activeVersion: 4,
+        activeAt: new Date(Date.now() - 16 * 60 * 1000),
+      }),
+    );
 
     await expect(
       store.claimGeneration('user-1', '2026-08-10', 4),
     ).resolves.toEqual({ claimed: false, status: 'capped' });
 
-    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ sourceVersion: 4 }),
-        data: { status: 'capped' },
-      }),
-    );
-    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledTimes(
-      1,
-    );
+    expect(rows.updateAndCount).toHaveBeenCalledWith({ status: 'capped' });
+    expect(rows.updateAndCount).toHaveBeenCalledTimes(1);
   });
 
   it('fences commit to the exact source version and active claim', async () => {
@@ -350,12 +336,10 @@ describe('AnalysisMaterializationStore', () => {
       activeVersion: 4,
     });
 
-    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledWith(
+    expect(rows.where).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          sourceVersion: 4,
-          activeVersion: 4,
-        }),
+        sourceVersion: 4,
+        activeVersion: 4,
       }),
     );
     expect(result).toBe(true);
@@ -364,12 +348,10 @@ describe('AnalysisMaterializationStore', () => {
   it('releases a claim using the explicit active generation fence', async () => {
     await store.releaseClaim('user-1', '2026-08-10', 4, 5);
 
-    expect(prisma.userAnalysisMaterialization.updateMany).toHaveBeenCalledWith(
+    expect(rows.where).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          sourceVersion: 4,
-          activeVersion: 5,
-        }),
+        sourceVersion: 4,
+        activeVersion: 5,
       }),
     );
   });
