@@ -7,11 +7,17 @@ import { LegalAdminService } from './admin.service.js';
 describe('LegalAdminService', () => {
   function buildService() {
     const rows = {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      update: vi.fn(),
+      select: vi.fn(),
+      where: vi.fn(),
+      orderBy: vi.fn(),
+      first: vi.fn(),
+      all: vi.fn(),
+      updateFirst: vi.fn(),
     };
-    const prisma = { legalDocument: rows } as unknown as PrismaService;
+    for (const method of ['select', 'where', 'orderBy'] as const) {
+      rows[method].mockReturnValue(rows);
+    }
+    const prisma = { orm: { LegalDocument: rows } } as unknown as PrismaService;
     const audit = { log: vi.fn().mockReturnValue(okAsync(undefined)) };
     const invalidateDocumentCache = vi.fn().mockResolvedValue(undefined);
     const documents = { invalidateDocumentCache };
@@ -25,7 +31,7 @@ describe('LegalAdminService', () => {
 
   it('serializes list timestamps as ISO strings', async () => {
     const { service, rows } = buildService();
-    rows.findMany.mockResolvedValue([
+    rows.all.mockResolvedValue([
       {
         docType: 'terms',
         titleZh: '服务条款',
@@ -66,8 +72,8 @@ describe('LegalAdminService', () => {
       isActive: true,
       updatedAt: new Date('2026-10-02T00:00:00.000Z'),
     };
-    rows.findUnique.mockResolvedValue(before);
-    rows.update.mockResolvedValue(after);
+    rows.first.mockResolvedValue(before);
+    rows.updateFirst.mockResolvedValue(after);
 
     await expect(
       service.update('actor-1', 'terms', { titleZh: '新标题' }),
@@ -93,10 +99,10 @@ describe('LegalAdminService', () => {
 
   it('returns null without writing audit records when the document is unknown', async () => {
     const { service, rows, audit } = buildService();
-    rows.findUnique.mockResolvedValue(null);
+    rows.first.mockResolvedValue(null);
 
     await expect(service.update('actor-1', 'missing', {})).resolves.toBeNull();
     expect(audit.log).not.toHaveBeenCalled();
-    expect(rows.update).not.toHaveBeenCalled();
+    expect(rows.updateFirst).not.toHaveBeenCalled();
   });
 });
