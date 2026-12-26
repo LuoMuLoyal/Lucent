@@ -1,4 +1,4 @@
-import { ProductEventLogName } from '#generated/prisma/client.js';
+import { ProductEventLogName } from '../../../../prisma/contract-types.js';
 import type { ProductEventLog } from '../ports/product-event.js';
 import type {
   ResultAsync,

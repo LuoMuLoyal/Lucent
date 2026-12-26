@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ProductEventLogName } from '#generated/prisma/client.js';
+import { ProductEventLogName } from '../../../../prisma/contract-types.js';
 import { now } from '../../../../common/index.js';
 import {
   createDomainFailure,

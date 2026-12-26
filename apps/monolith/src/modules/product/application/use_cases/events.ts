@@ -6,7 +6,7 @@ import {
   type ProductEventLogResult,
   type ProductEventLogSurface,
   UserDevicePlatform,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import { now } from '../../../../common/index.js';
 import {
   createDomainFailure,
