@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
+import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type {
+  ChannelBinding,
+  ChannelPairingCode,
+} from '../../../../prisma/contract-types.js';
 import type {
   ChannelBindingState,
   ChannelPairingCodeState,
@@ -17,19 +25,20 @@ export class PrismaBindings extends BindingRepository {
     channel: string,
     platformUserId: string,
   ): Promise<ChannelBindingState | null> {
-    const row = await this.prisma.channelBinding.findUnique({
-      where: {
-        channel_platformUserId: { channel, platformUserId },
-      },
-    });
+    const row = await this.prisma.orm.ChannelBinding.where({
+      channel,
+      platformUserId,
+    }).first();
     return row == null ? null : toBinding(row);
   }
 
   async findByUser(userId: string): Promise<ChannelBindingState[]> {
-    const rows = await this.prisma.channelBinding.findMany({
-      where: { userId },
-      orderBy: [{ channel: 'asc' }, { createdAt: 'asc' }],
-    });
+    const rows = await this.prisma.orm.ChannelBinding.where({ userId })
+      .orderBy([
+        (binding) => binding.channel.asc(),
+        (binding) => binding.createdAt.asc(),
+      ])
+      .all();
     return rows.map(toBinding);
   }
 
@@ -37,9 +46,10 @@ export class PrismaBindings extends BindingRepository {
     userId: string,
     bindingId: string,
   ): Promise<ChannelBindingState | null> {
-    const row = await this.prisma.channelBinding.findFirst({
-      where: { id: bindingId, userId },
-    });
+    const row = await this.prisma.orm.ChannelBinding.where({
+      id: bindingId,
+      userId,
+    }).first();
     return row == null ? null : toBinding(row);
   }
 
@@ -49,13 +59,11 @@ export class PrismaBindings extends BindingRepository {
     platformUserId: string;
     platformConversationId: string | null;
   }): Promise<ChannelBindingState> {
-    const row = await this.prisma.channelBinding.create({
-      data: {
-        userId: input.userId,
-        channel: input.channel,
-        platformUserId: input.platformUserId,
-        platformConversationId: input.platformConversationId,
-      },
+    const row = await this.prisma.orm.ChannelBinding.create({
+      userId: input.userId,
+      channel: input.channel,
+      platformUserId: input.platformUserId,
+      platformConversationId: input.platformConversationId,
     });
     return toBinding(row);
   }
@@ -65,21 +73,30 @@ export class PrismaBindings extends BindingRepository {
     conversationId: string,
     platformConversationId: string | null,
   ): Promise<ChannelBindingState> {
-    const row = await this.prisma.channelBinding.update({
-      where: { id: bindingId },
-      data: {
-        conversationId,
-        ...(platformConversationId != null ? { platformConversationId } : {}),
-      },
+    const row = await this.prisma.orm.ChannelBinding.where({
+      id: bindingId,
+    }).updateFirst({
+      conversationId,
+      ...(platformConversationId != null ? { platformConversationId } : {}),
     });
+    if (row == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'not_found',
+          code: 'RESOURCE_NOT_FOUND',
+          detail: 'Channel binding not found',
+        }),
+      );
+    }
     return toBinding(row);
   }
 
   async delete(userId: string, bindingId: string): Promise<boolean> {
-    const result = await this.prisma.channelBinding.deleteMany({
-      where: { id: bindingId, userId },
-    });
-    return result.count > 0;
+    const count = await this.prisma.orm.ChannelBinding.where({
+      id: bindingId,
+      userId,
+    }).deleteAndCount();
+    return count > 0;
   }
 
   async createPairingCode(input: {
@@ -88,13 +105,11 @@ export class PrismaBindings extends BindingRepository {
     code: string;
     expiresAt: Date;
   }): Promise<ChannelPairingCodeState> {
-    const row = await this.prisma.channelPairingCode.create({
-      data: {
-        userId: input.userId,
-        channel: input.channel,
-        code: input.code,
-        expiresAt: input.expiresAt,
-      },
+    const row = await this.prisma.orm.ChannelPairingCode.create({
+      userId: input.userId,
+      channel: input.channel,
+      code: input.code,
+      expiresAt: input.expiresAt,
     });
     return toPairing(row);
   }
@@ -102,9 +117,9 @@ export class PrismaBindings extends BindingRepository {
   async findUsablePairingCode(
     code: string,
   ): Promise<ChannelPairingCodeState | null> {
-    const row = await this.prisma.channelPairingCode.findUnique({
-      where: { code },
-    });
+    const row = await this.prisma.orm.ChannelPairingCode.where({
+      code,
+    }).first();
     if (row == null) return null;
     if (row.usedAt != null) return null;
     if (row.expiresAt.getTime() <= Date.now()) return null;
@@ -112,23 +127,13 @@ export class PrismaBindings extends BindingRepository {
   }
 
   async markPairingUsed(id: string, usedAt: Date): Promise<void> {
-    await this.prisma.channelPairingCode.update({
-      where: { id },
-      data: { usedAt },
+    await this.prisma.orm.ChannelPairingCode.where({ id }).updateFirst({
+      usedAt,
     });
   }
 }
 
-function toBinding(row: {
-  id: string;
-  userId: string;
-  channel: string;
-  platformUserId: string;
-  platformConversationId: string | null;
-  conversationId: string | null;
-  enabled: boolean;
-  updatedAt: Date;
-}): ChannelBindingState {
+function toBinding(row: ChannelBinding): ChannelBindingState {
   return {
     id: row.id,
     userId: row.userId,
@@ -141,14 +146,7 @@ function toBinding(row: {
   };
 }
 
-function toPairing(row: {
-  id: string;
-  userId: string;
-  channel: string;
-  code: string;
-  expiresAt: Date;
-  usedAt: Date | null;
-}): ChannelPairingCodeState {
+function toPairing(row: ChannelPairingCode): ChannelPairingCodeState {
   return {
     id: row.id,
     userId: row.userId,
