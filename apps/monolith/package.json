@@ -54,6 +54,7 @@
     "db:migrate:dev": "pnpm prisma:build && cross-env NODE_ENV=development pnpm exec prisma db migrate",
     "db:migrate:test": "pnpm prisma:build && cross-env NODE_ENV=test pnpm exec prisma db migrate",
     "db:migrate": "pnpm prisma:emit && pnpm db:migrate:dev && pnpm db:migrate:test",
+    "db:adopt": "node scripts/prisma/adopt-existing.ts",
     "db:migrate:all": "pnpm db:migrate",
     "dev:stack": "node scripts/dev/up-local-stack.ts",
     "dev:stack:up": "pnpm dev:stack",

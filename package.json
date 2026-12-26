@@ -29,6 +29,7 @@
     "prisma:generate": "pnpm --filter monolith prisma:generate",
     "db:migrate": "pnpm --filter monolith db:migrate",
     "db:migrate:all": "pnpm --filter monolith db:migrate:all",
+    "db:adopt": "pnpm --filter monolith db:adopt",
     "openapi:export": "pnpm --filter monolith openapi:export",
     "export:openapi": "pnpm --filter monolith export:openapi",
     "export:capabilities": "pnpm --filter monolith export:capabilities",
