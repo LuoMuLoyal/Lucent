@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { AdminRole, UserStatus } from '#generated/prisma/client.js';
+import { AdminRole, UserStatus } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -40,27 +40,23 @@ describe('Admin management API (e2e)', () => {
   let rbacUser: TestUser;
 
   async function seedSession(userId: string): Promise<string> {
-    const session = await ctx.prisma.userSession.create({
-      data: {
+    const session = await ctx.prisma.orm.UserSession.create({
         familyId: randomUUID(),
         userId,
         refreshTokenHash: randomUUID(),
         expiresAt: new Date(Date.now() + 7 * DAY_MS),
         lastUsedAt: new Date(),
-      },
-    });
+      });
     return session.id;
   }
 
   async function seedShare(userId: string): Promise<string> {
-    const share = await ctx.prisma.userClinicSummaryShare.create({
-      data: {
+    const share = await ctx.prisma.orm.UserClinicSummaryShare.create({
         userId,
         tokenHash: randomUUID(),
         selectedFields: ['event_overview'],
         expiresAt: new Date(Date.now() + 7 * DAY_MS),
-      },
-    });
+      });
     return share.id;
   }
 
@@ -79,9 +75,7 @@ describe('Admin management API (e2e)', () => {
     await cleanupDatabase(ctx.prisma);
 
     opsAdmin = await createTestUser(ctx.prisma, uniqueEmail('ops'), 'OpsAdmin');
-    await ctx.prisma.adminUser.create({
-      data: { userId: opsAdmin.id, role: AdminRole.ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: opsAdmin.id, role: AdminRole.ADMIN });
     opsToken = await adminTokenFor(opsAdmin);
 
     superAdmin = await createTestUser(
@@ -89,15 +83,11 @@ describe('Admin management API (e2e)', () => {
       uniqueEmail('super'),
       'SuperAdmin',
     );
-    await ctx.prisma.adminUser.create({
-      data: { userId: superAdmin.id, role: AdminRole.SUPER_ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: superAdmin.id, role: AdminRole.SUPER_ADMIN });
     superToken = await adminTokenFor(superAdmin);
 
     editor = await createTestUser(ctx.prisma, uniqueEmail('editor'), 'Editor');
-    await ctx.prisma.adminUser.create({
-      data: { userId: editor.id, role: AdminRole.EDITOR },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: editor.id, role: AdminRole.EDITOR });
     editorToken = await adminTokenFor(editor);
 
     outsider = await createTestUser(
@@ -175,23 +165,16 @@ describe('Admin management API (e2e)', () => {
         status: UserStatus.suspended,
       });
 
-      const row = await ctx.prisma.user.findUnique({
-        where: { id: targetUser.id },
-        select: { status: true },
-      });
+      const row = await ctx.prisma.orm.User.where({ id: targetUser.id }).select('status').first();
       expect(row?.status).toBe(UserStatus.suspended);
 
-      const session = await ctx.prisma.userSession.findUnique({
-        where: { id: sessionId },
-      });
+      const session = await ctx.prisma.orm.UserSession.where({ id: sessionId }).first();
       expect(session).toBeNull();
 
-      const statusAudit = await ctx.prisma.auditLog.findFirst({
-        where: {
+      const statusAudit = await ctx.prisma.orm.AuditLog.where({
           action: 'admin.users.status.update',
           resourceId: targetUser.id,
-        },
-      });
+        }).first();
       expect(statusAudit).not.toBeNull();
       expect(statusAudit?.userId).toBe(opsAdmin.id);
     });
@@ -223,10 +206,7 @@ describe('Admin management API (e2e)', () => {
         .set('Authorization', bearer(opsToken))
         .expect(204);
 
-      const row = await ctx.prisma.user.findUnique({
-        where: { id: deletableUser.id },
-        select: { status: true, deletedAt: true },
-      });
+      const row = await ctx.prisma.orm.User.where({ id: deletableUser.id }).select('status', 'deletedAt').first();
       expect(row?.status).toBe(UserStatus.deleted);
       expect(row?.deletedAt).not.toBeNull();
 
@@ -257,10 +237,7 @@ describe('Admin management API (e2e)', () => {
         .set('Authorization', bearer(opsToken))
         .expect(204);
 
-      const session = await ctx.prisma.userSession.findUnique({
-        where: { id: sessionId },
-        select: { revokedAt: true },
-      });
+      const session = await ctx.prisma.orm.UserSession.where({ id: sessionId }).select('revokedAt').first();
       expect(session?.revokedAt).not.toBeNull();
     });
   });
@@ -283,10 +260,7 @@ describe('Admin management API (e2e)', () => {
         .set('Authorization', bearer(opsToken))
         .expect(204);
 
-      const share = await ctx.prisma.userClinicSummaryShare.findUnique({
-        where: { id: shareId },
-        select: { revokedAt: true },
-      });
+      const share = await ctx.prisma.orm.UserClinicSummaryShare.where({ id: shareId }).select('revokedAt').first();
       expect(share?.revokedAt).not.toBeNull();
 
       await request(app.getHttpServer())
@@ -331,9 +305,7 @@ describe('Admin management API (e2e)', () => {
         role: AdminRole.ADMIN,
       });
 
-      const audit = await ctx.prisma.auditLog.findFirst({
-        where: { action: 'admin.admins.role.set', resourceId: rbacUser.id },
-      });
+      const audit = await ctx.prisma.orm.AuditLog.where({ action: 'admin.admins.role.set', resourceId: rbacUser.id }).first();
       expect(audit?.userId).toBe(superAdmin.id);
     });
 
@@ -343,9 +315,7 @@ describe('Admin management API (e2e)', () => {
         .set('Authorization', bearer(superToken))
         .expect(204);
 
-      const grant = await ctx.prisma.adminUser.findUnique({
-        where: { userId: rbacUser.id },
-      });
+      const grant = await ctx.prisma.orm.AdminUser.where({ userId: rbacUser.id }).first();
       expect(grant).toBeNull();
     });
 

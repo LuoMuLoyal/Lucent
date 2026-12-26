@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../src/prisma/contract-types.js';
 
 import {
   createTestApp,
@@ -41,9 +41,7 @@ describe('Admin queue panel (e2e)', () => {
     await cleanupDatabase(ctx.prisma);
 
     admin = await createTestUser(ctx.prisma, undefined, 'QueuePanelAdmin');
-    await ctx.prisma.adminUser.create({
-      data: { userId: admin.id, role: AdminRole.SUPER_ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: admin.id, role: AdminRole.SUPER_ADMIN });
     adminToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,
@@ -61,7 +59,7 @@ describe('Admin queue panel (e2e)', () => {
   });
 
   afterAll(async () => {
-    await ctx.prisma.auditLog.deleteMany({ where: { userId: admin.id } });
+    await ctx.prisma.orm.AuditLog.where({ userId: admin.id }).deleteAndCount();
     await cleanupDatabase(ctx.prisma);
     await Promise.race([
       app.close(),
@@ -153,14 +151,11 @@ async function waitForAuditEntry(
 ): Promise<AuditLogRow> {
   const deadline = Date.now() + AUDIT_POLL_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const row = await ctx.prisma.auditLog.findFirst({
-      where: {
+    const row = await ctx.prisma.orm.AuditLog.where({
         userId,
         action,
         ...(resourceId === undefined ? {} : { resourceId }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+      }).first();
     if (row !== null) {
       return row;
     }
