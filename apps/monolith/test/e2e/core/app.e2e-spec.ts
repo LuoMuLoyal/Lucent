@@ -29,7 +29,12 @@ import { setupApp } from '../../../src/setup-app.js';
 
 describe('Lucent API (e2e)', () => {
   let app: NestFastifyApplication;
-  let prisma: { $queryRaw: vi.Mock; $queryRawUnsafe: vi.Mock };
+  let prisma: {
+    db: {
+      raw: { sql: ReturnType<typeof vi.fn> };
+      query: ReturnType<typeof vi.fn>;
+    };
+  };
   let cache: {
     set: vi.Mock;
     get: vi.Mock;
@@ -37,10 +42,16 @@ describe('Lucent API (e2e)', () => {
   };
 
   beforeAll(async () => {
-    const rawOk = vi.fn().mockResolvedValue([{ '?column?': 1 }]);
+    const rawOk = vi.fn().mockResolvedValue([{ ok: 1 }]);
+    const chain = {
+      returnsRow: () => chain,
+      build: () => ({}),
+    };
     prisma = {
-      $queryRaw: rawOk,
-      $queryRawUnsafe: rawOk,
+      db: {
+        raw: { sql: vi.fn(() => chain) },
+        query: rawOk,
+      },
     };
     cache = {
       set: vi.fn(),
@@ -126,12 +137,9 @@ describe('Lucent API (e2e)', () => {
 
   // Reset prisma mock to "ok" before each test
   beforeEach(() => {
-    const rawOk = vi.fn().mockResolvedValue([{ '?column?': 1 }]);
-    prisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
-    prisma.$queryRawUnsafe.mockResolvedValue([{ '?column?': 1 }]);
-    // Re-assign the mock function to ensure clean state
-    prisma.$queryRaw = rawOk;
-    prisma.$queryRawUnsafe = rawOk;
+    const rawOk = vi.fn().mockResolvedValue([{ ok: 1 }]);
+    prisma.db.query.mockResolvedValue([{ ok: 1 }]);
+    prisma.db.query = rawOk;
   });
 
   it('/api/v1/health/ready (GET) reports all critical dependencies up', () => {
@@ -165,7 +173,7 @@ describe('Lucent API (e2e)', () => {
   });
 
   it('/api/v1/health/ready (GET) returns 503 when a critical dependency is down', () => {
-    prisma.$queryRaw.mockRejectedValue(new Error('db down'));
+    prisma.db.query.mockRejectedValue(new Error('db down'));
 
     return request(app.getHttpServer())
       .get('/api/v1/health/ready')
@@ -196,7 +204,7 @@ describe('Lucent API (e2e)', () => {
   });
 
   it('/api/v1/health/live (GET) always returns 200 even when DB is down', () => {
-    prisma.$queryRaw.mockRejectedValue(new Error('db down'));
+    prisma.db.query.mockRejectedValue(new Error('db down'));
 
     return request(app.getHttpServer())
       .get('/api/v1/health/live')
@@ -230,7 +238,7 @@ describe('Lucent API (e2e)', () => {
   });
 
   it('/api/v1/health/deep (GET) returns 503 when a critical dependency is down', () => {
-    prisma.$queryRaw.mockRejectedValue(new Error('db down'));
+    prisma.db.query.mockRejectedValue(new Error('db down'));
 
     return request(app.getHttpServer())
       .get('/api/v1/health/deep')
