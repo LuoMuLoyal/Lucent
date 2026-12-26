@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { all } from '@prisma/orm-postgres/orm-client';
 
 import {
   createTestApp,
@@ -47,7 +48,7 @@ describe('Domain events outbox (e2e)', () => {
    * whatever a previous suite left behind.
    */
   async function clearOutbox(): Promise<void> {
-    await ctx.prisma.domainEvent.deleteMany();
+    await ctx.prisma.orm.DomainEvent.where(all()).deleteAndCount();
   }
 
   beforeAll(async () => {
@@ -172,7 +173,9 @@ describe('Domain events outbox (e2e)', () => {
       // second fact.
       expect(second).toBe(first);
       await expect(
-        ctx.prisma.domainEvent.count({ where: { dedupeKey: input.dedupeKey } }),
+        ctx.prisma.orm.DomainEvent.where({ dedupeKey: input.dedupeKey })
+          .aggregate((agg) => ({ n: agg.count() }))
+          .then((result) => result.n),
       ).resolves.toBe(1);
     });
 
@@ -197,7 +200,9 @@ describe('Domain events outbox (e2e)', () => {
 
       expect(new Set(ids).size).toBe(1);
       await expect(
-        ctx.prisma.domainEvent.count({ where: { dedupeKey: input.dedupeKey } }),
+        ctx.prisma.orm.DomainEvent.where({ dedupeKey: input.dedupeKey })
+          .aggregate((agg) => ({ n: agg.count() }))
+          .then((result) => result.n),
       ).resolves.toBe(1);
     });
 
@@ -216,7 +221,11 @@ describe('Domain events outbox (e2e)', () => {
       await outbox.append({ ...base, dedupeKey: `${userId}:a` });
       await outbox.append({ ...base, dedupeKey: `${userId}:b` });
 
-      await expect(ctx.prisma.domainEvent.count()).resolves.toBe(2);
+      await expect(
+        ctx.prisma.orm.DomainEvent.aggregate((agg) => ({
+          n: agg.count(),
+        })).then((result) => result.n),
+      ).resolves.toBe(2);
     });
   });
 
@@ -243,9 +252,9 @@ describe('Domain events outbox (e2e)', () => {
       ctx = await createTestApp();
       app = ctx.app;
 
-      const survivor = await ctx.prisma.domainEvent.findUnique({
-        where: { id: eventId },
-      });
+      const survivor = await ctx.prisma.orm.DomainEvent.where({
+        id: eventId,
+      }).first();
       expect(survivor).not.toBeNull();
       expect(survivor?.eventName).toBe(SETTINGS_CHANGED);
       // Still claimable: unsettled, and below the retry ceiling. That is the
@@ -254,9 +263,12 @@ describe('Domain events outbox (e2e)', () => {
       expect(survivor?.publishedAt).toBeNull();
       expect(survivor?.attempts).toBe(0);
 
-      const claimable = await ctx.prisma.domainEvent.count({
-        where: { publishedAt: null, attempts: { lt: 5 } },
-      });
+      const claimable = await ctx.prisma.orm.DomainEvent.where((row) =>
+        row.publishedAt.isNull(),
+      )
+        .where((row) => row.attempts.lt(5))
+        .aggregate((agg) => ({ n: agg.count() }))
+        .then((result) => result.n);
       expect(claimable).toBe(1);
     });
   });
@@ -293,9 +305,9 @@ async function waitForRows(
   const deadline = Date.now() + timeoutMs;
   let rows: OutboxRow[] = [];
   while (Date.now() < deadline) {
-    rows = (await ctx.prisma.domainEvent.findMany({
-      orderBy: { occurredAt: 'asc' },
-    })) as OutboxRow[];
+    rows = (await ctx.prisma.orm.DomainEvent.orderBy((row) =>
+      row.occurredAt.asc(),
+    ).all()) as OutboxRow[];
     if (rows.length >= expected()) {
       return rows;
     }
