@@ -1,4 +1,5 @@
 import { Test, type TestingModule } from '@nestjs/testing';
+import { all } from '@prisma/orm-postgres/orm-client';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -10,7 +11,7 @@ import { AppModule } from '../../../src/app.module.js';
 import { setupApp } from '../../../src/setup-app.js';
 import { DailyRecordCandidatesService } from '../../../src/modules/record/index.js';
 import { PrismaService } from '../../../src/prisma/index.js';
-import { RecordKind, UserStatus } from '#generated/prisma/client.js';
+import { RecordKind, UserStatus } from '../../../src/prisma/contract-types.js';
 import { ConfigKey } from '../../../src/config/env/config-keys.enum.js';
 
 const BASE_PATH = '/api/v1/user/record';
@@ -74,23 +75,23 @@ describe('Daily Records API (e2e)', () => {
     configService = app.get(ConfigService);
     candidateService = moduleFixture.get(DailyRecordCandidatesService);
 
-    await prisma.userRecordAttachment.deleteMany();
-    await prisma.userRecord.deleteMany();
-    await prisma.userCurrentMedicine.deleteMany();
-    await prisma.userCondition.deleteMany();
-    await prisma.userAllergy.deleteMany();
-    await prisma.userSession.deleteMany();
-    await prisma.user.deleteMany();
+    await prisma.orm.UserRecordAttachment.where(all()).deleteAndCount();
+    await prisma.orm.UserRecord.where(all()).deleteAndCount();
+    await prisma.orm.UserCurrentMedicine.where(all()).deleteAndCount();
+    await prisma.orm.UserCondition.where(all()).deleteAndCount();
+    await prisma.orm.UserAllergy.where(all()).deleteAndCount();
+    await prisma.orm.UserSession.where(all()).deleteAndCount();
+    await prisma.orm.User.where(all()).deleteAndCount();
   });
 
   afterAll(async () => {
-    await prisma.userRecordAttachment.deleteMany();
-    await prisma.userRecord.deleteMany();
-    await prisma.userCurrentMedicine.deleteMany();
-    await prisma.userCondition.deleteMany();
-    await prisma.userAllergy.deleteMany();
-    await prisma.userSession.deleteMany();
-    await prisma.user.deleteMany();
+    await prisma.orm.UserRecordAttachment.where(all()).deleteAndCount();
+    await prisma.orm.UserRecord.where(all()).deleteAndCount();
+    await prisma.orm.UserCurrentMedicine.where(all()).deleteAndCount();
+    await prisma.orm.UserCondition.where(all()).deleteAndCount();
+    await prisma.orm.UserAllergy.where(all()).deleteAndCount();
+    await prisma.orm.UserSession.where(all()).deleteAndCount();
+    await prisma.orm.User.where(all()).deleteAndCount();
     await app.close();
   });
 
@@ -120,11 +121,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should create and list daily records', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -160,11 +159,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should update a record and clear nullable fields', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -190,19 +187,15 @@ describe('Daily Records API (e2e)', () => {
       .send({ note: null })
       .expect(200);
 
-    const stored = await prisma.userRecord.findUniqueOrThrow({
-      where: { id },
-    });
+    const stored = await prisma.orm.UserRecord.where({ id }).firstOrThrow();
     expect(stored.note).toBeNull();
   });
 
   it('should create, get, and replace record image attachments', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -269,19 +262,17 @@ describe('Daily Records API (e2e)', () => {
       .send({ attachments: [] })
       .expect(200);
 
-    const storedAttachments = await prisma.userRecordAttachment.findMany({
-      where: { recordId: id },
-    });
+    const storedAttachments = await prisma.orm.UserRecordAttachment.where({
+      recordId: id,
+    }).all();
     expect(storedAttachments).toHaveLength(0);
   });
 
   it('should soft-delete a record', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -318,11 +309,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should return summary by kind', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -360,11 +349,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should return 404 for foreign record', async () => {
     const email1 = uniqueEmail();
-    const user1 = await prisma.user.create({
-      data: {
-        email: email1,
-        status: UserStatus.active,
-      },
+    const user1 = await prisma.orm.User.create({
+      email: email1,
+      status: UserStatus.active,
     });
     const token1 = await createAccessToken(
       user1.id,
@@ -380,11 +367,9 @@ describe('Daily Records API (e2e)', () => {
     const id = expectData(createRes.body as { id: string }).id;
 
     const email2 = uniqueEmail();
-    const user2 = await prisma.user.create({
-      data: {
-        email: email2,
-        status: UserStatus.active,
-      },
+    const user2 = await prisma.orm.User.create({
+      email: email2,
+      status: UserStatus.active,
     });
     const token2 = await createAccessToken(
       user2.id,
@@ -402,11 +387,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should create a sleep record with stage intervals and reject invalid stages', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -472,15 +455,17 @@ describe('Daily Records API (e2e)', () => {
   });
 
   it('should return per-kind trend aggregates scoped to the authenticated user', async () => {
-    const user1 = await prisma.user.create({
-      data: { email: uniqueEmail(), status: UserStatus.active },
+    const user1 = await prisma.orm.User.create({
+      email: uniqueEmail(),
+      status: UserStatus.active,
     });
     const token1 = await createAccessToken(
       user1.id,
       expectDefined(user1.email, 'Expected user email'),
     );
-    const user2 = await prisma.user.create({
-      data: { email: uniqueEmail(), status: UserStatus.active },
+    const user2 = await prisma.orm.User.create({
+      email: uniqueEmail(),
+      status: UserStatus.active,
     });
     const token2 = await createAccessToken(
       user2.id,
@@ -626,8 +611,9 @@ describe('Daily Records API (e2e)', () => {
   });
 
   it('rejects unknown trend period and requires auth', async () => {
-    const user = await prisma.user.create({
-      data: { email: uniqueEmail(), status: UserStatus.active },
+    const user = await prisma.orm.User.create({
+      email: uniqueEmail(),
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -652,11 +638,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should return 503 for candidate generation when AI language model is not configured', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -685,11 +669,9 @@ describe('Daily Records API (e2e)', () => {
 
   it('should return generated candidate records', async () => {
     const email = uniqueEmail();
-    const user = await prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       user.id,
@@ -768,11 +750,9 @@ describe('Daily Records API (e2e)', () => {
 
     it('should return 400 or 503 for invalid content type', async () => {
       const email = uniqueEmail();
-      const user = await prisma.user.create({
-        data: {
-          email,
-          status: UserStatus.active,
-        },
+      const user = await prisma.orm.User.create({
+        email,
+        status: UserStatus.active,
       });
       const token = await createAccessToken(
         user.id,
@@ -794,11 +774,9 @@ describe('Daily Records API (e2e)', () => {
 
     it('should return 400 for missing required fields', async () => {
       const email = uniqueEmail();
-      const user = await prisma.user.create({
-        data: {
-          email,
-          status: UserStatus.active,
-        },
+      const user = await prisma.orm.User.create({
+        email,
+        status: UserStatus.active,
       });
       const token = await createAccessToken(
         user.id,
@@ -814,11 +792,9 @@ describe('Daily Records API (e2e)', () => {
 
     it('should create presigned upload URL or return 503 when COS not configured', async () => {
       const email = uniqueEmail();
-      const user = await prisma.user.create({
-        data: {
-          email,
-          status: UserStatus.active,
-        },
+      const user = await prisma.orm.User.create({
+        email,
+        status: UserStatus.active,
       });
       const token = await createAccessToken(
         user.id,
