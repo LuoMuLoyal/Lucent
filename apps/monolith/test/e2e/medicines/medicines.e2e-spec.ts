@@ -1,4 +1,5 @@
 import { Test, type TestingModule } from '@nestjs/testing';
+import { all } from '@prisma/orm-postgres/orm-client';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -11,7 +12,7 @@ import { AppModule } from '../../../src/app.module.js';
 import { setupApp } from '../../../src/setup-app.js';
 import { PrismaService } from '../../../src/prisma/index.js';
 import { ConfigKey } from '../../../src/config/env/config-keys.enum.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../src/prisma/contract-types.js';
 
 interface MedicineSearchItem {
   id: string;
@@ -90,66 +91,66 @@ describe('Medicines API (e2e)', () => {
     jwtService = app.get(JwtService);
     configService = app.get(ConfigService);
 
-    await prisma.medicineSafetyTip.deleteMany();
-    await prisma.drugbankDrugTarget.deleteMany();
-    await prisma.drugbankExternalLink.deleteMany();
+    await prisma.orm.MedicineSafetyTip.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrugTarget.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankExternalLink.where(all()).deleteAndCount();
     // Target sequences hang off UniProt ids rather than a foreign key, so
     // nothing cascades them away — they must be cleared explicitly.
-    await prisma.drugbankTargetSequence.deleteMany();
-    await prisma.drugbankDrugSequence.deleteMany();
-    await prisma.drugbankStructure.deleteMany();
-    await prisma.drugbankTarget.deleteMany();
-    await prisma.drugbankDrug.deleteMany();
-    await prisma.cnMedicineProduct.deleteMany();
-    await prisma.drugSourceImport.deleteMany();
+    await prisma.orm.DrugbankTargetSequence.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrugSequence.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankStructure.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankTarget.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrug.where(all()).deleteAndCount();
+    await prisma.orm.CnMedicineProduct.where(all()).deleteAndCount();
+    await prisma.orm.DrugSourceImport.where(all()).deleteAndCount();
   });
 
   afterAll(async () => {
-    await prisma.medicineSafetyTip.deleteMany();
-    await prisma.drugbankDrugTarget.deleteMany();
-    await prisma.drugbankExternalLink.deleteMany();
+    await prisma.orm.MedicineSafetyTip.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrugTarget.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankExternalLink.where(all()).deleteAndCount();
     // Target sequences hang off UniProt ids rather than a foreign key, so
     // nothing cascades them away — they must be cleared explicitly.
-    await prisma.drugbankTargetSequence.deleteMany();
-    await prisma.drugbankDrugSequence.deleteMany();
-    await prisma.drugbankStructure.deleteMany();
-    await prisma.drugbankTarget.deleteMany();
-    await prisma.drugbankDrug.deleteMany();
-    await prisma.cnMedicineProduct.deleteMany();
-    await prisma.drugSourceImport.deleteMany();
+    await prisma.orm.DrugbankTargetSequence.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrugSequence.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankStructure.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankTarget.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrug.where(all()).deleteAndCount();
+    await prisma.orm.CnMedicineProduct.where(all()).deleteAndCount();
+    await prisma.orm.DrugSourceImport.where(all()).deleteAndCount();
     await app.get<Cache>(CACHE_MANAGER).del('medicines:safety-tips:all');
     await app.close();
   });
 
   beforeEach(async () => {
-    await prisma.medicineSafetyTip.deleteMany();
-    await prisma.drugbankDrugTarget.deleteMany();
-    await prisma.drugbankExternalLink.deleteMany();
+    await prisma.orm.MedicineSafetyTip.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrugTarget.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankExternalLink.where(all()).deleteAndCount();
     // Target sequences hang off UniProt ids rather than a foreign key, so
     // nothing cascades them away — they must be cleared explicitly.
-    await prisma.drugbankTargetSequence.deleteMany();
-    await prisma.drugbankDrugSequence.deleteMany();
-    await prisma.drugbankStructure.deleteMany();
-    await prisma.drugbankTarget.deleteMany();
-    await prisma.drugbankDrug.deleteMany();
-    await prisma.cnMedicineProduct.deleteMany();
-    await prisma.drugSourceImport.deleteMany();
+    await prisma.orm.DrugbankTargetSequence.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrugSequence.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankStructure.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankTarget.where(all()).deleteAndCount();
+    await prisma.orm.DrugbankDrug.where(all()).deleteAndCount();
+    await prisma.orm.CnMedicineProduct.where(all()).deleteAndCount();
+    await prisma.orm.DrugSourceImport.where(all()).deleteAndCount();
   });
 
   it('should default search to the drugbank source', async () => {
-    await prisma.drugbankDrug.create({
-      data: {
-        drugbankId: 'DB01050',
-        name: 'Ibuprofen',
-        casNumber: '15687-27-1',
-        description: 'A non-steroidal anti-inflammatory drug.',
-        groupRows: {
-          create: [{ groupName: 'approved' }, { groupName: 'small molecule' }],
-        },
-        categories: ['Analgesics'],
-        atcCodes: ['M01AE01'],
-        searchText: 'ibuprofen DB01050 15687-27-1',
-      },
+    await prisma.orm.DrugbankDrug.create({
+      drugbankId: 'DB01050',
+      name: 'Ibuprofen',
+      casNumber: '15687-27-1',
+      description: 'A non-steroidal anti-inflammatory drug.',
+      groupRows: (groupRows) =>
+        groupRows.create([
+          { groupName: 'approved' },
+          { groupName: 'small molecule' },
+        ]),
+      categories: ['Analgesics'],
+      atcCodes: ['M01AE01'],
+      searchText: 'ibuprofen DB01050 15687-27-1',
     });
 
     const response = await request(app.getHttpServer())
@@ -177,19 +178,17 @@ describe('Medicines API (e2e)', () => {
   });
 
   it('should search the chinese source when requested', async () => {
-    await prisma.cnMedicineProduct.create({
-      data: {
-        id: 'cn_ibuprofen_capsule',
-        sourceName: 'full_drug_detail',
-        name: '布洛芬缓释胶囊',
-        packageSpec: '0.3g*10粒',
-        manufacturer: '某某制药',
-        drugType: 'OTC',
-        mainCategory: '解热镇痛',
-        subcategory: '非甾体抗炎药',
-        approvalNumber: '国药准字H10900089',
-        searchText: '布洛芬缓释胶囊 国药准字H10900089',
-      },
+    await prisma.orm.CnMedicineProduct.create({
+      id: 'cn_ibuprofen_capsule',
+      sourceName: 'full_drug_detail',
+      name: '布洛芬缓释胶囊',
+      packageSpec: '0.3g*10粒',
+      manufacturer: '某某制药',
+      drugType: 'OTC',
+      mainCategory: '解热镇痛',
+      subcategory: '非甾体抗炎药',
+      approvalNumber: '国药准字H10900089',
+      searchText: '布洛芬缓释胶囊 国药准字H10900089',
     });
 
     const response = await request(app.getHttpServer())
@@ -211,23 +210,24 @@ describe('Medicines API (e2e)', () => {
   });
 
   it('should default detail lookup to drugbank', async () => {
-    await prisma.drugbankDrug.create({
-      data: {
-        drugbankId: 'DB01050',
-        name: 'Ibuprofen',
-        casNumber: '15687-27-1',
-        description: 'A non-steroidal anti-inflammatory drug.',
-        indication: 'Used for pain, fever, and inflammation.',
-        mechanismOfAction: 'Inhibits prostaglandin synthesis.',
-        pharmacodynamics: 'Anti-inflammatory, analgesic, and antipyretic.',
-        groupRows: {
-          create: [{ groupName: 'approved' }, { groupName: 'small molecule' }],
-        },
-        categories: ['Analgesics'],
-        atcCodes: ['M01AE01'],
-        synonymRows: { create: [{ synonym: 'Ibuprofen' }] },
-        foodInteractions: ['Avoid alcohol.'],
-      },
+    await prisma.orm.DrugbankDrug.create({
+      drugbankId: 'DB01050',
+      name: 'Ibuprofen',
+      casNumber: '15687-27-1',
+      description: 'A non-steroidal anti-inflammatory drug.',
+      indication: 'Used for pain, fever, and inflammation.',
+      mechanismOfAction: 'Inhibits prostaglandin synthesis.',
+      pharmacodynamics: 'Anti-inflammatory, analgesic, and antipyretic.',
+      groupRows: (groupRows) =>
+        groupRows.create([
+          { groupName: 'approved' },
+          { groupName: 'small molecule' },
+        ]),
+      categories: ['Analgesics'],
+      atcCodes: ['M01AE01'],
+      synonymRows: (synonymRows) =>
+        synonymRows.create([{ synonym: 'Ibuprofen' }]),
+      foodInteractions: ['Avoid alcohol.'],
     });
 
     const response = await request(app.getHttpServer())
@@ -252,65 +252,57 @@ describe('Medicines API (e2e)', () => {
 
   describe('GET /api/v1/medicines/:id/sequences', () => {
     it('returns the drug chains and its targets sequences', async () => {
-      await prisma.drugbankDrug.create({
-        data: {
+      await prisma.orm.DrugbankDrug.create({
+        drugbankId: 'DB00002',
+        name: 'Cetuximab',
+        groupRows: (groupRows) =>
+          groupRows.create([
+            { groupName: 'approved' },
+            { groupName: 'biotech' },
+          ]),
+      });
+      await prisma.orm.DrugbankDrugSequence.createAndCount([
+        {
           drugbankId: 'DB00002',
-          name: 'Cetuximab',
-          groupRows: {
-            create: [{ groupName: 'approved' }, { groupName: 'biotech' }],
-          },
+          description: 'heavy chain',
+          sequence: 'QVQLKQSGPGLVQPSQSLSIT',
+          length: 21,
         },
-      });
-      await prisma.drugbankDrugSequence.createMany({
-        data: [
-          {
-            drugbankId: 'DB00002',
-            description: 'heavy chain',
-            sequence: 'QVQLKQSGPGLVQPSQSLSIT',
-            length: 21,
-          },
-          {
-            drugbankId: 'DB00002',
-            description: 'light chain',
-            sequence: 'DILLTQSPVILSVSPGERVSF',
-            length: 21,
-          },
-        ],
-      });
+        {
+          drugbankId: 'DB00002',
+          description: 'light chain',
+          sequence: 'DILLTQSPVILSVSPGERVSF',
+          length: 21,
+        },
+      ]);
 
-      const target = await prisma.drugbankTarget.create({
-        data: {
-          sourceDataset: 'all',
-          sourceTargetId: 'seq-target-1',
-          name: 'Epidermal growth factor receptor',
+      const target = await prisma.orm.DrugbankTarget.create({
+        sourceDataset: 'all',
+        sourceTargetId: 'seq-target-1',
+        name: 'Epidermal growth factor receptor',
+        uniprotId: 'P00533',
+      });
+      await prisma.orm.DrugbankDrugTarget.create({
+        drugbankId: 'DB00002',
+        targetId: target.id,
+        relationKind: 'target',
+      });
+      await prisma.orm.DrugbankTargetSequence.createAndCount([
+        {
+          sourceDataset: 'protein_fasta',
           uniprotId: 'P00533',
+          targetName: 'Epidermal growth factor receptor',
+          sequence: 'MRPSGTAGAALLALLAALCPASR',
+          length: 23,
         },
-      });
-      await prisma.drugbankDrugTarget.create({
-        data: {
-          drugbankId: 'DB00002',
-          targetId: target.id,
-          relationKind: 'target',
+        {
+          sourceDataset: 'gene_fasta',
+          uniprotId: 'P00533',
+          targetName: 'Epidermal growth factor receptor',
+          sequence: 'ATGCGACCCTCCGGGACGGCC',
+          length: 21,
         },
-      });
-      await prisma.drugbankTargetSequence.createMany({
-        data: [
-          {
-            sourceDataset: 'protein_fasta',
-            uniprotId: 'P00533',
-            targetName: 'Epidermal growth factor receptor',
-            sequence: 'MRPSGTAGAALLALLAALCPASR',
-            length: 23,
-          },
-          {
-            sourceDataset: 'gene_fasta',
-            uniprotId: 'P00533',
-            targetName: 'Epidermal growth factor receptor',
-            sequence: 'ATGCGACCCTCCGGGACGGCC',
-            length: 21,
-          },
-        ],
-      });
+      ]);
 
       const response = await request(app.getHttpServer())
         .get(`${MEDICINES_PATH}/DB00002/sequences`)
@@ -338,44 +330,34 @@ describe('Medicines API (e2e)', () => {
     });
 
     it('reports sequence counts on the detail resource', async () => {
-      await prisma.drugbankDrug.create({
-        data: {
-          drugbankId: 'DB00002',
-          name: 'Cetuximab',
-          groupRows: { create: [{ groupName: 'approved' }] },
-        },
+      await prisma.orm.DrugbankDrug.create({
+        drugbankId: 'DB00002',
+        name: 'Cetuximab',
+        groupRows: (groupRows) => groupRows.create([{ groupName: 'approved' }]),
       });
-      await prisma.drugbankDrugSequence.create({
-        data: {
-          drugbankId: 'DB00002',
-          description: 'heavy chain',
-          sequence: 'QVQLKQSGPGLVQPSQSLSIT',
-          length: 21,
-        },
+      await prisma.orm.DrugbankDrugSequence.create({
+        drugbankId: 'DB00002',
+        description: 'heavy chain',
+        sequence: 'QVQLKQSGPGLVQPSQSLSIT',
+        length: 21,
       });
-      const target = await prisma.drugbankTarget.create({
-        data: {
-          sourceDataset: 'all',
-          sourceTargetId: 'seq-target-2',
-          name: 'Epidermal growth factor receptor',
-          uniprotId: 'P00533',
-        },
+      const target = await prisma.orm.DrugbankTarget.create({
+        sourceDataset: 'all',
+        sourceTargetId: 'seq-target-2',
+        name: 'Epidermal growth factor receptor',
+        uniprotId: 'P00533',
       });
-      await prisma.drugbankDrugTarget.create({
-        data: {
-          drugbankId: 'DB00002',
-          targetId: target.id,
-          relationKind: 'target',
-        },
+      await prisma.orm.DrugbankDrugTarget.create({
+        drugbankId: 'DB00002',
+        targetId: target.id,
+        relationKind: 'target',
       });
-      await prisma.drugbankTargetSequence.create({
-        data: {
-          sourceDataset: 'protein_fasta',
-          uniprotId: 'P00533',
-          targetName: 'Epidermal growth factor receptor',
-          sequence: 'MRPSGTAGAALLALLAALCPASR',
-          length: 23,
-        },
+      await prisma.orm.DrugbankTargetSequence.create({
+        sourceDataset: 'protein_fasta',
+        uniprotId: 'P00533',
+        targetName: 'Epidermal growth factor receptor',
+        sequence: 'MRPSGTAGAALLALLAALCPASR',
+        length: 23,
       });
 
       const response = await request(app.getHttpServer())
@@ -396,12 +378,10 @@ describe('Medicines API (e2e)', () => {
     });
 
     it('returns empty arrays for a medicine without sequences', async () => {
-      await prisma.drugbankDrug.create({
-        data: {
-          drugbankId: 'DB01050',
-          name: 'Ibuprofen',
-          groupRows: { create: [{ groupName: 'approved' }] },
-        },
+      await prisma.orm.DrugbankDrug.create({
+        drugbankId: 'DB01050',
+        name: 'Ibuprofen',
+        groupRows: (groupRows) => groupRows.create([{ groupName: 'approved' }]),
       });
 
       const response = await request(app.getHttpServer())
@@ -429,26 +409,22 @@ describe('Medicines API (e2e)', () => {
   });
 
   it('should include computed structure descriptors when present', async () => {
-    await prisma.drugbankDrug.create({
-      data: {
-        drugbankId: 'DB00945',
-        name: 'Aspirin',
-        groupRows: { create: [{ groupName: 'approved' }] },
-      },
+    await prisma.orm.DrugbankDrug.create({
+      drugbankId: 'DB00945',
+      name: 'Aspirin',
+      groupRows: (groupRows) => groupRows.create([{ groupName: 'approved' }]),
     });
-    await prisma.drugbankStructure.create({
-      data: {
-        drugbankId: 'DB00945',
-        smiles: 'CC(=O)Oc1ccccc1C(=O)O',
-        inchiKey: 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N',
-        formula: 'C9H8O4',
-        molecularWeight: 180.16,
-        jchemLogp: 1.31,
-        jchemDonorCount: 1,
-        jchemAcceptorCount: 4,
-        jchemRuleOfFive: 1,
-        salts: ['Acetylsalicylic acid'],
-      },
+    await prisma.orm.DrugbankStructure.create({
+      drugbankId: 'DB00945',
+      smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+      inchiKey: 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N',
+      formula: 'C9H8O4',
+      molecularWeight: 180.16,
+      jchemLogp: 1.31,
+      jchemDonorCount: 1,
+      jchemAcceptorCount: 4,
+      jchemRuleOfFive: 1,
+      salts: ['Acetylsalicylic acid'],
     });
 
     const response = await request(app.getHttpServer())
@@ -475,12 +451,10 @@ describe('Medicines API (e2e)', () => {
   });
 
   it('should return a null structure when the drug has none', async () => {
-    await prisma.drugbankDrug.create({
-      data: {
-        drugbankId: 'DB01050',
-        name: 'Ibuprofen',
-        groupRows: { create: [{ groupName: 'approved' }] },
-      },
+    await prisma.orm.DrugbankDrug.create({
+      drugbankId: 'DB01050',
+      name: 'Ibuprofen',
+      groupRows: (groupRows) => groupRows.create([{ groupName: 'approved' }]),
     });
 
     const response = await request(app.getHttpServer())
@@ -536,58 +510,56 @@ describe('Medicines API (e2e)', () => {
       // empty list against an empty table; drop it before seeding rows.
       const cache = app.get<Cache>(CACHE_MANAGER);
       await cache.del('medicines:safety-tips:all');
-      await prisma.medicineSafetyTip.createMany({
-        data: [
-          {
-            id: 'tip-alcohol',
-            contentZh: '服药期间请勿饮酒',
-            contentEn: 'Do not drink alcohol while taking medicine',
-            category: 'alcohol',
-            sortOrder: 1,
-            isActive: true,
-          },
-          {
-            id: 'tip-caffeine',
-            contentZh: '咖啡因可能影响药效',
-            contentEn: 'Caffeine may affect drug efficacy',
-            category: 'caffeine',
-            sortOrder: 2,
-            isActive: true,
-          },
-          {
-            id: 'tip-timing',
-            contentZh: '请按时服药',
-            contentEn: 'Take medicine on time',
-            category: 'timing',
-            sortOrder: 3,
-            isActive: true,
-          },
-          {
-            id: 'tip-storage',
-            contentZh: '请将药品存放在阴凉处',
-            contentEn: 'Store medicine in a cool place',
-            category: 'storage',
-            sortOrder: 4,
-            isActive: true,
-          },
-          {
-            id: 'tip-food',
-            contentZh: '注意药物与食物的相互作用',
-            contentEn: 'Be aware of drug-food interactions',
-            category: 'food',
-            sortOrder: 5,
-            isActive: true,
-          },
-          {
-            id: 'tip-inactive',
-            contentZh: '此提示已停用',
-            contentEn: 'This tip is inactive',
-            category: 'general',
-            sortOrder: 6,
-            isActive: false,
-          },
-        ],
-      });
+      await prisma.orm.MedicineSafetyTip.createAndCount([
+        {
+          id: 'tip-alcohol',
+          contentZh: '服药期间请勿饮酒',
+          contentEn: 'Do not drink alcohol while taking medicine',
+          category: 'alcohol',
+          sortOrder: 1,
+          isActive: true,
+        },
+        {
+          id: 'tip-caffeine',
+          contentZh: '咖啡因可能影响药效',
+          contentEn: 'Caffeine may affect drug efficacy',
+          category: 'caffeine',
+          sortOrder: 2,
+          isActive: true,
+        },
+        {
+          id: 'tip-timing',
+          contentZh: '请按时服药',
+          contentEn: 'Take medicine on time',
+          category: 'timing',
+          sortOrder: 3,
+          isActive: true,
+        },
+        {
+          id: 'tip-storage',
+          contentZh: '请将药品存放在阴凉处',
+          contentEn: 'Store medicine in a cool place',
+          category: 'storage',
+          sortOrder: 4,
+          isActive: true,
+        },
+        {
+          id: 'tip-food',
+          contentZh: '注意药物与食物的相互作用',
+          contentEn: 'Be aware of drug-food interactions',
+          category: 'food',
+          sortOrder: 5,
+          isActive: true,
+        },
+        {
+          id: 'tip-inactive',
+          contentZh: '此提示已停用',
+          contentEn: 'This tip is inactive',
+          category: 'general',
+          sortOrder: 6,
+          isActive: false,
+        },
+      ]);
     });
 
     it('should return up to 4 random safety tips in Chinese', async () => {
@@ -626,7 +598,7 @@ describe('Medicines API (e2e)', () => {
       const cache = app.get<Cache>(CACHE_MANAGER);
       await cache.del('medicines:safety-tips:all');
 
-      await prisma.medicineSafetyTip.deleteMany();
+      await prisma.orm.MedicineSafetyTip.where(all()).deleteAndCount();
 
       const response = await request(app.getHttpServer())
         .get(SAFETY_TIPS_PATH)
@@ -663,11 +635,9 @@ describe('Medicines API (e2e)', () => {
   describe('POST /api/v1/medicines/recognize', () => {
     async function createUserWithToken() {
       const email = uniqueEmail();
-      const user = await prisma.user.create({
-        data: {
-          email,
-          status: UserStatus.active,
-        },
+      const user = await prisma.orm.User.create({
+        email,
+        status: UserStatus.active,
       });
 
       const jwtCfg = configService.getOrThrow<{

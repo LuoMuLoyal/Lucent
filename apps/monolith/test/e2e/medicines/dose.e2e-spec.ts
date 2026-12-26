@@ -10,7 +10,10 @@ import {
   uniqueEmail,
 } from '../../helpers/e2e-helpers.js';
 import type { E2eTestContext, E2eApp } from '../../helpers/e2e-helpers.js';
-import { MedicineSource, UserStatus } from '#generated/prisma/client.js';
+import {
+  MedicineSource,
+  UserStatus,
+} from '../../../src/prisma/contract-types.js';
 
 const BASE_PATH = '/api/v1/user/dose';
 const AUTH_HEADER = 'Authorization';
@@ -32,11 +35,9 @@ describe('Medicine Dose Logs API (e2e)', () => {
 
   async function createUserWithToken() {
     const email = uniqueEmail('doselog');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       ctx.jwtService,
@@ -51,13 +52,11 @@ describe('Medicine Dose Logs API (e2e)', () => {
     userId: string,
     displayName = 'Metformin',
   ) {
-    return ctx.prisma.userCurrentMedicine.create({
-      data: {
-        userId,
-        source: MedicineSource.manual,
-        displayName,
-        doseText: '1 tablet',
-      },
+    return ctx.prisma.orm.UserCurrentMedicine.create({
+      userId,
+      source: MedicineSource.manual,
+      displayName,
+      doseText: '1 tablet',
     });
   }
 
@@ -67,14 +66,12 @@ describe('Medicine Dose Logs API (e2e)', () => {
     scheduledHour = 8,
     scheduledMinute = 30,
   ) {
-    return ctx.prisma.userReminder.create({
-      data: {
-        userId,
-        currentMedicineId,
-        scheduledHour,
-        scheduledMinute,
-        isActive: true,
-      },
+    return ctx.prisma.orm.UserReminder.create({
+      userId,
+      currentMedicineId,
+      scheduledHour,
+      scheduledMinute,
+      isActive: true,
     });
   }
 
@@ -178,13 +175,11 @@ describe('Medicine Dose Logs API (e2e)', () => {
     expect(second.status).toBe('taken');
     expect(second.note).toBe('after breakfast');
 
-    const stored = await ctx.prisma.userDoseLog.findMany({
-      where: {
-        userId: user.id,
-        reminderId: reminder.id,
-        scheduledFor: new Date('2026-07-08T00:00:00.000Z'),
-      },
-    });
+    const stored = await ctx.prisma.orm.UserDoseLog.where({
+      userId: user.id,
+      reminderId: reminder.id,
+      scheduledFor: '2026-07-08',
+    }).all();
     expect(stored).toHaveLength(1);
   });
 
@@ -248,9 +243,9 @@ describe('Medicine Dose Logs API (e2e)', () => {
       .send({ doseText: null, note: null })
       .expect(200);
 
-    const stored = await ctx.prisma.userDoseLog.findUniqueOrThrow({
-      where: { id },
-    });
+    const stored = await ctx.prisma.orm.UserDoseLog.where({
+      id,
+    }).firstOrThrow();
     expect(stored.doseText).toBeNull();
     expect(stored.note).toBeNull();
   });

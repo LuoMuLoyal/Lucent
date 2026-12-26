@@ -8,7 +8,10 @@ import {
   uniqueEmail,
 } from '../../helpers/e2e-helpers.js';
 import type { E2eTestContext, E2eApp } from '../../helpers/e2e-helpers.js';
-import { MedicineSource, UserStatus } from '#generated/prisma/client.js';
+import {
+  MedicineSource,
+  UserStatus,
+} from '../../../src/prisma/contract-types.js';
 
 const BASE_PATH = '/api/v1/user/reminder';
 const DELIVERIES_PATH = '/api/v1/user/reminder-deliveries';
@@ -31,11 +34,9 @@ describe('Medicine Reminders API (e2e)', () => {
 
   async function createUserWithToken() {
     const email = uniqueEmail('reminder');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
     const token = await createAccessToken(
       ctx.jwtService,
@@ -50,13 +51,11 @@ describe('Medicine Reminders API (e2e)', () => {
     userId: string,
     displayName = 'Metformin',
   ) {
-    return ctx.prisma.userCurrentMedicine.create({
-      data: {
-        userId,
-        source: MedicineSource.manual,
-        displayName,
-        doseText: '1 tablet',
-      },
+    return ctx.prisma.orm.UserCurrentMedicine.create({
+      userId,
+      source: MedicineSource.manual,
+      displayName,
+      doseText: '1 tablet',
     });
   }
 
@@ -237,9 +236,9 @@ describe('Medicine Reminders API (e2e)', () => {
     const body = listRes.body as { items: any[] };
     expect(body!.items).toHaveLength(0);
 
-    const stored = await ctx.prisma.userReminder.findUniqueOrThrow({
-      where: { id },
-    });
+    const stored = await ctx.prisma.orm.UserReminder.where({
+      id,
+    }).firstOrThrow();
     expect(stored.deletedAt).not.toBeNull();
     expect(stored.isActive).toBe(false);
   });
@@ -359,9 +358,9 @@ describe('Medicine Reminders API (e2e)', () => {
       expect(kept!.scheduledHour).toBe(9);
       expect(kept!.scheduledMinute).toBe(15);
 
-      const removed = await ctx.prisma.userReminder.findUniqueOrThrow({
-        where: { id: removedId },
-      });
+      const removed = await ctx.prisma.orm.UserReminder.where({
+        id: removedId,
+      }).firstOrThrow();
       expect(removed.deletedAt).not.toBeNull();
       expect(removed.isActive).toBe(false);
     });
@@ -372,13 +371,11 @@ describe('Medicine Reminders API (e2e)', () => {
       const { user: otherUser } = await createUserWithToken();
       const otherMedicine = await createCurrentMedicine(otherUser.id);
 
-      const foreign = await ctx.prisma.userReminder.create({
-        data: {
-          userId: otherUser.id,
-          currentMedicineId: otherMedicine.id,
-          scheduledHour: 8,
-          scheduledMinute: 0,
-        },
+      const foreign = await ctx.prisma.orm.UserReminder.create({
+        userId: otherUser.id,
+        currentMedicineId: otherMedicine.id,
+        scheduledHour: 8,
+        scheduledMinute: 0,
       });
 
       await request(app.getHttpServer())
@@ -458,9 +455,10 @@ describe('Medicine Reminders API (e2e)', () => {
       expect(secondBody!.items.map((i) => i.id).sort()).toEqual(firstIds);
       expect(secondBody!.items).toHaveLength(2);
 
-      const rows = await ctx.prisma.userReminder.findMany({
-        where: { userId: user.id, currentMedicineId: medicine.id },
-      });
+      const rows = await ctx.prisma.orm.UserReminder.where({
+        userId: user.id,
+        currentMedicineId: medicine.id,
+      }).all();
       const activeRows = rows.filter((r) => r.deletedAt === null);
       expect(activeRows).toHaveLength(2);
     });
@@ -490,29 +488,25 @@ describe('Medicine Reminders API (e2e)', () => {
 
       // Seed a reminder and a delivery log
       const medicine = await createCurrentMedicine(user.id);
-      const reminder = await ctx.prisma.userReminder.create({
-        data: {
-          userId: user.id,
-          currentMedicineId: medicine.id,
-          label: 'Morning dose',
-          scheduledHour: 8,
-          scheduledMinute: 30,
-        },
+      const reminder = await ctx.prisma.orm.UserReminder.create({
+        userId: user.id,
+        currentMedicineId: medicine.id,
+        label: 'Morning dose',
+        scheduledHour: 8,
+        scheduledMinute: 30,
       });
 
       const scheduledFor = new Date('2026-07-10T08:00:00.000Z');
       const deliveredAt = new Date('2026-07-10T08:00:05.000Z');
 
-      await ctx.prisma.userReminderDelivery.create({
-        data: {
-          userId: user.id,
-          reminderId: reminder.id,
-          deviceId: 'device-1',
-          channel: 'local',
-          status: 'delivered',
-          scheduledFor,
-          deliveredAt,
-        },
+      await ctx.prisma.orm.UserReminderDelivery.create({
+        userId: user.id,
+        reminderId: reminder.id,
+        deviceId: 'device-1',
+        channel: 'local',
+        status: 'delivered',
+        scheduledFor,
+        deliveredAt,
       });
 
       const res = await request(app.getHttpServer())
@@ -551,23 +545,21 @@ describe('Medicine Reminders API (e2e)', () => {
       const scheduledFor1 = new Date('2026-07-10T08:00:00.000Z');
       const scheduledFor2 = new Date('2026-07-11T08:00:00.000Z');
 
-      await ctx.prisma.userReminderDelivery.createMany({
-        data: [
-          {
-            userId: user.id,
-            channel: 'local',
-            status: 'delivered',
-            scheduledFor: scheduledFor1,
-            deliveredAt: scheduledFor1,
-          },
-          {
-            userId: user.id,
-            channel: 'local',
-            status: 'scheduled',
-            scheduledFor: scheduledFor2,
-          },
-        ],
-      });
+      await ctx.prisma.orm.UserReminderDelivery.createAndCount([
+        {
+          userId: user.id,
+          channel: 'local',
+          status: 'delivered',
+          scheduledFor: scheduledFor1,
+          deliveredAt: scheduledFor1,
+        },
+        {
+          userId: user.id,
+          channel: 'local',
+          status: 'scheduled',
+          scheduledFor: scheduledFor2,
+        },
+      ]);
 
       const res = await request(app.getHttpServer())
         .get(`${DELIVERIES_PATH}?date=2026-07-10`)
@@ -582,15 +574,15 @@ describe('Medicine Reminders API (e2e)', () => {
       const { user, token } = await createUserWithToken();
 
       const baseDate = new Date('2026-07-10T08:00:00.000Z');
-      await ctx.prisma.userReminderDelivery.createMany({
-        data: Array.from({ length: 5 }, (_, i) => ({
+      await ctx.prisma.orm.UserReminderDelivery.createAndCount(
+        Array.from({ length: 5 }, (_, i) => ({
           userId: user.id,
           channel: 'local',
           status: 'delivered',
           scheduledFor: new Date(baseDate.getTime() + i * 60_000),
           deliveredAt: new Date(baseDate.getTime() + i * 60_000),
         })),
-      });
+      );
 
       const res = await request(app.getHttpServer())
         .get(`${DELIVERIES_PATH}?limit=2`)
@@ -623,14 +615,12 @@ describe('Medicine Reminders API (e2e)', () => {
     it('should record a local delivery receipt idempotently', async () => {
       const { user, token } = await createUserWithToken();
       const medicine = await createCurrentMedicine(user.id);
-      const reminder = await ctx.prisma.userReminder.create({
-        data: {
-          userId: user.id,
-          currentMedicineId: medicine.id,
-          label: 'Morning dose',
-          scheduledHour: 8,
-          scheduledMinute: 0,
-        },
+      const reminder = await ctx.prisma.orm.UserReminder.create({
+        userId: user.id,
+        currentMedicineId: medicine.id,
+        label: 'Morning dose',
+        scheduledHour: 8,
+        scheduledMinute: 0,
       });
 
       const body = {
@@ -668,25 +658,25 @@ describe('Medicine Reminders API (e2e)', () => {
       const second = again.body as { item: { id: string } };
       expect(second!.item.id).toBe(created!.item.id);
 
-      const rows = await ctx.prisma.userReminderDelivery.findMany({
-        where: { userId: user.id, channel: 'local' },
-      });
+      const rows = await ctx.prisma.orm.UserReminderDelivery.where({
+        userId: user.id,
+        channel: 'local',
+      }).all();
       expect(rows).toHaveLength(1);
     });
 
     it('should respect the profile timezone when recording a receipt', async () => {
       const { user, token } = await createUserWithToken();
-      await ctx.prisma.userProfile.create({
-        data: { userId: user.id, timezone: 'America/New_York' },
+      await ctx.prisma.orm.UserProfile.create({
+        userId: user.id,
+        timezone: 'America/New_York',
       });
       const medicine = await createCurrentMedicine(user.id);
-      const reminder = await ctx.prisma.userReminder.create({
-        data: {
-          userId: user.id,
-          currentMedicineId: medicine.id,
-          scheduledHour: 8,
-          scheduledMinute: 0,
-        },
+      const reminder = await ctx.prisma.orm.UserReminder.create({
+        userId: user.id,
+        currentMedicineId: medicine.id,
+        scheduledHour: 8,
+        scheduledMinute: 0,
       });
 
       const res = await request(app.getHttpServer())
@@ -708,13 +698,11 @@ describe('Medicine Reminders API (e2e)', () => {
       const { token } = await createUserWithToken();
       const { user: otherUser } = await createUserWithToken();
       const medicine = await createCurrentMedicine(otherUser.id);
-      const foreignReminder = await ctx.prisma.userReminder.create({
-        data: {
-          userId: otherUser.id,
-          currentMedicineId: medicine.id,
-          scheduledHour: 8,
-          scheduledMinute: 0,
-        },
+      const foreignReminder = await ctx.prisma.orm.UserReminder.create({
+        userId: otherUser.id,
+        currentMedicineId: medicine.id,
+        scheduledHour: 8,
+        scheduledMinute: 0,
       });
 
       await request(app.getHttpServer())
@@ -731,13 +719,11 @@ describe('Medicine Reminders API (e2e)', () => {
     it('should reject a receipt with an invalid scheduledTime', async () => {
       const { user, token } = await createUserWithToken();
       const medicine = await createCurrentMedicine(user.id);
-      const reminder = await ctx.prisma.userReminder.create({
-        data: {
-          userId: user.id,
-          currentMedicineId: medicine.id,
-          scheduledHour: 8,
-          scheduledMinute: 0,
-        },
+      const reminder = await ctx.prisma.orm.UserReminder.create({
+        userId: user.id,
+        currentMedicineId: medicine.id,
+        scheduledHour: 8,
+        scheduledMinute: 0,
       });
 
       await request(app.getHttpServer())
@@ -754,13 +740,11 @@ describe('Medicine Reminders API (e2e)', () => {
     it('should reject a receipt with an invalid scheduledDate', async () => {
       const { user, token } = await createUserWithToken();
       const medicine = await createCurrentMedicine(user.id);
-      const reminder = await ctx.prisma.userReminder.create({
-        data: {
-          userId: user.id,
-          currentMedicineId: medicine.id,
-          scheduledHour: 8,
-          scheduledMinute: 0,
-        },
+      const reminder = await ctx.prisma.orm.UserReminder.create({
+        userId: user.id,
+        currentMedicineId: medicine.id,
+        scheduledHour: 8,
+        scheduledMinute: 0,
       });
 
       // 完整 ISO 时间戳能通过 IsDateString 但会让 wallClockToScheduledFor
