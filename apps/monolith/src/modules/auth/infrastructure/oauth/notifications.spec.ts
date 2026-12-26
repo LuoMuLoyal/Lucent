@@ -12,14 +12,31 @@ describe('AuthNotificationService', () => {
   let service: AuthNotificationService;
   let notificationsService: vi.Mocked<NotificationsService>;
   let prisma: {
-    user: { findUnique: ReturnType<typeof vi.fn> };
+    orm: {
+      User: {
+        where: ReturnType<typeof vi.fn>;
+        include: ReturnType<typeof vi.fn>;
+        first: ReturnType<typeof vi.fn>;
+      };
+    };
   };
+
+  function buildUserOrm(first: ReturnType<typeof vi.fn>) {
+    const user = {
+      where: vi.fn(),
+      include: vi.fn(),
+      first,
+    };
+    user.where.mockReturnValue(user);
+    user.include.mockReturnValue(user);
+    return user;
+  }
 
   /** Builds the service with a user whose stored locale is [locale]. */
   function build(locale: string | null = null): AuthNotificationService {
     prisma = {
-      user: {
-        findUnique: vi.fn().mockResolvedValue({ profile: { locale } }),
+      orm: {
+        User: buildUserOrm(vi.fn().mockResolvedValue({ profile: { locale } })),
       },
     };
     return new AuthNotificationService(
@@ -107,7 +124,9 @@ describe('AuthNotificationService', () => {
 
     it('still notifies when the locale lookup fails', async () => {
       prisma = {
-        user: { findUnique: vi.fn().mockRejectedValue(new Error('db down')) },
+        orm: {
+          User: buildUserOrm(vi.fn().mockRejectedValue(new Error('db down'))),
+        },
       };
       service = new AuthNotificationService(
         notificationsService,

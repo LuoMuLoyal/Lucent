@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Prisma } from '#generated/prisma/client.js';
 import {
   createDomainFailure,
   DomainFailureException,
@@ -37,23 +36,20 @@ export class PrismaSessions extends Sessions {
   }
 
   create(input: NewSessionInput): Promise<void> {
-    const data: Prisma.UserSessionCreateInput = {
+    return this.prisma.orm.UserSession.create({
       id: input.id,
+      userId: input.userId,
       refreshTokenHash: input.refreshTokenHash,
       expiresAt: input.expiresAt,
       lastUsedAt: input.lastUsedAt,
       familyId: input.familyId,
-      ...(input.context?.ipAddress !== undefined && {
-        ipAddress: input.context.ipAddress,
-      }),
-      ...(input.context?.userAgent !== undefined && {
-        userAgent: input.context.userAgent,
-      }),
-      user: { connect: { id: input.userId } },
-    };
-
-    return this.prisma.userSession
-      .create({ data })
+      ...(input.context?.ipAddress !== undefined
+        ? { ipAddress: input.context.ipAddress }
+        : {}),
+      ...(input.context?.userAgent !== undefined
+        ? { userAgent: input.context.userAgent }
+        : {}),
+    })
       .then((): void => undefined)
       .catch((error: unknown) => {
         throw infraFailure(error, 'Failed to create session');
@@ -64,11 +60,9 @@ export class PrismaSessions extends Sessions {
     refreshTokenHash: string,
   ): Promise<SessionForRefresh | null> {
     try {
-      const record = await this.prisma.userSession.findUnique({
-        where: { refreshTokenHash },
-        select: SESSION_FOR_REFRESH_SELECT,
-      });
-      return record ?? null;
+      return await this.prisma.orm.UserSession.where({ refreshTokenHash })
+        .select(...SESSION_FOR_REFRESH_SELECT)
+        .first();
     } catch (error) {
       throw infraFailure(error, 'Failed to load session by refresh token');
     }
@@ -76,11 +70,9 @@ export class PrismaSessions extends Sessions {
 
   async findById(id: string): Promise<SessionForRefresh | null> {
     try {
-      const record = await this.prisma.userSession.findUnique({
-        where: { id },
-        select: SESSION_FOR_REFRESH_SELECT,
-      });
-      return record ?? null;
+      return await this.prisma.orm.UserSession.where({ id })
+        .select(...SESSION_FOR_REFRESH_SELECT)
+        .first();
     } catch (error) {
       throw infraFailure(error, 'Failed to load session');
     }
@@ -88,18 +80,14 @@ export class PrismaSessions extends Sessions {
 
   async claimForRefresh(id: string, at: Date): Promise<boolean> {
     try {
-      const result = await this.prisma.userSession.updateMany({
-        // `rotatedAt: null` 是原子闸门：并发 refresh 里只有一个能把
-        // `rotatedAt` 从 NULL 翻成当前时刻。
-        where: {
-          id,
-          rotatedAt: null,
-          revokedAt: null,
-          expiresAt: { gt: at },
-        },
-        data: { rotatedAt: at },
-      });
-      return result.count > 0;
+      const updated = await this.prisma.orm.UserSession.where({
+        id,
+        rotatedAt: null,
+        revokedAt: null,
+      })
+        .where((session) => session.expiresAt.gt(at))
+        .updateAndCount({ rotatedAt: at });
+      return updated > 0;
     } catch (error) {
       throw infraFailure(error, 'Failed to claim session for refresh');
     }
@@ -111,11 +99,11 @@ export class PrismaSessions extends Sessions {
     at: Date,
   ): Promise<number> {
     try {
-      const result = await this.prisma.userSession.updateMany({
-        where: { userId, familyId, revokedAt: null },
-        data: { revokedAt: at },
-      });
-      return result.count;
+      return await this.prisma.orm.UserSession.where({
+        userId,
+        familyId,
+        revokedAt: null,
+      }).updateAndCount({ revokedAt: at });
     } catch (error) {
       throw infraFailure(error, 'Failed to revoke session family');
     }
@@ -123,10 +111,10 @@ export class PrismaSessions extends Sessions {
 
   async revokeById(id: string, at: Date): Promise<void> {
     try {
-      await this.prisma.userSession.updateMany({
-        where: { id, revokedAt: null },
-        data: { revokedAt: at },
-      });
+      await this.prisma.orm.UserSession.where({
+        id,
+        revokedAt: null,
+      }).updateAndCount({ revokedAt: at });
     } catch (error) {
       throw infraFailure(error, 'Failed to revoke session');
     }
@@ -134,9 +122,10 @@ export class PrismaSessions extends Sessions {
 
   async deleteByUserIdAndHash(userId: string, hash: string): Promise<void> {
     try {
-      await this.prisma.userSession.deleteMany({
-        where: { userId, refreshTokenHash: hash },
-      });
+      await this.prisma.orm.UserSession.where({
+        userId,
+        refreshTokenHash: hash,
+      }).deleteAndCount();
     } catch (error) {
       throw infraFailure(error, 'Failed to delete session');
     }
@@ -144,7 +133,7 @@ export class PrismaSessions extends Sessions {
 
   async deleteAllForUser(userId: string): Promise<void> {
     try {
-      await this.prisma.userSession.deleteMany({ where: { userId } });
+      await this.prisma.orm.UserSession.where({ userId }).deleteAndCount();
     } catch (error) {
       throw infraFailure(error, 'Failed to delete sessions');
     }
@@ -152,24 +141,22 @@ export class PrismaSessions extends Sessions {
 
   async listActive(userId: string): Promise<ActiveSessionRow[]> {
     try {
-      return await this.prisma.userSession.findMany({
-        // 轮换掉的 tombstone 不是活会话，不进设备清单。
-        where: {
-          userId,
-          revokedAt: null,
-          rotatedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-        orderBy: { lastUsedAt: 'desc' },
-        select: {
-          id: true,
-          userId: true,
-          refreshTokenHash: true,
-          lastUsedAt: true,
-          createdAt: true,
-          expiresAt: true,
-        },
-      });
+      return await this.prisma.orm.UserSession.where({
+        userId,
+        revokedAt: null,
+        rotatedAt: null,
+      })
+        .where((session) => session.expiresAt.gt(new Date()))
+        .orderBy((session) => session.lastUsedAt.desc())
+        .select(
+          'id',
+          'userId',
+          'refreshTokenHash',
+          'lastUsedAt',
+          'createdAt',
+          'expiresAt',
+        )
+        .all();
     } catch (error) {
       throw infraFailure(error, 'Failed to list sessions');
     }
@@ -179,14 +166,14 @@ export class PrismaSessions extends Sessions {
 /**
  * refresh 判定只需要这几列；`user` 不取（应用层另查账户）。
  */
-const SESSION_FOR_REFRESH_SELECT = {
-  id: true,
-  userId: true,
-  familyId: true,
-  expiresAt: true,
-  revokedAt: true,
-  rotatedAt: true,
-} as const;
+const SESSION_FOR_REFRESH_SELECT = [
+  'id',
+  'userId',
+  'familyId',
+  'expiresAt',
+  'revokedAt',
+  'rotatedAt',
+] as const;
 
 /**
  * 把 Prisma 故障折成一个**真实的 Error** 抛出。

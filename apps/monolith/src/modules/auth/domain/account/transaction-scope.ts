@@ -1,11 +1,11 @@
 /**
  * 不透明事务句柄 —— 领域与应用层**只透传**，不解释。
  *
- * ## 为什么不是 `Prisma.TransactionClient`
+ * ## 为什么不是 ORM 事务客户端类型
  *
  * `pnpm arch:check` 的 `ddd-application-no-direct-prisma` 禁止
- * `application/**` import `@prisma/client`；而 `domain/**` 更是只准 import
- * 同 `domain/` 树内的文件（`ddd-domain-purity`）。若端口签名里出现 Prisma
+ * `application/**` import ORM 客户端；而 `domain/**` 更是只准 import
+ * 同 `domain/` 树内的文件（`ddd-domain-purity`）。若端口签名里出现 ORM
  * 类型，两层护栏都会直接拦下。
  *
  * ## 为什么是 `object` 而不是一个带标记字段的接口
@@ -19,7 +19,7 @@
  *
  * 别名到 `object` 满足全部要求，而且**比标记接口更不透明**：
  *
- * - `Prisma.TransactionClient` 结构上满足 `object`（任何非原始值都是），
+ * - Prisma 8 事务客户端结构上满足 `object`（任何非原始值都是），
  *   所以既有调用点无需改动；
  * - `object` **没有任何可读成员**——想读字段必须先 cast，而 cast 是显眼的、
  *   需要写理由的动作。标记接口反而会诱导人去「扩展这个接口」。

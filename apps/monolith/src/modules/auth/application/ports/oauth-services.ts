@@ -9,7 +9,7 @@
 
 import type { Result, ResultAsync } from '../../../../common/result/index.js';
 import type { DomainFailure } from '../../../../common/result/index.js';
-import type { User } from '#generated/prisma/client.js';
+import type { User } from '../../../../prisma/contract-types.js';
 import type { OAuthProviderProfile } from './oauth-provider.js';
 import type {
   OAuthProviderName,

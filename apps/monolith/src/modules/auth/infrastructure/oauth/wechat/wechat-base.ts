@@ -1,7 +1,5 @@
-import {
-  extractErrorInfo,
-  toInputJsonValue,
-} from '../../../../../common/index.js';
+import { extractErrorInfo } from '../../../../../common/index.js';
+import { toJsonValue as toJsonDocument } from '../../../../../prisma/index.js';
 import {
   errAsync,
   fromPromise,
@@ -123,11 +121,19 @@ export abstract class WechatBaseOAuthProvider {
   /**
    * 原始响应 → 可 JSON 序列化的普通对象。
    *
-   * 这里做一次 `toInputJsonValue` 清洗（去掉 `undefined`、确保可序列化），
+   * 这里做一次 `toJsonValue` 清洗（去掉 `undefined`、确保可序列化），
    * 但**结果不落库**——它随 `OAuthProviderProfile.rawProfile` 交给
    * `infrastructure/persistence`，由那里决定写不写、写什么形状。
    */
   protected toJsonValue(value: unknown): Record<string, unknown> {
-    return toInputJsonValue(value) as Record<string, unknown>;
+    const json = toJsonDocument(value);
+    if (json === null || typeof json !== 'object' || Array.isArray(json)) {
+      return {};
+    }
+    const result: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(json)) {
+      result[key] = entry;
+    }
+    return result;
   }
 }
