@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { UserFileAttachment } from '../../../../prisma/contract-types.js';
 import type {
   AttachmentRecord,
   AttachmentStatus,
@@ -18,14 +19,12 @@ export class PrismaFileAttachments extends FileAttachmentRepository {
     readonly contentType: string;
     readonly sizeBytes: number;
   }): Promise<AttachmentRecord> {
-    const row = await this.prisma.userFileAttachment.create({
-      data: {
-        userId: input.userId,
-        objectKey: input.objectKey,
-        contentType: input.contentType,
-        sizeBytes: input.sizeBytes,
-        status: 'pending',
-      },
+    const row = await this.prisma.orm.UserFileAttachment.create({
+      userId: input.userId,
+      objectKey: input.objectKey,
+      contentType: input.contentType,
+      sizeBytes: input.sizeBytes,
+      status: 'pending',
     });
     return toRecord(row);
   }
@@ -34,9 +33,10 @@ export class PrismaFileAttachments extends FileAttachmentRepository {
     userId: string,
     id: string,
   ): Promise<AttachmentRecord | null> {
-    const row = await this.prisma.userFileAttachment.findFirst({
-      where: { id, userId },
-    });
+    const row = await this.prisma.orm.UserFileAttachment.where({
+      id,
+      userId,
+    }).first();
     return row == null ? null : toRecord(row);
   }
 
@@ -45,9 +45,9 @@ export class PrismaFileAttachments extends FileAttachmentRepository {
     ids: readonly string[],
   ): Promise<AttachmentRecord[]> {
     if (ids.length === 0) return [];
-    const rows = await this.prisma.userFileAttachment.findMany({
-      where: { userId, id: { in: [...ids] } },
-    });
+    const rows = await this.prisma.orm.UserFileAttachment.where({ userId })
+      .where((row) => row.id.in([...ids]))
+      .all();
     return rows.map(toRecord);
   }
 
@@ -62,28 +62,19 @@ export class PrismaFileAttachments extends FileAttachmentRepository {
   ): Promise<AttachmentRecord | null> {
     const existing = await this.findOwned(userId, id);
     if (existing == null) return null;
-    const row = await this.prisma.userFileAttachment.update({
-      where: { id },
-      data: {
-        contentType: patch.contentType,
-        sizeBytes: patch.sizeBytes,
-        status: patch.status,
-      },
+    const row = await this.prisma.orm.UserFileAttachment.where({
+      id,
+      userId,
+    }).updateFirst({
+      contentType: patch.contentType,
+      sizeBytes: patch.sizeBytes,
+      status: patch.status,
     });
-    return toRecord(row);
+    return row == null ? null : toRecord(row);
   }
 }
 
-function toRecord(row: {
-  id: string;
-  userId: string;
-  objectKey: string;
-  contentType: string;
-  sizeBytes: number;
-  status: string;
-  createdAt: Date;
-  updatedAt: Date;
-}): AttachmentRecord {
+function toRecord(row: UserFileAttachment): AttachmentRecord {
   const status: AttachmentStatus =
     row.status === 'ready' || row.status === 'failed' ? row.status : 'pending';
   return {
