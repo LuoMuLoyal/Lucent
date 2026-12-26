@@ -1,4 +1,3 @@
-import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { TestingModule } from '@nestjs/testing';
 import { Test } from '@nestjs/testing';
@@ -14,14 +13,54 @@ vi.mock('argon2', () => ({
   hash: vi.fn(),
 }));
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+    upsert: vi.fn(),
+    deleteAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  return collection;
+}
+
 describe('TestingService', () => {
   let service: TestingService;
-  let prisma: DeepMocked<PrismaService>;
+  let collections: {
+    User: ReturnType<typeof buildCollection>;
+    UserProfile: ReturnType<typeof buildCollection>;
+    Account: ReturnType<typeof buildCollection>;
+    UserSetting: ReturnType<typeof buildCollection>;
+    UserRecord: ReturnType<typeof buildCollection>;
+    UserRecordAttachment: ReturnType<typeof buildCollection>;
+    UserSession: ReturnType<typeof buildCollection>;
+  };
   let cache: { del: vi.Mock };
 
   beforeEach(async () => {
     cache = {
       del: vi.fn(),
+    };
+    collections = {
+      User: buildCollection(),
+      UserProfile: buildCollection(),
+      Account: buildCollection(),
+      UserSetting: buildCollection(),
+      UserRecord: buildCollection(),
+      UserRecordAttachment: buildCollection(),
+      UserSession: buildCollection(),
+    };
+    const prisma = {
+      db: {
+        transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+          fn({ orm: { public: collections } }),
+        ),
+      },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -33,51 +72,32 @@ describe('TestingService', () => {
         },
         {
           provide: PrismaService,
-          useValue: {
-            $transaction: vi.fn(),
-            user: {
-              findFirst: vi.fn(),
-              create: vi.fn(),
-              update: vi.fn(),
-            },
-            account: {
-              upsert: vi.fn(),
-            },
-            userRecord: {
-              findMany: vi.fn(),
-              deleteMany: vi.fn(),
-            },
-            userRecordAttachment: {
-              deleteMany: vi.fn(),
-            },
-            userSession: {
-              deleteMany: vi.fn(),
-            },
-            userSetting: {
-              upsert: vi.fn(),
-            },
-          },
+          useValue: prisma,
         },
       ],
     }).compile();
 
     service = module.get(TestingService);
-    prisma = module.get(PrismaService);
-
-    const runTransaction = async <T>(
-      callback: (tx: DeepMocked<PrismaService>) => Promise<T>,
-    ): Promise<T> => callback(prisma);
-    (prisma.$transaction as vi.Mock).mockImplementation(runTransaction);
     (argon2.hash as vi.Mock).mockResolvedValue('$argon2id$e2e');
   });
 
+  function expectOccurredAtFilter(date: string): void {
+    const filter = collections.UserRecord.where.mock.calls.find(
+      (call) => typeof call[0] === 'function',
+    )?.[0] as ((row: unknown) => unknown) | undefined;
+    expect(filter).toBeDefined();
+    const eq = vi.fn(() => 'condition');
+    filter?.({ occurredAt: { eq } });
+    expect(eq).toHaveBeenCalledWith(date);
+  }
+
   it('should create a dedicated record-lane user when none exists', async () => {
-    (prisma.user.findFirst as vi.Mock).mockResolvedValue(null);
-    (prisma.user.create as vi.Mock).mockResolvedValue({
+    collections.User.first.mockResolvedValue(null);
+    collections.User.create.mockResolvedValue({
       id: 'user-1',
       nickname: 'Record Lane User',
     });
-    (prisma.userRecord.findMany as vi.Mock).mockResolvedValue([]);
+    collections.UserRecord.all.mockResolvedValue([]);
 
     const result = await service.prepareFullstackRecordLane({
       email: 'RecordLane@example.com',
@@ -87,21 +107,17 @@ describe('TestingService', () => {
     });
 
     expect(argon2.hash).toHaveBeenCalledWith('RecordLane123', ARGON2_OPTIONS);
-    expect(prisma.user.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
+    expect(collections.User.create).toHaveBeenCalledWith(
+      expect.objectContaining({
         email: 'recordlane@example.com',
         nickname: 'Record Lane User',
-        profile: { create: {} },
       }),
-      select: { id: true, nickname: true },
+    );
+    expect(collections.UserProfile.create).toHaveBeenCalledWith({
+      userId: 'user-1',
     });
-    expect(prisma.account.upsert).toHaveBeenCalledWith({
-      where: {
-        providerId_accountId: {
-          providerId: 'credential',
-          accountId: 'user-1',
-        },
-      },
+    expect(collections.Account.upsert).toHaveBeenCalledWith({
+      conflictOn: ['providerId', 'accountId'],
       create: expect.objectContaining({
         userId: 'user-1',
         providerId: 'credential',
@@ -113,24 +129,17 @@ describe('TestingService', () => {
         password: '$argon2id$e2e',
       },
     });
-    expect(prisma.userSession.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1' },
+    expect(collections.UserSession.where).toHaveBeenCalledWith({
+      userId: 'user-1',
     });
-    expect(prisma.userRecord.findMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'user-1',
-        occurredAt: new Date('2026-06-12T00:00:00.000Z'),
-      },
-      select: { id: true },
+    expect(collections.UserSession.deleteAndCount).toHaveBeenCalled();
+    expect(collections.UserRecord.where).toHaveBeenCalledWith({
+      userId: 'user-1',
     });
-    expect(prisma.userSetting.upsert).toHaveBeenCalledTimes(7);
-    expect(prisma.userSetting.upsert).toHaveBeenCalledWith({
-      where: {
-        userId_key: {
-          userId: 'user-1',
-          key: 'digestEnabled',
-        },
-      },
+    expectOccurredAtFilter('2026-06-12');
+    expect(collections.UserSetting.upsert).toHaveBeenCalledTimes(7);
+    expect(collections.UserSetting.upsert).toHaveBeenCalledWith({
+      conflictOn: ['userId', 'key'],
       create: {
         userId: 'user-1',
         key: 'digestEnabled',
@@ -140,13 +149,8 @@ describe('TestingService', () => {
         value: true,
       },
     });
-    expect(prisma.userSetting.upsert).toHaveBeenCalledWith({
-      where: {
-        userId_key: {
-          userId: 'user-1',
-          key: 'assistantEnabled',
-        },
-      },
+    expect(collections.UserSetting.upsert).toHaveBeenCalledWith({
+      conflictOn: ['userId', 'key'],
       create: {
         userId: 'user-1',
         key: 'assistantEnabled',
@@ -170,15 +174,16 @@ describe('TestingService', () => {
   });
 
   it('should update an existing user and hard-delete daily records for the target date', async () => {
-    (prisma.user.findFirst as vi.Mock).mockResolvedValue({
+    collections.User.first.mockResolvedValue({
       id: 'user-1',
       nickname: 'Old Nickname',
     });
-    (prisma.user.update as vi.Mock).mockResolvedValue({
+    collections.User.updateFirst.mockResolvedValue({
       id: 'user-1',
       nickname: 'Record Lane User',
     });
-    (prisma.userRecord.findMany as vi.Mock).mockResolvedValue([
+    collections.UserProfile.first.mockResolvedValue(null);
+    collections.UserRecord.all.mockResolvedValue([
       { id: 'record-1' },
       { id: 'record-2' },
     ]);
@@ -191,89 +196,47 @@ describe('TestingService', () => {
     });
 
     expect(argon2.hash).toHaveBeenCalledWith('RecordLane123', ARGON2_OPTIONS);
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
-      data: expect.objectContaining({
+    expect(collections.User.where).toHaveBeenCalledWith({ id: 'user-1' });
+    expect(collections.User.updateFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
         nickname: 'Record Lane User',
-        profile: {
-          upsert: {
-            create: {},
-            update: {},
-          },
-        },
       }),
-      select: { id: true, nickname: true },
+    );
+    expect(collections.UserProfile.create).toHaveBeenCalledWith({
+      userId: 'user-1',
     });
-    expect(prisma.account.upsert).toHaveBeenCalledWith({
-      where: {
-        providerId_accountId: {
+    expect(collections.Account.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conflictOn: ['providerId', 'accountId'],
+        create: expect.objectContaining({
+          userId: 'user-1',
           providerId: 'credential',
+          issuer: 'local:credential',
           accountId: 'user-1',
+          password: '$argon2id$e2e',
+        }),
+        update: {
+          password: '$argon2id$e2e',
         },
-      },
-      create: expect.objectContaining({
-        userId: 'user-1',
-        providerId: 'credential',
-        issuer: 'local:credential',
-        accountId: 'user-1',
-        password: '$argon2id$e2e',
       }),
-      update: {
-        password: '$argon2id$e2e',
-      },
-    });
-    expect(prisma.userRecordAttachment.deleteMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'user-1',
-        recordId: { in: ['record-1', 'record-2'] },
-      },
-    });
-    expect(prisma.userRecord.deleteMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'user-1',
-        id: { in: ['record-1', 'record-2'] },
-      },
-    });
-    expect(prisma.userRecord.findMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'user-1',
-        occurredAt: new Date('2026-06-12T00:00:00.000Z'),
-      },
-      select: { id: true },
-    });
-    expect(prisma.userSetting.upsert).toHaveBeenCalledTimes(7);
-    expect(prisma.userSetting.upsert).toHaveBeenCalledWith({
-      where: {
-        userId_key: {
-          userId: 'user-1',
-          key: 'digestEnabled',
-        },
-      },
-      create: {
-        userId: 'user-1',
-        key: 'digestEnabled',
-        value: true,
-      },
-      update: {
-        value: true,
-      },
-    });
-    expect(prisma.userSetting.upsert).toHaveBeenCalledWith({
-      where: {
-        userId_key: {
-          userId: 'user-1',
-          key: 'assistantEnabled',
-        },
-      },
-      create: {
-        userId: 'user-1',
-        key: 'assistantEnabled',
-        value: true,
-      },
-      update: {
-        value: true,
-      },
-    });
+    );
+    const attachmentFilter =
+      collections.UserRecordAttachment.where.mock.calls.find(
+        (call) => typeof call[0] === 'function',
+      )?.[0] as ((row: unknown) => unknown) | undefined;
+    const attachmentIn = vi.fn(() => 'condition');
+    attachmentFilter?.({ recordId: { in: attachmentIn } });
+    expect(attachmentIn).toHaveBeenCalledWith(['record-1', 'record-2']);
+    expect(collections.UserRecordAttachment.deleteAndCount).toHaveBeenCalled();
+    const recordFilter = collections.UserRecord.where.mock.calls
+      .filter((call) => typeof call[0] === 'function')
+      .at(-1)?.[0] as ((row: unknown) => unknown) | undefined;
+    const recordIn = vi.fn(() => 'condition');
+    recordFilter?.({ id: { in: recordIn } });
+    expect(recordIn).toHaveBeenCalledWith(['record-1', 'record-2']);
+    expect(collections.UserRecord.deleteAndCount).toHaveBeenCalled();
+    expectOccurredAtFilter('2026-06-12');
+    expect(collections.UserSetting.upsert).toHaveBeenCalledTimes(7);
     expect(result.clearedRecordCount).toBe(2);
     expect(result.createdUser).toBe(false);
   });

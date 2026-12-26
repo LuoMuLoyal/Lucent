@@ -1,14 +1,23 @@
 import { parseDateOnly, now } from '../../../../common/index.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Cache } from 'cache-manager';
 import * as argon2 from 'argon2';
 
 import { ARGON2_OPTIONS } from '../../../auth/index.js';
 import { loginFailureCacheKey } from '../../../auth/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import {
+  dateOnlyToDb,
+  PrismaService,
+  toJsonValue,
+} from '../../../../prisma/index.js';
+import { UserStatus, type User } from '../../../../prisma/contract-types.js';
+import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
 import type {
   PrepareFullstackRecordLaneRequest,
   PrepareFullstackRecordLaneResult,
@@ -19,16 +28,6 @@ import {
 } from '../../../settings/index.js';
 
 const DEFAULT_RECORD_LANE_NICKNAME = 'E2E Record Lane';
-
-type TestingDbClient = Pick<
-  PrismaService,
-  | 'user'
-  | 'account'
-  | 'userRecord'
-  | 'userRecordAttachment'
-  | 'userSession'
-  | 'userSetting'
->;
 
 @Injectable()
 export class TestingService {
@@ -44,46 +43,51 @@ export class TestingService {
     const nickname = dto.nickname?.trim() || DEFAULT_RECORD_LANE_NICKNAME;
     const credentialPassword = await argon2.hash(dto.password, ARGON2_OPTIONS);
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      const existingUser = await tx.user.findFirst({
-        where: { email, deletedAt: null },
-        select: { id: true, nickname: true },
-      });
+    const result = await this.prisma.db.transaction(async (tx) => {
+      const existingUser = await tx.orm.public.User.where({
+        email,
+        deletedAt: null,
+      })
+        .select('id', 'nickname')
+        .first();
 
-      const user = existingUser
-        ? await tx.user.update({
-            where: { id: existingUser.id },
-            data: {
-              nickname,
-              status: UserStatus.active,
-              emailVerifiedAt: now(),
-              profile: {
-                upsert: {
-                  create: {},
-                  update: {},
-                },
-              },
-            },
-            select: { id: true, nickname: true },
-          })
-        : await tx.user.create({
-            data: {
-              email,
-              nickname,
-              status: UserStatus.active,
-              emailVerifiedAt: now(),
-              profile: { create: {} },
-            },
-            select: { id: true, nickname: true },
+      let user: Pick<User, 'id' | 'nickname'>;
+      if (existingUser) {
+        const updated = await tx.orm.public.User.where({
+          id: existingUser.id,
+        })
+          .select('id', 'nickname')
+          .updateFirst({
+            nickname,
+            status: UserStatus.active,
+            emailVerifiedAt: now(),
           });
+        if (updated == null) {
+          throw new InternalServerErrorException(
+            `User ${existingUser.id} disappeared during setup`,
+          );
+        }
+        user = updated;
+        const profile = await tx.orm.public.UserProfile.where({
+          userId: user.id,
+        })
+          .select('userId')
+          .first();
+        if (profile == null) {
+          await tx.orm.public.UserProfile.create({ userId: user.id });
+        }
+      } else {
+        user = await tx.orm.public.User.select('id', 'nickname').create({
+          email,
+          nickname,
+          status: UserStatus.active,
+          emailVerifiedAt: now(),
+        });
+        await tx.orm.public.UserProfile.create({ userId: user.id });
+      }
 
-      await tx.account.upsert({
-        where: {
-          providerId_accountId: {
-            providerId: 'credential',
-            accountId: user.id,
-          },
-        },
+      await tx.orm.public.Account.upsert({
+        conflictOn: ['providerId', 'accountId'],
         create: {
           id: randomUUID(),
           userId: user.id,
@@ -104,27 +108,22 @@ export class TestingService {
       );
 
       for (const setting of listDefaultBooleanUserSettings()) {
-        await tx.userSetting.upsert({
-          where: {
-            userId_key: {
-              userId: user.id,
-              key: setting.key,
-            },
-          },
+        await tx.orm.public.UserSetting.upsert({
+          conflictOn: ['userId', 'key'],
           create: {
             userId: user.id,
             key: setting.key,
-            value: setting.value,
+            value: toJsonValue(setting.value),
           },
           update: {
-            value: setting.value,
+            value: toJsonValue(setting.value),
           },
         });
       }
 
-      await tx.userSession.deleteMany({
-        where: { userId: user.id },
-      });
+      await tx.orm.public.UserSession.where({
+        userId: user.id,
+      }).deleteAndCount();
 
       return {
         createdUser: existingUser == null,
@@ -147,38 +146,29 @@ export class TestingService {
   }
 
   private async clearDailyRecordsForDate(
-    tx: TestingDbClient,
+    tx: LucentTransaction,
     userId: string,
     date: string,
   ): Promise<number> {
-    const targetDay = parseDateOnly(date);
+    const targetDay = dateOnlyToDb(parseDateOnly(date));
     const recordIds = (
-      await tx.userRecord.findMany({
-        where: {
-          userId,
-          occurredAt: targetDay,
-        },
-        select: { id: true },
-      })
+      await tx.orm.public.UserRecord.where({ userId })
+        .where((record) => record.occurredAt.eq(targetDay))
+        .select('id')
+        .all()
     ).map((record) => record.id);
 
     if (recordIds.length === 0) {
       return 0;
     }
 
-    await tx.userRecordAttachment.deleteMany({
-      where: {
-        userId,
-        recordId: { in: recordIds },
-      },
-    });
+    await tx.orm.public.UserRecordAttachment.where({ userId })
+      .where((attachment) => attachment.recordId.in(recordIds))
+      .deleteAndCount();
 
-    await tx.userRecord.deleteMany({
-      where: {
-        userId,
-        id: { in: recordIds },
-      },
-    });
+    await tx.orm.public.UserRecord.where({ userId })
+      .where((record) => record.id.in(recordIds))
+      .deleteAndCount();
 
     return recordIds.length;
   }
