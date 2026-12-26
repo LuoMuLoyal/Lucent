@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { or } from '@prisma/orm-postgres/orm-client';
+import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { AssistantModelCredential } from '../../../../prisma/contract-types.js';
 import {
   CredentialRepository,
   type CredentialPayloadKind,
@@ -9,6 +14,14 @@ import {
   type CredentialWrite,
   type SealedBox,
 } from '../../domain/credential/credential.js';
+
+const CREDENTIAL_KINDS = [
+  'api_key',
+  'oauth_tokens',
+  'cloud_credentials',
+  'service_account',
+  'workload_identity',
+] as const satisfies readonly CredentialPayloadKind[];
 
 @Injectable()
 export class PrismaModelCredentials extends CredentialRepository {
@@ -20,18 +33,38 @@ export class PrismaModelCredentials extends CredentialRepository {
     userId: string,
     connectionId: string,
   ): Promise<CredentialRecord | null> {
-    const row = await this.prisma.assistantModelCredential.findFirst({
-      where: { connectionId, userId },
-    });
+    const row = await this.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+      userId,
+    }).first();
     return row == null ? null : toRecord(row);
   }
 
   async upsert(input: CredentialWrite): Promise<CredentialRecord> {
-    const row = await this.prisma.assistantModelCredential.upsert({
-      where: { connectionId: input.connectionId },
-      create: {
+    return this.prisma.db.transaction(async (tx) => {
+      const existing = await tx.orm.public.AssistantModelCredential.where({
         connectionId: input.connectionId,
-        userId: input.userId,
+      }).first();
+      if (existing == null) {
+        const created = await tx.orm.public.AssistantModelCredential.create({
+          connectionId: input.connectionId,
+          userId: input.userId,
+          cipher: asBytes(input.sealed.cipher),
+          iv: asBytes(input.sealed.iv),
+          tag: asBytes(input.sealed.tag),
+          kind: input.kind,
+          tokenType: input.tokenType,
+          scopes: [...input.scopes],
+          keyVersion: input.keyVersion,
+          version: 1,
+          expiresAt: input.expiresAt,
+          refreshedAt: input.refreshedAt,
+        });
+        return toRecord(created);
+      }
+      const row = await tx.orm.public.AssistantModelCredential.where({
+        connectionId: input.connectionId,
+      }).updateFirst((credential, { fns }) => ({
         cipher: asBytes(input.sealed.cipher),
         iv: asBytes(input.sealed.iv),
         tag: asBytes(input.sealed.tag),
@@ -39,40 +72,39 @@ export class PrismaModelCredentials extends CredentialRepository {
         tokenType: input.tokenType,
         scopes: [...input.scopes],
         keyVersion: input.keyVersion,
-        version: 1,
-        expiresAt: input.expiresAt,
-        refreshedAt: input.refreshedAt,
-      },
-      update: {
-        cipher: asBytes(input.sealed.cipher),
-        iv: asBytes(input.sealed.iv),
-        tag: asBytes(input.sealed.tag),
-        kind: input.kind,
-        tokenType: input.tokenType,
-        scopes: [...input.scopes],
-        keyVersion: input.keyVersion,
-        version: { increment: 1 },
+        version: fns.raw`${credential.version} + 1`.returns('pg/int4@1'),
         expiresAt: input.expiresAt,
         refreshedAt: input.refreshedAt,
         revokedAt: null,
-      },
+      }));
+      if (row == null) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'not_found',
+            code: 'RESOURCE_NOT_FOUND',
+            detail: 'Model credential disappeared during update',
+          }),
+        );
+      }
+      return toRecord(row);
     });
-    return toRecord(row);
   }
 
   async delete(userId: string, connectionId: string): Promise<boolean> {
-    const result = await this.prisma.assistantModelCredential.deleteMany({
-      where: { connectionId, userId },
-    });
-    return result.count > 0;
+    const deleted = await this.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+      userId,
+    }).deleteAndCount();
+    return deleted > 0;
   }
 
   async revoke(userId: string, connectionId: string): Promise<boolean> {
-    const result = await this.prisma.assistantModelCredential.updateMany({
-      where: { connectionId, userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    return result.count > 0;
+    const updated = await this.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+      userId,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: new Date() });
+    return updated > 0;
   }
 
   async acquireRefreshLease(
@@ -82,20 +114,20 @@ export class PrismaModelCredentials extends CredentialRepository {
     leaseMs: number,
   ): Promise<CredentialRecord | null> {
     const now = new Date();
-    const updated = await this.prisma.assistantModelCredential.updateMany({
-      where: {
-        connectionId,
-        userId,
-        version: lease.expectedVersion,
-        revokedAt: null,
-        OR: [{ leaseToken: null }, { leaseExpiresAt: { lt: now } }],
-      },
-      data: {
+    const updated = await this.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+      userId,
+      version: lease.expectedVersion,
+      revokedAt: null,
+    })
+      .where((credential) =>
+        or(credential.leaseToken.isNull(), credential.leaseExpiresAt.lt(now)),
+      )
+      .updateAndCount({
         leaseToken: lease.leaseToken,
         leaseExpiresAt: new Date(lease.acquiredAt.getTime() + leaseMs),
-      },
-    });
-    if (updated.count === 0) return null;
+      });
+    if (updated === 0) return null;
     return this.readByConnection(userId, connectionId);
   }
 
@@ -104,10 +136,11 @@ export class PrismaModelCredentials extends CredentialRepository {
     connectionId: string,
     leaseToken: string,
   ): Promise<void> {
-    await this.prisma.assistantModelCredential.updateMany({
-      where: { connectionId, userId, leaseToken },
-      data: { leaseToken: null, leaseExpiresAt: null },
-    });
+    await this.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+      userId,
+      leaseToken,
+    }).updateAndCount({ leaseToken: null, leaseExpiresAt: null });
   }
 
   async replaceIfVersion(
@@ -116,29 +149,26 @@ export class PrismaModelCredentials extends CredentialRepository {
     expectedVersion: number,
     input: CredentialWrite,
   ): Promise<CredentialRecord | null> {
-    const updated = await this.prisma.assistantModelCredential.updateMany({
-      where: {
-        connectionId,
-        userId,
-        version: expectedVersion,
-        revokedAt: null,
-      },
-      data: {
-        cipher: asBytes(input.sealed.cipher),
-        iv: asBytes(input.sealed.iv),
-        tag: asBytes(input.sealed.tag),
-        kind: input.kind,
-        tokenType: input.tokenType,
-        scopes: [...input.scopes],
-        keyVersion: input.keyVersion,
-        expiresAt: input.expiresAt,
-        refreshedAt: input.refreshedAt,
-        version: { increment: 1 },
-        leaseToken: null,
-        leaseExpiresAt: null,
-      },
-    });
-    if (updated.count === 0) return null;
+    const updated = await this.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+      userId,
+      version: expectedVersion,
+      revokedAt: null,
+    }).updateAndCount((credential, { fns }) => ({
+      cipher: asBytes(input.sealed.cipher),
+      iv: asBytes(input.sealed.iv),
+      tag: asBytes(input.sealed.tag),
+      kind: input.kind,
+      tokenType: input.tokenType,
+      scopes: [...input.scopes],
+      keyVersion: input.keyVersion,
+      expiresAt: input.expiresAt,
+      refreshedAt: input.refreshedAt,
+      version: fns.raw`${credential.version} + 1`.returns('pg/int4@1'),
+      leaseToken: null,
+      leaseExpiresAt: null,
+    }));
+    if (updated === 0) return null;
     return this.readByConnection(userId, connectionId);
   }
 }
@@ -147,22 +177,7 @@ function asBytes(value: Buffer): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(value);
 }
 
-function toRecord(row: {
-  connectionId: string;
-  userId: string;
-  cipher: Uint8Array;
-  iv: Uint8Array;
-  tag: Uint8Array;
-  kind: string;
-  tokenType: string | null;
-  scopes: string[];
-  keyVersion: number;
-  version: number;
-  expiresAt: Date | null;
-  refreshedAt: Date | null;
-  revokedAt: Date | null;
-  updatedAt: Date;
-}): CredentialRecord {
+function toRecord(row: AssistantModelCredential): CredentialRecord {
   const sealed: SealedBox = {
     cipher: Buffer.from(row.cipher),
     iv: Buffer.from(row.iv),
@@ -172,9 +187,9 @@ function toRecord(row: {
     connectionId: row.connectionId,
     userId: row.userId,
     sealed,
-    kind: row.kind as CredentialPayloadKind,
+    kind: requireKind(row.kind),
     tokenType: row.tokenType,
-    scopes: row.scopes,
+    scopes: stringList(row.scopes),
     keyVersion: row.keyVersion,
     version: row.version,
     expiresAt: row.expiresAt,
@@ -184,4 +199,21 @@ function toRecord(row: {
   };
 }
 
-export type { Prisma };
+function stringList(value: AssistantModelCredential['scopes']): string[] {
+  return [...value];
+}
+
+function isCredentialKind(value: string): value is CredentialPayloadKind {
+  return (CREDENTIAL_KINDS as readonly string[]).includes(value);
+}
+
+function requireKind(value: string): CredentialPayloadKind {
+  if (isCredentialKind(value)) return value;
+  throw new DomainFailureException(
+    createDomainFailure({
+      kind: 'internal',
+      code: 'INTERNAL_ERROR',
+      detail: 'Stored credential kind is not a known kind',
+    }),
+  );
+}

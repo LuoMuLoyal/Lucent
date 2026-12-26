@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
 import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
+import { PrismaService } from '../../../../prisma/index.js';
+import type { AssistantModelOAuthState } from '../../../../prisma/contract-types.js';
+import {
+  OAUTH_ATTEMPT_STATUSES,
+  OAUTH_FLOW_TYPES,
   OAuthStateRepository,
   type OAuthAttemptStatus,
   type OAuthFlowType,
@@ -11,19 +17,6 @@ import {
 } from '../../domain/oauth/oauth-state.js';
 import type { StoredCursor } from '../../domain/provider/provider.js';
 
-function cursorWhere(
-  cursor: StoredCursor | null,
-): Prisma.AssistantModelOAuthStateWhereInput {
-  if (cursor == null) return {};
-  const createdAt = new Date(cursor.createdAt);
-  return {
-    OR: [
-      { createdAt: { gt: createdAt } },
-      { createdAt, id: { gt: cursor.id } },
-    ],
-  };
-}
-
 @Injectable()
 export class PrismaOAuthStates extends OAuthStateRepository {
   constructor(private readonly prisma: PrismaService) {
@@ -31,25 +24,23 @@ export class PrismaOAuthStates extends OAuthStateRepository {
   }
 
   async create(input: OAuthStateWrite): Promise<OAuthStateRecord> {
-    const row = await this.prisma.assistantModelOAuthState.create({
-      data: {
-        id: input.id,
-        userId: input.userId,
-        providerId: input.providerId,
-        connectionId: input.connectionId,
-        flowType: input.flowType,
-        stateHash: input.stateHash,
-        redirectUri: input.redirectUri,
-        scopes: [...input.scopes],
-        authorizationUrl: input.authorizationUrl,
-        verificationUri: input.verificationUri,
-        userCode: input.userCode,
-        intervalSeconds: input.intervalSeconds,
-        secretCipher: asBytesOrNull(input.sealedSecret?.cipher),
-        secretIv: asBytesOrNull(input.sealedSecret?.iv),
-        secretTag: asBytesOrNull(input.sealedSecret?.tag),
-        expiresAt: input.expiresAt,
-      },
+    const row = await this.prisma.orm.AssistantModelOAuthState.create({
+      id: input.id,
+      userId: input.userId,
+      providerId: input.providerId,
+      connectionId: input.connectionId,
+      flowType: input.flowType,
+      stateHash: input.stateHash,
+      redirectUri: input.redirectUri,
+      scopes: [...input.scopes],
+      authorizationUrl: input.authorizationUrl,
+      verificationUri: input.verificationUri,
+      userCode: input.userCode,
+      intervalSeconds: input.intervalSeconds,
+      secretCipher: asBytesOrNull(input.sealedSecret?.cipher),
+      secretIv: asBytesOrNull(input.sealedSecret?.iv),
+      secretTag: asBytesOrNull(input.sealedSecret?.tag),
+      expiresAt: input.expiresAt,
     });
     return toRecord(row);
   }
@@ -58,16 +49,17 @@ export class PrismaOAuthStates extends OAuthStateRepository {
     userId: string,
     id: string,
   ): Promise<OAuthStateRecord | null> {
-    const row = await this.prisma.assistantModelOAuthState.findFirst({
-      where: { id, userId },
-    });
+    const row = await this.prisma.orm.AssistantModelOAuthState.where({
+      id,
+      userId,
+    }).first();
     return row == null ? null : toRecord(row);
   }
 
   async findByStateHash(stateHash: string): Promise<OAuthStateRecord | null> {
-    const row = await this.prisma.assistantModelOAuthState.findUnique({
-      where: { stateHash },
-    });
+    const row = await this.prisma.orm.AssistantModelOAuthState.where({
+      stateHash,
+    }).first();
     return row == null ? null : toRecord(row);
   }
 
@@ -75,14 +67,15 @@ export class PrismaOAuthStates extends OAuthStateRepository {
     id: string,
     status: OAuthAttemptStatus,
   ): Promise<OAuthStateRecord | null> {
-    const updated = await this.prisma.assistantModelOAuthState.updateMany({
-      where: { id, status: 'pending', usedAt: null },
-      data: { status, usedAt: new Date() },
-    });
-    if (updated.count === 0) return null;
-    const row = await this.prisma.assistantModelOAuthState.findUnique({
-      where: { id },
-    });
+    const updated = await this.prisma.orm.AssistantModelOAuthState.where({
+      id,
+      status: 'pending',
+      usedAt: null,
+    }).updateAndCount({ status, usedAt: new Date() });
+    if (updated === 0) return null;
+    const row = await this.prisma.orm.AssistantModelOAuthState.where({
+      id,
+    }).first();
     return row == null ? null : toRecord(row);
   }
 
@@ -90,45 +83,41 @@ export class PrismaOAuthStates extends OAuthStateRepository {
     id: string,
     patch: OAuthStatePatch,
   ): Promise<OAuthStateRecord | null> {
-    const exists = await this.prisma.assistantModelOAuthState.findUnique({
-      where: { id },
-    });
+    const exists = await this.prisma.orm.AssistantModelOAuthState.where({
+      id,
+    }).first();
     if (exists == null) return null;
-    const row = await this.prisma.assistantModelOAuthState.update({
-      where: { id },
-      data: {
-        ...(patch.status !== undefined ? { status: patch.status } : {}),
-        ...(patch.authorizationUrl !== undefined
-          ? { authorizationUrl: patch.authorizationUrl }
-          : {}),
-        ...(patch.verificationUri !== undefined
-          ? { verificationUri: patch.verificationUri }
-          : {}),
-        ...(patch.userCode !== undefined ? { userCode: patch.userCode } : {}),
-        ...(patch.intervalSeconds !== undefined
-          ? { intervalSeconds: patch.intervalSeconds }
-          : {}),
-        ...(patch.errorCode !== undefined
-          ? { errorCode: patch.errorCode }
-          : {}),
-        ...(patch.usedAt !== undefined ? { usedAt: patch.usedAt } : {}),
-        ...(patch.sealedSecret !== undefined
-          ? {
-              secretCipher: asBytesOrNull(patch.sealedSecret?.cipher),
-              secretIv: asBytesOrNull(patch.sealedSecret?.iv),
-              secretTag: asBytesOrNull(patch.sealedSecret?.tag),
-            }
-          : {}),
-      },
+    const row = await this.prisma.orm.AssistantModelOAuthState.where({
+      id,
+    }).updateFirst({
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.authorizationUrl !== undefined
+        ? { authorizationUrl: patch.authorizationUrl }
+        : {}),
+      ...(patch.verificationUri !== undefined
+        ? { verificationUri: patch.verificationUri }
+        : {}),
+      ...(patch.userCode !== undefined ? { userCode: patch.userCode } : {}),
+      ...(patch.intervalSeconds !== undefined
+        ? { intervalSeconds: patch.intervalSeconds }
+        : {}),
+      ...(patch.errorCode !== undefined ? { errorCode: patch.errorCode } : {}),
+      ...(patch.usedAt !== undefined ? { usedAt: patch.usedAt } : {}),
+      ...(patch.sealedSecret !== undefined
+        ? {
+            secretCipher: asBytesOrNull(patch.sealedSecret?.cipher),
+            secretIv: asBytesOrNull(patch.sealedSecret?.iv),
+            secretTag: asBytesOrNull(patch.sealedSecret?.tag),
+          }
+        : {}),
     });
-    return toRecord(row);
+    return row == null ? null : toRecord(row);
   }
 
   async deleteExpired(before: Date): Promise<number> {
-    const result = await this.prisma.assistantModelOAuthState.deleteMany({
-      where: { expiresAt: { lt: before } },
-    });
-    return result.count;
+    return this.prisma.orm.AssistantModelOAuthState.where((state) =>
+      state.expiresAt.lt(before),
+    ).deleteAndCount();
   }
 
   async listByConnection(
@@ -137,11 +126,21 @@ export class PrismaOAuthStates extends OAuthStateRepository {
     limit: number,
     cursor: StoredCursor | null,
   ): Promise<OAuthStateRecord[]> {
-    const rows = await this.prisma.assistantModelOAuthState.findMany({
-      where: { userId, connectionId, ...cursorWhere(cursor) },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: limit + 1,
-    });
+    const rows = await this.prisma.orm.AssistantModelOAuthState.where({
+      userId,
+      connectionId,
+    })
+      .orderBy([(state) => state.createdAt.asc(), (state) => state.id.asc()])
+      .with(
+        (query) =>
+          cursor != null &&
+          query.cursor({
+            createdAt: new Date(cursor.createdAt),
+            id: cursor.id,
+          }),
+      )
+      .limit(limit + 1)
+      .all();
     return rows.map(toRecord);
   }
 }
@@ -152,39 +151,17 @@ function asBytesOrNull(
   return value == null ? null : Uint8Array.from(value);
 }
 
-function toRecord(row: {
-  id: string;
-  userId: string;
-  providerId: string;
-  connectionId: string;
-  flowType: string;
-  status: string;
-  stateHash: string | null;
-  redirectUri: string | null;
-  scopes: string[];
-  authorizationUrl: string | null;
-  verificationUri: string | null;
-  userCode: string | null;
-  intervalSeconds: number | null;
-  secretCipher: Uint8Array | null;
-  secretIv: Uint8Array | null;
-  secretTag: Uint8Array | null;
-  errorCode: string | null;
-  expiresAt: Date;
-  usedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}): OAuthStateRecord {
+function toRecord(row: AssistantModelOAuthState): OAuthStateRecord {
   return {
     id: row.id,
     userId: row.userId,
     providerId: row.providerId,
     connectionId: row.connectionId,
-    flowType: row.flowType as OAuthFlowType,
-    status: row.status as OAuthAttemptStatus,
+    flowType: requireFlowType(row.flowType),
+    status: requireStatus(row.status),
     stateHash: row.stateHash,
     redirectUri: row.redirectUri,
-    scopes: row.scopes,
+    scopes: stringList(row.scopes),
     authorizationUrl: row.authorizationUrl,
     verificationUri: row.verificationUri,
     userCode: row.userCode,
@@ -203,4 +180,36 @@ function toRecord(row: {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function stringList(value: AssistantModelOAuthState['scopes']): string[] {
+  return [...value];
+}
+
+function isOAuthFlowType(value: string): value is OAuthFlowType {
+  return (OAUTH_FLOW_TYPES as readonly string[]).includes(value);
+}
+
+function isOAuthAttemptStatus(value: string): value is OAuthAttemptStatus {
+  return (OAUTH_ATTEMPT_STATUSES as readonly string[]).includes(value);
+}
+
+function requireFlowType(value: string): OAuthFlowType {
+  if (isOAuthFlowType(value)) return value;
+  throw storedValueFailure('OAuth flow type');
+}
+
+function requireStatus(value: string): OAuthAttemptStatus {
+  if (isOAuthAttemptStatus(value)) return value;
+  throw storedValueFailure('OAuth attempt status');
+}
+
+function storedValueFailure(label: string): DomainFailureException {
+  return new DomainFailureException(
+    createDomainFailure({
+      kind: 'internal',
+      code: 'INTERNAL_ERROR',
+      detail: `Stored ${label} is not a known value`,
+    }),
+  );
 }
