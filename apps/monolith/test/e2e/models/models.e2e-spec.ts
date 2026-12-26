@@ -138,9 +138,9 @@ describe('User Models API (e2e)', () => {
     const providerId = created.body.id as string;
     const connectionId = connections[0]?.id as string;
 
-    const stored = await ctx.prisma.assistantModelCredential.findUnique({
-      where: { connectionId },
-    });
+    const stored = await ctx.prisma.orm.AssistantModelCredential.where({
+      connectionId,
+    }).first();
     expect(stored).not.toBeNull();
     expect(Buffer.from(stored?.cipher ?? []).toString('utf8')).not.toContain(
       'sk-secret-test-value',
