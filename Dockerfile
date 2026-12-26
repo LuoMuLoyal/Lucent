@@ -66,10 +66,9 @@ RUN set -eux; \
     # 2) 包内文档：保留 LICENSE/NOTICE/COPYING 以合规
     find node_modules -name '*.md' -type f \
       ! -iname 'LICENSE*' ! -iname 'NOTICE*' ! -iname 'COPYING*' -delete; \
-    # 3) Prisma query compiler：本项目只用 PostgreSQL，其余数据库的
-    #    wasm-base64 副本（4~5 MB × js/mjs × fast/small）全部删除
-    find node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime \
-      -name 'query_compiler_*wasm-base64.*' ! -name '*postgresql*' -delete; \
+    # 3) Prisma 8 不再使用 @prisma/client；若可选 peer 仍被带入则整体移除
+    rm -rf node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client \
+      node_modules/.pnpm/@prisma+adapter-pg@*/node_modules/@prisma/adapter-pg; \
     # 4) 字体包自带的 woff2 未被引用：pdf-fonts.ts 只 require.resolve OTF
     rm -f node_modules/.pnpm/@fontpkg+source-han-sans-sc-vf@*/node_modules/@fontpkg/source-han-sans-sc-vf/*.woff2; \
     # 5) swagger-ui-dist：@nestjs/swagger 仅在 SwaggerModule.setup() 里 require，
