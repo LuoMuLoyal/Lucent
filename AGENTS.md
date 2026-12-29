@@ -83,7 +83,8 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
   `pnpm docs:required`（改了行为必须同时动文档）、`pnpm docs:dupes`（跨篇重复散文报告）。
   前两者经 `--filter monolith` 转给 `apps/monolith/scripts/docs/`。
   旧 `docs:check` 覆盖映射已于 2026-09-15 观察期满整体退役；
-  推送前 `pre-push` 仅汇总 `lint:check + docs:verify + docs:links`
+  推送前 `pre-push` 汇总 `lint:check + docs:verify + docs:links` 与 Go 构建
+  （`contracts` / `orchestrator` / `runner`，`go build` 产物落 `bin/`）
   （`docs:required`、`docs:dupes` 与散文 lint 在 CI 的 `docs-governance.yml` 里跑；
   build、test:ci 有意下沉到 CI；`arch:check` 不在推送路径上，见下节）。
 - **`docs:verify` 顺带守四件容易静默失效的事**：
