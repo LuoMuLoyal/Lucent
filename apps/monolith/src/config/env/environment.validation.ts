@@ -684,6 +684,28 @@ const envSchema = z.object({
     optionalString.describe('Google OAuth 客户端密钥'),
   [EnvKey.GOOGLE_REDIRECT_URI]: optionalUri.describe('Google 登录回调地址'),
 
+  // ── OIDC upstreams: Logto (OAuth aggregation) / Pocket ID (passkey) ──
+  [EnvKey.LOGTO_ISSUER]: optionalEmptyUri.describe('Logto OIDC issuer URL'),
+  [EnvKey.LOGTO_CLIENT_ID]: optionalString.describe('Logto OIDC client ID'),
+  [EnvKey.LOGTO_CLIENT_SECRET]: optionalString.describe(
+    'Logto OIDC client secret；只从环境注入',
+  ),
+  [EnvKey.LOGTO_REDIRECT_URI]: optionalEmptyUri.describe(
+    'Logto 默认回调地址（客户端未传 callbackUri 时使用）',
+  ),
+  [EnvKey.POCKET_ID_ISSUER]: optionalEmptyUri.describe(
+    'Pocket ID OIDC issuer URL',
+  ),
+  [EnvKey.POCKET_ID_CLIENT_ID]: optionalString.describe(
+    'Pocket ID OIDC client ID',
+  ),
+  [EnvKey.POCKET_ID_CLIENT_SECRET]: optionalString.describe(
+    'Pocket ID OIDC client secret；只从环境注入',
+  ),
+  [EnvKey.POCKET_ID_REDIRECT_URI]: optionalEmptyUri.describe(
+    'Pocket ID 默认回调地址（客户端未传 callbackUri 时使用）',
+  ),
+
   // ── Cloudflare Turnstile (human verification) ───────────────────
   // Empty = challenge disabled and every request passes. That default keeps
   // local dev and the e2e suite runnable without Cloudflare credentials;
@@ -1200,6 +1222,7 @@ export const validatedEnvSchema = envSchema.check((ctx) => {
   assertRnacosEnvironment(config, report);
   assertReverseProxyEnvironment(config, report);
   assertVectorProviderEnvironment(config, report);
+  assertOidcEnvironment(config, report);
   assertRuntimeTunableEnvironment(report);
 });
 
@@ -1661,6 +1684,46 @@ function assertRnacosEnvironment(
   );
   if (missingKeys.length > 0) {
     report(`RNACOS_ENABLED is true but ${missingKeys.join(', ')} is missing`);
+  }
+}
+
+/**
+ * Logto / Pocket ID OIDC 配置成组出现：要么三项凭证齐全，要么整组留空
+ * （provider 不启用）。只填一部分属于配置错误，启动期直接报出缺哪个键。
+ */
+function assertOidcEnvironment(
+  config: EnvironmentVariables,
+  report: (message: string) => void,
+): void {
+  const groups = [
+    {
+      name: 'Logto',
+      keys: [
+        EnvKey.LOGTO_ISSUER,
+        EnvKey.LOGTO_CLIENT_ID,
+        EnvKey.LOGTO_CLIENT_SECRET,
+      ] as const,
+    },
+    {
+      name: 'Pocket ID',
+      keys: [
+        EnvKey.POCKET_ID_ISSUER,
+        EnvKey.POCKET_ID_CLIENT_ID,
+        EnvKey.POCKET_ID_CLIENT_SECRET,
+      ] as const,
+    },
+  ] as const;
+  for (const group of groups) {
+    const present = group.keys.filter(
+      (key) => (config[key] ?? '').trim() !== '',
+    );
+    if (present.length === 0 || present.length === group.keys.length) continue;
+    const missing = group.keys.filter(
+      (key) => (config[key] ?? '').trim() === '',
+    );
+    report(
+      `Incomplete ${group.name} OIDC configuration: ${missing.join(', ')}`,
+    );
   }
 }
 

@@ -19,6 +19,9 @@ export enum ConfigKey {
   /** OAuth provider configuration */
   OAuth = 'oauth',
 
+  /** OIDC upstream configuration (Logto / Pocket ID) */
+  Oidc = 'oidc',
+
   /** Cloudflare Turnstile human-verification configuration */
   Turnstile = 'turnstile',
 
