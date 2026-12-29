@@ -12,6 +12,8 @@ import {
 } from '../../../../common/result/index.js';
 import { BindingRepository } from '../../domain/bindings.js';
 
+const ERROR_BODY_PREVIEW_LENGTH = 200;
+
 function settled<T>(promise: Promise<T>): ResultAsync<T, DomainFailure> {
   return fromPromise(promise, (error: unknown): never => {
     throw error;
@@ -107,7 +109,7 @@ export class ChannelSend {
               const body = await response.text().catch(() => '');
               return {
                 ok: false,
-                detail: `sidecar send failed (${String(response.status)}): ${body.slice(0, 200)}`,
+                detail: `sidecar send failed (${String(response.status)}): ${body.slice(0, ERROR_BODY_PREVIEW_LENGTH)}`,
               };
             }
             return { ok: true };

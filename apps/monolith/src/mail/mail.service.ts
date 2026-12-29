@@ -6,6 +6,8 @@ import {
   verificationCodeSubject,
 } from './templates.js';
 
+const VERIFICATION_CODE_LENGTH = 5;
+
 /**
  * Queues outbound emails via the configured mail queue.
  *
@@ -37,7 +39,12 @@ export class MailService {
     code: string,
     locale?: string,
   ): Promise<void> {
-    const html = renderVerificationCodeEmail(this.i18n, code, 5, locale);
+    const html = renderVerificationCodeEmail(
+      this.i18n,
+      code,
+      VERIFICATION_CODE_LENGTH,
+      locale,
+    );
     await this.send(email, verificationCodeSubject(this.i18n, locale), html);
   }
 }

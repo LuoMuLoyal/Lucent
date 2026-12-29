@@ -13,7 +13,8 @@ import { pairingCodeUsable } from '../../domain/binding.js';
 import { BindingRepository } from '../../domain/bindings.js';
 import { isKnownChannel } from '../../domain/directory.js';
 
-const PAIRING_TTL_MS = 10 * 60 * 1000;
+const PAIRING_TTL_MS = 600_000;
+const PAIRING_CODE_BYTES = 4;
 
 export type ResolveOutcome =
   | {
@@ -79,7 +80,7 @@ export class ChannelBindings {
     if (normalized.length > 0 && !isKnownChannel(normalized)) {
       return errAsync(validation(`Unknown channel: ${normalized}`));
     }
-    const code = randomBytes(4).toString('hex');
+    const code = randomBytes(PAIRING_CODE_BYTES).toString('hex');
     const expiresAt = new Date(Date.now() + PAIRING_TTL_MS);
     return settled(
       this.store.createPairingCode({

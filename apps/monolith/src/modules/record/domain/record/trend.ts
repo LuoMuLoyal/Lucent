@@ -16,6 +16,9 @@
  */
 import type { RecordKind } from './record-kind.js';
 
+const MINUTES_PER_HOUR = 60;
+const DATE_ONLY_LENGTH = 10;
+
 export const RECORD_TREND_PERIODS = ['week', 'month'] as const;
 export type RecordTrendPeriod = (typeof RECORD_TREND_PERIODS)[number];
 
@@ -224,7 +227,7 @@ function sleepHours(rows: readonly RecordTrendSourceRow[]): number | null {
     foundMinutes = true;
     minutes += duration;
   }
-  if (foundMinutes) return minutes / 60;
+  if (foundMinutes) return minutes / MINUTES_PER_HOUR;
 
   for (const row of rows) {
     const value = parseNonNegativeNumber(row.value);
@@ -275,5 +278,5 @@ function datesBetween(start: Date, end: Date): Date[] {
 }
 
 function formatDateUtc(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return date.toISOString().slice(0, DATE_ONLY_LENGTH);
 }

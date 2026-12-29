@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+const CHANNEL_KEY_MAX_LENGTH = 64;
+const PLATFORM_ID_MAX_LENGTH = 256;
+const PAIRING_CODE_MAX_LENGTH = 32;
+const MESSAGE_TEXT_MAX_LENGTH = 8000;
+const LANGUAGE_MAX_LENGTH = 32;
+
 export const channelDirectoryItemSchema = z
   .object({
     id: z.string().meta({ example: 'feishu' }),
@@ -40,7 +46,7 @@ export const createChannelPairingSchema = z
   .object({
     channel: z
       .string()
-      .max(64)
+      .max(CHANNEL_KEY_MAX_LENGTH)
       .optional()
       .describe('Target channel key; omit or empty for any channel.'),
   })
@@ -64,10 +70,10 @@ export const deletedBindingSchema = z.object({
 
 export const resolveChannelSchema = z
   .object({
-    channel: z.string().min(1).max(64),
-    platformUserId: z.string().min(1).max(256),
-    platformConversationId: z.string().max(256).optional(),
-    pairingCode: z.string().max(32).optional(),
+    channel: z.string().min(1).max(CHANNEL_KEY_MAX_LENGTH),
+    platformUserId: z.string().min(1).max(PLATFORM_ID_MAX_LENGTH),
+    platformConversationId: z.string().max(PLATFORM_ID_MAX_LENGTH).optional(),
+    pairingCode: z.string().max(PAIRING_CODE_MAX_LENGTH).optional(),
   })
   .strict();
 
@@ -90,11 +96,11 @@ export const resolveChannelResponseSchema = z
 export const channelTurnSchema = z
   .object({
     userId: z.uuid(),
-    text: z.string().min(1).max(8000),
-    conversationId: z.string().max(64).optional(),
+    text: z.string().min(1).max(MESSAGE_TEXT_MAX_LENGTH),
+    conversationId: z.string().max(CHANNEL_KEY_MAX_LENGTH).optional(),
     bindingId: z.uuid().optional(),
-    platformConversationId: z.string().max(256).optional(),
-    language: z.string().max(32).optional(),
+    platformConversationId: z.string().max(PLATFORM_ID_MAX_LENGTH).optional(),
+    language: z.string().max(LANGUAGE_MAX_LENGTH).optional(),
   })
   .strict();
 
@@ -158,9 +164,9 @@ export const sidecarChannelConfigSchema = z
 
 export const sendChannelMessageSchema = z
   .object({
-    channel: z.string().min(1).max(64),
+    channel: z.string().min(1).max(CHANNEL_KEY_MAX_LENGTH),
     bindingId: z.uuid(),
-    text: z.string().min(1).max(8000),
+    text: z.string().min(1).max(MESSAGE_TEXT_MAX_LENGTH),
   })
   .strict();
 

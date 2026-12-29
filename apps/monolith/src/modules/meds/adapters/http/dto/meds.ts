@@ -31,9 +31,11 @@ export const saveStockSchema = z
   });
 export type SaveStockDto = z.infer<typeof saveStockSchema>;
 
+const MEDS_MIN_DOSE = 0.0001;
+
 const phaseInputSchema = z
   .object({
-    dose: z.number().min(0.0001).max(MEDS_MAX_DOSE),
+    dose: z.number().min(MEDS_MIN_DOSE).max(MEDS_MAX_DOSE),
     unit: z.string().trim().min(1).max(MEDS_MAX_UNIT_LENGTH),
     days: z
       .number()

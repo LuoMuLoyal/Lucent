@@ -37,6 +37,8 @@ import type {
 const LIGHTRAG_BATCH_SIZE = 25;
 const PROMPT_KEY_SET = new Set<string>(RUNTIME_PROMPT_KEYS);
 
+
+const RECENT_AUDIT_LIMIT = 20;
 @Injectable()
 export class AdminOpsService {
   constructor(
@@ -127,7 +129,7 @@ export class AdminOpsService {
         'createdAt',
       )
         .orderBy((row) => row.createdAt.desc())
-        .limit(20)
+        .limit(RECENT_AUDIT_LIMIT)
         .all(),
     ]);
 

@@ -18,6 +18,9 @@ import type {
 import { problemCodeForStatus } from '../../../common/api/status-fallback.js';
 import { PROBLEM_CODE_UNMAPPED } from '../../../common/api/status-fallback.js';
 
+const HTTP_SUCCESS_MIN = 200;
+const HTTP_SUCCESS_MAX = 299;
+
 type FetchRequestInit = {
   method?: string;
   headers?: HeadersInit;
@@ -94,7 +97,10 @@ export class GraphqlRestFetcher {
     };
 
     const response = await fastify.inject(request);
-    if (response.statusCode < 200 || response.statusCode > 299) {
+    if (
+      response.statusCode < HTTP_SUCCESS_MIN ||
+      response.statusCode > HTTP_SUCCESS_MAX
+    ) {
       throw this.toGraphQLError(response);
     }
     return this.toResponse(response);

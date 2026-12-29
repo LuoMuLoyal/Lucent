@@ -13,6 +13,9 @@ export const MEDS_MAX_PHASE_DAYS = 365;
 export const MEDS_MAX_STOCK = 100_000;
 export const MEDS_MAX_TOTAL = 100_000;
 
+const DATE_ONLY_LENGTH = 10;
+const MS_PER_DAY = 86_400_000;
+
 export interface TaperPhase {
   dose: number;
   unit: string;
@@ -53,11 +56,11 @@ export interface DoseHistoryFact {
 }
 
 function formatDateOnly(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return date.toISOString().slice(0, DATE_ONLY_LENGTH);
 }
 
 function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
+  return new Date(date.getTime() + days * MS_PER_DAY);
 }
 
 /** Validates one taper phase; returns null when invalid. */

@@ -5,6 +5,8 @@ import type { Transporter } from 'nodemailer';
 import { mailConfig } from '../config/services/mail.config.js';
 import { MailTransportPort } from './transport.port.js';
 
+const SMTP_IMPLICIT_TLS_PORT = 465;
+
 @Injectable()
 export class SmtpMailTransport extends MailTransportPort {
   private readonly logger = new Logger(SmtpMailTransport.name);
@@ -18,7 +20,7 @@ export class SmtpMailTransport extends MailTransportPort {
     this.transporter = nodemailer.createTransport({
       host: this.config.host,
       port: this.config.port,
-      secure: this.config.port === 465,
+      secure: this.config.port === SMTP_IMPLICIT_TLS_PORT,
       auth: {
         user: this.config.user,
         pass: this.config.pass,

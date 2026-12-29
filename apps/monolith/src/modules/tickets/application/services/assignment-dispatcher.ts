@@ -11,6 +11,8 @@ import { DispatchPolicyReader } from '../ports/policy-reader.js';
 import { TicketOutbox } from '../ports/ticket-outbox.js';
 import { WorkerRuntime } from '../ports/worker-runtime.js';
 
+const MAX_HOUR_OF_DAY = 23;
+
 /** After this many ended failed Assignments, Ticket is blocked (no model Watchdog). */
 export const ASSIGNMENT_MAX_FAILURES = 3;
 
@@ -175,7 +177,12 @@ function readLocalHour(
   payload: Readonly<Record<string, unknown>>,
 ): number | null {
   const raw = payload['localHour'];
-  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > 23) {
+  if (
+    typeof raw !== 'number' ||
+    !Number.isFinite(raw) ||
+    raw < 0 ||
+    raw > MAX_HOUR_OF_DAY
+  ) {
     return null;
   }
   return Math.floor(raw);

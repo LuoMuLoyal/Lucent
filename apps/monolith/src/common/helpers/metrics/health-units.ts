@@ -40,24 +40,31 @@ interface ScaleTable<T extends string> {
 }
 
 const DECIMAL_PRECISION = 28;
+const DECIMAL_RADIX = 10;
+const DECIMAL_MAX_DIGIT = 9;
+const FAHRENHEIT_OFFSET = 32;
+const BIGINT_ZERO = 0n;
+const BIGINT_ONE = 1n;
+const BIGINT_TWO = 2n;
+const BIGINT_TEN = 10n;
 
 function parseDecimal(value: string): Rational | null {
   const trimmed = value.trim();
   if (trimmed.length === 0) return null;
   const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(trimmed);
   if (match == null) return null;
-  const intPart = match[2] ?? '';
-  const fracPart = match[3] ?? '';
-  if (intPart.length === 0 && fracPart.length === 0) return null;
-  const sign = match[1] === '-' ? -1n : 1n;
-  const digits = `${intPart}${fracPart}`.replace(/^0+(?=\d)/, '');
+  const [, signText, intPartText = '', fracPart = '', exponentText = '0'] =
+    match;
+  if (intPartText.length === 0 && fracPart.length === 0) return null;
+  const sign = signText === '-' ? -BIGINT_ONE : BIGINT_ONE;
+  const digits = `${intPartText}${fracPart}`.replace(/^0+(?=\d)/, '');
   const unscaled = BigInt(digits.length === 0 ? '0' : digits) * sign;
-  const exponent = Number.parseInt(match[4] ?? '0', 10);
+  const exponent = Number.parseInt(exponentText, DECIMAL_RADIX);
   if (!Number.isSafeInteger(exponent)) return null;
   const power = exponent - fracPart.length;
   return power >= 0
-    ? { num: unscaled * 10n ** BigInt(power), den: 1n }
-    : { num: unscaled, den: 10n ** BigInt(-power) };
+    ? { num: unscaled * BIGINT_TEN ** BigInt(power), den: BIGINT_ONE }
+    : { num: unscaled, den: BIGINT_TEN ** BigInt(-power) };
 }
 
 function rationalFrom(value: DecimalInput): Rational | null {
@@ -69,14 +76,14 @@ function rationalFrom(value: DecimalInput): Rational | null {
 }
 
 function gcd(a: bigint, b: bigint): bigint {
-  let x = a < 0n ? -a : a;
-  let y = b < 0n ? -b : b;
-  while (y !== 0n) {
+  let x = a < BIGINT_ZERO ? -a : a;
+  let y = b < BIGINT_ZERO ? -b : b;
+  while (y !== BIGINT_ZERO) {
     const next = x % y;
     x = y;
     y = next;
   }
-  return x === 0n ? 1n : x;
+  return x === BIGINT_ZERO ? BIGINT_ONE : x;
 }
 
 function multiply(a: Rational, b: Rational): Rational {
@@ -89,7 +96,7 @@ function multiply(a: Rational, b: Rational): Rational {
 }
 
 function divide(a: Rational, b: Rational): Rational | null {
-  if (b.num === 0n) return null;
+  if (b.num === BIGINT_ZERO) return null;
   return multiply(a, { num: b.den, den: b.num });
 }
 
@@ -108,29 +115,32 @@ function subtract(a: Rational, b: Rational): Rational {
 }
 
 function fromInteger(value: number): Rational {
-  return { num: BigInt(value), den: 1n };
+  return { num: BigInt(value), den: BIGINT_ONE };
 }
 
 function formatRational(value: Rational): string {
-  if (value.num === 0n) return '0';
-  const negative = value.num < 0n;
+  if (value.num === BIGINT_ZERO) return '0';
+  const negative = value.num < BIGINT_ZERO;
   const absNum = negative ? -value.num : value.num;
   const sign = negative ? '-' : '';
   const integer = absNum / value.den;
   let remainder = absNum % value.den;
-  if (remainder === 0n) return `${sign}${integer.toString()}`;
+  if (remainder === BIGINT_ZERO) return `${sign}${integer.toString()}`;
 
-  const integerDigits = integer === 0n ? '' : integer.toString();
+  const integerDigits = integer === BIGINT_ZERO ? '' : integer.toString();
   const significantIntegerDigits = integerDigits.replace(/^0+/, '').length;
   if (significantIntegerDigits >= DECIMAL_PRECISION) {
     const drop = significantIntegerDigits - DECIMAL_PRECISION;
-    const factor = 10n ** BigInt(drop);
+    const factor = BIGINT_TEN ** BigInt(drop);
     const divisor = value.den * factor;
     let rounded = absNum / divisor;
     const rem = absNum % divisor;
-    const twice = rem * 2n;
-    if (twice > divisor || (twice === divisor && rounded % 2n === 1n)) {
-      rounded += 1n;
+    const twice = rem * BIGINT_TWO;
+    if (
+      twice > divisor ||
+      (twice === divisor && rounded % BIGINT_TWO === BIGINT_ONE)
+    ) {
+      rounded += BIGINT_ONE;
     }
     return `${sign}${rounded.toString()}${'0'.repeat(drop)}`;
   }
@@ -142,15 +152,15 @@ function formatRational(value: Rational): string {
   let lastDigit = 0;
   let roundUp = false;
 
-  while (remainder !== 0n) {
+  while (remainder !== BIGINT_ZERO) {
     if (started && significant === DECIMAL_PRECISION) {
-      const twice = remainder * 2n;
+      const twice = remainder * BIGINT_TWO;
       roundUp =
         twice > value.den ||
-        (twice === value.den && BigInt(lastDigit) % 2n === 1n);
+        (twice === value.den && BigInt(lastDigit) % BIGINT_TWO === BIGINT_ONE);
       break;
     }
-    remainder *= 10n;
+    remainder *= BIGINT_TEN;
     const digit = Number(remainder / value.den);
     remainder %= value.den;
     fraction += digit.toString();
@@ -166,7 +176,7 @@ function formatRational(value: Rational): string {
     let index = chars.length - 1;
     while (index >= 0) {
       const current = Number(chars[index] ?? '0');
-      if (current < 9) {
+      if (current < DECIMAL_MAX_DIGIT) {
         chars[index] = (current + 1).toString();
         roundUp = false;
         break;
@@ -177,7 +187,8 @@ function formatRational(value: Rational): string {
     fraction = chars.join('');
     if (roundUp) {
       const nextInteger =
-        (integerText.length === 0 ? 0n : BigInt(integerText)) + 1n;
+        (integerText.length === 0 ? BIGINT_ZERO : BigInt(integerText)) +
+        BIGINT_ONE;
       integerText = nextInteger.toString();
       roundUp = false;
     }
@@ -384,7 +395,7 @@ function convertTemperature(
   if (fromUnit === toUnit) return formatRational(parsed);
   let celsius: Rational;
   if (fromUnit === 'fahrenheit') {
-    celsius = multiply(subtract(parsed, fromInteger(32)), {
+    celsius = multiply(subtract(parsed, fromInteger(FAHRENHEIT_OFFSET)), {
       num: 5n,
       den: 9n,
     });
@@ -395,7 +406,10 @@ function convertTemperature(
   }
   let result: Rational;
   if (toUnit === 'fahrenheit') {
-    result = add(multiply(celsius, { num: 9n, den: 5n }), fromInteger(32));
+    result = add(
+      multiply(celsius, { num: 9n, den: 5n }),
+      fromInteger(FAHRENHEIT_OFFSET),
+    );
   } else if (toUnit === 'kelvin') {
     result = add(celsius, KELVIN_OFFSET);
   } else {

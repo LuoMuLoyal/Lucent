@@ -18,6 +18,8 @@ import {
   type GraphqlContext,
 } from '../../application/ports/schema.js';
 
+const BAD_REQUEST_STATUS = 400;
+
 const FORWARDED_HEADER_NAMES = [
   'authorization',
   'cookie',
@@ -77,7 +79,7 @@ export class GraphqlGatewayController {
     const startedAt = Date.now();
     const body = rawBody ?? {};
     if (typeof body.query !== 'string' || body.query.trim().length === 0) {
-      reply.status(400);
+      reply.status(BAD_REQUEST_STATUS);
       return validationError(
         'GraphQL request body must include a non-empty query string',
       );
@@ -100,7 +102,7 @@ export class GraphqlGatewayController {
       this.logger.warn(
         `GraphQL parse error: ${error instanceof Error ? error.message : String(error)}`,
       );
-      reply.status(400);
+      reply.status(BAD_REQUEST_STATUS);
       return validationError(
         error instanceof Error ? error.message : String(error),
       );
@@ -108,7 +110,7 @@ export class GraphqlGatewayController {
 
     const validationErrors = validate(schema, document);
     if (validationErrors.length > 0) {
-      reply.status(400);
+      reply.status(BAD_REQUEST_STATUS);
       return {
         errors: validationErrors.map((error) => ({
           message: error.message,

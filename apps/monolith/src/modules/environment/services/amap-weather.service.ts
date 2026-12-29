@@ -15,7 +15,7 @@ import {
 /** Coordinate precision (~1 km) for cache keys; nearby requests share a lookup. */
 const CACHE_COORDINATE_PRECISION = 2;
 /** Live readings update hourly or so; keep the public endpoint off the API quota. */
-const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
+const WEATHER_CACHE_TTL_MS = 600_000;
 const WEATHER_CACHE_MAX_ENTRIES = 500;
 const TIMEOUT_MIN_MS = 500;
 const TIMEOUT_MAX_MS = 15_000;

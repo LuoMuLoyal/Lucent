@@ -55,10 +55,12 @@ interface TokenResponse {
   expires_in?: number;
 }
 
-const DISCOVERY_TTL_MS = 60 * 60 * 1000;
-const JWKS_TTL_MS = 60 * 60 * 1000;
+const DISCOVERY_TTL_MS = 3_600_000;
+const JWKS_TTL_MS = 3_600_000;
 /** Small leeway for clock skew when checking `exp`/`iat`. */
 const CLOCK_SKEW_SECONDS = 30;
+const JWT_SEGMENT_COUNT = 3;
+const MS_PER_SECOND = 1000;
 
 function normalizeIssuer(value: string): string {
   return value.trim().replace(/\/+$/u, '');
@@ -236,7 +238,8 @@ export class OidcClient implements OidcProvider {
     expectedNonce: string,
   ): ResultAsync<Record<string, unknown>, DomainFailure> {
     const parts = idToken.split('.');
-    if (parts.length !== 3) return errAsync(dependencyBadGateway());
+    if (parts.length !== JWT_SEGMENT_COUNT)
+      return errAsync(dependencyBadGateway());
     const [headerPart, payloadPart, signaturePart] = parts as [
       string,
       string,
@@ -317,7 +320,7 @@ export class OidcClient implements OidcProvider {
     claims: Record<string, unknown>,
     expectedNonce: string,
   ): ResultAsync<Record<string, unknown>, DomainFailure> {
-    const nowSeconds = Math.floor(Date.now() / 1000);
+    const nowSeconds = Math.floor(Date.now() / MS_PER_SECOND);
     const iss = claims['iss'];
     const aud = claims['aud'];
     const exp = claims['exp'];

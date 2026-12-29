@@ -11,9 +11,11 @@ import type {
   HabitView,
 } from '../../../application/read_models/habit.js';
 
+const HABIT_NAME_MAX_LENGTH = 80;
+
 export const createHabitSchema = z
   .object({
-    name: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(HABIT_NAME_MAX_LENGTH),
     targetPerDay: z.number().int().min(1).max(HABIT_MAX_TARGET).optional(),
     active: z.boolean().optional(),
   })
@@ -22,7 +24,7 @@ export type CreateHabitDto = z.infer<typeof createHabitSchema>;
 
 export const updateHabitSchema = z
   .object({
-    name: z.string().trim().min(1).max(80).optional(),
+    name: z.string().trim().min(1).max(HABIT_NAME_MAX_LENGTH).optional(),
     targetPerDay: z.number().int().min(1).max(HABIT_MAX_TARGET).optional(),
     active: z.boolean().optional(),
   })

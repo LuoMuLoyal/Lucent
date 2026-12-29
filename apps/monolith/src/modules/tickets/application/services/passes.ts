@@ -7,7 +7,7 @@ import { AssignmentHealth } from './assignment-health.js';
 import { AgentDispatchEngine } from './dispatch-engine.js';
 
 /** Keep filtered Trigger rows this long for admin debugging. */
-export const FILTERED_TRIGGER_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const FILTERED_TRIGGER_RETENTION_MS = 604_800_000;
 
 /**
  * Coordinates periodic and on-demand passes that advance due dispatch work.
