@@ -469,36 +469,30 @@ local values.
 
 ## Optional Integrations
 
-WeChat OAuth:
+OIDC login upstreams — Logto (OAuth aggregation) and Pocket ID (passkey):
 
 ```text
-WECHAT_WEB_APP_ID
-WECHAT_WEB_APP_SECRET
-WECHAT_WEB_REDIRECT_URI
-WECHAT_MOBILE_APP_ID
-WECHAT_MOBILE_APP_SECRET
+LOGTO_ISSUER
+LOGTO_CLIENT_ID
+LOGTO_CLIENT_SECRET
+LOGTO_REDIRECT_URI                 # optional default callback URI
+
+POCKET_ID_ISSUER
+POCKET_ID_CLIENT_ID
+POCKET_ID_CLIENT_SECRET
+POCKET_ID_REDIRECT_URI             # optional default callback URI
 ```
 
-QQ OAuth:
-
-```text
-QQ_APP_ID
-QQ_APP_SECRET
-QQ_REDIRECT_URI
-```
-
-Google OAuth:
-
-```text
-GOOGLE_CLIENT_ID
-GOOGLE_CLIENT_SECRET
-GOOGLE_REDIRECT_URI
-```
-
-All OAuth provider variables are optional. When unset, the provider logs a warning
-at startup but does not block application launch. QQ and Google each use
-the standard OAuth 2.0 authorization-code flow; WeChat additionally supports a
-mobile SDK path.
+Each provider's three credentials (`*_ISSUER`, `*_CLIENT_ID`, `*_CLIENT_SECRET`) are
+configured as a group: leaving all three unset disables that provider silently (it
+does not appear in `GET /auth/providers`); setting only part of a group fails startup
+with a message naming the missing keys. Both providers use OIDC Authorization Code
+with PKCE S256 and `nonce`; the only accepted login callback paths are
+`/login/oauth/logto` and `/login/oauth/pocket-id` (plus loopback and
+`OAUTH_CALLBACK_SCHEMES` whitelists). Self-hosted Compose profiles `logto` and
+`pocket-id` bring up Logto and Pocket ID and read the `LOGTO_*` / `POCKET_ID_*`
+container variables from the same `.env`; social connectors (WeChat / QQ / Apple /
+Google) are configured inside Logto, not in Lucent.
 
 Cloudflare Turnstile (human verification on register / login / verification-code
 requests):
