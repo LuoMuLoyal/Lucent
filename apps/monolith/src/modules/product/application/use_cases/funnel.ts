@@ -12,13 +12,13 @@ import {
 } from '../../../../common/result/index.js';
 import { fromPromise } from '../../../../common/result/index.js';
 import { ProductEventLog } from '../ports/product-event.js';
+import type { FunnelQuery } from '../commands/product-event.js';
 import {
   MAX_FUNNEL_RANGE_DAYS,
   type FunnelDailyCounts,
-  FunnelData,
-  FunnelOptionalCounts,
-  FunnelQuery,
-} from '../commands/product-event.js';
+  type FunnelData,
+  type FunnelOptionalCounts,
+} from '../read_models/funnel.js';
 
 /**
  * Small-sample threshold: when the window's core-funnel total (sum of the

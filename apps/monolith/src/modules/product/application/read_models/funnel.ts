@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
 /**
+ * 漏斗查询窗口上限（含起止日，UTC 日历日）。
+ *
+ * 定义在应用层读模型而不是 HTTP 适配器：服务端校验与查询 schema 共用同一个值，
+ * 避免 `application/` 与 `adapters/` 各写一份数字漂移。
+ */
+export const MAX_FUNNEL_RANGE_DAYS = 30;
+
+/**
  * Product funnel aggregation response schemas.
  *
  * One UTC calendar day of CORE funnel counts (plan: event started →
@@ -13,6 +21,9 @@ import { z } from 'zod';
  *
  * Each schema replaces the former `@ApiProperty` response class of the same
  * name (minus the `Schema` suffix).
+ *
+ * 住在应用层读模型：应用用例构造同形返回值，HTTP 适配器只从这里 import
+ * schema 与类型（adapters → application 是允许方向），不再维护两份手工镜像。
  */
 
 /** Replaces `FunnelDailyCountsDto`. */
@@ -36,7 +47,8 @@ export const funnelDailyCountsSchema = z.object({
 });
 
 /** Strongly typed per-UTC-day core funnel counts. */
-export type FunnelDailyCountsDto = z.infer<typeof funnelDailyCountsSchema>;
+export type FunnelDailyCounts = z.infer<typeof funnelDailyCountsSchema>;
+export type FunnelDailyCountsDto = FunnelDailyCounts;
 
 /**
  * Window totals of the OPTIONAL visit-summary events. Deliberately separate
@@ -57,9 +69,8 @@ export const funnelOptionalCountsSchema = z.object({
 });
 
 /** Strongly typed window totals of the optional visit-summary events. */
-export type FunnelOptionalCountsDto = z.infer<
-  typeof funnelOptionalCountsSchema
->;
+export type FunnelOptionalCounts = z.infer<typeof funnelOptionalCountsSchema>;
+export type FunnelOptionalCountsDto = FunnelOptionalCounts;
 
 /**
  * Window totals with the same breakdown as the daily rows (core funnel only).
@@ -76,7 +87,8 @@ export const funnelTotalsSchema = z.object({
 });
 
 /** Strongly typed window totals of the core funnel. */
-export type FunnelTotalsDto = z.infer<typeof funnelTotalsSchema>;
+export type FunnelTotals = z.infer<typeof funnelTotalsSchema>;
+export type FunnelTotalsDto = FunnelTotals;
 
 /** Window metadata echoed back to the caller. Replaces `FunnelWindowDto`. */
 export const funnelWindowSchema = z.object({
@@ -97,7 +109,8 @@ export const funnelWindowSchema = z.object({
 });
 
 /** Strongly typed funnel window metadata. */
-export type FunnelWindowDto = z.infer<typeof funnelWindowSchema>;
+export type FunnelWindow = z.infer<typeof funnelWindowSchema>;
+export type FunnelWindowDto = FunnelWindow;
 
 /**
  * Full funnel aggregation payload (admin endpoint). Replaces
@@ -153,7 +166,8 @@ export const funnelDataSchema = z
   });
 
 /** Strongly typed full funnel aggregation payload. */
-export type FunnelDataDto = z.infer<typeof funnelDataSchema>;
+export type FunnelData = z.infer<typeof funnelDataSchema>;
+export type FunnelDataDto = FunnelData;
 
 /**
  * Response schema of `GET /product/funnel` — wire-identical to
@@ -163,4 +177,4 @@ export type FunnelDataDto = z.infer<typeof funnelDataSchema>;
 export const funnelResponseSchema = funnelDataSchema;
 
 /** Strongly typed full funnel aggregation response body. */
-export type FunnelResponseDto = z.infer<typeof funnelResponseSchema>;
+export type FunnelResponseDto = FunnelData;

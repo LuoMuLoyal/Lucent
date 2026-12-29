@@ -23,7 +23,7 @@ import { createProductEventBatchSchema } from './dto/create-product-event.js';
 import type { CreateProductEventBatchDto } from './dto/create-product-event.js';
 import { productFunnelQuerySchema } from './dto/funnel-query.js';
 import type { FunnelQueryDto } from './dto/funnel-query.js';
-import { funnelResponseSchema } from './dto/funnel-response.js';
+import { funnelResponseSchema } from '../../application/read_models/funnel.js';
 import { AdminGuard } from '../../../admin/index.js';
 import { ProductEventLogService } from '../../application/use_cases/events.js';
 import { ProductFunnelService } from '../../application/use_cases/funnel.js';

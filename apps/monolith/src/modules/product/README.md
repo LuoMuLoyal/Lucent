@@ -34,21 +34,24 @@ x-lucent-owner: backend
   `admin-metrics.module.ts` 单向 import 本模块,避免与本模块→`AdminModule`
   的依赖成环)。
   `SUGGESTION_RULE_CODE_ALLOWLIST` 由本仓唯一使用它的漂移守卫
-  `services/events.service.spec.ts` 引用,与 suggestion 的已注册规则集比对。
+  `application/use_cases/events.spec.ts` 引用,与 suggestion 的已注册规则集比对。
 
 ## 内部结构
 
-- `services/events.service.ts` — `ProductEventsService`:批量写入(重复
+- `application/use_cases/events.ts` — `ProductEventsService`:批量写入(重复
   clientEventId 跳过;`suggestionRuleCode` 只接受白名单值)与服务端事件记录
   (`appVersion: 'server'`)。
-- `services/funnel.service.ts` — `ProductFunnelService`:漏斗窗口统计,样本
+- `application/use_cases/funnel.ts` — `ProductFunnelService`:漏斗窗口统计,样本
   过小时抑制逐日明细以保护个体隐私。
-- `product.controller.ts` — 上报端点另挂更严的 `@Throttle`
+- `application/read_models/funnel.ts` — 漏斗响应的唯一 schema / 类型定义
+  (含 `MAX_FUNNEL_RANGE_DAYS`);应用用例与 HTTP 适配器共用,不再保留两份形状镜像。
+- `adapters/http/product.controller.ts` — 上报端点另挂更严的 `@Throttle`
   (60s/10 次):一次请求最多写 `MAX_PRODUCT_EVENTS_PER_REQUEST` 条,批量放大
   写入,全局限流不够。
 
 ## 测试承接
 
-`product.controller.spec.ts`、`services/events.service.spec.ts`
+`adapters/http/product.controller.spec.ts`、
+`application/use_cases/events.spec.ts`
 (含规则码白名单与 suggestion 注册表的漂移守卫)、
-`services/funnel.service.spec.ts`
+`application/use_cases/funnel.spec.ts`、`application/read_models/funnel.spec.ts`

@@ -7,10 +7,12 @@ export type {
   CreateProductEventBatchDto,
   CreateProductEventDto,
 } from './adapters/http/dto/create-product-event.js';
-export { MAX_FUNNEL_RANGE_DAYS } from './adapters/http/dto/funnel-query.js';
 export { productFunnelQuerySchema } from './adapters/http/dto/funnel-query.js';
 export type { FunnelQueryDto } from './adapters/http/dto/funnel-query.js';
-export { funnelResponseSchema } from './adapters/http/dto/funnel-response.js';
+export {
+  funnelResponseSchema,
+  MAX_FUNNEL_RANGE_DAYS,
+} from './application/read_models/funnel.js';
 export type {
   FunnelDailyCountsDto,
   FunnelDataDto,
@@ -18,7 +20,7 @@ export type {
   FunnelResponseDto,
   FunnelTotalsDto,
   FunnelWindowDto,
-} from './adapters/http/dto/funnel-response.js';
+} from './application/read_models/funnel.js';
 export {
   ProductEventLogService,
   type ServerProductEventInput,
