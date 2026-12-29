@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+const RUNNER_CAPABILITY_ID_MAX_LENGTH = 128;
+const RUNNER_CAPABILITIES_MAX = 64;
+const RUNNER_PAIRING_CODE_MIN_LENGTH = 4;
+const RUNNER_PAIRING_CODE_MAX_LENGTH = 64;
+const RUNNER_DISPLAY_NAME_MAX_LENGTH = 120;
+const RUNNER_PLATFORM_MAX_LENGTH = 64;
+const RUNNER_COMMAND_MAX_LENGTH = 128;
+const RUNNER_INVOKE_TIMEOUT_MAX_MS = 600_000;
+
 export const pairingCodeResponseSchema = z.object({
   code: z.string().meta({ example: 'a1b2c3d4' }),
   expiresAt: z.string().meta({ example: '2026-12-18T12:00:00.000Z' }),
@@ -7,19 +16,31 @@ export const pairingCodeResponseSchema = z.object({
 
 /** Optional prefs from Luminous; applied on pair as a subset of declared caps. */
 export const createRunnerPairingCodeSchema = z.object({
-  approvedCapabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+  approvedCapabilities: z
+    .array(z.string().min(1).max(RUNNER_CAPABILITY_ID_MAX_LENGTH))
+    .max(RUNNER_CAPABILITIES_MAX)
+    .optional(),
 });
 export type CreateRunnerPairingCodeDto = z.infer<
   typeof createRunnerPairingCodeSchema
 >;
 
 export const pairRunnerSchema = z.object({
-  code: z.string().min(4).max(64),
-  displayName: z.string().min(1).max(120),
-  platform: z.string().min(1).max(64),
-  capabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+  code: z
+    .string()
+    .min(RUNNER_PAIRING_CODE_MIN_LENGTH)
+    .max(RUNNER_PAIRING_CODE_MAX_LENGTH),
+  displayName: z.string().min(1).max(RUNNER_DISPLAY_NAME_MAX_LENGTH),
+  platform: z.string().min(1).max(RUNNER_PLATFORM_MAX_LENGTH),
+  capabilities: z
+    .array(z.string().min(1).max(RUNNER_CAPABILITY_ID_MAX_LENGTH))
+    .max(RUNNER_CAPABILITIES_MAX)
+    .optional(),
   /** Explicit approve set (subset of capabilities). Omits → safer defaults. */
-  approvedCapabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+  approvedCapabilities: z
+    .array(z.string().min(1).max(RUNNER_CAPABILITY_ID_MAX_LENGTH))
+    .max(RUNNER_CAPABILITIES_MAX)
+    .optional(),
   protocolVersion: z.number().int().positive().optional(),
 });
 export type PairRunnerDto = z.infer<typeof pairRunnerSchema>;
@@ -55,9 +76,12 @@ export const runnerDeviceListSchema = z.object({
 });
 
 export const patchRunnerSchema = z.object({
-  displayName: z.string().min(1).max(120).optional(),
+  displayName: z.string().min(1).max(RUNNER_DISPLAY_NAME_MAX_LENGTH).optional(),
   permissionTier: z.enum(['full', 'ask', 'restricted']).optional(),
-  approvedCapabilities: z.array(z.string().min(1).max(128)).max(64).optional(),
+  approvedCapabilities: z
+    .array(z.string().min(1).max(RUNNER_CAPABILITY_ID_MAX_LENGTH))
+    .max(RUNNER_CAPABILITIES_MAX)
+    .optional(),
   memoryMode: z.enum(['none', 'local', 'mem0', 'both']).optional(),
   workspacePack: z.enum(['openclaw', 'minimal', 'none']).optional(),
 });
@@ -68,9 +92,14 @@ export const deletedSchema = z.object({
 });
 
 export const invokeRunnerSchema = z.object({
-  command: z.string().min(1).max(128),
+  command: z.string().min(1).max(RUNNER_COMMAND_MAX_LENGTH),
   params: z.record(z.string(), z.unknown()).optional(),
-  timeoutMs: z.number().int().positive().max(600_000).optional(),
+  timeoutMs: z
+    .number()
+    .int()
+    .positive()
+    .max(RUNNER_INVOKE_TIMEOUT_MAX_MS)
+    .optional(),
 });
 export type InvokeRunnerDto = z.infer<typeof invokeRunnerSchema>;
 

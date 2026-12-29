@@ -12,7 +12,7 @@ import {
   type DomainFailureCode,
 } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
-import type { InvokeResultView } from './invoke-forwarder.js';
+import type { InvokeResultView } from '../ports/invoke.js';
 import { RunnerSessions } from './sessions.js';
 import { WebSocket } from 'ws';
 

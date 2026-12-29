@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   createDomainFailure,
@@ -9,20 +9,13 @@ import {
   type ResultAsync,
 } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
-import type { InboundInvokeResult } from '../../adapters/ws/parse-frame.js';
+import type { InboundInvokeResult, InvokeResultView } from '../ports/invoke.js';
 import { RunnerStore } from '../ports/device-store.js';
 import { RunnerSessions } from './sessions.js';
 import { RunnerStickyRouting } from './sticky-routing.js';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
-const MAX_TIMEOUT_MS = 10 * 60_000;
-
-export type InvokeResultView = {
-  id: string;
-  ok: boolean;
-  result?: unknown;
-  error?: { code: string; message: string };
-};
+const MAX_TIMEOUT_MS = 600_000;
 
 type Pending = {
   deviceId: string;
@@ -81,7 +74,6 @@ export class InvokeForwarder {
   constructor(
     private readonly store: RunnerStore,
     private readonly sessions: RunnerSessions,
-    @Inject(forwardRef(() => RunnerStickyRouting))
     private readonly sticky: RunnerStickyRouting,
   ) {}
 

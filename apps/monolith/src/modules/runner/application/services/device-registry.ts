@@ -20,7 +20,9 @@ import {
 } from '../../domain/device.js';
 import { RunnerStore, type StoredRunnerDevice } from '../ports/device-store.js';
 
-const PAIRING_TTL_MS = 10 * 60 * 1000;
+const PAIRING_TTL_MS = 600_000;
+const PAIRING_CODE_BYTES = 4;
+const DEVICE_TOKEN_BYTES = 32;
 
 /** File and directory caps approved on first pair. Shell and MCP stay off. */
 const PAIRING_DEFAULT_APPROVED = new Set([
@@ -108,7 +110,7 @@ export class RunnerRegistry {
     userId: string,
     prefs?: { approvedCapabilities?: string[] },
   ): ResultAsync<{ code: string; expiresAt: string }, DomainFailure> {
-    const code = randomBytes(4).toString('hex');
+    const code = randomBytes(PAIRING_CODE_BYTES).toString('hex');
     const expiresAt = new Date(Date.now() + PAIRING_TTL_MS);
     const approvedCapabilities =
       prefs?.approvedCapabilities === undefined
@@ -158,7 +160,8 @@ export class RunnerRegistry {
         );
         const protocolVersion =
           input.protocolVersion ?? RUNNER_PROTOCOL_VERSION;
-        const deviceToken = randomBytes(32).toString('base64url');
+        const deviceToken =
+          randomBytes(DEVICE_TOKEN_BYTES).toString('base64url');
 
         return settled(
           this.store.createDevice({

@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { WebSocket } from 'ws';
 import type { RunnerPermissionTier } from '../../domain/device.js';
 
+const WS_CLOSE_REPLACED_CODE = 4000;
+
 export type RunnerMemoryMode = 'none' | 'local' | 'mem0' | 'both';
 
 export type RunnerSession = {
@@ -41,7 +43,7 @@ export class RunnerSessions {
     const previous = this.byDevice.get(session.deviceId);
     if (previous && previous.socket !== session.socket) {
       try {
-        previous.socket.close(4000, 'replaced');
+        previous.socket.close(WS_CLOSE_REPLACED_CODE, 'replaced');
       } catch (error: unknown) {
         this.logger.warn(
           `failed to close replaced session: ${

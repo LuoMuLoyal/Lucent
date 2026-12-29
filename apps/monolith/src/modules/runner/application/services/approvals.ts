@@ -27,9 +27,10 @@ export type GrantedApproval = {
   expiresAt: string;
 };
 
-const PENDING_TTL_SECONDS = 15 * 60;
-const GRANT_ONCE_TTL_SECONDS = 5 * 60;
-const GRANT_ALWAYS_TTL_SECONDS = 30 * 24 * 60 * 60;
+const PENDING_TTL_SECONDS = 900;
+const GRANT_ONCE_TTL_SECONDS = 300;
+const GRANT_ALWAYS_TTL_SECONDS = 2_592_000;
+const MS_PER_SECOND = 1000;
 
 /**
  * Server-side tool approvals. Model-supplied `approved` / `approvalDecision`
@@ -77,7 +78,9 @@ export class RunnerApprovals {
       summary: input.summary,
       args: input.args,
       createdAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + PENDING_TTL_SECONDS * 1000).toISOString(),
+      expiresAt: new Date(
+        now + PENDING_TTL_SECONDS * MS_PER_SECOND,
+      ).toISOString(),
     };
     await this.writePending(pending);
     return pending;
@@ -118,7 +121,7 @@ export class RunnerApprovals {
       fingerprint: pending.fingerprint,
       targetId: pending.targetId,
       toolName: pending.toolName,
-      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      expiresAt: new Date(Date.now() + ttl * MS_PER_SECOND).toISOString(),
     };
     await this.writeGrant(input.userId, grant, ttl);
     return pending;

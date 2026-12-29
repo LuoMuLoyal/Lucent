@@ -17,7 +17,7 @@ import { RunnerStickyRouting } from '../../application/services/sticky-routing.j
 import { parseMemoryMode } from '../../application/services/sessions.js';
 import { helloOkFrame, parseInboundFrame } from './parse-frame.js';
 
-const MAX_FRAME_BYTES = 1 * 1024 * 1024;
+const MAX_FRAME_BYTES = 1_048_576;
 const WS_PATH = '/api/v1/runners/ws';
 
 function rawDataToString(data: RawData): string {

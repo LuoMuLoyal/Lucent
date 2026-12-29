@@ -2,6 +2,7 @@ import {
   RUNNER_PROTOCOL_VERSION,
   type RunnerPermissionTier,
 } from '../../domain/device.js';
+import type { InboundInvokeResult } from '../../application/ports/invoke.js';
 
 export type InboundHello = {
   type: 'hello';
@@ -14,14 +15,6 @@ export type InboundHello = {
 
 export type InboundPing = { type: 'ping'; ts: number };
 export type InboundPong = { type: 'pong'; ts: number };
-export type InboundInvokeResult = {
-  type: 'invoke.result';
-  id: string;
-  ok: boolean;
-  result?: unknown;
-  error?: { code: string; message: string };
-};
-
 export type InboundFrame =
   InboundHello | InboundPing | InboundPong | InboundInvokeResult;
 
