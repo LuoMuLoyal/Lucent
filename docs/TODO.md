@@ -5,7 +5,7 @@ description: 延后项与缺口跟踪；完成即删行。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-23T00:00:00Z'
+  at: '2026-12-29T00:00:00Z'
 x-lucent-owner: backend
 ---
 
@@ -13,7 +13,7 @@ x-lucent-owner: backend
 
 本文件是唯一 TODO 台账,条目完成即删行。
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 This file keeps active backend follow-up items that are intentionally deferred.
 Keep durable implementation context in the owning code comments when the TODO is tightly coupled to
@@ -72,26 +72,6 @@ schema 校验又会让 v1 的 `mealAnalysis` 被判为形状不匹配并置 null
 类药性规则等），前端以文本 + 复制呈现。2D 结构式图形渲染未做：Flutter 生态无成熟
 的 SMILES 出图包，且 `structures.sdf` 为纯 2D（z 恒为 0），没有构象数据可消费。
 若将来要出图，需先引入/自研 SMILES 布局渲染，并评估移动端渲染成本。
-
-## DDD 四层迁移收尾遗留（2026-10-25）
-
-六条轨道合并后 `typecheck` / `lint` / `arch:check` / 单测 / e2e 全绿，以下是这轮
-刻意未做的项，按需处理：
-
-### `product` 的 `FunnelData` 形状镜像
-
-`application/commands/` 与 `adapters/http/dto/` 各有一份形状定义（`application → adapters`
-被 arch 规则禁止）。已由 `adapters/http/dto/product-event-mirror.spec.ts` 的双向
-`expectTypeOf` 钉住，任一侧加字段/改可空性都会编译失败。若将来想根除重复，
-需要把 schema 移到中立位置——那要改架构规则，目前不值得。
-
-### `assistant` 的跨层集成 spec
-
-`adapters/acl/tools/retrieval/knowledge.service.spec.ts` 直接构造真实
-`LightragClientService` 当集成替身，保留 1 条既有的 `ddd-adapters-no-infrastructure`。
-它测的是「adapter 的校验/映射 + infrastructure 的响应解析」两层互相印证，
-拆成两个 spec 会丢失这个验证点。策略逻辑已由 `knowledge-policy.spec.ts` 覆盖，
-传输逻辑由 `lightrag-client.service.spec.ts` 覆盖，**这条留作端到端接线**。
 
 ## RabbitMQ 跨服务事件通道（2026-11-16，通道已建、待接入首个消费方）
 
