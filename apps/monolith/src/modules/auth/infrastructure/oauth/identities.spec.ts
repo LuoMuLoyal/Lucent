@@ -31,7 +31,6 @@ const mockAccount: Account = {
   issuer: 'logto',
   providerId: 'logto',
   accountId: 'sub-123',
-  providerUnionId: null,
   providerEmail: 'user@example.com',
   providerEmailVerifiedAt: new Date(),
   rawProfile: null,

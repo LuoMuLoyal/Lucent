@@ -21,7 +21,6 @@ model Account {
   accessTokenExpiresAt    DateTime?             @map("access_token_expires_at")
   refreshTokenExpiresAt   DateTime?             @map("refresh_token_expires_at")
   scope                   String?
-  providerUnionId         String?               @map("provider_union_id")
   providerEmail           String?               @map("provider_email")
   providerEmailVerifiedAt DateTime?             @map("provider_email_verified_at")
   rawProfile              Json(storage: jsonb)? @map("raw_profile")
@@ -31,7 +30,6 @@ model Account {
 
   @@index([providerId, accountId], map: "accounts_provider_id_account_id_key", unique: true)
   @@index([userId], map: "accounts_user_id_idx")
-  @@index([providerUnionId], map: "accounts_provider_union_id_idx")
   @@index([providerEmail], map: "accounts_provider_email_idx")
   @@map("accounts")
 }

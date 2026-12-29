@@ -1,0 +1,116 @@
+[
+  {
+    "id": "data_migration.delete-legacy-oauth-identities",
+    "label": "Data transform: delete-legacy-oauth-identities",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check delete-legacy-oauth-identities has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"accounts\" WHERE \"accounts\".\"provider_id\" IN ($1, $2, $3, $4, $5) LIMIT 1) AS ok",
+        "params": ["wechat_web", "wechat_mobile", "apple", "qq", "google"]
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run delete-legacy-oauth-identities",
+        "sql": "DELETE FROM \"public\".\"accounts\" WHERE \"accounts\".\"provider_id\" IN ($1, $2, $3, $4, $5)",
+        "params": ["wechat_web", "wechat_mobile", "apple", "qq", "google"]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify delete-legacy-oauth-identities resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"accounts\" WHERE \"accounts\".\"provider_id\" IN ($1, $2, $3, $4, $5) LIMIT 1) AS ok",
+        "params": ["wechat_web", "wechat_mobile", "apple", "qq", "google"]
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.accounts.accounts_provider_union_id_idx",
+    "label": "Drop index \"accounts_provider_union_id_idx\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "accounts_provider_union_id_idx",
+        "table": "accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"accounts_provider_union_id_idx\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": ["\"public\".\"accounts_provider_union_id_idx\""],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"accounts_provider_union_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"accounts_provider_union_id_idx\"",
+        "sql": "DROP INDEX \"public\".\"accounts_provider_union_id_idx\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"accounts_provider_union_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"accounts_provider_union_id_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"accounts_provider_union_id_idx\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.accounts.provider_union_id",
+    "label": "Drop column \"provider_union_id\" from \"accounts\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "provider_union_id",
+        "table": "accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"provider_union_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": ["public", "accounts", "provider_union_id"],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"provider_union_id\" on \"accounts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"provider_union_id\"",
+        "sql": "ALTER TABLE \"public\".\"accounts\" DROP COLUMN \"provider_union_id\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"provider_union_id\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": ["public", "accounts", "provider_union_id"],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"provider_union_id\" on \"accounts\""
+        }
+      }
+    ]
+  }
+]
