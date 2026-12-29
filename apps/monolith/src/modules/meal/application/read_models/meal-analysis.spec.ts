@@ -17,7 +17,7 @@ import {
   normalizeMealAnalysisItems,
   normalizeMealAnalysisMacros,
   toMealAnalysisDraft,
-} from './schemas-meal-analysis.js';
+} from './meal-analysis.js';
 
 const envelope = {
   sourceRevision: 3,

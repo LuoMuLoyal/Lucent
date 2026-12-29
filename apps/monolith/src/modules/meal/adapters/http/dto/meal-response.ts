@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   MEAL_ANALYSIS_FACET_LEVELS,
   mealAnalysisPayloadSchema,
-} from '../../../infrastructure/llm/schemas-meal-analysis.js';
+} from '../../../application/read_models/meal-analysis.js';
 
 const mealAnalysisHttpFacetLevelSchema = z.enum(MEAL_ANALYSIS_FACET_LEVELS);
 

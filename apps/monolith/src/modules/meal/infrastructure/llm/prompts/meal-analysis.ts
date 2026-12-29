@@ -7,7 +7,7 @@ import {
   MEAL_ANALYSIS_MAX_ITEMS,
   MEAL_ANALYSIS_MACRO_MAX_G,
   MEAL_ANALYSIS_POLARITIES,
-} from '../schemas-meal-analysis.js';
+} from '../../../application/read_models/meal-analysis.js';
 
 /**
  * 餐食分析提示词。

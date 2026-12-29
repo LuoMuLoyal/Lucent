@@ -20,7 +20,7 @@ import {
   mealAnalysisModelOutputSchema,
   toMealAnalysisDraft,
   type MealAnalysisDraft,
-} from './schemas-meal-analysis.js';
+} from '../../application/read_models/meal-analysis.js';
 import {
   buildMealAnalysisSystemPrompt,
   buildMealAnalysisUserPrompt,
