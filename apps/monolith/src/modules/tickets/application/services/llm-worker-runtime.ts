@@ -2,7 +2,7 @@ import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 
 import { LlmRuntimeService } from '../../../../llm-runtime/index.js';
-import { RunnerStickyRouting } from '../../../runner/application/services/sticky-routing.js';
+import { RunnerStickyRouting } from '../../../runner/index.js';
 import { WAKE_SLEEP_GUARD } from '../../domain/policies/sleep-guard.js';
 import {
   WorkerRuntime,

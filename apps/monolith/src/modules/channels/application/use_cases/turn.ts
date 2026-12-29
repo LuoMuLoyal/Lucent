@@ -7,7 +7,7 @@ import {
   type DomainFailure,
   type ResultAsync,
 } from '../../../../common/result/index.js';
-import { AssistantService } from '../../../assistant/application/use_cases/assistant.js';
+import { AssistantService } from '../../../assistant/index.js';
 import { ChannelBindings } from './bindings.js';
 
 export interface ChannelTurnResult {

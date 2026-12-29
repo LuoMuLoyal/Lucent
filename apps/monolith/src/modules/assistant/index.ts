@@ -1,3 +1,4 @@
+export { AssistantService } from './application/use_cases/assistant.js';
 export { HistoricalAiSummaryService } from './application/use_cases/summaries.js';
 export { AssistantToolService } from './adapters/acl/tool-executor.js';
 export type {

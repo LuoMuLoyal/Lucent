@@ -1,4 +1,4 @@
-import type { MedicineDetailView } from '../../../../../medicines/application/ports/knowledge-view.js';
+import type { MedicineDetailView } from '../../../../../medicines/index.js';
 import { AssistantToolFoodDrugService } from './food-drug.service.js';
 
 class FakeDrugbank {

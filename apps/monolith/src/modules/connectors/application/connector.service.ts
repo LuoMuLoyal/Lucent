@@ -22,7 +22,7 @@ import {
   type ResultAsync,
 } from '../../../common/result/index.js';
 import { AuthOAuthStateService } from '../../auth/index.js';
-import { RunnerApprovals } from '../../runner/application/services/approvals.js';
+import { RunnerApprovals } from '../../runner/index.js';
 import {
   ConnectorRepository,
   ConnectorSlugConflict,

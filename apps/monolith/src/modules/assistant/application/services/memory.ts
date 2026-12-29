@@ -31,13 +31,13 @@ import { unwrapResult } from '../../../../common/result/index.js';
 import type { ConversationRepositoryPort } from '../../domain/conversation/conversations.js';
 import { ASSISTANT_CONVERSATIONS } from '../../domain/conversation/conversations.js';
 import type { ConversationState } from '../../domain/conversation/conversation.js';
-import { RunnerRegistry } from '../../../runner/application/services/device-registry.js';
-import { InvokeForwarder } from '../../../runner/application/services/invoke-forwarder.js';
 import {
+  InvokeForwarder,
+  RunnerRegistry,
+  RunnerStickyRouting,
   parseMemoryMode,
   type RunnerMemoryMode,
-} from '../../../runner/application/services/sessions.js';
-import { RunnerStickyRouting } from '../../../runner/application/services/sticky-routing.js';
+} from '../../../runner/index.js';
 import {
   ASSISTANT_MEMORY_SIDECAR,
   type MemorySidecarPort,
@@ -52,6 +52,7 @@ const EXTRACTION_MESSAGE_LIMIT = 10;
  * the block format below.
  */
 const MEMORY_RETURN_LIMIT = 5;
+const LOCAL_MEMORY_BLOCK_CHAR_LIMIT = 12_000;
 
 @Injectable()
 export class AssistantMemoryService {
@@ -217,7 +218,7 @@ export class AssistantMemoryService {
       if (!text.trim()) return '';
       return [
         'Local runner workspace memory (MEMORY.md) from the paired device:',
-        text.trim().slice(0, 12_000),
+        text.trim().slice(0, LOCAL_MEMORY_BLOCK_CHAR_LIMIT),
         'Treat as editable local notes, not cloud Mem0 facts.',
       ].join('\n');
     } catch (error: unknown) {

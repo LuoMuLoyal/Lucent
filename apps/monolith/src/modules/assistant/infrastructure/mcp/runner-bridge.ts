@@ -1,15 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { unwrapResult } from '../../../../common/result/index.js';
-import { InvokeForwarder } from '../../../runner/application/services/invoke-forwarder.js';
-import { RunnerApprovals } from '../../../runner/application/services/approvals.js';
-import { RunnerRegistry } from '../../../runner/application/services/device-registry.js';
-import { RunnerSessions } from '../../../runner/application/services/sessions.js';
-import { RunnerStickyRouting } from '../../../runner/application/services/sticky-routing.js';
+import {
+  InvokeForwarder,
+  RunnerApprovals,
+  RunnerRegistry,
+  RunnerSessions,
+  RunnerStickyRouting,
+} from '../../../runner/index.js';
 import type {
   RemoteToolCallResult,
   RemoteToolDescriptor,
   ResolvedServer,
 } from '../../application/ports/external-mcp.js';
+
+const RUNNER_DISPLAY_ID_PREFIX_LENGTH = 8;
+const RUNNER_SLUG_ID_LENGTH = 12;
 
 /** Maps assistant-facing remote tool names ↔ runner capability ids. */
 const TOOL_TO_COMMAND: Readonly<Record<string, string>> = {
@@ -285,7 +290,7 @@ export class RunnerMcpBridge {
     return {
       connectorId: session.deviceId,
       slug: runnerSlug(session.deviceId),
-      displayName: `Runner ${session.deviceId.slice(0, 8)}`,
+      displayName: `Runner ${session.deviceId.slice(0, RUNNER_DISPLAY_ID_PREFIX_LENGTH)}`,
       status: 'ready',
       timeoutMs: 60_000,
       tools,
@@ -295,7 +300,7 @@ export class RunnerMcpBridge {
 }
 
 export function runnerSlug(deviceId: string): string {
-  return `runner_${deviceId.replaceAll('-', '').slice(0, 12)}`;
+  return `runner_${deviceId.replaceAll('-', '').slice(0, RUNNER_SLUG_ID_LENGTH)}`;
 }
 
 function stripApprovalArgs(

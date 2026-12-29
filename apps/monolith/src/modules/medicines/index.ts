@@ -2,6 +2,7 @@ export type {
   MedicineSearchItemLike,
   MedicineSearchResultLike,
 } from './application/ports/knowledge.js';
+export type { MedicineDetailView } from './application/ports/knowledge-view.js';
 export { CnMedicinesService } from './infrastructure/persistence/cn.js';
 export { DrugbankMedicinesService } from './infrastructure/persistence/drugbank.js';
 export { SafetyTipsAdminService } from './application/use_cases/safety-tips-admin.js';
