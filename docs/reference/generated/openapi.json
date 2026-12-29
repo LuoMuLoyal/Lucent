@@ -1610,377 +1610,52 @@
         "tags": ["Auth"]
       }
     },
-    "/api/v1/auth/oauth/wechat-web/authorize": {
-      "post": {
-        "operationId": "createWechatWebAuthorizeUrl",
+    "/api/v1/auth/providers": {
+      "get": {
+        "operationId": "listAuthProviders",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWechatWebAuthorizeUrlRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "OAuth authorize URL with state and expiry.",
+            "description": "Configured external login providers in fixed order.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OAuthAuthorizeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid callback URI",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                  "$ref": "#/components/schemas/AuthProvidersResponse"
                 }
               }
             }
           }
         },
-        "summary": "Create WeChat web OAuth authorize URL",
+        "summary": "List enabled external login providers",
         "tags": ["Auth"]
       }
     },
-    "/api/v1/auth/oauth/wechat-web/callback": {
+    "/api/v1/auth/oauth/{provider}/authorize": {
       "post": {
-        "operationId": "loginWithWechatWeb",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginWithWechatWebRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Authenticated user with token pair.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid OAuth state or missing/malformed callback credential",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "OAuth sign-in failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "OAuth identity is already linked to another account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Authentication method unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "OAuth provider timed out",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "WeChat web OAuth callback login",
-        "tags": ["Auth"]
-      },
-      "get": {
-        "operationId": "redirectWechatWebCallback",
+        "operationId": "createOAuthAuthorizeUrl",
         "parameters": [
           {
-            "name": "code",
+            "name": "provider",
             "required": true,
-            "in": "query",
-            "description": "OAuth 授权码",
+            "in": "path",
             "schema": {
-              "type": "string",
-              "maxLength": 512,
-              "description": "OAuth 授权码"
-            }
-          },
-          {
-            "name": "state",
-            "required": true,
-            "in": "query",
-            "description": "授权时生成的 state",
-            "schema": {
-              "type": "string",
-              "maxLength": 512,
-              "description": "授权时生成的 state"
+              "type": "string"
             }
           }
         ],
-        "responses": {
-          "302": {
-            "description": "Redirect to desktop callback URI"
-          },
-          "400": {
-            "description": "Invalid OAuth state",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "WeChat web OAuth browser redirect",
-        "tags": ["Auth"]
-      }
-    },
-    "/api/v1/auth/oauth/wechat-mobile/callback": {
-      "post": {
-        "operationId": "loginWithWechatMobile",
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LoginWithWechatMobileRequest"
+                "$ref": "#/components/schemas/CreateOAuthAuthorizeUrlRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Authenticated user with token pair.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Missing/malformed callback credential",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "OAuth sign-in failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "OAuth identity is already linked to another account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Authentication method unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "OAuth provider timed out",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "WeChat mobile OAuth callback login",
-        "tags": ["Auth"]
-      }
-    },
-    "/api/v1/auth/oauth/apple/callback": {
-      "post": {
-        "operationId": "loginWithApple",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginWithAppleRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Authenticated user with token pair.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Missing or invalid identity token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "OAuth sign-in failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "OAuth identity is already linked to another account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Authentication method unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "OAuth provider timed out",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Apple Sign-In callback",
-        "tags": ["Auth"]
-      }
-    },
-    "/api/v1/auth/oauth/qq/authorize": {
-      "post": {
-        "operationId": "createQqAuthorizeUrl",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateQqAuthorizeUrlRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OAuth authorize URL with state and expiry.",
+            "description": "OIDC authorize URL with state, PKCE challenge and expiry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1990,7 +1665,17 @@
             }
           },
           "400": {
-            "description": "Invalid callback URI",
+            "description": "Invalid provider or callback URI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication method unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -2000,20 +1685,29 @@
             }
           }
         },
-        "summary": "Create QQ OAuth authorize URL",
+        "summary": "Create OIDC authorize URL",
         "tags": ["Auth"]
       }
     },
-    "/api/v1/auth/oauth/qq/callback": {
+    "/api/v1/auth/oauth/{provider}/callback": {
       "post": {
-        "operationId": "loginWithQq",
-        "parameters": [],
+        "operationId": "loginWithOAuth",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LoginWithQqRequest"
+                "$ref": "#/components/schemas/LoginWithOAuthRequest"
               }
             }
           }
@@ -2040,7 +1734,7 @@
             }
           },
           "401": {
-            "description": "OAuth sign-in failed",
+            "description": "OIDC sign-in failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2050,7 +1744,7 @@
             }
           },
           "409": {
-            "description": "OAuth identity is already linked to another account",
+            "description": "Email is already used by another account",
             "content": {
               "application/json": {
                 "schema": {
@@ -2060,7 +1754,7 @@
             }
           },
           "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
+            "description": "OIDC provider rejected the exchange or returned an unusable profile",
             "content": {
               "application/json": {
                 "schema": {
@@ -2080,7 +1774,7 @@
             }
           },
           "504": {
-            "description": "OAuth provider timed out",
+            "description": "OIDC provider timed out",
             "content": {
               "application/json": {
                 "schema": {
@@ -2090,137 +1784,7 @@
             }
           }
         },
-        "summary": "QQ OAuth callback login",
-        "tags": ["Auth"]
-      }
-    },
-    "/api/v1/auth/oauth/google/authorize": {
-      "post": {
-        "operationId": "createGoogleAuthorizeUrl",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGoogleAuthorizeUrlRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OAuth authorize URL with state and expiry.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthAuthorizeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid callback URI",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Create Google OAuth authorize URL",
-        "tags": ["Auth"]
-      }
-    },
-    "/api/v1/auth/oauth/google/callback": {
-      "post": {
-        "operationId": "loginWithGoogle",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginWithGoogleRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Authenticated user with token pair.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid OAuth state or missing/malformed callback credential",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "OAuth sign-in failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "OAuth identity is already linked to another account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Authentication method unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "OAuth provider timed out",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Google OAuth callback login",
+        "summary": "OIDC callback login",
         "tags": ["Auth"]
       }
     },
@@ -11141,241 +10705,6 @@
         "tags": ["Account"]
       }
     },
-    "/api/v1/account/identities/wechat-web/authorize": {
-      "post": {
-        "operationId": "createWechatWebIdentityLinkAuthorizeUrl",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWechatWebIdentityLinkAuthorizeUrlRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OAuth authorize URL.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthAuthorizeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid callback URI",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Create WeChat web OAuth authorize URL for linking",
-        "tags": ["Account"]
-      }
-    },
-    "/api/v1/account/identities/wechat-web/callback": {
-      "post": {
-        "operationId": "linkWechatWebIdentity",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkWechatWebIdentityRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Account profile with the linked identity.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid OAuth state or missing/malformed callback credential",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Account not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "OAuth identity is already linked to another account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "OAuth provider is unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "OAuth provider timed out",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Link WeChat web identity to authenticated account",
-        "tags": ["Account"]
-      }
-    },
-    "/api/v1/account/identities/wechat-mobile/callback": {
-      "post": {
-        "operationId": "linkWechatMobileIdentity",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkWechatMobileIdentityRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Account profile with the linked identity.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Missing/malformed callback credential",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Account not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "OAuth identity is already linked to another account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OAuth provider rejected the exchange or returned an unusable profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "OAuth provider is unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "OAuth provider timed out",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Link WeChat mobile identity to authenticated account",
-        "tags": ["Account"]
-      }
-    },
     "/api/v1/environment/snapshot": {
       "get": {
         "operationId": "getSnapshot",
@@ -14536,13 +13865,27 @@
         "required": ["cooldown", "message"],
         "additionalProperties": false
       },
+      "AuthProvidersResponse": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthProvidersResponseProviders"
+            },
+            "description": "Configured external login providers in fixed order."
+          }
+        },
+        "required": ["providers"],
+        "additionalProperties": false
+      },
       "OAuthAuthorizeResponse": {
         "type": "object",
         "properties": {
           "authorizeUrl": {
             "type": "string",
             "description": "第三方授权地址",
-            "example": "https://open.weixin.qq.com/connect/qrconnect?appid=wx1234567890abcdef&redirect_uri=https%3A%2F%2Flumos.app%2Fauth%2Fcallback&response_type=code&scope=snsapi_login&state=xyz"
+            "example": "https://auth.example.com/oidc/auth?client_id=lucent&redirect_uri=https%3A%2F%2Fapp.example.com%2Flogin%2Foauth%2Flogto&response_type=code&scope=openid+profile+email&state=xyz"
           },
           "state": {
             "type": "string",
@@ -21912,119 +21255,24 @@
         "required": ["email", "code", "password"],
         "additionalProperties": false
       },
-      "CreateWechatWebAuthorizeUrlRequest": {
+      "CreateOAuthAuthorizeUrlRequest": {
         "type": "object",
         "properties": {
           "callbackUri": {
             "type": "string",
             "maxLength": 2048,
-            "description": "授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。"
+            "description": "授权完成后的客户端回跳地址。支持 loopback、可信 CORS origin 下的 /login/oauth/{provider} 与 OAUTH_CALLBACK_SCHEMES 自定义 scheme。"
           }
         },
         "additionalProperties": false
       },
-      "LoginWithWechatWebRequest": {
+      "LoginWithOAuthRequest": {
         "type": "object",
         "properties": {
           "code": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "OAuth 授权码"
-          },
-          "state": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "授权时生成的 state"
-          }
-        },
-        "required": ["code", "state"],
-        "additionalProperties": false
-      },
-      "LoginWithWechatMobileRequest": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "OAuth 授权码"
-          }
-        },
-        "required": ["code"],
-        "additionalProperties": false
-      },
-      "LoginWithAppleRequest": {
-        "type": "object",
-        "properties": {
-          "identityToken": {
             "type": "string",
             "maxLength": 4096,
-            "description": "Apple 登录返回的 identityToken (JWT)"
-          },
-          "authorizationCode": {
-            "type": "string",
-            "maxLength": 1024,
-            "description": "Apple 登录返回的 authorizationCode（可选）"
-          },
-          "givenName": {
-            "type": "string",
-            "maxLength": 256,
-            "description": "Apple 返回的 givenName（首次登录时返回）"
-          },
-          "familyName": {
-            "type": "string",
-            "maxLength": 256,
-            "description": "Apple 返回的 familyName（首次登录时返回）"
-          }
-        },
-        "required": ["identityToken"],
-        "additionalProperties": false
-      },
-      "CreateQqAuthorizeUrlRequest": {
-        "type": "object",
-        "properties": {
-          "callbackUri": {
-            "type": "string",
-            "maxLength": 2048,
-            "description": "QQ 授权完成后的客户端回跳地址"
-          }
-        },
-        "additionalProperties": false
-      },
-      "LoginWithQqRequest": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "OAuth 授权码"
-          },
-          "state": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "授权时生成的 state"
-          }
-        },
-        "required": ["code", "state"],
-        "additionalProperties": false
-      },
-      "CreateGoogleAuthorizeUrlRequest": {
-        "type": "object",
-        "properties": {
-          "callbackUri": {
-            "type": "string",
-            "maxLength": 2048,
-            "description": "Google 授权完成后的客户端回跳地址"
-          }
-        },
-        "additionalProperties": false
-      },
-      "LoginWithGoogleRequest": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "OAuth 授权码"
+            "description": "OIDC 授权码"
           },
           "state": {
             "type": "string",
@@ -24589,46 +23837,6 @@
         "required": ["password"],
         "additionalProperties": false
       },
-      "CreateWechatWebIdentityLinkAuthorizeUrlRequest": {
-        "type": "object",
-        "properties": {
-          "callbackUri": {
-            "type": "string",
-            "maxLength": 2048,
-            "description": "授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。"
-          }
-        },
-        "additionalProperties": false
-      },
-      "LinkWechatWebIdentityRequest": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "OAuth 授权码"
-          },
-          "state": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "授权时生成的 state"
-          }
-        },
-        "required": ["code", "state"],
-        "additionalProperties": false
-      },
-      "LinkWechatMobileIdentityRequest": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "OAuth 授权码"
-          }
-        },
-        "required": ["code"],
-        "additionalProperties": false
-      },
       "PreviewClinicSummaryRequest": {
         "default": {},
         "type": "object",
@@ -25657,6 +24865,23 @@
           }
         },
         "required": ["accessToken", "refreshToken", "expiresIn"],
+        "additionalProperties": false
+      },
+      "AuthProvidersResponseProviders": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["logto", "pocket-id"],
+            "description": "OIDC provider id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["oauth", "passkey"],
+            "description": "Login category: social OAuth aggregate or passkey"
+          }
+        },
+        "required": ["id", "kind"],
         "additionalProperties": false
       },
       "SessionResponseUser": {

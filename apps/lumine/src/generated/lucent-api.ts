@@ -64,57 +64,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/identities/wechat-mobile/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Link WeChat mobile identity to authenticated account */
-        post: operations["linkWechatMobileIdentity"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/identities/wechat-web/authorize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create WeChat web OAuth authorize URL for linking */
-        post: operations["createWechatWebIdentityLinkAuthorizeUrl"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/identities/wechat-web/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Link WeChat web identity to authenticated account */
-        post: operations["linkWechatWebIdentity"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/account/password": {
         parameters: {
             query?: never;
@@ -911,7 +860,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/oauth/apple/callback": {
+    "/api/v1/auth/oauth/{provider}/authorize": {
         parameters: {
             query?: never;
             header?: never;
@@ -920,15 +869,15 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Apple Sign-In callback */
-        post: operations["loginWithApple"];
+        /** Create OIDC authorize URL */
+        post: operations["createOAuthAuthorizeUrl"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/oauth/google/authorize": {
+    "/api/v1/auth/oauth/{provider}/callback": {
         parameters: {
             query?: never;
             header?: never;
@@ -937,111 +886,25 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Create Google OAuth authorize URL */
-        post: operations["createGoogleAuthorizeUrl"];
+        /** OIDC callback login */
+        post: operations["loginWithOAuth"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/oauth/google/callback": {
+    "/api/v1/auth/providers": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List enabled external login providers */
+        get: operations["listAuthProviders"];
         put?: never;
-        /** Google OAuth callback login */
-        post: operations["loginWithGoogle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/oauth/qq/authorize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create QQ OAuth authorize URL */
-        post: operations["createQqAuthorizeUrl"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/oauth/qq/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** QQ OAuth callback login */
-        post: operations["loginWithQq"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/oauth/wechat-mobile/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** WeChat mobile OAuth callback login */
-        post: operations["loginWithWechatMobile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/oauth/wechat-web/authorize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create WeChat web OAuth authorize URL */
-        post: operations["createWechatWebAuthorizeUrl"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/oauth/wechat-web/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** WeChat web OAuth browser redirect */
-        get: operations["redirectWechatWebCallback"];
-        put?: never;
-        /** WeChat web OAuth callback login */
-        post: operations["loginWithWechatWeb"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5836,6 +5699,22 @@ export type components = {
             status: "ready";
             url: string;
         };
+        AuthProvidersResponse: {
+            /** @description Configured external login providers in fixed order. */
+            providers: components["schemas"]["AuthProvidersResponseProviders"][];
+        };
+        AuthProvidersResponseProviders: {
+            /**
+             * @description OIDC provider id
+             * @enum {string}
+             */
+            id: "logto" | "pocket-id";
+            /**
+             * @description Login category: social OAuth aggregate or passkey
+             * @enum {string}
+             */
+            kind: "oauth" | "passkey";
+        };
         CaptchaResponse: {
             /**
              * @description 是否启用
@@ -7151,10 +7030,6 @@ export type components = {
             /** @description Signed PUT URL for direct object storage upload. */
             uploadUrl: string;
         };
-        CreateGoogleAuthorizeUrlRequest: {
-            /** @description Google 授权完成后的客户端回跳地址 */
-            callbackUri?: string;
-        };
         CreateHabitRequest: {
             active?: boolean;
             name: string;
@@ -7399,6 +7274,10 @@ export type components = {
              */
             type: "ai_today_summary" | "ai_weekly_insight" | "ai_proactive_suggestion" | "medicine_missed_dose" | "password_changed" | "report_generated" | "medicine_reminder";
         };
+        CreateOAuthAuthorizeUrlRequest: {
+            /** @description 授权完成后的客户端回跳地址。支持 loopback、可信 CORS origin 下的 /login/oauth/{provider} 与 OAUTH_CALLBACK_SCHEMES 自定义 scheme。 */
+            callbackUri?: string;
+        };
         CreatePlanRequest: {
             active?: boolean;
             /** @description Daily calorie target. */
@@ -7419,10 +7298,6 @@ export type components = {
             tags?: string[] | null;
             /** @description Plan title. */
             title: string;
-        };
-        CreateQqAuthorizeUrlRequest: {
-            /** @description QQ 授权完成后的客户端回跳地址 */
-            callbackUri?: string;
         };
         CreateRequestRequest: {
             /**
@@ -7462,14 +7337,6 @@ export type components = {
             fileName?: string;
             /** @description File size in bytes */
             sizeBytes: number;
-        };
-        CreateWechatWebAuthorizeUrlRequest: {
-            /** @description 授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。 */
-            callbackUri?: string;
-        };
-        CreateWechatWebIdentityLinkAuthorizeUrlRequest: {
-            /** @description 授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。 */
-            callbackUri?: string;
         };
         CycleListResponse: {
             items: components["schemas"]["CycleListResponseItems"][];
@@ -9200,16 +9067,6 @@ export type components = {
             /** @description ISO-8601 timestamp of last update. */
             updatedAt: string;
         };
-        LinkWechatMobileIdentityRequest: {
-            /** @description OAuth 授权码 */
-            code: string;
-        };
-        LinkWechatWebIdentityRequest: {
-            /** @description OAuth 授权码 */
-            code: string;
-            /** @description 授权时生成的 state */
-            state: string;
-        };
         LocalCapabilityResponse: {
             /**
              * @description Persisted local scheduling capability state.
@@ -9277,34 +9134,8 @@ export type components = {
             /** @description 更新时间 (ISO 8601) */
             updatedAt: string;
         };
-        LoginWithAppleRequest: {
-            /** @description Apple 登录返回的 authorizationCode（可选） */
-            authorizationCode?: string;
-            /** @description Apple 返回的 familyName（首次登录时返回） */
-            familyName?: string;
-            /** @description Apple 返回的 givenName（首次登录时返回） */
-            givenName?: string;
-            /** @description Apple 登录返回的 identityToken (JWT) */
-            identityToken: string;
-        };
-        LoginWithGoogleRequest: {
-            /** @description OAuth 授权码 */
-            code: string;
-            /** @description 授权时生成的 state */
-            state: string;
-        };
-        LoginWithQqRequest: {
-            /** @description OAuth 授权码 */
-            code: string;
-            /** @description 授权时生成的 state */
-            state: string;
-        };
-        LoginWithWechatMobileRequest: {
-            /** @description OAuth 授权码 */
-            code: string;
-        };
-        LoginWithWechatWebRequest: {
-            /** @description OAuth 授权码 */
+        LoginWithOAuthRequest: {
+            /** @description OIDC 授权码 */
             code: string;
             /** @description 授权时生成的 state */
             state: string;
@@ -10683,7 +10514,7 @@ export type components = {
         OAuthAuthorizeResponse: {
             /**
              * @description 第三方授权地址
-             * @example https://open.weixin.qq.com/connect/qrconnect?appid=wx1234567890abcdef&redirect_uri=https%3A%2F%2Flumos.app%2Fauth%2Fcallback&response_type=code&scope=snsapi_login&state=xyz
+             * @example https://auth.example.com/oidc/auth?client_id=lucent&redirect_uri=https%3A%2F%2Fapp.example.com%2Flogin%2Foauth%2Flogto&response_type=code&scope=openid+profile+email&state=xyz
              */
             authorizeUrl: string;
             /** @description 客户端回跳地址。桌面端 loopback 或可信 Web 回调登录时返回。 */
@@ -13918,195 +13749,6 @@ export interface operations {
             };
         };
     };
-    linkWechatMobileIdentity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinkWechatMobileIdentityRequest"];
-            };
-        };
-        responses: {
-            /** @description Account profile with the linked identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountResponse"];
-                };
-            };
-            /** @description Missing/malformed callback credential */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Account not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth identity is already linked to another account */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider is unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider timed out */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    createWechatWebIdentityLinkAuthorizeUrl: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWechatWebIdentityLinkAuthorizeUrlRequest"];
-            };
-        };
-        responses: {
-            /** @description OAuth authorize URL. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OAuthAuthorizeResponse"];
-                };
-            };
-            /** @description Invalid callback URI */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    linkWechatWebIdentity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinkWechatWebIdentityRequest"];
-            };
-        };
-        responses: {
-            /** @description Account profile with the linked identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountResponse"];
-                };
-            };
-            /** @description Invalid OAuth state or missing/malformed callback credential */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Account not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth identity is already linked to another account */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider is unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider timed out */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
     changePassword: {
         parameters: {
             query?: never;
@@ -15973,57 +15615,32 @@ export interface operations {
             };
         };
     };
-    loginWithApple: {
+    createOAuthAuthorizeUrl: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                provider: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginWithAppleRequest"];
+                "application/json": components["schemas"]["CreateOAuthAuthorizeUrlRequest"];
             };
         };
         responses: {
-            /** @description Authenticated user with token pair. */
+            /** @description OIDC authorize URL with state, PKCE challenge and expiry. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
+                    "application/json": components["schemas"]["OAuthAuthorizeResponse"];
                 };
             };
-            /** @description Missing or invalid identity token */
+            /** @description Invalid provider or callback URI */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth sign-in failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth identity is already linked to another account */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
-            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16040,60 +15657,20 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description OAuth provider timed out */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
         };
     };
-    createGoogleAuthorizeUrl: {
+    loginWithOAuth: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                provider: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateGoogleAuthorizeUrlRequest"];
-            };
-        };
-        responses: {
-            /** @description OAuth authorize URL with state and expiry. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OAuthAuthorizeResponse"];
-                };
-            };
-            /** @description Invalid callback URI */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    loginWithGoogle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginWithGoogleRequest"];
+                "application/json": components["schemas"]["LoginWithOAuthRequest"];
             };
         };
         responses: {
@@ -16115,7 +15692,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description OAuth sign-in failed */
+            /** @description OIDC sign-in failed */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16124,7 +15701,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description OAuth identity is already linked to another account */
+            /** @description Email is already used by another account */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16133,7 +15710,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
+            /** @description OIDC provider rejected the exchange or returned an unusable profile */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -16151,7 +15728,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description OAuth provider timed out */
+            /** @description OIDC provider timed out */
             504: {
                 headers: {
                     [name: string]: unknown;
@@ -16162,334 +15739,22 @@ export interface operations {
             };
         };
     };
-    createQqAuthorizeUrl: {
+    listAuthProviders: {
         parameters: {
             query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateQqAuthorizeUrlRequest"];
-            };
-        };
-        responses: {
-            /** @description OAuth authorize URL with state and expiry. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OAuthAuthorizeResponse"];
-                };
-            };
-            /** @description Invalid callback URI */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    loginWithQq: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginWithQqRequest"];
-            };
-        };
-        responses: {
-            /** @description Authenticated user with token pair. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginResponse"];
-                };
-            };
-            /** @description Invalid OAuth state or missing/malformed callback credential */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth sign-in failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth identity is already linked to another account */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Authentication method unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider timed out */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    loginWithWechatMobile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginWithWechatMobileRequest"];
-            };
-        };
-        responses: {
-            /** @description Authenticated user with token pair. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginResponse"];
-                };
-            };
-            /** @description Missing/malformed callback credential */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth sign-in failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth identity is already linked to another account */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Authentication method unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider timed out */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    createWechatWebAuthorizeUrl: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWechatWebAuthorizeUrlRequest"];
-            };
-        };
-        responses: {
-            /** @description OAuth authorize URL with state and expiry. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OAuthAuthorizeResponse"];
-                };
-            };
-            /** @description Invalid callback URI */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    redirectWechatWebCallback: {
-        parameters: {
-            query: {
-                /** @description OAuth 授权码 */
-                code: string;
-                /** @description 授权时生成的 state */
-                state: string;
-            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to desktop callback URI */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid OAuth state */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    loginWithWechatWeb: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginWithWechatWebRequest"];
-            };
-        };
-        responses: {
-            /** @description Authenticated user with token pair. */
+            /** @description Configured external login providers in fixed order. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
-                };
-            };
-            /** @description Invalid OAuth state or missing/malformed callback credential */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth sign-in failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth identity is already linked to another account */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider rejected the exchange or returned an unusable profile */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Authentication method unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description OAuth provider timed out */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                    "application/json": components["schemas"]["AuthProvidersResponse"];
                 };
             };
         };

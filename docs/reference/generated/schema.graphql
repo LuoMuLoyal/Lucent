@@ -299,6 +299,9 @@ type Query {
   """Get the current user health context aggregate"""
   getUserContext: ContextResponse
 
+  """List enabled external login providers"""
+  listAuthProviders: AuthProvidersResponse
+
   """Four-hop metabolic cascade starting from one drug"""
   listCascadePaths(
     """Starting DrugBank id"""
@@ -345,7 +348,7 @@ type Query {
   listDailyRecords(
     """Date in YYYY-MM-DD format."""
     date: String!
-    kind: Kind26
+    kind: Kind27
 
     """Page number (1-based)."""
     page: Int
@@ -574,15 +577,6 @@ type Query {
   """Poll async medicine recognition status"""
   recognizeStatus(jobId: String!): String
 
-  """WeChat web OAuth browser redirect"""
-  redirectWechatWebCallback(
-    """OAuth 授权码"""
-    code: String!
-
-    """授权时生成的 state"""
-    state: String!
-  ): String
-
   """Search medicines from a selected knowledge source"""
   search(
     """Page number, 1-based."""
@@ -615,7 +609,7 @@ type EventNullableResponse {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind17!
+  kind: Kind18!
   outcome: Outcome
   reasonRecordId: String
 
@@ -656,7 +650,7 @@ type EventNullableResponseCoverage {
   lastCheckInDate: String
 }
 
-enum Kind17 {
+enum Kind18 {
   SYMPTOM
   OTHER
 }
@@ -969,7 +963,7 @@ type UserDataExportResponseHealthContextAllergies {
   isActive: Boolean!
 
   """Allergy kind."""
-  kind: Kind8!
+  kind: Kind9!
 
   """User-visible allergy label."""
   label: String!
@@ -990,7 +984,7 @@ type UserDataExportResponseHealthContextAllergies {
   updatedAt: String!
 }
 
-enum Kind8 {
+enum Kind9 {
   DRUG
   FOOD
   ENVIRONMENT
@@ -1645,7 +1639,7 @@ type ConnectorResponse {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind3!
+  kind: Kind4!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -1665,7 +1659,7 @@ enum AuthMode {
   OAUTH
 }
 
-enum Kind3 {
+enum Kind4 {
   MCP
 }
 
@@ -1815,7 +1809,7 @@ type EventReviewDataEvent {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind17!
+  kind: Kind18!
   outcome: Outcome
 
   """Start time in ISO 8601 format."""
@@ -1967,7 +1961,7 @@ type DailyRecordResponse {
 
   """Record id."""
   id: String!
-  kind: Kind10!
+  kind: Kind11!
 
   """
   Stable failure reason code (image_count_invalid, vision_unavailable, model_failed, model_timeout, job_lost, invalid_output).
@@ -2040,7 +2034,7 @@ type DailyRecordResponseAttachments {
 
   """Attachment id."""
   id: String!
-  kind: Kind11!
+  kind: Kind12!
 
   """Object storage key."""
   objectKey: String!
@@ -2058,11 +2052,11 @@ type DailyRecordResponseAttachments {
   width: Int
 }
 
-enum Kind11 {
+enum Kind12 {
   IMAGE
 }
 
-enum Kind10 {
+enum Kind11 {
   WATER
   MEAL
   VITAL
@@ -2104,7 +2098,7 @@ type DailyRecordTrendsResponseAggregates {
   delta: Float
 
   """Daily record kind in the canonical trend order."""
-  kind: Kind14!
+  kind: Kind15!
 
   """Mean over recorded days with a numeric value."""
   mean: Float
@@ -2119,7 +2113,7 @@ type DailyRecordTrendsResponseAggregates {
   recordedDays: Int!
 }
 
-enum Kind14 {
+enum Kind15 {
   WATER
   MEAL
   VITAL
@@ -2178,7 +2172,7 @@ type ReportDashboardResponseFindings {
   Stable rule identifier of this finding, e.g. "hydration_low". Stable across requests and languages; safe to reference.
   """
   id: String!
-  kind: Kind20!
+  kind: Kind21!
   title: String!
 }
 
@@ -2187,7 +2181,7 @@ type ReportDashboardResponseFindingsEvidence {
   date: String!
 
   """Tracked dimension the evidence belongs to."""
-  kind: Kind21!
+  kind: Kind22!
 
   """
   Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots.
@@ -2195,7 +2189,7 @@ type ReportDashboardResponseFindingsEvidence {
   recordId: String
 }
 
-enum Kind21 {
+enum Kind22 {
   MEDICATION
   WATER
   SLEEP
@@ -2210,7 +2204,7 @@ enum Feedback3 {
   NOT_APPLICABLE
 }
 
-enum Kind20 {
+enum Kind21 {
   MEDICATION
   HYDRATION
   SLEEP
@@ -2220,7 +2214,7 @@ enum Kind20 {
 type ReportDashboardResponseMetrics {
   delta: String!
   direction: Direction!
-  kind: Kind19!
+  kind: Kind20!
   observedMetric: ReportDashboardResponseMetricsObservedMetric
   sparkline: [Float]!
   status: Status13!
@@ -2234,7 +2228,7 @@ enum Direction {
   FLAT
 }
 
-enum Kind19 {
+enum Kind20 {
   MEDICATION
   WATER
   SLEEP
@@ -2288,7 +2282,7 @@ type ReportDashboardResponsePatterns {
 
   """Stable identifier of this pattern, e.g. "hydration_trend"."""
   id: String!
-  kind: Kind20!
+  kind: Kind21!
   sparkline: [Float]!
   status: Status13!
   title: String!
@@ -2299,7 +2293,7 @@ type ReportDashboardResponsePatternsEvidence {
   date: String!
 
   """Tracked dimension the evidence belongs to."""
-  kind: Kind21!
+  kind: Kind22!
 
   """
   Daily record id when the evidence comes from a daily record; null for plan-derived evidence such as dose slots.
@@ -2320,7 +2314,7 @@ enum Range2 {
 
 type ReportDashboardResponseTrends {
   currentValue: String!
-  kind: Kind19!
+  kind: Kind20!
   observedMetric: ReportDashboardResponseTrendsObservedMetric
 
   """
@@ -2412,7 +2406,7 @@ type DetailMember2 {
 
   """Ingredients."""
   ingredients: String
-  kind: Kind6!
+  kind: Kind7!
 
   """Manufacturer."""
   manufacturer: String
@@ -2448,7 +2442,7 @@ type DetailMember2 {
   validityPeriod: String
 }
 
-enum Kind6 {
+enum Kind7 {
   CNPRODUCT
 }
 
@@ -2491,7 +2485,7 @@ type DetailMember {
 
   """Approved indications."""
   indication: String
-  kind: Kind5!
+  kind: Kind6!
 
   """Mechanism of action."""
   mechanismOfAction: String
@@ -2556,7 +2550,7 @@ type MedicineDetailResponseExternalLinks {
   url: String!
 }
 
-enum Kind5 {
+enum Kind6 {
   DRUGBANK
 }
 
@@ -2751,7 +2745,7 @@ type EventResponse {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind17!
+  kind: Kind18!
   outcome: Outcome
   reasonRecordId: String
 
@@ -2889,7 +2883,7 @@ type EventReviewResponseEvent {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind17!
+  kind: Kind18!
   outcome: Outcome
 
   """Start time in ISO 8601 format."""
@@ -3332,7 +3326,7 @@ type ExportRequestData {
 
   """Unique request identifier."""
   id: String!
-  kind: Kind25!
+  kind: Kind26!
   range: Range4!
 
   """ISO-8601 timestamp when the request was created."""
@@ -3344,7 +3338,7 @@ enum Format2 {
   PDF
 }
 
-enum Kind25 {
+enum Kind26 {
   HOSPITAL
   MONTHLY
   PRINT
@@ -3679,7 +3673,7 @@ type MedicineNetworkResponseEdges {
   actions: [String]!
 
   """Which fact this edge states."""
-  kind: Kind7!
+  kind: Kind8!
 
   """Matches the neighbour id this edge ends at."""
   neighbourId: String!
@@ -3688,7 +3682,7 @@ type MedicineNetworkResponseEdges {
   relationKind: String
 }
 
-enum Kind7 {
+enum Kind8 {
   INTERACTION
   TARGET
 }
@@ -4189,13 +4183,13 @@ type MedicineRiskCheckRecordsResponseLlmResultFindingsMechanismMechanisms {
   geneSymbol: String!
 
   """Pathway kind the evidence comes from."""
-  kind: Kind22!
+  kind: Kind23!
 
   """What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON)."""
   relation: String!
 }
 
-enum Kind22 {
+enum Kind23 {
   ENZYME
   TARGET
   TRANSPORTER
@@ -4364,7 +4358,7 @@ type MedicineRiskCheckRecordsResponseStaticResultFindingsMechanismMechanisms {
   geneSymbol: String!
 
   """Pathway kind the evidence comes from."""
-  kind: Kind22!
+  kind: Kind23!
 
   """What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON)."""
   relation: String!
@@ -5299,7 +5293,7 @@ type ContextResponseAllergies {
   isActive: Boolean!
 
   """Allergy kind."""
-  kind: Kind8!
+  kind: Kind9!
 
   """User-visible allergy label."""
   label: String!
@@ -5496,6 +5490,29 @@ type ContextResponseSummary {
 
   """Whether the onboarding flow has been completed."""
   onboardingCompleted: Boolean!
+}
+
+type AuthProvidersResponse {
+  """Configured external login providers in fixed order."""
+  providers: [AuthProvidersResponseProviders]!
+}
+
+type AuthProvidersResponseProviders {
+  """OIDC provider id"""
+  id: Id!
+
+  """Login category: social OAuth aggregate or passkey"""
+  kind: Kind3!
+}
+
+enum Id {
+  LOGTO
+  POCKET_ID
+}
+
+enum Kind3 {
+  OAUTH
+  PASSKEY
 }
 
 type MedicineCascadePathsResponse {
@@ -5708,7 +5725,7 @@ type ConnectorListResponseItems {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind3!
+  kind: Kind4!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -5757,7 +5774,7 @@ type DailyRecordListResponseItems {
 
   """Record id."""
   id: String!
-  kind: Kind10!
+  kind: Kind11!
 
   """
   Stable failure reason code (image_count_invalid, vision_unavailable, model_failed, model_timeout, job_lost, invalid_output).
@@ -5830,7 +5847,7 @@ type DailyRecordListResponseItemsAttachments {
 
   """Attachment id."""
   id: String!
-  kind: Kind11!
+  kind: Kind12!
 
   """Object storage key."""
   objectKey: String!
@@ -5848,7 +5865,7 @@ type DailyRecordListResponseItemsAttachments {
   width: Int
 }
 
-enum Kind26 {
+enum Kind27 {
   WATER
   MEAL
   VITAL
@@ -6011,7 +6028,7 @@ type EventListResponseItems {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind17!
+  kind: Kind18!
   outcome: Outcome
   reasonRecordId: String
 
@@ -6361,7 +6378,7 @@ type PluginDirectoryResponseItems {
   """Locale → display string map."""
   description: JSON
   id: String!
-  kind: Kind18!
+  kind: Kind19!
   minAppVersion: String!
 
   """Locale → display string map."""
@@ -6378,7 +6395,7 @@ type PluginDirectoryResponseItems {
   version: String!
 }
 
-enum Kind18 {
+enum Kind19 {
   BUILTIN
   DECLARATIVE
   SERVER
@@ -6517,7 +6534,7 @@ type EventReviewListResponseItems {
   """End time in ISO 8601 format, or null while active."""
   endedAt: String
   id: String!
-  kind: Kind17!
+  kind: Kind18!
   outcome: Outcome
 
   """Start time in ISO 8601 format."""
@@ -6765,16 +6782,16 @@ type AnalysisReadResponseAnalysis {
 }
 
 type AnalysisReadResponseAnalysisBullets {
-  kind: Kind20!
+  kind: Kind21!
   text: String!
 }
 
 type AnalysisReadResponseAnalysisMetrics {
-  kind: Kind23!
+  kind: Kind24!
   observedMetric: AnalysisReadResponseAnalysisMetricsObservedMetric!
 }
 
-enum Kind23 {
+enum Kind24 {
   MEDICATION
   WATER
   SLEEP
@@ -6855,7 +6872,7 @@ type DailyRecordSummaryResponse {
 type DailyRecordSummaryResponseSummaries {
   """Count of records for this kind on the given date."""
   count: Int!
-  kind: Kind10!
+  kind: Kind11!
 
   """Most recent record of this kind."""
   latest: DailyRecordSummaryResponseSummariesLatest
@@ -6873,7 +6890,7 @@ type DailyRecordSummaryResponseSummariesLatest {
 
   """Record id."""
   id: String!
-  kind: Kind10!
+  kind: Kind11!
 
   """
   Stable failure reason code (image_count_invalid, vision_unavailable, model_failed, model_timeout, job_lost, invalid_output).
@@ -6946,7 +6963,7 @@ type DailyRecordSummaryResponseSummariesLatestAttachments {
 
   """Attachment id."""
   id: String!
-  kind: Kind11!
+  kind: Kind12!
 
   """Object storage key."""
   objectKey: String!
@@ -7027,9 +7044,6 @@ type Mutation {
   """Start a user-confirmed health event"""
   createEvent(createEventRequestInput: CreateEventRequestInput!): EventResponse
 
-  """Create Google OAuth authorize URL"""
-  createGoogleAuthorizeUrl(createGoogleAuthorizeUrlRequestInput: CreateGoogleAuthorizeUrlRequestInput!): OAuthAuthorizeResponse
-
   """Create a habit"""
   createHabit(createHabitRequestInput: CreateHabitRequestInput!): HabitResponse
 
@@ -7051,11 +7065,11 @@ type Mutation {
   """Create a notification (internal/test)"""
   createNotification(createNotificationRequestInput: CreateNotificationRequestInput!): String
 
+  """Create OIDC authorize URL"""
+  createOAuthAuthorizeUrl(createOAuthAuthorizeUrlRequestInput: CreateOAuthAuthorizeUrlRequestInput!, provider: String!): OAuthAuthorizeResponse
+
   """Create a meal plan"""
   createPlan(createPlanRequestInput: CreatePlanRequestInput!): PlanResponse
-
-  """Create QQ OAuth authorize URL"""
-  createQqAuthorizeUrl(createQqAuthorizeUrlRequestInput: CreateQqAuthorizeUrlRequestInput!): OAuthAuthorizeResponse
 
   """Create a new data export request"""
   createRequest(createRequestRequestInput: CreateRequestRequestInput!): ExportRequestResponse
@@ -7071,12 +7085,6 @@ type Mutation {
     """Create a presigned file upload."""
     createUploadRequestInput: CreateUploadRequestInput!
   ): CreateFileUploadResponse
-
-  """Create WeChat web OAuth authorize URL"""
-  createWechatWebAuthorizeUrl(createWechatWebAuthorizeUrlRequestInput: CreateWechatWebAuthorizeUrlRequestInput!): OAuthAuthorizeResponse
-
-  """Create WeChat web OAuth authorize URL for linking"""
-  createWechatWebIdentityLinkAuthorizeUrl(createWechatWebIdentityLinkAuthorizeUrlRequestInput: CreateWechatWebIdentityLinkAuthorizeUrlRequestInput!): OAuthAuthorizeResponse
 
   """
   Decide a pending runner/connector tool approval (allow once / always / deny)
@@ -7244,32 +7252,14 @@ type Mutation {
   """Forward an invoke command to an online lucent-runner"""
   invokeRunner(id: String!, invokeRunnerRequestInput: InvokeRunnerRequestInput!): InvokeRunnerResponse
 
-  """Link WeChat mobile identity to authenticated account"""
-  linkWechatMobileIdentity(linkWechatMobileIdentityRequestInput: LinkWechatMobileIdentityRequestInput!): AccountResponse
-
-  """Link WeChat web identity to authenticated account"""
-  linkWechatWebIdentity(linkWechatWebIdentityRequestInput: LinkWechatWebIdentityRequestInput!): AccountResponse
-
   """User login"""
   login(loginRequestInput: LoginRequestInput!): LoginResponse
 
   """Login (httpOnly cookie session)"""
   loginInBrowser(loginInBrowserRequestInput: LoginInBrowserRequestInput!): SessionResponse
 
-  """Apple Sign-In callback"""
-  loginWithApple(loginWithAppleRequestInput: LoginWithAppleRequestInput!): LoginResponse
-
-  """Google OAuth callback login"""
-  loginWithGoogle(loginWithGoogleRequestInput: LoginWithGoogleRequestInput!): LoginResponse
-
-  """QQ OAuth callback login"""
-  loginWithQq(loginWithQqRequestInput: LoginWithQqRequestInput!): LoginResponse
-
-  """WeChat mobile OAuth callback login"""
-  loginWithWechatMobile(loginWithWechatMobileRequestInput: LoginWithWechatMobileRequestInput!): LoginResponse
-
-  """WeChat web OAuth callback login"""
-  loginWithWechatWeb(loginWithWechatWebRequestInput: LoginWithWechatWebRequestInput!): LoginResponse
+  """OIDC callback login"""
+  loginWithOAuth(loginWithOAuthRequestInput: LoginWithOAuthRequestInput!, provider: String!): LoginResponse
 
   """User logout"""
   logout(logoutRequestInput: LogoutRequestInput!): String
@@ -7612,7 +7602,7 @@ enum Decision {
 
 input CreateAllergyRequestInput {
   """Allergy kind."""
-  kind: Kind9!
+  kind: Kind10!
 
   """User-visible allergy label."""
   label: String!
@@ -7630,7 +7620,7 @@ input CreateAllergyRequestInput {
   severity: Severity2
 }
 
-enum Kind9 {
+enum Kind10 {
   DRUG
   FOOD
   ENVIRONMENT
@@ -7866,7 +7856,7 @@ input CreateDailyRecordRequestInput {
 
   """Optional active health event association."""
   eventId: ID
-  kind: Kind12!
+  kind: Kind13!
 
   """Free-text note."""
   note: String
@@ -7915,7 +7905,7 @@ input CreateDailyRecordRequestAttachmentsInput {
   height: Int
 
   """Attachment kind. Defaults to "image"."""
-  kind: Kind13
+  kind: Kind14
 
   """Object storage key, stable across signed URL rotations."""
   objectKey: String!
@@ -7933,11 +7923,11 @@ input CreateDailyRecordRequestAttachmentsInput {
   width: Int
 }
 
-enum Kind13 {
+enum Kind14 {
   IMAGE
 }
 
-enum Kind12 {
+enum Kind13 {
   WATER
   MEAL
   VITAL
@@ -8022,7 +8012,7 @@ input CreateEventRequestInput {
   currentMedicineIds: [String]
 
   """Persisted semantic kind used for check-in routing."""
-  kind: Kind16
+  kind: Kind17
 
   """Optional daily-record id that prompted this event."""
   reasonRecordId: String
@@ -8031,28 +8021,9 @@ input CreateEventRequestInput {
   title: String!
 }
 
-enum Kind16 {
+enum Kind17 {
   SYMPTOM
   OTHER
-}
-
-type OAuthAuthorizeResponse {
-  """第三方授权地址"""
-  authorizeUrl: String!
-
-  """客户端回跳地址。桌面端 loopback 或可信 Web 回调登录时返回。"""
-  callbackUri: String
-
-  """state 过期时间（秒）"""
-  expiresIn: Float!
-
-  """本次授权 state"""
-  state: String!
-}
-
-input CreateGoogleAuthorizeUrlRequestInput {
-  """Google 授权完成后的客户端回跳地址"""
-  callbackUri: String
 }
 
 input CreateHabitRequestInput {
@@ -8376,6 +8347,27 @@ enum Type2 {
   MEDICINE_REMINDER
 }
 
+type OAuthAuthorizeResponse {
+  """第三方授权地址"""
+  authorizeUrl: String!
+
+  """客户端回跳地址。桌面端 loopback 或可信 Web 回调登录时返回。"""
+  callbackUri: String
+
+  """state 过期时间（秒）"""
+  expiresIn: Float!
+
+  """本次授权 state"""
+  state: String!
+}
+
+input CreateOAuthAuthorizeUrlRequestInput {
+  """
+  授权完成后的客户端回跳地址。支持 loopback、可信 CORS origin 下的 /login/oauth/{provider} 与 OAUTH_CALLBACK_SCHEMES 自定义 scheme。
+  """
+  callbackUri: String
+}
+
 input CreatePlanRequestInput {
   active: Boolean
 
@@ -8404,11 +8396,6 @@ input CreatePlanRequestInput {
   title: String!
 }
 
-input CreateQqAuthorizeUrlRequestInput {
-  """QQ 授权完成后的客户端回跳地址"""
-  callbackUri: String
-}
-
 type ExportRequestResponse {
   completedAt: String
   downloadUrl: String
@@ -8419,7 +8406,7 @@ type ExportRequestResponse {
 
   """Unique request identifier."""
   id: String!
-  kind: Kind25!
+  kind: Kind26!
   range: Range4!
 
   """ISO-8601 timestamp when the request was created."""
@@ -8432,7 +8419,7 @@ input CreateRequestRequestInput {
   format: Format
 
   """Requested export kind."""
-  kind: Kind24
+  kind: Kind25
 
   """当前密码（敏感操作再认证用）"""
   password: String!
@@ -8445,7 +8432,7 @@ enum Format {
   PDF
 }
 
-enum Kind24 {
+enum Kind25 {
   HOSPITAL
   MONTHLY
   PRINT
@@ -8520,25 +8507,11 @@ input CreateUploadRequestInput {
   sizeBytes: Int!
 }
 
-input CreateWechatWebAuthorizeUrlRequestInput {
-  """
-  授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。
-  """
-  callbackUri: String
-}
-
-input CreateWechatWebIdentityLinkAuthorizeUrlRequestInput {
-  """
-  授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。
-  """
-  callbackUri: String
-}
-
 type DecideRunnerApprovalResponse {
   decision: Decision3!
   fingerprint: String!
   id: String!
-  kind: Kind4!
+  kind: Kind5!
   summary: String!
   toolName: String!
 }
@@ -8549,7 +8522,7 @@ enum Decision3 {
   DENY
 }
 
-enum Kind4 {
+enum Kind5 {
   RUNNER
   CONNECTOR
 }
@@ -8965,12 +8938,12 @@ type AnalysisReadDataAnalysis {
 }
 
 type AnalysisReadDataAnalysisBullets {
-  kind: Kind20!
+  kind: Kind21!
   text: String!
 }
 
 type AnalysisReadDataAnalysisMetrics {
-  kind: Kind23!
+  kind: Kind24!
   observedMetric: AnalysisReadDataAnalysisMetricsObservedMetric!
 }
 
@@ -8999,12 +8972,12 @@ type AnalysisData {
 }
 
 type AnalysisDataBullets {
-  kind: Kind20!
+  kind: Kind21!
   text: String!
 }
 
 type AnalysisDataMetrics {
-  kind: Kind23!
+  kind: Kind24!
   observedMetric: AnalysisDataMetricsObservedMetric!
 }
 
@@ -9041,7 +9014,7 @@ type DailyRecordCandidateResponse {
 }
 
 type DailyRecordCandidateResponseItems {
-  kind: Kind15!
+  kind: Kind16!
 
   """Candidate free-text note."""
   note: String
@@ -9069,7 +9042,7 @@ type DailyRecordCandidateResponseItems {
   value: String
 }
 
-enum Kind15 {
+enum Kind16 {
   WATER
   MEAL
   SYMPTOM
@@ -9272,7 +9245,7 @@ type ConnectorImportResponseItems {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind3!
+  kind: Kind4!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -9311,19 +9284,6 @@ input InvokeRunnerRequestInput {
   command: String!
   params: JSON
   timeoutMs: Int
-}
-
-input LinkWechatMobileIdentityRequestInput {
-  """OAuth 授权码"""
-  code: String!
-}
-
-input LinkWechatWebIdentityRequestInput {
-  """OAuth 授权码"""
-  code: String!
-
-  """授权时生成的 state"""
-  state: String!
 }
 
 type LoginResponse {
@@ -9428,43 +9388,8 @@ input LoginInBrowserRequestInput {
   password: String
 }
 
-input LoginWithAppleRequestInput {
-  """Apple 登录返回的 authorizationCode（可选）"""
-  authorizationCode: String
-
-  """Apple 返回的 familyName（首次登录时返回）"""
-  familyName: String
-
-  """Apple 返回的 givenName（首次登录时返回）"""
-  givenName: String
-
-  """Apple 登录返回的 identityToken (JWT)"""
-  identityToken: String!
-}
-
-input LoginWithGoogleRequestInput {
-  """OAuth 授权码"""
-  code: String!
-
-  """授权时生成的 state"""
-  state: String!
-}
-
-input LoginWithQqRequestInput {
-  """OAuth 授权码"""
-  code: String!
-
-  """授权时生成的 state"""
-  state: String!
-}
-
-input LoginWithWechatMobileRequestInput {
-  """OAuth 授权码"""
-  code: String!
-}
-
-input LoginWithWechatWebRequestInput {
-  """OAuth 授权码"""
+input LoginWithOAuthRequestInput {
+  """OIDC 授权码"""
   code: String!
 
   """授权时生成的 state"""
@@ -9609,7 +9534,7 @@ type ConnectorProbeResponseConnector {
   enabled: Boolean!
   hasCredential: Boolean!
   id: String!
-  kind: Kind3!
+  kind: Kind4!
   lastError: String
   lastProbedAt: String
   requireConfirm: Boolean!
@@ -9819,12 +9744,12 @@ type AnalysisRefreshReadyDataAnalysis {
 }
 
 type AnalysisRefreshReadyDataAnalysisBullets {
-  kind: Kind20!
+  kind: Kind21!
   text: String!
 }
 
 type AnalysisRefreshReadyDataAnalysisMetrics {
-  kind: Kind23!
+  kind: Kind24!
   observedMetric: AnalysisRefreshReadyDataAnalysisMetricsObservedMetric!
 }
 
@@ -10103,7 +10028,7 @@ type MedicineRiskCheckRecordResponseResultFindingsMechanismMechanisms {
   geneSymbol: String!
 
   """Pathway kind the evidence comes from."""
-  kind: Kind22!
+  kind: Kind23!
 
   """What the primary medicine does to it (INHIBITS/INDUCES/ACTS_ON)."""
   relation: String!
@@ -10530,7 +10455,7 @@ input UpdateAllergyRequestInput {
   isActive: Boolean
 
   """Allergy kind."""
-  kind: Kind9
+  kind: Kind10
 
   """User-visible allergy label."""
   label: String
@@ -10669,7 +10594,7 @@ input UpdateDailyRecordRequestInput {
 
   """Active health event association. Use null to clear."""
   eventId: ID
-  kind: Kind12
+  kind: Kind13
 
   """Free-text note. Use null to clear."""
   note: String
@@ -10709,7 +10634,7 @@ input UpdateDailyRecordRequestAttachmentsInput {
   height: Int
 
   """Attachment kind. Defaults to "image"."""
-  kind: Kind13
+  kind: Kind14
 
   """Object storage key, stable across signed URL rotations."""
   objectKey: String!

@@ -9805,6 +9805,134 @@ pub mod types {
             value.parse()
         }
     }
+    ///`AuthProvidersResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct AuthProvidersResponse {
+        ///Configured external login providers in fixed order.
+        pub providers: ::std::vec::Vec<AuthProvidersResponseProviders>,
+    }
+    ///`AuthProvidersResponseProviders`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct AuthProvidersResponseProviders {
+        ///OIDC provider id
+        pub id: AuthProvidersResponseProvidersId,
+        ///Login category: social OAuth aggregate or passkey
+        pub kind: AuthProvidersResponseProvidersKind,
+    }
+    ///OIDC provider id
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum AuthProvidersResponseProvidersId {
+        #[serde(rename = "logto")]
+        Logto,
+        #[serde(rename = "pocket-id")]
+        PocketId,
+    }
+    impl ::std::fmt::Display for AuthProvidersResponseProvidersId {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Logto => f.write_str("logto"),
+                Self::PocketId => f.write_str("pocket-id"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for AuthProvidersResponseProvidersId {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "logto" => Ok(Self::Logto),
+                "pocket-id" => Ok(Self::PocketId),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AuthProvidersResponseProvidersId {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AuthProvidersResponseProvidersId {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Login category: social OAuth aggregate or passkey
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum AuthProvidersResponseProvidersKind {
+        #[serde(rename = "oauth")]
+        Oauth,
+        #[serde(rename = "passkey")]
+        Passkey,
+    }
+    impl ::std::fmt::Display for AuthProvidersResponseProvidersKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Oauth => f.write_str("oauth"),
+                Self::Passkey => f.write_str("passkey"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for AuthProvidersResponseProvidersKind {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "oauth" => Ok(Self::Oauth),
+                "passkey" => Ok(Self::Passkey),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AuthProvidersResponseProvidersKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AuthProvidersResponseProvidersKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`CaptchaResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     #[serde(deny_unknown_fields)]
@@ -18787,10 +18915,10 @@ pub mod types {
         pub attachments: ::std::vec::Vec<CreateDailyRecordRequestAttachments>,
         ///Optional active health event association.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
-        pub health_event_id: ::std::option::Option<::uuid::Uuid>,
+        pub event_id: ::std::option::Option<::uuid::Uuid>,
         pub kind: CreateDailyRecordRequestKind,
         ///Free-text note.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -19727,10 +19855,10 @@ pub mod types {
         pub dose_text: ::std::option::Option<CreateDoseLogRequestDoseText>,
         ///Linked active health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
-        pub health_event_id: ::std::option::Option<::uuid::Uuid>,
+        pub event_id: ::std::option::Option<::uuid::Uuid>,
         ///Free-text note.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub note: ::std::option::Option<CreateDoseLogRequestNote>,
@@ -20100,6 +20228,264 @@ pub mod types {
             value.parse()
         }
     }
+    ///`CreateEventRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct CreateEventRequest {
+        ///Optional current-medicine ids to associate with this event.
+        #[serde(
+            rename = "currentMedicineIds",
+            default,
+            skip_serializing_if = "::std::vec::Vec::is_empty"
+        )]
+        pub current_medicine_ids: ::std::vec::Vec<
+            CreateEventRequestCurrentMedicineIdsItem,
+        >,
+        ///Persisted semantic kind used for check-in routing.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<CreateEventRequestKind>,
+        ///Optional daily-record id that prompted this event.
+        #[serde(
+            rename = "reasonRecordId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub reason_record_id: ::std::option::Option<CreateEventRequestReasonRecordId>,
+        ///Short user-defined event title.
+        pub title: CreateEventRequestTitle,
+    }
+    ///`CreateEventRequestCurrentMedicineIdsItem`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CreateEventRequestCurrentMedicineIdsItem(::std::string::String);
+    impl ::std::ops::Deref for CreateEventRequestCurrentMedicineIdsItem {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CreateEventRequestCurrentMedicineIdsItem>
+    for ::std::string::String {
+        fn from(value: CreateEventRequestCurrentMedicineIdsItem) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CreateEventRequestCurrentMedicineIdsItem {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreateEventRequestCurrentMedicineIdsItem {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::with_flags("\\S", "u").unwrap() });
+            if PATTERN.find(value).is_none() {
+                return Err("doesn't match pattern \"\\S\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for CreateEventRequestCurrentMedicineIdsItem {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CreateEventRequestCurrentMedicineIdsItem {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///Persisted semantic kind used for check-in routing.
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum CreateEventRequestKind {
+        #[serde(rename = "symptom")]
+        Symptom,
+        #[serde(rename = "other")]
+        Other,
+    }
+    impl ::std::fmt::Display for CreateEventRequestKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Symptom => f.write_str("symptom"),
+                Self::Other => f.write_str("other"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CreateEventRequestKind {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "symptom" => Ok(Self::Symptom),
+                "other" => Ok(Self::Other),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreateEventRequestKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CreateEventRequestKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Optional daily-record id that prompted this event.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CreateEventRequestReasonRecordId(::std::string::String);
+    impl ::std::ops::Deref for CreateEventRequestReasonRecordId {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CreateEventRequestReasonRecordId>
+    for ::std::string::String {
+        fn from(value: CreateEventRequestReasonRecordId) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CreateEventRequestReasonRecordId {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreateEventRequestReasonRecordId {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::with_flags("\\S", "u").unwrap() });
+            if PATTERN.find(value).is_none() {
+                return Err("doesn't match pattern \"\\S\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for CreateEventRequestReasonRecordId {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CreateEventRequestReasonRecordId {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///Short user-defined event title.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CreateEventRequestTitle(::std::string::String);
+    impl ::std::ops::Deref for CreateEventRequestTitle {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CreateEventRequestTitle> for ::std::string::String {
+        fn from(value: CreateEventRequestTitle) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CreateEventRequestTitle {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreateEventRequestTitle {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 80usize {
+                return Err("longer than 80 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::with_flags("\\S", "u").unwrap() });
+            if PATTERN.find(value).is_none() {
+                return Err("doesn't match pattern \"\\S\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CreateEventRequestTitle {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CreateEventRequestTitle {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`CreateFileUploadResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     #[serde(deny_unknown_fields)]
@@ -20128,76 +20514,6 @@ pub mod types {
         ///Signed PUT URL for direct object storage upload.
         #[serde(rename = "uploadUrl")]
         pub upload_url: ::std::string::String,
-    }
-    ///`CreateGoogleAuthorizeUrlRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct CreateGoogleAuthorizeUrlRequest {
-        ///Google 授权完成后的客户端回跳地址
-        #[serde(
-            rename = "callbackUri",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub callback_uri: ::std::option::Option<
-            CreateGoogleAuthorizeUrlRequestCallbackUri,
-        >,
-    }
-    ///Google 授权完成后的客户端回跳地址
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateGoogleAuthorizeUrlRequestCallbackUri(::std::string::String);
-    impl ::std::ops::Deref for CreateGoogleAuthorizeUrlRequestCallbackUri {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateGoogleAuthorizeUrlRequestCallbackUri>
-    for ::std::string::String {
-        fn from(value: CreateGoogleAuthorizeUrlRequestCallbackUri) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for CreateGoogleAuthorizeUrlRequestCallbackUri {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for CreateGoogleAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 2048usize {
-                return Err("longer than 2048 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateGoogleAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for CreateGoogleAuthorizeUrlRequestCallbackUri {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
     }
     ///`CreateHabitRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
@@ -20258,270 +20574,6 @@ pub mod types {
         }
     }
     impl<'de> ::serde::Deserialize<'de> for CreateHabitRequestName {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`CreateHealthEventRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct CreateHealthEventRequest {
-        ///Optional current-medicine ids to associate with this event.
-        #[serde(
-            rename = "currentMedicineIds",
-            default,
-            skip_serializing_if = "::std::vec::Vec::is_empty"
-        )]
-        pub current_medicine_ids: ::std::vec::Vec<
-            CreateHealthEventRequestCurrentMedicineIdsItem,
-        >,
-        ///Persisted semantic kind used for check-in routing.
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub kind: ::std::option::Option<CreateHealthEventRequestKind>,
-        ///Optional daily-record id that prompted this event.
-        #[serde(
-            rename = "reasonRecordId",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub reason_record_id: ::std::option::Option<
-            CreateHealthEventRequestReasonRecordId,
-        >,
-        ///Short user-defined event title.
-        pub title: CreateHealthEventRequestTitle,
-    }
-    ///`CreateHealthEventRequestCurrentMedicineIdsItem`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateHealthEventRequestCurrentMedicineIdsItem(::std::string::String);
-    impl ::std::ops::Deref for CreateHealthEventRequestCurrentMedicineIdsItem {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateHealthEventRequestCurrentMedicineIdsItem>
-    for ::std::string::String {
-        fn from(value: CreateHealthEventRequestCurrentMedicineIdsItem) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for CreateHealthEventRequestCurrentMedicineIdsItem {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for CreateHealthEventRequestCurrentMedicineIdsItem {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
-            { ::regress::Regex::with_flags("\\S", "u").unwrap() });
-            if PATTERN.find(value).is_none() {
-                return Err("doesn't match pattern \"\\S\"".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateHealthEventRequestCurrentMedicineIdsItem {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de>
-    for CreateHealthEventRequestCurrentMedicineIdsItem {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///Persisted semantic kind used for check-in routing.
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum CreateHealthEventRequestKind {
-        #[serde(rename = "symptom")]
-        Symptom,
-        #[serde(rename = "other")]
-        Other,
-    }
-    impl ::std::fmt::Display for CreateHealthEventRequestKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Symptom => f.write_str("symptom"),
-                Self::Other => f.write_str("other"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for CreateHealthEventRequestKind {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "symptom" => Ok(Self::Symptom),
-                "other" => Ok(Self::Other),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for CreateHealthEventRequestKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateHealthEventRequestKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Optional daily-record id that prompted this event.
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateHealthEventRequestReasonRecordId(::std::string::String);
-    impl ::std::ops::Deref for CreateHealthEventRequestReasonRecordId {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateHealthEventRequestReasonRecordId>
-    for ::std::string::String {
-        fn from(value: CreateHealthEventRequestReasonRecordId) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for CreateHealthEventRequestReasonRecordId {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for CreateHealthEventRequestReasonRecordId {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
-            { ::regress::Regex::with_flags("\\S", "u").unwrap() });
-            if PATTERN.find(value).is_none() {
-                return Err("doesn't match pattern \"\\S\"".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateHealthEventRequestReasonRecordId {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for CreateHealthEventRequestReasonRecordId {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///Short user-defined event title.
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateHealthEventRequestTitle(::std::string::String);
-    impl ::std::ops::Deref for CreateHealthEventRequestTitle {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateHealthEventRequestTitle> for ::std::string::String {
-        fn from(value: CreateHealthEventRequestTitle) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for CreateHealthEventRequestTitle {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for CreateHealthEventRequestTitle {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 80usize {
-                return Err("longer than 80 characters".into());
-            }
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
-            { ::regress::Regex::with_flags("\\S", "u").unwrap() });
-            if PATTERN.find(value).is_none() {
-                return Err("doesn't match pattern \"\\S\"".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateHealthEventRequestTitle {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for CreateHealthEventRequestTitle {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -29756,6 +29808,76 @@ pub mod types {
             value.parse()
         }
     }
+    ///`CreateOAuthAuthorizeUrlRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct CreateOAuthAuthorizeUrlRequest {
+        ///授权完成后的客户端回跳地址。支持 loopback、可信 CORS origin 下的 /login/oauth/{provider} 与 OAUTH_CALLBACK_SCHEMES 自定义 scheme。
+        #[serde(
+            rename = "callbackUri",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub callback_uri: ::std::option::Option<
+            CreateOAuthAuthorizeUrlRequestCallbackUri,
+        >,
+    }
+    ///授权完成后的客户端回跳地址。支持 loopback、可信 CORS origin 下的 /login/oauth/{provider} 与 OAUTH_CALLBACK_SCHEMES 自定义 scheme。
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CreateOAuthAuthorizeUrlRequestCallbackUri(::std::string::String);
+    impl ::std::ops::Deref for CreateOAuthAuthorizeUrlRequestCallbackUri {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CreateOAuthAuthorizeUrlRequestCallbackUri>
+    for ::std::string::String {
+        fn from(value: CreateOAuthAuthorizeUrlRequestCallbackUri) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CreateOAuthAuthorizeUrlRequestCallbackUri {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreateOAuthAuthorizeUrlRequestCallbackUri {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 2048usize {
+                return Err("longer than 2048 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for CreateOAuthAuthorizeUrlRequestCallbackUri {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CreateOAuthAuthorizeUrlRequestCallbackUri {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`CreatePlanRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     #[serde(deny_unknown_fields)]
@@ -30074,74 +30196,6 @@ pub mod types {
         }
     }
     impl<'de> ::serde::Deserialize<'de> for CreatePlanRequestTitle {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`CreateQqAuthorizeUrlRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct CreateQqAuthorizeUrlRequest {
-        ///QQ 授权完成后的客户端回跳地址
-        #[serde(
-            rename = "callbackUri",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub callback_uri: ::std::option::Option<CreateQqAuthorizeUrlRequestCallbackUri>,
-    }
-    ///QQ 授权完成后的客户端回跳地址
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateQqAuthorizeUrlRequestCallbackUri(::std::string::String);
-    impl ::std::ops::Deref for CreateQqAuthorizeUrlRequestCallbackUri {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateQqAuthorizeUrlRequestCallbackUri>
-    for ::std::string::String {
-        fn from(value: CreateQqAuthorizeUrlRequestCallbackUri) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for CreateQqAuthorizeUrlRequestCallbackUri {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for CreateQqAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 2048usize {
-                return Err("longer than 2048 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateQqAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for CreateQqAuthorizeUrlRequestCallbackUri {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -30914,156 +30968,6 @@ pub mod types {
                 })
         }
     }
-    ///`CreateWechatWebAuthorizeUrlRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct CreateWechatWebAuthorizeUrlRequest {
-        ///授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。
-        #[serde(
-            rename = "callbackUri",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub callback_uri: ::std::option::Option<
-            CreateWechatWebAuthorizeUrlRequestCallbackUri,
-        >,
-    }
-    ///授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateWechatWebAuthorizeUrlRequestCallbackUri(::std::string::String);
-    impl ::std::ops::Deref for CreateWechatWebAuthorizeUrlRequestCallbackUri {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateWechatWebAuthorizeUrlRequestCallbackUri>
-    for ::std::string::String {
-        fn from(value: CreateWechatWebAuthorizeUrlRequestCallbackUri) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for CreateWechatWebAuthorizeUrlRequestCallbackUri {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for CreateWechatWebAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 2048usize {
-                return Err("longer than 2048 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateWechatWebAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de>
-    for CreateWechatWebAuthorizeUrlRequestCallbackUri {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`CreateWechatWebIdentityLinkAuthorizeUrlRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct CreateWechatWebIdentityLinkAuthorizeUrlRequest {
-        ///授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。
-        #[serde(
-            rename = "callbackUri",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub callback_uri: ::std::option::Option<
-            CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri,
-        >,
-    }
-    ///授权完成后的客户端回跳地址。桌面端支持 loopback 地址，Web 端支持可信 CORS origin 下的 /login/oauth/wechat。
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri(
-        ::std::string::String,
-    );
-    impl ::std::ops::Deref
-    for CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri>
-    for ::std::string::String {
-        fn from(
-            value: CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri,
-        ) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr
-    for CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 2048usize {
-                return Err("longer than 2048 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de>
-    for CreateWechatWebIdentityLinkAuthorizeUrlRequestCallbackUri {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
     ///`CycleListResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     #[serde(deny_unknown_fields)]
@@ -31398,10 +31302,10 @@ pub mod types {
         pub created_at: ::std::string::String,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Record id.
         pub id: ::std::string::String,
         pub kind: DailyRecordListResponseItemsKind,
@@ -31461,7 +31365,7 @@ pub mod types {
             deserialize_with = "::std::option::Option::deserialize"
         )]
         pub occurred_time: ::std::option::Option<::std::string::String>,
-        ///Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }.
+        ///Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId.
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub payload: ::std::option::Option<
             ::serde_json::Map<::std::string::String, ::serde_json::Value>,
@@ -31735,10 +31639,10 @@ pub mod types {
         pub created_at: ::std::string::String,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Record id.
         pub id: ::std::string::String,
         pub kind: DailyRecordResponseKind,
@@ -31798,7 +31702,7 @@ pub mod types {
             deserialize_with = "::std::option::Option::deserialize"
         )]
         pub occurred_time: ::std::option::Option<::std::string::String>,
-        ///Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }.
+        ///Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId.
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub payload: ::std::option::Option<
             ::serde_json::Map<::std::string::String, ::serde_json::Value>,
@@ -32303,10 +32207,10 @@ pub mod types {
         pub created_at: ::std::string::String,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Record id.
         pub id: ::std::string::String,
         pub kind: DailyRecordSummaryResponseSummariesLatestInnerKind,
@@ -32366,7 +32270,7 @@ pub mod types {
             deserialize_with = "::std::option::Option::deserialize"
         )]
         pub occurred_time: ::std::option::Option<::std::string::String>,
-        ///Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }.
+        ///Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId.
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub payload: ::std::option::Option<
             ::serde_json::Map<::std::string::String, ::serde_json::Value>,
@@ -33617,10 +33521,10 @@ pub mod types {
         pub dose_text: ::std::option::Option<::std::string::String>,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Dose log id.
         pub id: ::std::string::String,
         ///Free-text note.
@@ -33735,10 +33639,10 @@ pub mod types {
         pub dose_text: ::std::option::Option<::std::string::String>,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Dose log id.
         pub id: ::std::string::String,
         ///Free-text note.
@@ -34842,6 +34746,1006 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<::std::string::String>
     for EnvironmentSnapshotResponseUvLevel {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventListResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventListResponse {
+        pub items: ::std::vec::Vec<EventListResponseItems>,
+        pub total: i64,
+    }
+    ///`EventListResponseItems`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventListResponseItems {
+        #[serde(rename = "checkIn")]
+        pub check_in: EventListResponseItemsCheckIn,
+        pub coverage: EventListResponseItemsCoverage,
+        #[serde(rename = "currentMedicineIds")]
+        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
+        ///End time in ISO 8601 format, or null while active.
+        #[serde(
+            rename = "endedAt",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub ended_at: ::std::option::Option<::std::string::String>,
+        pub id: ::std::string::String,
+        pub kind: EventListResponseItemsKind,
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub outcome: ::std::option::Option<EventListResponseItemsOutcome>,
+        #[serde(
+            rename = "reasonRecordId",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub reason_record_id: ::std::option::Option<::std::string::String>,
+        ///Start time in ISO 8601 format.
+        #[serde(rename = "startedAt")]
+        pub started_at: ::std::string::String,
+        pub status: EventListResponseItemsStatus,
+        pub title: ::std::string::String,
+    }
+    ///`EventListResponseItemsCheckIn`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct EventListResponseItemsCheckIn(
+        pub ::std::option::Option<EventListResponseItemsCheckInInner>,
+    );
+    impl ::std::ops::Deref for EventListResponseItemsCheckIn {
+        type Target = ::std::option::Option<EventListResponseItemsCheckInInner>;
+        fn deref(&self) -> &::std::option::Option<EventListResponseItemsCheckInInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<EventListResponseItemsCheckIn>
+    for ::std::option::Option<EventListResponseItemsCheckInInner> {
+        fn from(value: EventListResponseItemsCheckIn) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::option::Option<EventListResponseItemsCheckInInner>>
+    for EventListResponseItemsCheckIn {
+        fn from(
+            value: ::std::option::Option<EventListResponseItemsCheckInInner>,
+        ) -> Self {
+            Self(value)
+        }
+    }
+    ///`EventListResponseItemsCheckInInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventListResponseItemsCheckInInner {
+        ///Creation time in ISO 8601 format.
+        #[serde(rename = "createdAt")]
+        pub created_at: ::std::string::String,
+        ///Calendar date in YYYY-MM-DD format.
+        pub date: ::std::string::String,
+        #[serde(rename = "eventId")]
+        pub event_id: ::std::string::String,
+        pub id: ::std::string::String,
+        pub outcome: EventListResponseItemsCheckInInnerOutcome,
+        ///Last update time in ISO 8601 format.
+        #[serde(rename = "updatedAt")]
+        pub updated_at: ::std::string::String,
+    }
+    ///`EventListResponseItemsCheckInInnerOutcome`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventListResponseItemsCheckInInnerOutcome {
+        #[serde(rename = "improved")]
+        Improved,
+        #[serde(rename = "unchanged")]
+        Unchanged,
+        #[serde(rename = "worsened")]
+        Worsened,
+    }
+    impl ::std::fmt::Display for EventListResponseItemsCheckInInnerOutcome {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Improved => f.write_str("improved"),
+                Self::Unchanged => f.write_str("unchanged"),
+                Self::Worsened => f.write_str("worsened"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventListResponseItemsCheckInInnerOutcome {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "improved" => Ok(Self::Improved),
+                "unchanged" => Ok(Self::Unchanged),
+                "worsened" => Ok(Self::Worsened),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventListResponseItemsCheckInInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventListResponseItemsCheckInInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventListResponseItemsCoverage`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventListResponseItemsCoverage {
+        ///Number of user-confirmed daily check-ins.
+        #[serde(rename = "checkInCount")]
+        pub check_in_count: i64,
+        ///First check-in calendar date, or null when none exists.
+        #[serde(
+            rename = "firstCheckInDate",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub first_check_in_date: ::std::option::Option<::std::string::String>,
+        ///Last check-in calendar date, or null when none exists.
+        #[serde(
+            rename = "lastCheckInDate",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub last_check_in_date: ::std::option::Option<::std::string::String>,
+    }
+    ///`EventListResponseItemsKind`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventListResponseItemsKind {
+        #[serde(rename = "symptom")]
+        Symptom,
+        #[serde(rename = "other")]
+        Other,
+    }
+    impl ::std::fmt::Display for EventListResponseItemsKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Symptom => f.write_str("symptom"),
+                Self::Other => f.write_str("other"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventListResponseItemsKind {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "symptom" => Ok(Self::Symptom),
+                "other" => Ok(Self::Other),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventListResponseItemsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EventListResponseItemsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventListResponseItemsOutcome`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventListResponseItemsOutcome {
+        #[serde(rename = "improved")]
+        Improved,
+        #[serde(rename = "unchanged")]
+        Unchanged,
+        #[serde(rename = "worsened")]
+        Worsened,
+    }
+    impl ::std::fmt::Display for EventListResponseItemsOutcome {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Improved => f.write_str("improved"),
+                Self::Unchanged => f.write_str("unchanged"),
+                Self::Worsened => f.write_str("worsened"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventListResponseItemsOutcome {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "improved" => Ok(Self::Improved),
+                "unchanged" => Ok(Self::Unchanged),
+                "worsened" => Ok(Self::Worsened),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventListResponseItemsOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventListResponseItemsOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventListResponseItemsStatus`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventListResponseItemsStatus {
+        #[serde(rename = "active")]
+        Active,
+        #[serde(rename = "ended")]
+        Ended,
+    }
+    impl ::std::fmt::Display for EventListResponseItemsStatus {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Active => f.write_str("active"),
+                Self::Ended => f.write_str("ended"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventListResponseItemsStatus {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "active" => Ok(Self::Active),
+                "ended" => Ok(Self::Ended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventListResponseItemsStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventListResponseItemsStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventNullableResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct EventNullableResponse(
+        pub ::std::option::Option<EventNullableResponseInner>,
+    );
+    impl ::std::ops::Deref for EventNullableResponse {
+        type Target = ::std::option::Option<EventNullableResponseInner>;
+        fn deref(&self) -> &::std::option::Option<EventNullableResponseInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<EventNullableResponse>
+    for ::std::option::Option<EventNullableResponseInner> {
+        fn from(value: EventNullableResponse) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::option::Option<EventNullableResponseInner>>
+    for EventNullableResponse {
+        fn from(value: ::std::option::Option<EventNullableResponseInner>) -> Self {
+            Self(value)
+        }
+    }
+    ///`EventNullableResponseCheckIn`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct EventNullableResponseCheckIn(
+        pub ::std::option::Option<EventNullableResponseCheckInInner>,
+    );
+    impl ::std::ops::Deref for EventNullableResponseCheckIn {
+        type Target = ::std::option::Option<EventNullableResponseCheckInInner>;
+        fn deref(&self) -> &::std::option::Option<EventNullableResponseCheckInInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<EventNullableResponseCheckIn>
+    for ::std::option::Option<EventNullableResponseCheckInInner> {
+        fn from(value: EventNullableResponseCheckIn) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::option::Option<EventNullableResponseCheckInInner>>
+    for EventNullableResponseCheckIn {
+        fn from(
+            value: ::std::option::Option<EventNullableResponseCheckInInner>,
+        ) -> Self {
+            Self(value)
+        }
+    }
+    ///`EventNullableResponseCheckInInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventNullableResponseCheckInInner {
+        ///Creation time in ISO 8601 format.
+        #[serde(rename = "createdAt")]
+        pub created_at: ::std::string::String,
+        ///Calendar date in YYYY-MM-DD format.
+        pub date: ::std::string::String,
+        #[serde(rename = "eventId")]
+        pub event_id: ::std::string::String,
+        pub id: ::std::string::String,
+        pub outcome: EventNullableResponseCheckInInnerOutcome,
+        ///Last update time in ISO 8601 format.
+        #[serde(rename = "updatedAt")]
+        pub updated_at: ::std::string::String,
+    }
+    ///`EventNullableResponseCheckInInnerOutcome`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventNullableResponseCheckInInnerOutcome {
+        #[serde(rename = "improved")]
+        Improved,
+        #[serde(rename = "unchanged")]
+        Unchanged,
+        #[serde(rename = "worsened")]
+        Worsened,
+    }
+    impl ::std::fmt::Display for EventNullableResponseCheckInInnerOutcome {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Improved => f.write_str("improved"),
+                Self::Unchanged => f.write_str("unchanged"),
+                Self::Worsened => f.write_str("worsened"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventNullableResponseCheckInInnerOutcome {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "improved" => Ok(Self::Improved),
+                "unchanged" => Ok(Self::Unchanged),
+                "worsened" => Ok(Self::Worsened),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventNullableResponseCheckInInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventNullableResponseCheckInInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventNullableResponseCoverage`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventNullableResponseCoverage {
+        ///Number of user-confirmed daily check-ins.
+        #[serde(rename = "checkInCount")]
+        pub check_in_count: i64,
+        ///First check-in calendar date, or null when none exists.
+        #[serde(
+            rename = "firstCheckInDate",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub first_check_in_date: ::std::option::Option<::std::string::String>,
+        ///Last check-in calendar date, or null when none exists.
+        #[serde(
+            rename = "lastCheckInDate",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub last_check_in_date: ::std::option::Option<::std::string::String>,
+    }
+    ///`EventNullableResponseInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventNullableResponseInner {
+        #[serde(rename = "checkIn")]
+        pub check_in: EventNullableResponseCheckIn,
+        pub coverage: EventNullableResponseCoverage,
+        #[serde(rename = "currentMedicineIds")]
+        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
+        ///End time in ISO 8601 format, or null while active.
+        #[serde(
+            rename = "endedAt",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub ended_at: ::std::option::Option<::std::string::String>,
+        pub id: ::std::string::String,
+        pub kind: EventNullableResponseInnerKind,
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub outcome: ::std::option::Option<EventNullableResponseInnerOutcome>,
+        #[serde(
+            rename = "reasonRecordId",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub reason_record_id: ::std::option::Option<::std::string::String>,
+        ///Start time in ISO 8601 format.
+        #[serde(rename = "startedAt")]
+        pub started_at: ::std::string::String,
+        pub status: EventNullableResponseInnerStatus,
+        pub title: ::std::string::String,
+    }
+    ///`EventNullableResponseInnerKind`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventNullableResponseInnerKind {
+        #[serde(rename = "symptom")]
+        Symptom,
+        #[serde(rename = "other")]
+        Other,
+    }
+    impl ::std::fmt::Display for EventNullableResponseInnerKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Symptom => f.write_str("symptom"),
+                Self::Other => f.write_str("other"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventNullableResponseInnerKind {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "symptom" => Ok(Self::Symptom),
+                "other" => Ok(Self::Other),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventNullableResponseInnerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventNullableResponseInnerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventNullableResponseInnerOutcome`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventNullableResponseInnerOutcome {
+        #[serde(rename = "improved")]
+        Improved,
+        #[serde(rename = "unchanged")]
+        Unchanged,
+        #[serde(rename = "worsened")]
+        Worsened,
+    }
+    impl ::std::fmt::Display for EventNullableResponseInnerOutcome {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Improved => f.write_str("improved"),
+                Self::Unchanged => f.write_str("unchanged"),
+                Self::Worsened => f.write_str("worsened"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventNullableResponseInnerOutcome {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "improved" => Ok(Self::Improved),
+                "unchanged" => Ok(Self::Unchanged),
+                "worsened" => Ok(Self::Worsened),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventNullableResponseInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventNullableResponseInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventNullableResponseInnerStatus`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventNullableResponseInnerStatus {
+        #[serde(rename = "active")]
+        Active,
+        #[serde(rename = "ended")]
+        Ended,
+    }
+    impl ::std::fmt::Display for EventNullableResponseInnerStatus {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Active => f.write_str("active"),
+                Self::Ended => f.write_str("ended"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventNullableResponseInnerStatus {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "active" => Ok(Self::Active),
+                "ended" => Ok(Self::Ended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventNullableResponseInnerStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventNullableResponseInnerStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventResponse {
+        #[serde(rename = "checkIn")]
+        pub check_in: EventResponseCheckIn,
+        pub coverage: EventResponseCoverage,
+        #[serde(rename = "currentMedicineIds")]
+        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
+        ///End time in ISO 8601 format, or null while active.
+        #[serde(
+            rename = "endedAt",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub ended_at: ::std::option::Option<::std::string::String>,
+        pub id: ::std::string::String,
+        pub kind: EventResponseKind,
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub outcome: ::std::option::Option<EventResponseOutcome>,
+        #[serde(
+            rename = "reasonRecordId",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub reason_record_id: ::std::option::Option<::std::string::String>,
+        ///Start time in ISO 8601 format.
+        #[serde(rename = "startedAt")]
+        pub started_at: ::std::string::String,
+        pub status: EventResponseStatus,
+        pub title: ::std::string::String,
+    }
+    ///`EventResponseCheckIn`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct EventResponseCheckIn(
+        pub ::std::option::Option<EventResponseCheckInInner>,
+    );
+    impl ::std::ops::Deref for EventResponseCheckIn {
+        type Target = ::std::option::Option<EventResponseCheckInInner>;
+        fn deref(&self) -> &::std::option::Option<EventResponseCheckInInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<EventResponseCheckIn>
+    for ::std::option::Option<EventResponseCheckInInner> {
+        fn from(value: EventResponseCheckIn) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::option::Option<EventResponseCheckInInner>>
+    for EventResponseCheckIn {
+        fn from(value: ::std::option::Option<EventResponseCheckInInner>) -> Self {
+            Self(value)
+        }
+    }
+    ///`EventResponseCheckInInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventResponseCheckInInner {
+        ///Creation time in ISO 8601 format.
+        #[serde(rename = "createdAt")]
+        pub created_at: ::std::string::String,
+        ///Calendar date in YYYY-MM-DD format.
+        pub date: ::std::string::String,
+        #[serde(rename = "eventId")]
+        pub event_id: ::std::string::String,
+        pub id: ::std::string::String,
+        pub outcome: EventResponseCheckInInnerOutcome,
+        ///Last update time in ISO 8601 format.
+        #[serde(rename = "updatedAt")]
+        pub updated_at: ::std::string::String,
+    }
+    ///`EventResponseCheckInInnerOutcome`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventResponseCheckInInnerOutcome {
+        #[serde(rename = "improved")]
+        Improved,
+        #[serde(rename = "unchanged")]
+        Unchanged,
+        #[serde(rename = "worsened")]
+        Worsened,
+    }
+    impl ::std::fmt::Display for EventResponseCheckInInnerOutcome {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Improved => f.write_str("improved"),
+                Self::Unchanged => f.write_str("unchanged"),
+                Self::Worsened => f.write_str("worsened"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventResponseCheckInInnerOutcome {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "improved" => Ok(Self::Improved),
+                "unchanged" => Ok(Self::Unchanged),
+                "worsened" => Ok(Self::Worsened),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventResponseCheckInInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for EventResponseCheckInInnerOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventResponseCoverage`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct EventResponseCoverage {
+        ///Number of user-confirmed daily check-ins.
+        #[serde(rename = "checkInCount")]
+        pub check_in_count: i64,
+        ///First check-in calendar date, or null when none exists.
+        #[serde(
+            rename = "firstCheckInDate",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub first_check_in_date: ::std::option::Option<::std::string::String>,
+        ///Last check-in calendar date, or null when none exists.
+        #[serde(
+            rename = "lastCheckInDate",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub last_check_in_date: ::std::option::Option<::std::string::String>,
+    }
+    ///`EventResponseKind`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventResponseKind {
+        #[serde(rename = "symptom")]
+        Symptom,
+        #[serde(rename = "other")]
+        Other,
+    }
+    impl ::std::fmt::Display for EventResponseKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Symptom => f.write_str("symptom"),
+                Self::Other => f.write_str("other"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventResponseKind {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "symptom" => Ok(Self::Symptom),
+                "other" => Ok(Self::Other),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventResponseKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EventResponseKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventResponseOutcome`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventResponseOutcome {
+        #[serde(rename = "improved")]
+        Improved,
+        #[serde(rename = "unchanged")]
+        Unchanged,
+        #[serde(rename = "worsened")]
+        Worsened,
+    }
+    impl ::std::fmt::Display for EventResponseOutcome {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Improved => f.write_str("improved"),
+                Self::Unchanged => f.write_str("unchanged"),
+                Self::Worsened => f.write_str("worsened"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventResponseOutcome {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "improved" => Ok(Self::Improved),
+                "unchanged" => Ok(Self::Unchanged),
+                "worsened" => Ok(Self::Worsened),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventResponseOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EventResponseOutcome {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EventResponseStatus`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum EventResponseStatus {
+        #[serde(rename = "active")]
+        Active,
+        #[serde(rename = "ended")]
+        Ended,
+    }
+    impl ::std::fmt::Display for EventResponseStatus {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Active => f.write_str("active"),
+                Self::Ended => f.write_str("ended"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventResponseStatus {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "active" => Ok(Self::Active),
+                "ended" => Ok(Self::Ended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventResponseStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EventResponseStatus {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -39720,19 +40624,19 @@ pub mod types {
     ///Health event id.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
-    pub struct GetHealthEventId(::std::string::String);
-    impl ::std::ops::Deref for GetHealthEventId {
+    pub struct GetEventId(::std::string::String);
+    impl ::std::ops::Deref for GetEventId {
         type Target = ::std::string::String;
         fn deref(&self) -> &::std::string::String {
             &self.0
         }
     }
-    impl ::std::convert::From<GetHealthEventId> for ::std::string::String {
-        fn from(value: GetHealthEventId) -> Self {
+    impl ::std::convert::From<GetEventId> for ::std::string::String {
+        fn from(value: GetEventId) -> Self {
             value.0
         }
     }
-    impl ::std::str::FromStr for GetHealthEventId {
+    impl ::std::str::FromStr for GetEventId {
         type Err = self::error::ConversionError;
         fn from_str(
             value: &str,
@@ -39740,7 +40644,7 @@ pub mod types {
             ::std::convert::TryFrom::try_from(value)
         }
     }
-    impl ::std::convert::TryFrom<&str> for GetHealthEventId {
+    impl ::std::convert::TryFrom<&str> for GetEventId {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &str,
@@ -39751,7 +40655,7 @@ pub mod types {
             Ok(Self(value.to_string()))
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for GetHealthEventId {
+    impl ::std::convert::TryFrom<::std::string::String> for GetEventId {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -39759,7 +40663,7 @@ pub mod types {
             ::std::convert::TryFrom::try_from(value.as_str())
         }
     }
-    impl<'de> ::serde::Deserialize<'de> for GetHealthEventId {
+    impl<'de> ::serde::Deserialize<'de> for GetEventId {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -40193,1015 +41097,6 @@ pub mod types {
         pub target_per_day: i64,
         #[serde(rename = "updatedAt")]
         pub updated_at: ::std::string::String,
-    }
-    ///`HealthEventListResponse`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventListResponse {
-        pub items: ::std::vec::Vec<HealthEventListResponseItems>,
-        pub total: i64,
-    }
-    ///`HealthEventListResponseItems`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventListResponseItems {
-        #[serde(rename = "checkIn")]
-        pub check_in: HealthEventListResponseItemsCheckIn,
-        pub coverage: HealthEventListResponseItemsCoverage,
-        #[serde(rename = "currentMedicineIds")]
-        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
-        ///End time in ISO 8601 format, or null while active.
-        #[serde(
-            rename = "endedAt",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub ended_at: ::std::option::Option<::std::string::String>,
-        pub id: ::std::string::String,
-        pub kind: HealthEventListResponseItemsKind,
-        #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub outcome: ::std::option::Option<HealthEventListResponseItemsOutcome>,
-        #[serde(
-            rename = "reasonRecordId",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub reason_record_id: ::std::option::Option<::std::string::String>,
-        ///Start time in ISO 8601 format.
-        #[serde(rename = "startedAt")]
-        pub started_at: ::std::string::String,
-        pub status: HealthEventListResponseItemsStatus,
-        pub title: ::std::string::String,
-    }
-    ///`HealthEventListResponseItemsCheckIn`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(transparent)]
-    pub struct HealthEventListResponseItemsCheckIn(
-        pub ::std::option::Option<HealthEventListResponseItemsCheckInInner>,
-    );
-    impl ::std::ops::Deref for HealthEventListResponseItemsCheckIn {
-        type Target = ::std::option::Option<HealthEventListResponseItemsCheckInInner>;
-        fn deref(
-            &self,
-        ) -> &::std::option::Option<HealthEventListResponseItemsCheckInInner> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<HealthEventListResponseItemsCheckIn>
-    for ::std::option::Option<HealthEventListResponseItemsCheckInInner> {
-        fn from(value: HealthEventListResponseItemsCheckIn) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<
-        ::std::option::Option<HealthEventListResponseItemsCheckInInner>,
-    > for HealthEventListResponseItemsCheckIn {
-        fn from(
-            value: ::std::option::Option<HealthEventListResponseItemsCheckInInner>,
-        ) -> Self {
-            Self(value)
-        }
-    }
-    ///`HealthEventListResponseItemsCheckInInner`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventListResponseItemsCheckInInner {
-        ///Creation time in ISO 8601 format.
-        #[serde(rename = "createdAt")]
-        pub created_at: ::std::string::String,
-        ///Calendar date in YYYY-MM-DD format.
-        pub date: ::std::string::String,
-        #[serde(rename = "eventId")]
-        pub event_id: ::std::string::String,
-        pub id: ::std::string::String,
-        pub outcome: HealthEventListResponseItemsCheckInInnerOutcome,
-        ///Last update time in ISO 8601 format.
-        #[serde(rename = "updatedAt")]
-        pub updated_at: ::std::string::String,
-    }
-    ///`HealthEventListResponseItemsCheckInInnerOutcome`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventListResponseItemsCheckInInnerOutcome {
-        #[serde(rename = "improved")]
-        Improved,
-        #[serde(rename = "unchanged")]
-        Unchanged,
-        #[serde(rename = "worsened")]
-        Worsened,
-    }
-    impl ::std::fmt::Display for HealthEventListResponseItemsCheckInInnerOutcome {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Improved => f.write_str("improved"),
-                Self::Unchanged => f.write_str("unchanged"),
-                Self::Worsened => f.write_str("worsened"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventListResponseItemsCheckInInnerOutcome {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "improved" => Ok(Self::Improved),
-                "unchanged" => Ok(Self::Unchanged),
-                "worsened" => Ok(Self::Worsened),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for HealthEventListResponseItemsCheckInInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventListResponseItemsCheckInInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventListResponseItemsCoverage`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventListResponseItemsCoverage {
-        ///Number of user-confirmed daily check-ins.
-        #[serde(rename = "checkInCount")]
-        pub check_in_count: i64,
-        ///First check-in calendar date, or null when none exists.
-        #[serde(
-            rename = "firstCheckInDate",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub first_check_in_date: ::std::option::Option<::std::string::String>,
-        ///Last check-in calendar date, or null when none exists.
-        #[serde(
-            rename = "lastCheckInDate",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub last_check_in_date: ::std::option::Option<::std::string::String>,
-    }
-    ///`HealthEventListResponseItemsKind`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventListResponseItemsKind {
-        #[serde(rename = "symptom")]
-        Symptom,
-        #[serde(rename = "other")]
-        Other,
-    }
-    impl ::std::fmt::Display for HealthEventListResponseItemsKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Symptom => f.write_str("symptom"),
-                Self::Other => f.write_str("other"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventListResponseItemsKind {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "symptom" => Ok(Self::Symptom),
-                "other" => Ok(Self::Other),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventListResponseItemsKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventListResponseItemsKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventListResponseItemsOutcome`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventListResponseItemsOutcome {
-        #[serde(rename = "improved")]
-        Improved,
-        #[serde(rename = "unchanged")]
-        Unchanged,
-        #[serde(rename = "worsened")]
-        Worsened,
-    }
-    impl ::std::fmt::Display for HealthEventListResponseItemsOutcome {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Improved => f.write_str("improved"),
-                Self::Unchanged => f.write_str("unchanged"),
-                Self::Worsened => f.write_str("worsened"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventListResponseItemsOutcome {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "improved" => Ok(Self::Improved),
-                "unchanged" => Ok(Self::Unchanged),
-                "worsened" => Ok(Self::Worsened),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventListResponseItemsOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventListResponseItemsOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventListResponseItemsStatus`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventListResponseItemsStatus {
-        #[serde(rename = "active")]
-        Active,
-        #[serde(rename = "ended")]
-        Ended,
-    }
-    impl ::std::fmt::Display for HealthEventListResponseItemsStatus {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Active => f.write_str("active"),
-                Self::Ended => f.write_str("ended"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventListResponseItemsStatus {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "active" => Ok(Self::Active),
-                "ended" => Ok(Self::Ended),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventListResponseItemsStatus {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventListResponseItemsStatus {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventNullableResponse`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(transparent)]
-    pub struct HealthEventNullableResponse(
-        pub ::std::option::Option<HealthEventNullableResponseInner>,
-    );
-    impl ::std::ops::Deref for HealthEventNullableResponse {
-        type Target = ::std::option::Option<HealthEventNullableResponseInner>;
-        fn deref(&self) -> &::std::option::Option<HealthEventNullableResponseInner> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<HealthEventNullableResponse>
-    for ::std::option::Option<HealthEventNullableResponseInner> {
-        fn from(value: HealthEventNullableResponse) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::std::option::Option<HealthEventNullableResponseInner>>
-    for HealthEventNullableResponse {
-        fn from(value: ::std::option::Option<HealthEventNullableResponseInner>) -> Self {
-            Self(value)
-        }
-    }
-    ///`HealthEventNullableResponseCheckIn`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(transparent)]
-    pub struct HealthEventNullableResponseCheckIn(
-        pub ::std::option::Option<HealthEventNullableResponseCheckInInner>,
-    );
-    impl ::std::ops::Deref for HealthEventNullableResponseCheckIn {
-        type Target = ::std::option::Option<HealthEventNullableResponseCheckInInner>;
-        fn deref(
-            &self,
-        ) -> &::std::option::Option<HealthEventNullableResponseCheckInInner> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<HealthEventNullableResponseCheckIn>
-    for ::std::option::Option<HealthEventNullableResponseCheckInInner> {
-        fn from(value: HealthEventNullableResponseCheckIn) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<
-        ::std::option::Option<HealthEventNullableResponseCheckInInner>,
-    > for HealthEventNullableResponseCheckIn {
-        fn from(
-            value: ::std::option::Option<HealthEventNullableResponseCheckInInner>,
-        ) -> Self {
-            Self(value)
-        }
-    }
-    ///`HealthEventNullableResponseCheckInInner`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventNullableResponseCheckInInner {
-        ///Creation time in ISO 8601 format.
-        #[serde(rename = "createdAt")]
-        pub created_at: ::std::string::String,
-        ///Calendar date in YYYY-MM-DD format.
-        pub date: ::std::string::String,
-        #[serde(rename = "eventId")]
-        pub event_id: ::std::string::String,
-        pub id: ::std::string::String,
-        pub outcome: HealthEventNullableResponseCheckInInnerOutcome,
-        ///Last update time in ISO 8601 format.
-        #[serde(rename = "updatedAt")]
-        pub updated_at: ::std::string::String,
-    }
-    ///`HealthEventNullableResponseCheckInInnerOutcome`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventNullableResponseCheckInInnerOutcome {
-        #[serde(rename = "improved")]
-        Improved,
-        #[serde(rename = "unchanged")]
-        Unchanged,
-        #[serde(rename = "worsened")]
-        Worsened,
-    }
-    impl ::std::fmt::Display for HealthEventNullableResponseCheckInInnerOutcome {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Improved => f.write_str("improved"),
-                Self::Unchanged => f.write_str("unchanged"),
-                Self::Worsened => f.write_str("worsened"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventNullableResponseCheckInInnerOutcome {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "improved" => Ok(Self::Improved),
-                "unchanged" => Ok(Self::Unchanged),
-                "worsened" => Ok(Self::Worsened),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for HealthEventNullableResponseCheckInInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventNullableResponseCheckInInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventNullableResponseCoverage`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventNullableResponseCoverage {
-        ///Number of user-confirmed daily check-ins.
-        #[serde(rename = "checkInCount")]
-        pub check_in_count: i64,
-        ///First check-in calendar date, or null when none exists.
-        #[serde(
-            rename = "firstCheckInDate",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub first_check_in_date: ::std::option::Option<::std::string::String>,
-        ///Last check-in calendar date, or null when none exists.
-        #[serde(
-            rename = "lastCheckInDate",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub last_check_in_date: ::std::option::Option<::std::string::String>,
-    }
-    ///`HealthEventNullableResponseInner`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventNullableResponseInner {
-        #[serde(rename = "checkIn")]
-        pub check_in: HealthEventNullableResponseCheckIn,
-        pub coverage: HealthEventNullableResponseCoverage,
-        #[serde(rename = "currentMedicineIds")]
-        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
-        ///End time in ISO 8601 format, or null while active.
-        #[serde(
-            rename = "endedAt",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub ended_at: ::std::option::Option<::std::string::String>,
-        pub id: ::std::string::String,
-        pub kind: HealthEventNullableResponseInnerKind,
-        #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub outcome: ::std::option::Option<HealthEventNullableResponseInnerOutcome>,
-        #[serde(
-            rename = "reasonRecordId",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub reason_record_id: ::std::option::Option<::std::string::String>,
-        ///Start time in ISO 8601 format.
-        #[serde(rename = "startedAt")]
-        pub started_at: ::std::string::String,
-        pub status: HealthEventNullableResponseInnerStatus,
-        pub title: ::std::string::String,
-    }
-    ///`HealthEventNullableResponseInnerKind`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventNullableResponseInnerKind {
-        #[serde(rename = "symptom")]
-        Symptom,
-        #[serde(rename = "other")]
-        Other,
-    }
-    impl ::std::fmt::Display for HealthEventNullableResponseInnerKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Symptom => f.write_str("symptom"),
-                Self::Other => f.write_str("other"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventNullableResponseInnerKind {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "symptom" => Ok(Self::Symptom),
-                "other" => Ok(Self::Other),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventNullableResponseInnerKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventNullableResponseInnerKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventNullableResponseInnerOutcome`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventNullableResponseInnerOutcome {
-        #[serde(rename = "improved")]
-        Improved,
-        #[serde(rename = "unchanged")]
-        Unchanged,
-        #[serde(rename = "worsened")]
-        Worsened,
-    }
-    impl ::std::fmt::Display for HealthEventNullableResponseInnerOutcome {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Improved => f.write_str("improved"),
-                Self::Unchanged => f.write_str("unchanged"),
-                Self::Worsened => f.write_str("worsened"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventNullableResponseInnerOutcome {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "improved" => Ok(Self::Improved),
-                "unchanged" => Ok(Self::Unchanged),
-                "worsened" => Ok(Self::Worsened),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventNullableResponseInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventNullableResponseInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventNullableResponseInnerStatus`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventNullableResponseInnerStatus {
-        #[serde(rename = "active")]
-        Active,
-        #[serde(rename = "ended")]
-        Ended,
-    }
-    impl ::std::fmt::Display for HealthEventNullableResponseInnerStatus {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Active => f.write_str("active"),
-                Self::Ended => f.write_str("ended"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventNullableResponseInnerStatus {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "active" => Ok(Self::Active),
-                "ended" => Ok(Self::Ended),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventNullableResponseInnerStatus {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventNullableResponseInnerStatus {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventResponse`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventResponse {
-        #[serde(rename = "checkIn")]
-        pub check_in: HealthEventResponseCheckIn,
-        pub coverage: HealthEventResponseCoverage,
-        #[serde(rename = "currentMedicineIds")]
-        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
-        ///End time in ISO 8601 format, or null while active.
-        #[serde(
-            rename = "endedAt",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub ended_at: ::std::option::Option<::std::string::String>,
-        pub id: ::std::string::String,
-        pub kind: HealthEventResponseKind,
-        #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub outcome: ::std::option::Option<HealthEventResponseOutcome>,
-        #[serde(
-            rename = "reasonRecordId",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub reason_record_id: ::std::option::Option<::std::string::String>,
-        ///Start time in ISO 8601 format.
-        #[serde(rename = "startedAt")]
-        pub started_at: ::std::string::String,
-        pub status: HealthEventResponseStatus,
-        pub title: ::std::string::String,
-    }
-    ///`HealthEventResponseCheckIn`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(transparent)]
-    pub struct HealthEventResponseCheckIn(
-        pub ::std::option::Option<HealthEventResponseCheckInInner>,
-    );
-    impl ::std::ops::Deref for HealthEventResponseCheckIn {
-        type Target = ::std::option::Option<HealthEventResponseCheckInInner>;
-        fn deref(&self) -> &::std::option::Option<HealthEventResponseCheckInInner> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<HealthEventResponseCheckIn>
-    for ::std::option::Option<HealthEventResponseCheckInInner> {
-        fn from(value: HealthEventResponseCheckIn) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::std::option::Option<HealthEventResponseCheckInInner>>
-    for HealthEventResponseCheckIn {
-        fn from(value: ::std::option::Option<HealthEventResponseCheckInInner>) -> Self {
-            Self(value)
-        }
-    }
-    ///`HealthEventResponseCheckInInner`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventResponseCheckInInner {
-        ///Creation time in ISO 8601 format.
-        #[serde(rename = "createdAt")]
-        pub created_at: ::std::string::String,
-        ///Calendar date in YYYY-MM-DD format.
-        pub date: ::std::string::String,
-        #[serde(rename = "eventId")]
-        pub event_id: ::std::string::String,
-        pub id: ::std::string::String,
-        pub outcome: HealthEventResponseCheckInInnerOutcome,
-        ///Last update time in ISO 8601 format.
-        #[serde(rename = "updatedAt")]
-        pub updated_at: ::std::string::String,
-    }
-    ///`HealthEventResponseCheckInInnerOutcome`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventResponseCheckInInnerOutcome {
-        #[serde(rename = "improved")]
-        Improved,
-        #[serde(rename = "unchanged")]
-        Unchanged,
-        #[serde(rename = "worsened")]
-        Worsened,
-    }
-    impl ::std::fmt::Display for HealthEventResponseCheckInInnerOutcome {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Improved => f.write_str("improved"),
-                Self::Unchanged => f.write_str("unchanged"),
-                Self::Worsened => f.write_str("worsened"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventResponseCheckInInnerOutcome {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "improved" => Ok(Self::Improved),
-                "unchanged" => Ok(Self::Unchanged),
-                "worsened" => Ok(Self::Worsened),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventResponseCheckInInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for HealthEventResponseCheckInInnerOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventResponseCoverage`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct HealthEventResponseCoverage {
-        ///Number of user-confirmed daily check-ins.
-        #[serde(rename = "checkInCount")]
-        pub check_in_count: i64,
-        ///First check-in calendar date, or null when none exists.
-        #[serde(
-            rename = "firstCheckInDate",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub first_check_in_date: ::std::option::Option<::std::string::String>,
-        ///Last check-in calendar date, or null when none exists.
-        #[serde(
-            rename = "lastCheckInDate",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub last_check_in_date: ::std::option::Option<::std::string::String>,
-    }
-    ///`HealthEventResponseKind`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventResponseKind {
-        #[serde(rename = "symptom")]
-        Symptom,
-        #[serde(rename = "other")]
-        Other,
-    }
-    impl ::std::fmt::Display for HealthEventResponseKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Symptom => f.write_str("symptom"),
-                Self::Other => f.write_str("other"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventResponseKind {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "symptom" => Ok(Self::Symptom),
-                "other" => Ok(Self::Other),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventResponseKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for HealthEventResponseKind {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventResponseOutcome`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventResponseOutcome {
-        #[serde(rename = "improved")]
-        Improved,
-        #[serde(rename = "unchanged")]
-        Unchanged,
-        #[serde(rename = "worsened")]
-        Worsened,
-    }
-    impl ::std::fmt::Display for HealthEventResponseOutcome {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Improved => f.write_str("improved"),
-                Self::Unchanged => f.write_str("unchanged"),
-                Self::Worsened => f.write_str("worsened"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventResponseOutcome {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "improved" => Ok(Self::Improved),
-                "unchanged" => Ok(Self::Unchanged),
-                "worsened" => Ok(Self::Worsened),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventResponseOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for HealthEventResponseOutcome {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`HealthEventResponseStatus`
-    #[derive(
-        ::serde::Deserialize,
-        ::serde::Serialize,
-        Clone,
-        Copy,
-        Debug,
-        Eq,
-        Hash,
-        Ord,
-        PartialEq,
-        PartialOrd
-    )]
-    pub enum HealthEventResponseStatus {
-        #[serde(rename = "active")]
-        Active,
-        #[serde(rename = "ended")]
-        Ended,
-    }
-    impl ::std::fmt::Display for HealthEventResponseStatus {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Active => f.write_str("active"),
-                Self::Ended => f.write_str("ended"),
-            }
-        }
-    }
-    impl ::std::str::FromStr for HealthEventResponseStatus {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "active" => Ok(Self::Active),
-                "ended" => Ok(Self::Ended),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for HealthEventResponseStatus {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for HealthEventResponseStatus {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
     }
     ///`HealthResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
@@ -42386,193 +42281,6 @@ pub mod types {
         ///ISO-8601 timestamp of last update.
         #[serde(rename = "updatedAt")]
         pub updated_at: ::std::string::String,
-    }
-    ///`LinkWechatMobileIdentityRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct LinkWechatMobileIdentityRequest {
-        ///OAuth 授权码
-        pub code: LinkWechatMobileIdentityRequestCode,
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LinkWechatMobileIdentityRequestCode(::std::string::String);
-    impl ::std::ops::Deref for LinkWechatMobileIdentityRequestCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LinkWechatMobileIdentityRequestCode>
-    for ::std::string::String {
-        fn from(value: LinkWechatMobileIdentityRequestCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LinkWechatMobileIdentityRequestCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LinkWechatMobileIdentityRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LinkWechatMobileIdentityRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LinkWechatMobileIdentityRequestCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`LinkWechatWebIdentityRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct LinkWechatWebIdentityRequest {
-        ///OAuth 授权码
-        pub code: LinkWechatWebIdentityRequestCode,
-        ///授权时生成的 state
-        pub state: LinkWechatWebIdentityRequestState,
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LinkWechatWebIdentityRequestCode(::std::string::String);
-    impl ::std::ops::Deref for LinkWechatWebIdentityRequestCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LinkWechatWebIdentityRequestCode>
-    for ::std::string::String {
-        fn from(value: LinkWechatWebIdentityRequestCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LinkWechatWebIdentityRequestCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LinkWechatWebIdentityRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LinkWechatWebIdentityRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LinkWechatWebIdentityRequestCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///授权时生成的 state
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LinkWechatWebIdentityRequestState(::std::string::String);
-    impl ::std::ops::Deref for LinkWechatWebIdentityRequestState {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LinkWechatWebIdentityRequestState>
-    for ::std::string::String {
-        fn from(value: LinkWechatWebIdentityRequestState) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LinkWechatWebIdentityRequestState {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LinkWechatWebIdentityRequestState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LinkWechatWebIdentityRequestState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LinkWechatWebIdentityRequestState {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
     }
     ///`ListAdminAuditLogsAction`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -45325,51 +45033,31 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: ::std::string::String,
     }
-    ///`LoginWithAppleRequest`
+    ///`LoginWithOAuthRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     #[serde(deny_unknown_fields)]
-    pub struct LoginWithAppleRequest {
-        ///Apple 登录返回的 authorizationCode（可选）
-        #[serde(
-            rename = "authorizationCode",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub authorization_code: ::std::option::Option<
-            LoginWithAppleRequestAuthorizationCode,
-        >,
-        ///Apple 返回的 familyName（首次登录时返回）
-        #[serde(
-            rename = "familyName",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub family_name: ::std::option::Option<LoginWithAppleRequestFamilyName>,
-        ///Apple 返回的 givenName（首次登录时返回）
-        #[serde(
-            rename = "givenName",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub given_name: ::std::option::Option<LoginWithAppleRequestGivenName>,
-        ///Apple 登录返回的 identityToken (JWT)
-        #[serde(rename = "identityToken")]
-        pub identity_token: LoginWithAppleRequestIdentityToken,
+    pub struct LoginWithOAuthRequest {
+        ///OIDC 授权码
+        pub code: LoginWithOAuthRequestCode,
+        ///授权时生成的 state
+        pub state: LoginWithOAuthRequestState,
     }
-    ///Apple 登录返回的 authorizationCode（可选）
+    ///OIDC 授权码
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
-    pub struct LoginWithAppleRequestAuthorizationCode(::std::string::String);
-    impl ::std::ops::Deref for LoginWithAppleRequestAuthorizationCode {
+    pub struct LoginWithOAuthRequestCode(::std::string::String);
+    impl ::std::ops::Deref for LoginWithOAuthRequestCode {
         type Target = ::std::string::String;
         fn deref(&self) -> &::std::string::String {
             &self.0
         }
     }
-    impl ::std::convert::From<LoginWithAppleRequestAuthorizationCode>
-    for ::std::string::String {
-        fn from(value: LoginWithAppleRequestAuthorizationCode) -> Self {
+    impl ::std::convert::From<LoginWithOAuthRequestCode> for ::std::string::String {
+        fn from(value: LoginWithOAuthRequestCode) -> Self {
             value.0
         }
     }
-    impl ::std::str::FromStr for LoginWithAppleRequestAuthorizationCode {
+    impl ::std::str::FromStr for LoginWithOAuthRequestCode {
         type Err = self::error::ConversionError;
         fn from_str(
             value: &str,
@@ -45377,177 +45065,7 @@ pub mod types {
             ::std::convert::TryFrom::try_from(value)
         }
     }
-    impl ::std::convert::TryFrom<&str> for LoginWithAppleRequestAuthorizationCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 1024usize {
-                return Err("longer than 1024 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithAppleRequestAuthorizationCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithAppleRequestAuthorizationCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///Apple 返回的 familyName（首次登录时返回）
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithAppleRequestFamilyName(::std::string::String);
-    impl ::std::ops::Deref for LoginWithAppleRequestFamilyName {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithAppleRequestFamilyName>
-    for ::std::string::String {
-        fn from(value: LoginWithAppleRequestFamilyName) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithAppleRequestFamilyName {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithAppleRequestFamilyName {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 256usize {
-                return Err("longer than 256 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithAppleRequestFamilyName {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithAppleRequestFamilyName {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///Apple 返回的 givenName（首次登录时返回）
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithAppleRequestGivenName(::std::string::String);
-    impl ::std::ops::Deref for LoginWithAppleRequestGivenName {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithAppleRequestGivenName> for ::std::string::String {
-        fn from(value: LoginWithAppleRequestGivenName) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithAppleRequestGivenName {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithAppleRequestGivenName {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 256usize {
-                return Err("longer than 256 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithAppleRequestGivenName {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithAppleRequestGivenName {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///Apple 登录返回的 identityToken (JWT)
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithAppleRequestIdentityToken(::std::string::String);
-    impl ::std::ops::Deref for LoginWithAppleRequestIdentityToken {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithAppleRequestIdentityToken>
-    for ::std::string::String {
-        fn from(value: LoginWithAppleRequestIdentityToken) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithAppleRequestIdentityToken {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithAppleRequestIdentityToken {
+    impl ::std::convert::TryFrom<&str> for LoginWithOAuthRequestCode {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &str,
@@ -45558,8 +45076,7 @@ pub mod types {
             Ok(Self(value.to_string()))
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithAppleRequestIdentityToken {
+    impl ::std::convert::TryFrom<::std::string::String> for LoginWithOAuthRequestCode {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -45567,71 +45084,7 @@ pub mod types {
             ::std::convert::TryFrom::try_from(value.as_str())
         }
     }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithAppleRequestIdentityToken {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`LoginWithGoogleRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct LoginWithGoogleRequest {
-        ///OAuth 授权码
-        pub code: LoginWithGoogleRequestCode,
-        ///授权时生成的 state
-        pub state: LoginWithGoogleRequestState,
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithGoogleRequestCode(::std::string::String);
-    impl ::std::ops::Deref for LoginWithGoogleRequestCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithGoogleRequestCode> for ::std::string::String {
-        fn from(value: LoginWithGoogleRequestCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithGoogleRequestCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithGoogleRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for LoginWithGoogleRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithGoogleRequestCode {
+    impl<'de> ::serde::Deserialize<'de> for LoginWithOAuthRequestCode {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -45647,19 +45100,19 @@ pub mod types {
     ///授权时生成的 state
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
-    pub struct LoginWithGoogleRequestState(::std::string::String);
-    impl ::std::ops::Deref for LoginWithGoogleRequestState {
+    pub struct LoginWithOAuthRequestState(::std::string::String);
+    impl ::std::ops::Deref for LoginWithOAuthRequestState {
         type Target = ::std::string::String;
         fn deref(&self) -> &::std::string::String {
             &self.0
         }
     }
-    impl ::std::convert::From<LoginWithGoogleRequestState> for ::std::string::String {
-        fn from(value: LoginWithGoogleRequestState) -> Self {
+    impl ::std::convert::From<LoginWithOAuthRequestState> for ::std::string::String {
+        fn from(value: LoginWithOAuthRequestState) -> Self {
             value.0
         }
     }
-    impl ::std::str::FromStr for LoginWithGoogleRequestState {
+    impl ::std::str::FromStr for LoginWithOAuthRequestState {
         type Err = self::error::ConversionError;
         fn from_str(
             value: &str,
@@ -45667,7 +45120,7 @@ pub mod types {
             ::std::convert::TryFrom::try_from(value)
         }
     }
-    impl ::std::convert::TryFrom<&str> for LoginWithGoogleRequestState {
+    impl ::std::convert::TryFrom<&str> for LoginWithOAuthRequestState {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &str,
@@ -45678,7 +45131,7 @@ pub mod types {
             Ok(Self(value.to_string()))
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for LoginWithGoogleRequestState {
+    impl ::std::convert::TryFrom<::std::string::String> for LoginWithOAuthRequestState {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -45686,311 +45139,7 @@ pub mod types {
             ::std::convert::TryFrom::try_from(value.as_str())
         }
     }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithGoogleRequestState {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`LoginWithQqRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct LoginWithQqRequest {
-        ///OAuth 授权码
-        pub code: LoginWithQqRequestCode,
-        ///授权时生成的 state
-        pub state: LoginWithQqRequestState,
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithQqRequestCode(::std::string::String);
-    impl ::std::ops::Deref for LoginWithQqRequestCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithQqRequestCode> for ::std::string::String {
-        fn from(value: LoginWithQqRequestCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithQqRequestCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithQqRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for LoginWithQqRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithQqRequestCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///授权时生成的 state
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithQqRequestState(::std::string::String);
-    impl ::std::ops::Deref for LoginWithQqRequestState {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithQqRequestState> for ::std::string::String {
-        fn from(value: LoginWithQqRequestState) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithQqRequestState {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithQqRequestState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for LoginWithQqRequestState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithQqRequestState {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`LoginWithWechatMobileRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct LoginWithWechatMobileRequest {
-        ///OAuth 授权码
-        pub code: LoginWithWechatMobileRequestCode,
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithWechatMobileRequestCode(::std::string::String);
-    impl ::std::ops::Deref for LoginWithWechatMobileRequestCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithWechatMobileRequestCode>
-    for ::std::string::String {
-        fn from(value: LoginWithWechatMobileRequestCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithWechatMobileRequestCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithWechatMobileRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithWechatMobileRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithWechatMobileRequestCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`LoginWithWechatWebRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct LoginWithWechatWebRequest {
-        ///OAuth 授权码
-        pub code: LoginWithWechatWebRequestCode,
-        ///授权时生成的 state
-        pub state: LoginWithWechatWebRequestState,
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithWechatWebRequestCode(::std::string::String);
-    impl ::std::ops::Deref for LoginWithWechatWebRequestCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithWechatWebRequestCode> for ::std::string::String {
-        fn from(value: LoginWithWechatWebRequestCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithWechatWebRequestCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithWechatWebRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithWechatWebRequestCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithWechatWebRequestCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///授权时生成的 state
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct LoginWithWechatWebRequestState(::std::string::String);
-    impl ::std::ops::Deref for LoginWithWechatWebRequestState {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<LoginWithWechatWebRequestState> for ::std::string::String {
-        fn from(value: LoginWithWechatWebRequestState) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for LoginWithWechatWebRequestState {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LoginWithWechatWebRequestState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for LoginWithWechatWebRequestState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for LoginWithWechatWebRequestState {
+    impl<'de> ::serde::Deserialize<'de> for LoginWithOAuthRequestState {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -46084,10 +45233,10 @@ pub mod types {
         pub dose_text: ::std::option::Option<MarkRequestDoseText>,
         ///Linked active health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
-        pub health_event_id: ::std::option::Option<::uuid::Uuid>,
+        pub event_id: ::std::option::Option<::uuid::Uuid>,
         ///Free-text note.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub note: ::std::option::Option<MarkRequestNote>,
@@ -46451,6 +45600,1510 @@ pub mod types {
         ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///`MealAnalysisResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponse {
+        pub analysis: MealAnalysisResponseAnalysis,
+        #[serde(rename = "recordId")]
+        pub record_id: ::std::string::String,
+    }
+    ///`MealAnalysisResponseAnalysis`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct MealAnalysisResponseAnalysis(
+        pub ::std::option::Option<MealAnalysisResponseAnalysisInner>,
+    );
+    impl ::std::ops::Deref for MealAnalysisResponseAnalysis {
+        type Target = ::std::option::Option<MealAnalysisResponseAnalysisInner>;
+        fn deref(&self) -> &::std::option::Option<MealAnalysisResponseAnalysisInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<MealAnalysisResponseAnalysis>
+    for ::std::option::Option<MealAnalysisResponseAnalysisInner> {
+        fn from(value: MealAnalysisResponseAnalysis) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::option::Option<MealAnalysisResponseAnalysisInner>>
+    for MealAnalysisResponseAnalysis {
+        fn from(
+            value: ::std::option::Option<MealAnalysisResponseAnalysisInner>,
+        ) -> Self {
+            Self(value)
+        }
+    }
+    ///`MealAnalysisResponseAnalysisCalorieRange`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct MealAnalysisResponseAnalysisCalorieRange(
+        pub ::std::option::Option<MealAnalysisResponseAnalysisCalorieRangeInner>,
+    );
+    impl ::std::ops::Deref for MealAnalysisResponseAnalysisCalorieRange {
+        type Target = ::std::option::Option<
+            MealAnalysisResponseAnalysisCalorieRangeInner,
+        >;
+        fn deref(
+            &self,
+        ) -> &::std::option::Option<MealAnalysisResponseAnalysisCalorieRangeInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<MealAnalysisResponseAnalysisCalorieRange>
+    for ::std::option::Option<MealAnalysisResponseAnalysisCalorieRangeInner> {
+        fn from(value: MealAnalysisResponseAnalysisCalorieRange) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<
+        ::std::option::Option<MealAnalysisResponseAnalysisCalorieRangeInner>,
+    > for MealAnalysisResponseAnalysisCalorieRange {
+        fn from(
+            value: ::std::option::Option<MealAnalysisResponseAnalysisCalorieRangeInner>,
+        ) -> Self {
+            Self(value)
+        }
+    }
+    ///`MealAnalysisResponseAnalysisCalorieRangeInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponseAnalysisCalorieRangeInner {
+        pub bucket: MealAnalysisResponseAnalysisCalorieRangeInnerBucket,
+        pub max: i64,
+        pub min: i64,
+        pub unit: MealAnalysisResponseAnalysisCalorieRangeInnerUnit,
+    }
+    ///`MealAnalysisResponseAnalysisCalorieRangeInnerBucket`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisCalorieRangeInnerBucket {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "medium")]
+        Medium,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisCalorieRangeInnerBucket {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Medium => f.write_str("medium"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisCalorieRangeInnerBucket {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "medium" => Ok(Self::Medium),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for MealAnalysisResponseAnalysisCalorieRangeInnerBucket {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisCalorieRangeInnerBucket {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisCalorieRangeInnerUnit`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisCalorieRangeInnerUnit {
+        #[serde(rename = "kcal")]
+        Kcal,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisCalorieRangeInnerUnit {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Kcal => f.write_str("kcal"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisCalorieRangeInnerUnit {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "kcal" => Ok(Self::Kcal),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for MealAnalysisResponseAnalysisCalorieRangeInnerUnit {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisCalorieRangeInnerUnit {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisDishes`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponseAnalysisDishes {
+        pub name: MealAnalysisResponseAnalysisDishesName,
+        pub source: MealAnalysisResponseAnalysisDishesSource,
+    }
+    ///`MealAnalysisResponseAnalysisDishesName`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct MealAnalysisResponseAnalysisDishesName(::std::string::String);
+    impl ::std::ops::Deref for MealAnalysisResponseAnalysisDishesName {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<MealAnalysisResponseAnalysisDishesName>
+    for ::std::string::String {
+        fn from(value: MealAnalysisResponseAnalysisDishesName) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisDishesName {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisDishesName {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 40usize {
+                return Err("longer than 40 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisDishesName {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for MealAnalysisResponseAnalysisDishesName {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///`MealAnalysisResponseAnalysisDishesSource`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisDishesSource {
+        #[serde(rename = "model")]
+        Model,
+        #[serde(rename = "user")]
+        User,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisDishesSource {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Model => f.write_str("model"),
+                Self::User => f.write_str("user"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisDishesSource {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "model" => Ok(Self::Model),
+                "user" => Ok(Self::User),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisDishesSource {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisDishesSource {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacets`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponseAnalysisFacets {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub balance: ::std::option::Option<MealAnalysisResponseAnalysisFacetsBalance>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub carb: ::std::option::Option<MealAnalysisResponseAnalysisFacetsCarb>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub fat: ::std::option::Option<MealAnalysisResponseAnalysisFacetsFat>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub fried: ::std::option::Option<MealAnalysisResponseAnalysisFacetsFried>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub fruit: ::std::option::Option<MealAnalysisResponseAnalysisFacetsFruit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub other: ::std::option::Option<MealAnalysisResponseAnalysisFacetsOther>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub portion: ::std::option::Option<MealAnalysisResponseAnalysisFacetsPortion>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub protein: ::std::option::Option<MealAnalysisResponseAnalysisFacetsProtein>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub sodium: ::std::option::Option<MealAnalysisResponseAnalysisFacetsSodium>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub sugar: ::std::option::Option<MealAnalysisResponseAnalysisFacetsSugar>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub vegetable: ::std::option::Option<
+            MealAnalysisResponseAnalysisFacetsVegetable,
+        >,
+    }
+    ///`MealAnalysisResponseAnalysisFacetsBalance`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsBalance {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsBalance {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsBalance {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsBalance {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsBalance {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsCarb`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsCarb {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsCarb {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsCarb {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsCarb {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsCarb {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsFat`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsFat {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsFat {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsFat {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsFat {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsFat {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsFried`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsFried {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsFried {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsFried {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsFried {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsFried {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsFruit`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsFruit {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsFruit {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsFruit {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsFruit {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsFruit {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsOther`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsOther {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsOther {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsOther {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsOther {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsOther {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsPortion`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsPortion {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsPortion {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsPortion {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsPortion {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsPortion {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsProtein`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsProtein {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsProtein {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsProtein {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsProtein {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsProtein {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsSodium`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsSodium {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsSodium {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsSodium {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsSodium {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsSodium {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsSugar`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsSugar {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsSugar {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsSugar {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsSugar {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsSugar {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisFacetsVegetable`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisFacetsVegetable {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "high")]
+        High,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisFacetsVegetable {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Low => f.write_str("low"),
+                Self::Ok => f.write_str("ok"),
+                Self::High => f.write_str("high"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisFacetsVegetable {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "low" => Ok(Self::Low),
+                "ok" => Ok(Self::Ok),
+                "high" => Ok(Self::High),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisFacetsVegetable {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisFacetsVegetable {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponseAnalysisInner {
+        #[serde(rename = "analysisStatus")]
+        pub analysis_status: MealAnalysisResponseAnalysisInnerAnalysisStatus,
+        #[serde(
+            rename = "analyzedAt",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub analyzed_at: ::std::option::Option<::std::string::String>,
+        #[serde(rename = "calorieRange")]
+        pub calorie_range: MealAnalysisResponseAnalysisCalorieRange,
+        pub dishes: ::std::vec::Vec<MealAnalysisResponseAnalysisDishes>,
+        pub facets: MealAnalysisResponseAnalysisFacets,
+        #[serde(
+            rename = "failureReason",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub failure_reason: ::std::option::Option<
+            MealAnalysisResponseAnalysisInnerFailureReason,
+        >,
+        pub items: ::std::vec::Vec<MealAnalysisResponseAnalysisItems>,
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub locale: ::std::option::Option<::std::string::String>,
+        pub macros: MealAnalysisResponseAnalysisMacros,
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub model: ::std::option::Option<::std::string::String>,
+        #[serde(rename = "promptVersion")]
+        pub prompt_version: ::std::string::String,
+        #[serde(rename = "sourceRevision")]
+        pub source_revision: i64,
+        pub version: i64,
+    }
+    ///`MealAnalysisResponseAnalysisInnerAnalysisStatus`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisInnerAnalysisStatus {
+        #[serde(rename = "analyzing")]
+        Analyzing,
+        #[serde(rename = "analyzed")]
+        Analyzed,
+        #[serde(rename = "analysis_failed")]
+        AnalysisFailed,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisInnerAnalysisStatus {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Analyzing => f.write_str("analyzing"),
+                Self::Analyzed => f.write_str("analyzed"),
+                Self::AnalysisFailed => f.write_str("analysis_failed"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisInnerAnalysisStatus {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "analyzing" => Ok(Self::Analyzing),
+                "analyzed" => Ok(Self::Analyzed),
+                "analysis_failed" => Ok(Self::AnalysisFailed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for MealAnalysisResponseAnalysisInnerAnalysisStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisInnerAnalysisStatus {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisInnerFailureReason`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisInnerFailureReason {
+        #[serde(rename = "image_count_invalid")]
+        ImageCountInvalid,
+        #[serde(rename = "vision_unavailable")]
+        VisionUnavailable,
+        #[serde(rename = "model_failed")]
+        ModelFailed,
+        #[serde(rename = "model_timeout")]
+        ModelTimeout,
+        #[serde(rename = "job_lost")]
+        JobLost,
+        #[serde(rename = "invalid_output")]
+        InvalidOutput,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisInnerFailureReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ImageCountInvalid => f.write_str("image_count_invalid"),
+                Self::VisionUnavailable => f.write_str("vision_unavailable"),
+                Self::ModelFailed => f.write_str("model_failed"),
+                Self::ModelTimeout => f.write_str("model_timeout"),
+                Self::JobLost => f.write_str("job_lost"),
+                Self::InvalidOutput => f.write_str("invalid_output"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisInnerFailureReason {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "image_count_invalid" => Ok(Self::ImageCountInvalid),
+                "vision_unavailable" => Ok(Self::VisionUnavailable),
+                "model_failed" => Ok(Self::ModelFailed),
+                "model_timeout" => Ok(Self::ModelTimeout),
+                "job_lost" => Ok(Self::JobLost),
+                "invalid_output" => Ok(Self::InvalidOutput),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for MealAnalysisResponseAnalysisInnerFailureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisInnerFailureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisItems`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponseAnalysisItems {
+        pub detail: MealAnalysisResponseAnalysisItemsDetail,
+        pub headline: MealAnalysisResponseAnalysisItemsHeadline,
+        pub kind: MealAnalysisResponseAnalysisItemsKind,
+        pub polarity: MealAnalysisResponseAnalysisItemsPolarity,
+        pub rank: ::std::num::NonZeroU64,
+    }
+    ///`MealAnalysisResponseAnalysisItemsDetail`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct MealAnalysisResponseAnalysisItemsDetail(::std::string::String);
+    impl ::std::ops::Deref for MealAnalysisResponseAnalysisItemsDetail {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<MealAnalysisResponseAnalysisItemsDetail>
+    for ::std::string::String {
+        fn from(value: MealAnalysisResponseAnalysisItemsDetail) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisItemsDetail {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisItemsDetail {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 60usize {
+                return Err("longer than 60 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisItemsDetail {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for MealAnalysisResponseAnalysisItemsDetail {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///`MealAnalysisResponseAnalysisItemsHeadline`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct MealAnalysisResponseAnalysisItemsHeadline(::std::string::String);
+    impl ::std::ops::Deref for MealAnalysisResponseAnalysisItemsHeadline {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<MealAnalysisResponseAnalysisItemsHeadline>
+    for ::std::string::String {
+        fn from(value: MealAnalysisResponseAnalysisItemsHeadline) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisItemsHeadline {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisItemsHeadline {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 18usize {
+                return Err("longer than 18 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisItemsHeadline {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for MealAnalysisResponseAnalysisItemsHeadline {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///`MealAnalysisResponseAnalysisItemsKind`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisItemsKind {
+        #[serde(rename = "carb")]
+        Carb,
+        #[serde(rename = "fat")]
+        Fat,
+        #[serde(rename = "protein")]
+        Protein,
+        #[serde(rename = "vegetable")]
+        Vegetable,
+        #[serde(rename = "fruit")]
+        Fruit,
+        #[serde(rename = "fried")]
+        Fried,
+        #[serde(rename = "sugar")]
+        Sugar,
+        #[serde(rename = "sodium")]
+        Sodium,
+        #[serde(rename = "portion")]
+        Portion,
+        #[serde(rename = "balance")]
+        Balance,
+        #[serde(rename = "other")]
+        Other,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisItemsKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Carb => f.write_str("carb"),
+                Self::Fat => f.write_str("fat"),
+                Self::Protein => f.write_str("protein"),
+                Self::Vegetable => f.write_str("vegetable"),
+                Self::Fruit => f.write_str("fruit"),
+                Self::Fried => f.write_str("fried"),
+                Self::Sugar => f.write_str("sugar"),
+                Self::Sodium => f.write_str("sodium"),
+                Self::Portion => f.write_str("portion"),
+                Self::Balance => f.write_str("balance"),
+                Self::Other => f.write_str("other"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisItemsKind {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "carb" => Ok(Self::Carb),
+                "fat" => Ok(Self::Fat),
+                "protein" => Ok(Self::Protein),
+                "vegetable" => Ok(Self::Vegetable),
+                "fruit" => Ok(Self::Fruit),
+                "fried" => Ok(Self::Fried),
+                "sugar" => Ok(Self::Sugar),
+                "sodium" => Ok(Self::Sodium),
+                "portion" => Ok(Self::Portion),
+                "balance" => Ok(Self::Balance),
+                "other" => Ok(Self::Other),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisItemsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisItemsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisItemsPolarity`
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
+    pub enum MealAnalysisResponseAnalysisItemsPolarity {
+        #[serde(rename = "good")]
+        Good,
+        #[serde(rename = "watch")]
+        Watch,
+        #[serde(rename = "neutral")]
+        Neutral,
+    }
+    impl ::std::fmt::Display for MealAnalysisResponseAnalysisItemsPolarity {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Good => f.write_str("good"),
+                Self::Watch => f.write_str("watch"),
+                Self::Neutral => f.write_str("neutral"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MealAnalysisResponseAnalysisItemsPolarity {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "good" => Ok(Self::Good),
+                "watch" => Ok(Self::Watch),
+                "neutral" => Ok(Self::Neutral),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MealAnalysisResponseAnalysisItemsPolarity {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for MealAnalysisResponseAnalysisItemsPolarity {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MealAnalysisResponseAnalysisMacros`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(transparent)]
+    pub struct MealAnalysisResponseAnalysisMacros(
+        pub ::std::option::Option<MealAnalysisResponseAnalysisMacrosInner>,
+    );
+    impl ::std::ops::Deref for MealAnalysisResponseAnalysisMacros {
+        type Target = ::std::option::Option<MealAnalysisResponseAnalysisMacrosInner>;
+        fn deref(
+            &self,
+        ) -> &::std::option::Option<MealAnalysisResponseAnalysisMacrosInner> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<MealAnalysisResponseAnalysisMacros>
+    for ::std::option::Option<MealAnalysisResponseAnalysisMacrosInner> {
+        fn from(value: MealAnalysisResponseAnalysisMacros) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<
+        ::std::option::Option<MealAnalysisResponseAnalysisMacrosInner>,
+    > for MealAnalysisResponseAnalysisMacros {
+        fn from(
+            value: ::std::option::Option<MealAnalysisResponseAnalysisMacrosInner>,
+        ) -> Self {
+            Self(value)
+        }
+    }
+    ///`MealAnalysisResponseAnalysisMacrosInner`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct MealAnalysisResponseAnalysisMacrosInner {
+        #[serde(
+            rename = "carbsG",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub carbs_g: ::std::option::Option<f64>,
+        #[serde(
+            rename = "fatG",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub fat_g: ::std::option::Option<f64>,
+        #[serde(
+            rename = "fiberG",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub fiber_g: ::std::option::Option<f64>,
+        #[serde(
+            rename = "proteinG",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub protein_g: ::std::option::Option<f64>,
     }
     ///`MedicationOverviewResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
@@ -55604,118 +56257,6 @@ pub mod types {
         }
     }
     impl<'de> ::serde::Deserialize<'de> for RecordReceiptRequestScheduledTime {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///OAuth 授权码
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct RedirectWechatWebCallbackCode(::std::string::String);
-    impl ::std::ops::Deref for RedirectWechatWebCallbackCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<RedirectWechatWebCallbackCode> for ::std::string::String {
-        fn from(value: RedirectWechatWebCallbackCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for RedirectWechatWebCallbackCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for RedirectWechatWebCallbackCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for RedirectWechatWebCallbackCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for RedirectWechatWebCallbackCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///授权时生成的 state
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct RedirectWechatWebCallbackState(::std::string::String);
-    impl ::std::ops::Deref for RedirectWechatWebCallbackState {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<RedirectWechatWebCallbackState> for ::std::string::String {
-        fn from(value: RedirectWechatWebCallbackState) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for RedirectWechatWebCallbackState {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for RedirectWechatWebCallbackState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 512usize {
-                return Err("longer than 512 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for RedirectWechatWebCallbackState {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for RedirectWechatWebCallbackState {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -69187,10 +69728,10 @@ pub mod types {
         pub attachments: ::std::vec::Vec<UpdateDailyRecordRequestAttachments>,
         ///Active health event association. Use null to clear.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
-        pub health_event_id: ::std::option::Option<::uuid::Uuid>,
+        pub event_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub kind: ::std::option::Option<UpdateDailyRecordRequestKind>,
         ///Free-text note. Use null to clear.
@@ -77094,14 +77635,13 @@ pub mod types {
         ///All non-deleted medication dose logs.
         #[serde(rename = "doseLogs")]
         pub dose_logs: ::std::vec::Vec<UserDataExportResponseDoseLogs>,
+        ///All non-deleted health events with check-ins.
+        pub events: ::std::vec::Vec<UserDataExportResponseEvents>,
         ///Generation time (ISO 8601).
         #[serde(rename = "exportedAt")]
         pub exported_at: ::std::string::String,
         #[serde(rename = "healthContext")]
         pub health_context: UserDataExportResponseHealthContext,
-        ///All non-deleted health events with check-ins.
-        #[serde(rename = "healthEvents")]
-        pub health_events: ::std::vec::Vec<UserDataExportResponseHealthEvents>,
         ///All non-deleted medicine reminders.
         pub reminders: ::std::vec::Vec<UserDataExportResponseReminders>,
         ///Version of this portability document shape; currently 1.
@@ -77156,10 +77696,10 @@ pub mod types {
         pub created_at: ::std::string::String,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Record id.
         pub id: ::std::string::String,
         ///Record kind.
@@ -77311,10 +77851,10 @@ pub mod types {
         pub dose_text: ::std::option::Option<::std::string::String>,
         ///Linked health event id.
         #[serde(
-            rename = "healthEventId",
+            rename = "eventId",
             deserialize_with = "::std::option::Option::deserialize"
         )]
-        pub health_event_id: ::std::option::Option<::std::string::String>,
+        pub event_id: ::std::option::Option<::std::string::String>,
         ///Dose log id.
         pub id: ::std::string::String,
         ///Free-text note.
@@ -77346,6 +77886,60 @@ pub mod types {
             deserialize_with = "::std::option::Option::deserialize"
         )]
         pub taken_at: ::std::option::Option<::std::string::String>,
+        ///Update time (ISO 8601).
+        #[serde(rename = "updatedAt")]
+        pub updated_at: ::std::string::String,
+    }
+    ///`UserDataExportResponseEvents`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct UserDataExportResponseEvents {
+        ///Daily check-in history.
+        #[serde(rename = "checkIns")]
+        pub check_ins: ::std::vec::Vec<UserDataExportResponseEventsCheckIns>,
+        ///Linked current medicine ids.
+        #[serde(rename = "currentMedicineIds")]
+        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
+        ///End time (ISO 8601).
+        #[serde(
+            rename = "endedAt",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub ended_at: ::std::option::Option<::std::string::String>,
+        ///Health event id.
+        pub id: ::std::string::String,
+        ///Event kind.
+        pub kind: ::std::string::String,
+        ///Final outcome.
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        ///Reason record id when linked.
+        #[serde(
+            rename = "reasonRecordId",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub reason_record_id: ::std::option::Option<::std::string::String>,
+        ///Start time (ISO 8601).
+        #[serde(rename = "startedAt")]
+        pub started_at: ::std::string::String,
+        ///Event status.
+        pub status: ::std::string::String,
+        ///Event title.
+        pub title: ::std::string::String,
+    }
+    ///`UserDataExportResponseEventsCheckIns`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    #[serde(deny_unknown_fields)]
+    pub struct UserDataExportResponseEventsCheckIns {
+        ///Creation time (ISO 8601).
+        #[serde(rename = "createdAt")]
+        pub created_at: ::std::string::String,
+        ///Calendar day (YYYY-MM-DD).
+        pub date: ::std::string::String,
+        ///Check-in id.
+        pub id: ::std::string::String,
+        ///Outcome reported that day.
+        pub outcome: ::std::string::String,
         ///Update time (ISO 8601).
         #[serde(rename = "updatedAt")]
         pub updated_at: ::std::string::String,
@@ -78163,60 +78757,6 @@ pub mod types {
         #[serde(rename = "onboardingCompleted")]
         pub onboarding_completed: bool,
     }
-    ///`UserDataExportResponseHealthEvents`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct UserDataExportResponseHealthEvents {
-        ///Daily check-in history.
-        #[serde(rename = "checkIns")]
-        pub check_ins: ::std::vec::Vec<UserDataExportResponseHealthEventsCheckIns>,
-        ///Linked current medicine ids.
-        #[serde(rename = "currentMedicineIds")]
-        pub current_medicine_ids: ::std::vec::Vec<::std::string::String>,
-        ///End time (ISO 8601).
-        #[serde(
-            rename = "endedAt",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub ended_at: ::std::option::Option<::std::string::String>,
-        ///Health event id.
-        pub id: ::std::string::String,
-        ///Event kind.
-        pub kind: ::std::string::String,
-        ///Final outcome.
-        #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub outcome: ::std::option::Option<::std::string::String>,
-        ///Reason record id when linked.
-        #[serde(
-            rename = "reasonRecordId",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub reason_record_id: ::std::option::Option<::std::string::String>,
-        ///Start time (ISO 8601).
-        #[serde(rename = "startedAt")]
-        pub started_at: ::std::string::String,
-        ///Event status.
-        pub status: ::std::string::String,
-        ///Event title.
-        pub title: ::std::string::String,
-    }
-    ///`UserDataExportResponseHealthEventsCheckIns`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
-    #[serde(deny_unknown_fields)]
-    pub struct UserDataExportResponseHealthEventsCheckIns {
-        ///Creation time (ISO 8601).
-        #[serde(rename = "createdAt")]
-        pub created_at: ::std::string::String,
-        ///Calendar day (YYYY-MM-DD).
-        pub date: ::std::string::String,
-        ///Check-in id.
-        pub id: ::std::string::String,
-        ///Outcome reported that day.
-        pub outcome: ::std::string::String,
-        ///Update time (ISO 8601).
-        #[serde(rename = "updatedAt")]
-        pub updated_at: ::std::string::String,
-    }
     ///`UserDataExportResponseReminders`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     #[serde(deny_unknown_fields)]
@@ -78772,171 +79312,6 @@ Sends a `POST` request to `/api/v1/account/email`
                 Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
             }
             429u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Link WeChat mobile identity to authenticated account
-
-Sends a `POST` request to `/api/v1/account/identities/wechat-mobile/callback`
-
-*/
-    pub async fn link_wechat_mobile_identity<'a>(
-        &'a self,
-        body: &'a types::LinkWechatMobileIdentityRequest,
-    ) -> Result<ResponseValue<types::AccountResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!(
-            "{}/api/v1/account/identities/wechat-mobile/callback", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "link_wechat_mobile_identity",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            404u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            502u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            503u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            504u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Create WeChat web OAuth authorize URL for linking
-
-Sends a `POST` request to `/api/v1/account/identities/wechat-web/authorize`
-
-*/
-    pub async fn create_wechat_web_identity_link_authorize_url<'a>(
-        &'a self,
-        body: &'a types::CreateWechatWebIdentityLinkAuthorizeUrlRequest,
-    ) -> Result<
-        ResponseValue<types::OAuthAuthorizeResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!(
-            "{}/api/v1/account/identities/wechat-web/authorize", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "create_wechat_web_identity_link_authorize_url",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Link WeChat web identity to authenticated account
-
-Sends a `POST` request to `/api/v1/account/identities/wechat-web/callback`
-
-*/
-    pub async fn link_wechat_web_identity<'a>(
-        &'a self,
-        body: &'a types::LinkWechatWebIdentityRequest,
-    ) -> Result<ResponseValue<types::AccountResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!(
-            "{}/api/v1/account/identities/wechat-web/callback", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "link_wechat_web_identity",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            404u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            502u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            503u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            504u16 => {
                 Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
             }
             _ => Err(Error::UnexpectedResponse(response)),
@@ -79648,94 +80023,6 @@ Sends a `PUT` request to `/api/v1/admin/content/legal/{docType}`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**List the assistant's open medical Q&A corpus chunks
-
-Sends a `GET` request to `/api/v1/admin/content/qa-chunks`
-
-*/
-    pub async fn list_admin_qa_chunks<'a>(
-        &'a self,
-        limit: Option<::std::num::NonZeroU64>,
-        page: Option<::std::num::NonZeroU64>,
-        q: Option<&'a types::ListAdminQaChunksQ>,
-        safety_label: Option<types::ListAdminQaChunksSafetyLabel>,
-    ) -> Result<ResponseValue<types::AdminQaChunkListResponse>, Error<()>> {
-        let url = format!("{}/api/v1/admin/content/qa-chunks", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .query(&QueryParam::new("limit", &limit))
-            .query(&QueryParam::new("page", &page))
-            .query(&QueryParam::new("q", &q))
-            .query(&QueryParam::new("safetyLabel", &safety_label))
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "list_admin_qa_chunks",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Update a QA corpus chunk
-
-Sends a `PUT` request to `/api/v1/admin/content/qa-chunks/{id}`
-
-*/
-    pub async fn update_admin_qa_chunk<'a>(
-        &'a self,
-        id: &'a ::uuid::Uuid,
-        body: &'a types::UpdateAdminQaChunkRequest,
-    ) -> Result<ResponseValue<types::AdminQaChunk>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/admin/content/qa-chunks/{}", self.baseurl, encode_path(& id
-            .to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .put(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "update_admin_qa_chunk",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
     /**List medication safety tips for administration
 
 Sends a `GET` request to `/api/v1/admin/content/safety-tips`
@@ -79885,6 +80172,94 @@ Sends a `DELETE` request to `/api/v1/admin/content/safety-tips/{id}`
         let response = result?;
         match response.status().as_u16() {
             204u16 => Ok(ResponseValue::empty(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**List the assistant's open medical Q&A corpus chunks
+
+Sends a `GET` request to `/api/v1/admin/corpus/qa-chunks`
+
+*/
+    pub async fn list_admin_qa_chunks<'a>(
+        &'a self,
+        limit: Option<::std::num::NonZeroU64>,
+        page: Option<::std::num::NonZeroU64>,
+        q: Option<&'a types::ListAdminQaChunksQ>,
+        safety_label: Option<types::ListAdminQaChunksSafetyLabel>,
+    ) -> Result<ResponseValue<types::AdminQaChunkListResponse>, Error<()>> {
+        let url = format!("{}/api/v1/admin/corpus/qa-chunks", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&QueryParam::new("limit", &limit))
+            .query(&QueryParam::new("page", &page))
+            .query(&QueryParam::new("q", &q))
+            .query(&QueryParam::new("safetyLabel", &safety_label))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "list_admin_qa_chunks",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Update a QA corpus chunk
+
+Sends a `PUT` request to `/api/v1/admin/corpus/qa-chunks/{id}`
+
+*/
+    pub async fn update_admin_qa_chunk<'a>(
+        &'a self,
+        id: &'a ::uuid::Uuid,
+        body: &'a types::UpdateAdminQaChunkRequest,
+    ) -> Result<ResponseValue<types::AdminQaChunk>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/admin/corpus/qa-chunks/{}", self.baseurl, encode_path(& id
+            .to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .put(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "update_admin_qa_chunk",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
@@ -80660,7 +81035,7 @@ Sends a `GET` request to `/api/v1/admin/runtime-config`
     }
     /**List clinic-summary share links across accounts
 
-Sends a `GET` request to `/api/v1/admin/shares/clinic-summary`
+Sends a `GET` request to `/api/v1/admin/shares/clinic`
 
 */
     pub async fn list_admin_clinic_summary_shares<'a>(
@@ -80670,7 +81045,7 @@ Sends a `GET` request to `/api/v1/admin/shares/clinic-summary`
         status: Option<types::ListAdminClinicSummarySharesStatus>,
         user_id: Option<&'a ::uuid::Uuid>,
     ) -> Result<ResponseValue<types::AdminShareListResponse>, Error<()>> {
-        let url = format!("{}/api/v1/admin/shares/clinic-summary", self.baseurl,);
+        let url = format!("{}/api/v1/admin/shares/clinic", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -81581,76 +81956,23 @@ Sends a `POST` request to `/api/v1/auth/logout`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**Apple Sign-In callback
+    /**Create OIDC authorize URL
 
-Sends a `POST` request to `/api/v1/auth/oauth/apple/callback`
-
-*/
-    pub async fn login_with_apple<'a>(
-        &'a self,
-        body: &'a types::LoginWithAppleRequest,
-    ) -> Result<ResponseValue<types::LoginResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!("{}/api/v1/auth/oauth/apple/callback", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "login_with_apple",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            401u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            502u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            503u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            504u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Create Google OAuth authorize URL
-
-Sends a `POST` request to `/api/v1/auth/oauth/google/authorize`
+Sends a `POST` request to `/api/v1/auth/oauth/{provider}/authorize`
 
 */
-    pub async fn create_google_authorize_url<'a>(
+    pub async fn create_o_auth_authorize_url<'a>(
         &'a self,
-        body: &'a types::CreateGoogleAuthorizeUrlRequest,
+        provider: &'a str,
+        body: &'a types::CreateOAuthAuthorizeUrlRequest,
     ) -> Result<
         ResponseValue<types::OAuthAuthorizeResponse>,
         Error<types::ProblemDetailsDto>,
     > {
-        let url = format!("{}/api/v1/auth/oauth/google/authorize", self.baseurl,);
+        let url = format!(
+            "{}/api/v1/auth/oauth/{}/authorize", self.baseurl, encode_path(& provider
+            .to_string()),
+        );
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -81669,7 +81991,7 @@ Sends a `POST` request to `/api/v1/auth/oauth/google/authorize`
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
-            operation_id: "create_google_authorize_url",
+            operation_id: "create_o_auth_authorize_url",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -81680,19 +82002,26 @@ Sends a `POST` request to `/api/v1/auth/oauth/google/authorize`
             400u16 => {
                 Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
             }
+            503u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**Google OAuth callback login
+    /**OIDC callback login
 
-Sends a `POST` request to `/api/v1/auth/oauth/google/callback`
+Sends a `POST` request to `/api/v1/auth/oauth/{provider}/callback`
 
 */
-    pub async fn login_with_google<'a>(
+    pub async fn login_with_o_auth<'a>(
         &'a self,
-        body: &'a types::LoginWithGoogleRequest,
+        provider: &'a str,
+        body: &'a types::LoginWithOAuthRequest,
     ) -> Result<ResponseValue<types::LoginResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!("{}/api/v1/auth/oauth/google/callback", self.baseurl,);
+        let url = format!(
+            "{}/api/v1/auth/oauth/{}/callback", self.baseurl, encode_path(& provider
+            .to_string()),
+        );
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -81711,7 +82040,7 @@ Sends a `POST` request to `/api/v1/auth/oauth/google/callback`
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
-            operation_id: "login_with_google",
+            operation_id: "login_with_o_auth",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -81740,224 +82069,15 @@ Sends a `POST` request to `/api/v1/auth/oauth/google/callback`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**Create QQ OAuth authorize URL
+    /**List enabled external login providers
 
-Sends a `POST` request to `/api/v1/auth/oauth/qq/authorize`
-
-*/
-    pub async fn create_qq_authorize_url<'a>(
-        &'a self,
-        body: &'a types::CreateQqAuthorizeUrlRequest,
-    ) -> Result<
-        ResponseValue<types::OAuthAuthorizeResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!("{}/api/v1/auth/oauth/qq/authorize", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "create_qq_authorize_url",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**QQ OAuth callback login
-
-Sends a `POST` request to `/api/v1/auth/oauth/qq/callback`
+Sends a `GET` request to `/api/v1/auth/providers`
 
 */
-    pub async fn login_with_qq<'a>(
+    pub async fn list_auth_providers<'a>(
         &'a self,
-        body: &'a types::LoginWithQqRequest,
-    ) -> Result<ResponseValue<types::LoginResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!("{}/api/v1/auth/oauth/qq/callback", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "login_with_qq",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            401u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            502u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            503u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            504u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**WeChat mobile OAuth callback login
-
-Sends a `POST` request to `/api/v1/auth/oauth/wechat-mobile/callback`
-
-*/
-    pub async fn login_with_wechat_mobile<'a>(
-        &'a self,
-        body: &'a types::LoginWithWechatMobileRequest,
-    ) -> Result<ResponseValue<types::LoginResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!("{}/api/v1/auth/oauth/wechat-mobile/callback", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "login_with_wechat_mobile",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            401u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            502u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            503u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            504u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Create WeChat web OAuth authorize URL
-
-Sends a `POST` request to `/api/v1/auth/oauth/wechat-web/authorize`
-
-*/
-    pub async fn create_wechat_web_authorize_url<'a>(
-        &'a self,
-        body: &'a types::CreateWechatWebAuthorizeUrlRequest,
-    ) -> Result<
-        ResponseValue<types::OAuthAuthorizeResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!("{}/api/v1/auth/oauth/wechat-web/authorize", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "create_wechat_web_authorize_url",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**WeChat web OAuth browser redirect
-
-Sends a `GET` request to `/api/v1/auth/oauth/wechat-web/callback`
-
-Arguments:
-- `code`: OAuth 授权码
-- `state`: 授权时生成的 state
-*/
-    pub async fn redirect_wechat_web_callback<'a>(
-        &'a self,
-        code: &'a types::RedirectWechatWebCallbackCode,
-        state: &'a types::RedirectWechatWebCallbackState,
-    ) -> Result<ResponseValue<ByteStream>, Error<types::ProblemDetailsDto>> {
-        let url = format!("{}/api/v1/auth/oauth/wechat-web/callback", self.baseurl,);
+    ) -> Result<ResponseValue<types::AuthProvidersResponse>, Error<()>> {
+        let url = format!("{}/api/v1/auth/providers", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -81968,54 +82088,14 @@ Arguments:
         let mut request = self
             .client
             .get(url)
-            .query(&QueryParam::new("code", &code))
-            .query(&QueryParam::new("state", &state))
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "redirect_wechat_web_callback",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200..=299 => Ok(ResponseValue::stream(response)),
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**WeChat web OAuth callback login
-
-Sends a `POST` request to `/api/v1/auth/oauth/wechat-web/callback`
-
-*/
-    pub async fn login_with_wechat_web<'a>(
-        &'a self,
-        body: &'a types::LoginWithWechatWebRequest,
-    ) -> Result<ResponseValue<types::LoginResponse>, Error<types::ProblemDetailsDto>> {
-        let url = format!("{}/api/v1/auth/oauth/wechat-web/callback", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
             .header(
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
-            .json(&body)
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
-            operation_id: "login_with_wechat_web",
+            operation_id: "list_auth_providers",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -82023,24 +82103,6 @@ Sends a `POST` request to `/api/v1/auth/oauth/wechat-web/callback`
         let response = result?;
         match response.status().as_u16() {
             200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            401u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            502u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            503u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            504u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
@@ -84694,49 +84756,6 @@ Arguments:
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**Describe the caller's current medication combination
-
-Sends a `GET` request to `/api/v1/medicines/medication-overview`
-
-*/
-    pub async fn get_medication_overview<'a>(
-        &'a self,
-    ) -> Result<
-        ResponseValue<types::MedicationOverviewResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!("{}/api/v1/medicines/medication-overview", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "get_medication_overview",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            401u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
     /**Drugs whose labels state a given MedDRA reaction
 
 Sends a `GET` request to `/api/v1/medicines/reactions/{meddraId}/drugs`
@@ -85269,82 +85288,6 @@ Arguments:
             .build()?;
         let info = OperationInfo {
             operation_id: "list_transport_routes",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Get latest medicine risk check records
-
-Sends a `GET` request to `/api/v1/medicines/risk-check`
-
-*/
-    pub async fn get_risk_check<'a>(
-        &'a self,
-    ) -> Result<ResponseValue<types::MedicineRiskCheckRecordsResponse>, Error<()>> {
-        let url = format!("{}/api/v1/medicines/risk-check", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "get_risk_check",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Run medicine risk check (static or LLM)
-
-Sends a `POST` request to `/api/v1/medicines/risk-check`
-
-*/
-    pub async fn run_risk_check<'a>(
-        &'a self,
-        body: &'a types::RunRiskCheckRequest,
-    ) -> Result<ResponseValue<types::MedicineRiskCheckRecordResponse>, Error<()>> {
-        let url = format!("{}/api/v1/medicines/risk-check", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "run_risk_check",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -86484,6 +86427,125 @@ Sends a `POST` request to `/api/v1/runners/{id}/invoke`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    /**Get latest medicine risk check records
+
+Sends a `GET` request to `/api/v1/safety`
+
+*/
+    pub async fn get_risk_check<'a>(
+        &'a self,
+    ) -> Result<ResponseValue<types::MedicineRiskCheckRecordsResponse>, Error<()>> {
+        let url = format!("{}/api/v1/safety", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "get_risk_check",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Run medicine risk check (static or LLM)
+
+Sends a `POST` request to `/api/v1/safety`
+
+*/
+    pub async fn run_risk_check<'a>(
+        &'a self,
+        body: &'a types::RunRiskCheckRequest,
+    ) -> Result<ResponseValue<types::MedicineRiskCheckRecordResponse>, Error<()>> {
+        let url = format!("{}/api/v1/safety", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "run_risk_check",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Describe the caller's current medication combination
+
+Sends a `GET` request to `/api/v1/safety/overview`
+
+*/
+    pub async fn get_medication_overview<'a>(
+        &'a self,
+    ) -> Result<
+        ResponseValue<types::MedicationOverviewResponse>,
+        Error<types::ProblemDetailsDto>,
+    > {
+        let url = format!("{}/api/v1/safety/overview", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "get_medication_overview",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            401u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     /**List installed skills
 
 Sends a `GET` request to `/api/v1/skills`
@@ -87422,6 +87484,267 @@ Sends a `DELETE` request to `/api/v1/user/assistant/memory`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    /**Enqueue async clinic summary PDF export
+
+Sends a `POST` request to `/api/v1/user/clinic/export/async`
+
+*/
+    pub async fn enqueue_clinic_summary_pdf_export<'a>(
+        &'a self,
+        body: &'a types::EnqueueClinicSummaryPdfExportRequest,
+    ) -> Result<ResponseValue<types::ClinicSummaryExportJobResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/clinic/export/async", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "enqueue_clinic_summary_pdf_export",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            201u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Poll async clinic summary PDF export status
+
+Sends a `GET` request to `/api/v1/user/clinic/export/status/{jobId}`
+
+*/
+    pub async fn export_clinic_summary_pdf_status<'a>(
+        &'a self,
+        job_id: &'a str,
+    ) -> Result<ResponseValue<()>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/user/clinic/export/status/{}", self.baseurl, encode_path(& job_id
+            .to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).headers(header_map).build()?;
+        let info = OperationInfo {
+            operation_id: "export_clinic_summary_pdf_status",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::empty(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Generate a de-identified clinic summary for sharing with a doctor
+
+Sends a `POST` request to `/api/v1/user/clinic/preview`
+
+*/
+    pub async fn preview_clinic_summary<'a>(
+        &'a self,
+        body: &'a types::PreviewClinicSummaryRequest,
+    ) -> Result<ResponseValue<types::ClinicSummaryResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/clinic/preview", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "preview_clinic_summary",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            201u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Create a revocable share link for the clinic summary (7-day expiry)
+
+Sends a `POST` request to `/api/v1/user/clinic/share`
+
+*/
+    pub async fn share_clinic_summary<'a>(
+        &'a self,
+        body: &'a types::ShareClinicSummaryRequest,
+    ) -> Result<ResponseValue<types::ClinicSummaryShareResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/clinic/share", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "share_clinic_summary",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            201u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Access a shared clinic summary by token (no auth required)
+
+Sends a `GET` request to `/api/v1/user/clinic/shared/{token}`
+
+*/
+    pub async fn get_shared_clinic_summary<'a>(
+        &'a self,
+        token: &'a str,
+    ) -> Result<ResponseValue<types::ClinicSummaryResponse>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/user/clinic/shared/{}", self.baseurl, encode_path(& token
+            .to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "get_shared_clinic_summary",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**List the clinic summary shares of the authenticated user
+
+Sends a `GET` request to `/api/v1/user/clinic/shares`
+
+*/
+    pub async fn list_clinic_summary_shares<'a>(
+        &'a self,
+    ) -> Result<ResponseValue<types::ClinicSummaryShareListResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/clinic/shares", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "list_clinic_summary_shares",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Revoke a clinic summary share (current user owns the share)
+
+Sends a `DELETE` request to `/api/v1/user/clinic/shares/{shareId}`
+
+*/
+    pub async fn revoke_clinic_summary_share<'a>(
+        &'a self,
+        share_id: &'a str,
+    ) -> Result<ResponseValue<()>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/user/clinic/shares/{}", self.baseurl, encode_path(& share_id
+            .to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self.client.delete(url).headers(header_map).build()?;
+        let info = OperationInfo {
+            operation_id: "revoke_clinic_summary_share",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            204u16 => Ok(ResponseValue::empty(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     /**Get the current user health context aggregate
 
 Sends a `GET` request to `/api/v1/user/context`
@@ -88198,6 +88521,298 @@ Sends a `PATCH` request to `/api/v1/user/dose/{id}`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    /**List the user health event history
+
+Sends a `GET` request to `/api/v1/user/events`
+
+Arguments:
+- `date`: Calendar date in YYYY-MM-DD format.
+*/
+    pub async fn list_events<'a>(
+        &'a self,
+        date: Option<&'a str>,
+    ) -> Result<ResponseValue<types::EventListResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/events", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&QueryParam::new("date", &date))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "list_events",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Start a user-confirmed health event
+
+Sends a `POST` request to `/api/v1/user/events`
+
+*/
+    pub async fn create_event<'a>(
+        &'a self,
+        body: &'a types::CreateEventRequest,
+    ) -> Result<ResponseValue<types::EventResponse>, Error<types::ProblemDetailsDto>> {
+        let url = format!("{}/api/v1/user/events", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "create_event",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            201u16 => ResponseValue::from_response(response).await,
+            404u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            409u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get the current active health event
+
+Sends a `GET` request to `/api/v1/user/events/active`
+
+Arguments:
+- `date`: Calendar date in YYYY-MM-DD format.
+*/
+    pub async fn active<'a>(
+        &'a self,
+        date: Option<&'a str>,
+    ) -> Result<ResponseValue<types::EventNullableResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/events/active", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&QueryParam::new("date", &date))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "active",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get one user health event
+
+Sends a `GET` request to `/api/v1/user/events/{id}`
+
+Arguments:
+- `id`: Health event id.
+- `date`: Calendar date in YYYY-MM-DD format.
+*/
+    pub async fn get_event<'a>(
+        &'a self,
+        id: &'a types::GetEventId,
+        date: Option<&'a str>,
+    ) -> Result<ResponseValue<types::EventResponse>, Error<types::ProblemDetailsDto>> {
+        let url = format!(
+            "{}/api/v1/user/events/{}", self.baseurl, encode_path(& id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&QueryParam::new("date", &date))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "get_event",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            403u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            404u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Upsert a user-confirmed daily event check-in
+
+Sends a `PUT` request to `/api/v1/user/events/{id}/check-ins/{date}`
+
+Arguments:
+- `id`: Health event id.
+- `date`: Calendar date in YYYY-MM-DD format.
+- `body`
+*/
+    pub async fn upsert_check_in<'a>(
+        &'a self,
+        id: &'a types::UpsertCheckInId,
+        date: &'a str,
+        body: &'a types::UpsertCheckInRequest,
+    ) -> Result<ResponseValue<types::EventResponse>, Error<types::ProblemDetailsDto>> {
+        let url = format!(
+            "{}/api/v1/user/events/{}/check-ins/{}", self.baseurl, encode_path(& id
+            .to_string()), encode_path(& date.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .put(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "upsert_check_in",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            403u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            404u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            409u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**End a health event with an explicit outcome
+
+Sends a `POST` request to `/api/v1/user/events/{id}/end`
+
+Arguments:
+- `id`: Health event id.
+- `body`
+*/
+    pub async fn end<'a>(
+        &'a self,
+        id: &'a types::EndId,
+        body: &'a types::EndRequest,
+    ) -> Result<ResponseValue<types::EventResponse>, Error<types::ProblemDetailsDto>> {
+        let url = format!(
+            "{}/api/v1/user/events/{}/end", self.baseurl, encode_path(& id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "end",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            403u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            404u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     /**Create a new data export request
 
 Sends a `POST` request to `/api/v1/user/export-requests`
@@ -88517,18 +89132,18 @@ Sends a `POST` request to `/api/v1/user/files/upload`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**List the user health event history
+    /**Get meal analysis for a daily record
 
-Sends a `GET` request to `/api/v1/user/health-events`
+Sends a `GET` request to `/api/v1/user/meal/{recordId}`
 
-Arguments:
-- `date`: Calendar date in YYYY-MM-DD format.
 */
-    pub async fn list_health_events<'a>(
+    pub async fn get_meal_analysis<'a>(
         &'a self,
-        date: Option<&'a str>,
-    ) -> Result<ResponseValue<types::HealthEventListResponse>, Error<()>> {
-        let url = format!("{}/api/v1/user/health-events", self.baseurl,);
+        record_id: &'a str,
+    ) -> Result<ResponseValue<types::MealAnalysisResponse>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/user/meal/{}", self.baseurl, encode_path(& record_id.to_string()),
+        );
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -88543,11 +89158,10 @@ Arguments:
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
-            .query(&QueryParam::new("date", &date))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
-            operation_id: "list_health_events",
+            operation_id: "get_meal_analysis",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -88558,19 +89172,19 @@ Arguments:
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**Start a user-confirmed health event
+    /**Queue meal analysis for a daily record
 
-Sends a `POST` request to `/api/v1/user/health-events`
+Sends a `POST` request to `/api/v1/user/meal/{recordId}/analyze`
 
 */
-    pub async fn create_health_event<'a>(
+    pub async fn analyze_meal<'a>(
         &'a self,
-        body: &'a types::CreateHealthEventRequest,
-    ) -> Result<
-        ResponseValue<types::HealthEventResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!("{}/api/v1/user/health-events", self.baseurl,);
+        record_id: &'a str,
+    ) -> Result<ResponseValue<types::MealAnalysisResponse>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/user/meal/{}/analyze", self.baseurl, encode_path(& record_id
+            .to_string()),
+        );
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -88585,11 +89199,10 @@ Sends a `POST` request to `/api/v1/user/health-events`
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
-            .json(&body)
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
-            operation_id: "create_health_event",
+            operation_id: "analyze_meal",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -88597,229 +89210,6 @@ Sends a `POST` request to `/api/v1/user/health-events`
         let response = result?;
         match response.status().as_u16() {
             201u16 => ResponseValue::from_response(response).await,
-            404u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Get the current active health event
-
-Sends a `GET` request to `/api/v1/user/health-events/active`
-
-Arguments:
-- `date`: Calendar date in YYYY-MM-DD format.
-*/
-    pub async fn active<'a>(
-        &'a self,
-        date: Option<&'a str>,
-    ) -> Result<ResponseValue<types::HealthEventNullableResponse>, Error<()>> {
-        let url = format!("{}/api/v1/user/health-events/active", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .query(&QueryParam::new("date", &date))
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "active",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Get one user health event
-
-Sends a `GET` request to `/api/v1/user/health-events/{id}`
-
-Arguments:
-- `id`: Health event id.
-- `date`: Calendar date in YYYY-MM-DD format.
-*/
-    pub async fn get_health_event<'a>(
-        &'a self,
-        id: &'a types::GetHealthEventId,
-        date: Option<&'a str>,
-    ) -> Result<
-        ResponseValue<types::HealthEventResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!(
-            "{}/api/v1/user/health-events/{}", self.baseurl, encode_path(& id
-            .to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .query(&QueryParam::new("date", &date))
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "get_health_event",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            403u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            404u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Upsert a user-confirmed daily event check-in
-
-Sends a `PUT` request to `/api/v1/user/health-events/{id}/check-ins/{date}`
-
-Arguments:
-- `id`: Health event id.
-- `date`: Calendar date in YYYY-MM-DD format.
-- `body`
-*/
-    pub async fn upsert_check_in<'a>(
-        &'a self,
-        id: &'a types::UpsertCheckInId,
-        date: &'a str,
-        body: &'a types::UpsertCheckInRequest,
-    ) -> Result<
-        ResponseValue<types::HealthEventResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!(
-            "{}/api/v1/user/health-events/{}/check-ins/{}", self.baseurl, encode_path(&
-            id.to_string()), encode_path(& date.to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .put(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "upsert_check_in",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            403u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            404u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            409u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**End a health event with an explicit outcome
-
-Sends a `POST` request to `/api/v1/user/health-events/{id}/end`
-
-Arguments:
-- `id`: Health event id.
-- `body`
-*/
-    pub async fn end<'a>(
-        &'a self,
-        id: &'a types::EndId,
-        body: &'a types::EndRequest,
-    ) -> Result<
-        ResponseValue<types::HealthEventResponse>,
-        Error<types::ProblemDetailsDto>,
-    > {
-        let url = format!(
-            "{}/api/v1/user/health-events/{}/end", self.baseurl, encode_path(& id
-            .to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "end",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            400u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            403u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
-            404u16 => {
-                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
-            }
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
@@ -91123,271 +91513,6 @@ Sends a `PATCH` request to `/api/v1/user/reminder/{id}`
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    /**Enqueue async clinic summary PDF export
-
-Sends a `POST` request to `/api/v1/user/reports/clinic-summary/export/async`
-
-*/
-    pub async fn enqueue_clinic_summary_pdf_export<'a>(
-        &'a self,
-        body: &'a types::EnqueueClinicSummaryPdfExportRequest,
-    ) -> Result<ResponseValue<types::ClinicSummaryExportJobResponse>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/clinic-summary/export/async", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "enqueue_clinic_summary_pdf_export",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            201u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Poll async clinic summary PDF export status
-
-Sends a `GET` request to `/api/v1/user/reports/clinic-summary/export/status/{jobId}`
-
-*/
-    pub async fn export_clinic_summary_pdf_status<'a>(
-        &'a self,
-        job_id: &'a str,
-    ) -> Result<ResponseValue<()>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/clinic-summary/export/status/{}", self.baseurl,
-            encode_path(& job_id.to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self.client.get(url).headers(header_map).build()?;
-        let info = OperationInfo {
-            operation_id: "export_clinic_summary_pdf_status",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => Ok(ResponseValue::empty(response)),
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Generate a de-identified clinic summary for sharing with a doctor
-
-Sends a `POST` request to `/api/v1/user/reports/clinic-summary/preview`
-
-*/
-    pub async fn preview_clinic_summary<'a>(
-        &'a self,
-        body: &'a types::PreviewClinicSummaryRequest,
-    ) -> Result<ResponseValue<types::ClinicSummaryResponse>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/clinic-summary/preview", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "preview_clinic_summary",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            201u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Create a revocable share link for the clinic summary (7-day expiry)
-
-Sends a `POST` request to `/api/v1/user/reports/clinic-summary/share`
-
-*/
-    pub async fn share_clinic_summary<'a>(
-        &'a self,
-        body: &'a types::ShareClinicSummaryRequest,
-    ) -> Result<ResponseValue<types::ClinicSummaryShareResponse>, Error<()>> {
-        let url = format!("{}/api/v1/user/reports/clinic-summary/share", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "share_clinic_summary",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            201u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Access a shared clinic summary by token (no auth required)
-
-Sends a `GET` request to `/api/v1/user/reports/clinic-summary/shared/{token}`
-
-*/
-    pub async fn get_shared_clinic_summary<'a>(
-        &'a self,
-        token: &'a str,
-    ) -> Result<ResponseValue<types::ClinicSummaryResponse>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/clinic-summary/shared/{}", self.baseurl,
-            encode_path(& token.to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "get_shared_clinic_summary",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**List the clinic summary shares of the authenticated user
-
-Sends a `GET` request to `/api/v1/user/reports/clinic-summary/shares`
-
-*/
-    pub async fn list_clinic_summary_shares<'a>(
-        &'a self,
-    ) -> Result<ResponseValue<types::ClinicSummaryShareListResponse>, Error<()>> {
-        let url = format!("{}/api/v1/user/reports/clinic-summary/shares", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .get(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "list_clinic_summary_shares",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Revoke a clinic summary share (current user owns the share)
-
-Sends a `DELETE` request to `/api/v1/user/reports/clinic-summary/shares/{shareId}`
-
-*/
-    pub async fn revoke_clinic_summary_share<'a>(
-        &'a self,
-        share_id: &'a str,
-    ) -> Result<ResponseValue<()>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/clinic-summary/shares/{}", self.baseurl,
-            encode_path(& share_id.to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self.client.delete(url).headers(header_map).build()?;
-        let info = OperationInfo {
-            operation_id: "revoke_clinic_summary_share",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            204u16 => Ok(ResponseValue::empty(response)),
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
     /**Get authenticated user report dashboard
 
 Sends a `GET` request to `/api/v1/user/reports/dashboard`
@@ -91476,7 +91601,7 @@ Sends a `POST` request to `/api/v1/user/reports/insights/feedback`
     }
     /**Event review history
 
-Sends a `GET` request to `/api/v1/user/reports/reviews`
+Sends a `GET` request to `/api/v1/user/reviews`
 
 Arguments:
 - `cursor`: Opaque cursor for pagination: composite of the last item startedAt ISO 8601 value and id joined with "|", as returned by nextCursor. Must not be constructed by the client.
@@ -91489,7 +91614,7 @@ Arguments:
         limit: Option<::std::num::NonZeroU64>,
         status: Option<types::ListReviewsStatus>,
     ) -> Result<ResponseValue<types::EventReviewListResponse>, Error<()>> {
-        let url = format!("{}/api/v1/user/reports/reviews", self.baseurl,);
+        let url = format!("{}/api/v1/user/reviews", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -91523,13 +91648,13 @@ Arguments:
     }
     /**Build the current event review
 
-Sends a `GET` request to `/api/v1/user/reports/reviews/current`
+Sends a `GET` request to `/api/v1/user/reviews/current`
 
 */
     pub async fn get_current_review<'a>(
         &'a self,
     ) -> Result<ResponseValue<types::EventReviewData>, Error<()>> {
-        let url = format!("{}/api/v1/user/reports/reviews/current", self.baseurl,);
+        let url = format!("{}/api/v1/user/reviews/current", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map
             .append(
@@ -91560,7 +91685,7 @@ Sends a `GET` request to `/api/v1/user/reports/reviews/current`
     }
     /**Rebuild and persist the event review
 
-Sends a `GET` request to `/api/v1/user/reports/reviews/{eventId}`
+Sends a `GET` request to `/api/v1/user/reviews/{eventId}`
 
 */
     pub async fn get_event_review<'a>(
@@ -91568,7 +91693,7 @@ Sends a `GET` request to `/api/v1/user/reports/reviews/{eventId}`
         event_id: &'a str,
     ) -> Result<ResponseValue<types::EventReviewResponse>, Error<()>> {
         let url = format!(
-            "{}/api/v1/user/reports/reviews/{}", self.baseurl, encode_path(& event_id
+            "{}/api/v1/user/reviews/{}", self.baseurl, encode_path(& event_id
             .to_string()),
         );
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
@@ -91589,162 +91714,6 @@ Sends a `GET` request to `/api/v1/user/reports/reviews/{eventId}`
             .build()?;
         let info = OperationInfo {
             operation_id: "get_event_review",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Generate authenticated user AI summary for report
-
-Sends a `POST` request to `/api/v1/user/reports/summary/generate`
-
-*/
-    pub async fn generate_summary<'a>(
-        &'a self,
-        body: &'a types::GenerateSummaryRequest,
-    ) -> Result<ResponseValue<types::ReportSummaryResponse>, Error<()>> {
-        let url = format!("{}/api/v1/user/reports/summary/generate", self.baseurl,);
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "generate_summary",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Enqueue AI report summary generation (async)
-
-Sends a `POST` request to `/api/v1/user/reports/summary/generate/async`
-
-*/
-    pub async fn enqueue_summary_generation<'a>(
-        &'a self,
-        body: &'a types::EnqueueSummaryGenerationRequest,
-    ) -> Result<ResponseValue<types::ReportSummaryAsyncResponseData>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/summary/generate/async", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "enqueue_summary_generation",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            201u16 => ResponseValue::from_response(response).await,
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Poll AI report summary generation status
-
-Sends a `GET` request to `/api/v1/user/reports/summary/generate/status/{jobId}`
-
-*/
-    pub async fn generate_summary_status<'a>(
-        &'a self,
-        job_id: &'a str,
-    ) -> Result<ResponseValue<()>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/summary/generate/status/{}", self.baseurl,
-            encode_path(& job_id.to_string()),
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self.client.get(url).headers(header_map).build()?;
-        let info = OperationInfo {
-            operation_id: "generate_summary_status",
-        };
-        self.pre(&mut request, &info).await?;
-        let result = self.exec(request, &info).await;
-        self.post(&result, &info).await?;
-        let response = result?;
-        match response.status().as_u16() {
-            200u16 => Ok(ResponseValue::empty(response)),
-            _ => Err(Error::UnexpectedResponse(response)),
-        }
-    }
-    /**Stream AI report summary generation events (SSE)
-
-Progress events (`progress`), LLM partials (`chunk`), a final `result` when ready, and an `error` event on failure.
-
-Sends a `POST` request to `/api/v1/user/reports/summary/generate/stream`
-
-*/
-    pub async fn generate_summary_stream<'a>(
-        &'a self,
-        body: &'a types::GenerateSummaryStreamRequest,
-    ) -> Result<ResponseValue<types::ReportSummaryStreamResponse>, Error<()>> {
-        let url = format!(
-            "{}/api/v1/user/reports/summary/generate/stream", self.baseurl,
-        );
-        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-        header_map
-            .append(
-                ::reqwest::header::HeaderName::from_static("api-version"),
-                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-            );
-        #[allow(unused_mut)]
-        let mut request = self
-            .client
-            .post(url)
-            .header(
-                ::reqwest::header::ACCEPT,
-                ::reqwest::header::HeaderValue::from_static("application/json"),
-            )
-            .json(&body)
-            .headers(header_map)
-            .build()?;
-        let info = OperationInfo {
-            operation_id: "generate_summary_stream",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -92102,6 +92071,158 @@ Sends a `POST` request to `/api/v1/user/suggestion/{id}/feedback`
         let response = result?;
         match response.status().as_u16() {
             201u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Generate authenticated user AI summary for report
+
+Sends a `POST` request to `/api/v1/user/summary/generate`
+
+*/
+    pub async fn generate_summary<'a>(
+        &'a self,
+        body: &'a types::GenerateSummaryRequest,
+    ) -> Result<ResponseValue<types::ReportSummaryResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/summary/generate", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "generate_summary",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Enqueue AI report summary generation (async)
+
+Sends a `POST` request to `/api/v1/user/summary/generate/async`
+
+*/
+    pub async fn enqueue_summary_generation<'a>(
+        &'a self,
+        body: &'a types::EnqueueSummaryGenerationRequest,
+    ) -> Result<ResponseValue<types::ReportSummaryAsyncResponseData>, Error<()>> {
+        let url = format!("{}/api/v1/user/summary/generate/async", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "enqueue_summary_generation",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            201u16 => ResponseValue::from_response(response).await,
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Poll AI report summary generation status
+
+Sends a `GET` request to `/api/v1/user/summary/generate/status/{jobId}`
+
+*/
+    pub async fn generate_summary_status<'a>(
+        &'a self,
+        job_id: &'a str,
+    ) -> Result<ResponseValue<()>, Error<()>> {
+        let url = format!(
+            "{}/api/v1/user/summary/generate/status/{}", self.baseurl, encode_path(&
+            job_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).headers(header_map).build()?;
+        let info = OperationInfo {
+            operation_id: "generate_summary_status",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::empty(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Stream AI report summary generation events (SSE)
+
+Progress events (`progress`), LLM partials (`chunk`), a final `result` when ready, and an `error` event on failure.
+
+Sends a `POST` request to `/api/v1/user/summary/generate/stream`
+
+*/
+    pub async fn generate_summary_stream<'a>(
+        &'a self,
+        body: &'a types::GenerateSummaryStreamRequest,
+    ) -> Result<ResponseValue<types::ReportSummaryStreamResponse>, Error<()>> {
+        let url = format!("{}/api/v1/user/summary/generate/stream", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "generate_summary_stream",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
