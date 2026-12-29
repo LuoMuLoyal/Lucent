@@ -2,10 +2,14 @@ import { EnvKey } from '../env/env-keys.enum.js';
 import { OPERATOR_AI_PROVIDER_CHOICES } from '../services/operator-ai-protocol.js';
 import {
   buildCapabilityStatusMessages,
+  type CapabilityKind,
   type CapabilityRuntimeStatus,
 } from './status-messages.js';
 
-export type { CapabilityRuntimeStatus } from './status-messages.js';
+export type {
+  CapabilityKind,
+  CapabilityRuntimeStatus,
+} from './status-messages.js';
 export {
   CAPABILITY_RUNTIME_STATUSES,
   buildCapabilityStatusMessages,
@@ -27,8 +31,6 @@ export {
  * Nest module names are documentation for operators; conditional import
  * lives in `app.module.ts`.
  */
-export type CapabilityKind = 'toggle' | 'choice';
-
 export type CapabilityBackendOwnership = 'lucent' | 'sidecar';
 
 /** Compose profile name, or `null` when this choice starts no profile. */

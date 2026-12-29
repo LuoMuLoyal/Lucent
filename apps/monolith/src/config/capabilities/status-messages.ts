@@ -2,7 +2,7 @@
  * Operator / end-user messaging for resolved capability declarations.
  * Status is derived from declared value + whether `requires` are met.
  */
-import type { CapabilityKind } from './catalog.js';
+export type CapabilityKind = 'toggle' | 'choice';
 
 export const CAPABILITY_RUNTIME_STATUSES = [
   'active',
