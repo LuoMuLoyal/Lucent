@@ -1,0 +1,102 @@
+services:
+  # ── Logto（自托管 OAuth 聚合 OIDC 服务）────────────────────────
+  # `--profile logto` 启用；复用核心 `postgres` 服务，在同一个实例里创建独立
+  # 角色/数据库 `logto`（不额外起第二个 PostgreSQL）。
+  # 社交连接器（微信 / QQ / Apple / Google 等）在 Logto 管理控制台创建。
+  # Lucent 只按 LOGTO_ISSUER 走标准 OIDC discovery。
+  #
+  # 首次启用前需在 .env 里填写：
+  #   LOGTO_DB_PASSWORD       Logto 数据库角色口令
+  #   LOGTO_ENDPOINT          浏览器与 Lucent 均可访问的公开地址（如 https://logto.example.com）
+  #   LOGTO_ADMIN_ENDPOINT    Logto 管理控制台地址（默认 http://localhost:3002）
+  # 然后在 Logto 控制台创建 Confidential Client，把 Client ID / Secret 写入
+  # LOGTO_CLIENT_ID / LOGTO_CLIENT_SECRET，LOGTO_ISSUER 与 LOGTO_ENDPOINT 同值，
+  # 回调地址填 https://<site>/login/oauth/logto。
+
+  # 一次性初始化：在核心 postgres 上创建 logto 角色与数据库（幂等）。
+  # 跟着 logto profile 走：不启用 Logto 时不触碰核心 postgres。
+  logto-db-init:
+    profiles: ['logto']
+    image: ${LUCENT_DB_IMAGE:?LUCENT_DB_IMAGE is required — full image ref, e.g. your-registry/lucent-db:pg19-20261203-1a2b3c4d}
+    restart: 'no'
+    environment:
+      PGHOST: postgres
+      PGUSER: lucent
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATABASE: postgres
+      LOGTO_DB_PASSWORD: ${LOGTO_DB_PASSWORD:?LOGTO_DB_PASSWORD is required for Logto}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        set -e
+        psql -v ON_ERROR_STOP=1 -v logto_pw="$$LOGTO_DB_PASSWORD" <<'SQL'
+        SELECT format('CREATE ROLE logto LOGIN PASSWORD %L', :'logto_pw')
+        WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logto')\gexec
+        ALTER ROLE logto WITH LOGIN PASSWORD :'logto_pw';
+        SELECT 'CREATE DATABASE logto OWNER logto'
+        WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'logto')\gexec
+        SQL
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'
+
+  # 数据库初始化 / 升级：每次 up 都跑到最新结构，跑完即退出。
+  logto-migrate:
+    profiles: ['logto']
+    image: ${LOGTO_IMAGE:-ghcr.io/logto-io/logto:1.45.0}
+    restart: 'no'
+    environment:
+      DB_URL: postgres://logto:${LOGTO_DB_PASSWORD:?LOGTO_DB_PASSWORD is required for Logto}@postgres:5432/logto
+    depends_on:
+      logto-db-init:
+        condition: service_completed_successfully
+    entrypoint: ['sh', '-c']
+    command:
+      - npm run cli db seed -- --swe && npm run alteration deploy latest
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'
+
+  logto:
+    profiles: ['logto']
+    image: ${LOGTO_IMAGE:-ghcr.io/logto-io/logto:1.45.0}
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY_HEADER: '1'
+      DB_URL: postgres://logto:${LOGTO_DB_PASSWORD:?LOGTO_DB_PASSWORD is required for Logto}@postgres:5432/logto
+      ENDPOINT: ${LOGTO_ENDPOINT:-http://localhost:3001}
+      ADMIN_ENDPOINT: ${LOGTO_ADMIN_ENDPOINT:-http://localhost:3002}
+    volumes:
+      - logto-data:/etc/logto
+    ports:
+      - '${LOGTO_PORT:-3001}:3001'
+      # 管理控制台；可达范围由安全组按来源 IP 收口（见 compose.yaml 文件头）。
+      - '${LOGTO_ADMIN_PORT:-3002}:3002'
+    depends_on:
+      logto-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "node -e \"fetch('http://127.0.0.1:3001/api/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+volumes:
+  logto-data:

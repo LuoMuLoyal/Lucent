@@ -88,6 +88,9 @@ export const CAPABILITY_EXEMPT_COMPOSE_PROFILES = [
   'sentinel',
   /** IM channel sidecar (apps/channel); enabled explicitly via compose profile. */
   'channels',
+  /** Self-hosted OIDC auth sidecars (Logto / Pocket ID); enabled via credentials. */
+  'logto',
+  'pocket-id',
   /** Graph host / Semantica dependency; not a Lucent capability slot. */
   'neo4j',
   /** LightRAG optional graph engine; selected via sidecarBackends, not a slot. */

@@ -5,6 +5,8 @@
     "orchestrator",
     "sentinel",
     "channels",
+    "logto",
+    "pocket-id",
     "neo4j",
     "memgraph",
     "falkordb"

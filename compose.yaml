@@ -32,6 +32,8 @@
 #                             （BYO：只配 HYPERGRAPH_GRPC_TARGET）
 #   --profile channels      ↔ apps/channel 侧车（health + sidecar-config；
 #                             CHANNEL_SIDECAR_SECRET；见 environment-variables.md）
+#   --profile logto         ↔ 自托管 Logto（OAuth 聚合 OIDC；复用核心 postgres + migrate）
+#   --profile pocket-id     ↔ 自托管 Pocket ID（passkey OIDC；SQLite 卷）
 #   --profile caddy         ↔ REVERSE_PROXY=caddy（自动 HTTPS；需 PROXY_DOMAIN）
 #   --profile traefik       ↔ REVERSE_PROXY=traefik（ACME；file provider，无 docker.sock）
 #   --profile nginx         ↔ REVERSE_PROXY=nginx（默认 HTTP；证书挂 infra/proxy/certs）
@@ -103,6 +105,11 @@ include:
   - path: compose/main/channel.yaml
     project_directory: .
   - path: compose/main/rnacos.yaml
+    project_directory: .
+  # 认证 sidecar（默认不起；--profile logto / --profile pocket-id）
+  - path: compose/main/logto.yaml
+    project_directory: .
+  - path: compose/main/pocket-id.yaml
     project_directory: .
   - path: compose/main/node-exporter.yaml
     project_directory: .

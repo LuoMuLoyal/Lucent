@@ -116,23 +116,25 @@ x-lucent-owner: backend
 
 ## 组件与端口
 
-| 机器   | 服务              | 镜像                                        | 端口                  | 说明                                                                                                                             |
-| ------ | ----------------- | ------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 主站   | `app`             | `<registry>/lucent:sha-<sha8>`              | `3000`                | 公网入口;默认 `WORKER_MODE=full`（单进程消费队列）;拆分时改为 `api`;健康检查 `/api/v1/health/live` / `ready`;multi-arch          |
-| 主站   | `worker`          | 同 `lucent` 镜像(同一 tag)                  | `3001`                | **可选** `--profile worker`;`WORKER_MODE=worker`;`MIGRATE_SKIP=true`;`/healthz` + `/metrics`;`3001` 只放行监控机出口 IP          |
-| 主站   | `orchestrator`    | `<registry>/lucent-orchestrator:sha-<sha8>` | `3100`                | **可选** `--profile orchestrator`；独立 Go 镜像；只连 Redis。见 [howto/deploy-orchestrator.md](../howto/deploy-orchestrator.md)  |
-| 主站   | `app`(管理面)     | 同 `lucent` 镜像                            | `3000`(同 app)        | `/admin` SPA 受 `ADMIN_CONSOLE_ENABLED`；API 受 `ADMIN_API_ENABLED`；`/admin/queues` 同源                                        |
-| 主站   | `postgres`        | `<registry>/lucent-db:sha-<sha8>`           | `5432`                | 卷 `postgres-data`;镜像自带 `vector` + `zhparser`;启用 LightRAG 时 **`lucent` 与 `lightrag` 两库各需 `CREATE EXTENSION vector`** |
-| 主站   | `redis`           | `redis:8-alpine`                            | `6379`                | requirepass + appendonly;卷 `redis-data`                                                                                         |
-| 主站   | `lightrag`        | `ghcr.io/hkuds/lightrag:latest`             | `9621`                | **可选** `--profile lightrag` ↔ `LIGHTRAG_ENABLED`;独立 `infra/lightrag/.env`;卷 `lightrag-data`                                 |
-| 主站   | `rnacos`          | `qingpan/rnacos:v0.8.7`(钉版本)             | `8848`/`9848`/`10848` | **可选** `--profile rnacos` ↔ `RNACOS_ENABLED`;卷 `rnacos-data`                                                                  |
-| 主站   | `node-exporter`   | `prom/node-exporter:v1.9.1`                 | `9100`                | **可选** `--profile observability`;宿主机指标;**只放行监控机出口 IP**                                                            |
-| 图库机 | `neo4j`           | `neo4j:5.26.31-community`                   | `7474`/`7687`         | 固定 heap 512m + pagecache 256m                                                                                                  |
-| 图库机 | `semantica`       | `<registry>/lucent-semantica:latest-amd64`  | `8099`                | 英文侧 OAG;bearer 鉴权(`API_TOKEN` / `SEMANTICA_API_KEY`)                                                                        |
-| 监控机 | `victoriametrics` | `victoria-metrics:v1.151.0`                 | `8428`                | 抓主站 `3000`/`9100`                                                                                                             |
-| 监控机 | `grafana`         | `grafana:12.1.0`                            | `3001`                | provisioning/dashboards 来自 `monitoring/grafana/`                                                                               |
-| 监控机 | `victorialogs`    | `victoria-logs:v1.51.1`                     | `9428`                | 接收应用 JSON 日志（pino）                                                                                                       |
-| 监控机 | `victoriatraces`  | `victoria-traces:v0.12.0`                   | `10428`               | OTLP trace 入口                                                                                                                  |
+| 机器 | 服务           | 镜像                                        | 端口                  | 说明                                                                                                                             |
+| ---- | -------------- | ------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 主站 | `app`          | `<registry>/lucent:sha-<sha8>`              | `3000`                | 公网入口;默认 `WORKER_MODE=full`（单进程消费队列）;拆分时改为 `api`;健康检查 `/api/v1/health/live` / `ready`;multi-arch          |
+| 主站 | `worker`       | 同 `lucent` 镜像(同一 tag)                  | `3001`                | **可选** `--profile worker`;`WORKER_MODE=worker`;`MIGRATE_SKIP=true`;`/healthz` + `/metrics`;`3001` 只放行监控机出口 IP          |
+| 主站 | `orchestrator` | `<registry>/lucent-orchestrator:sha-<sha8>` | `3100`                | **可选** `--profile orchestrator`；独立 Go 镜像；只连 Redis。见 [howto/deploy-orchestrator.md](../howto/deploy-orchestrator.md)  |
+| 主站 | `app`(管理面)  | 同 `lucent` 镜像                            | `3000`(同 app)        | `/admin` SPA 受 `ADMIN_CONSOLE_ENABLED`；API 受 `ADMIN_API_ENABLED`；`/admin/queues` 同源                                        |
+| 主站 | `postgres`     | `<registry>/lucent-db:sha-<sha8>`           | `5432`                | 卷 `postgres-data`;镜像自带 `vector` + `zhparser`;启用 LightRAG 时 **`lucent` 与 `lightrag` 两库各需 `CREATE EXTENSION vector`** |
+| 主站 | `redis`        | `redis:8-alpine`                            | `6379`                | requirepass + appendonly;卷 `redis-data`                                                                                         |
+| 主站 | `lightrag`     | `ghcr.io/hkuds/lightrag:latest`             | `9621`                | **可选** `--profile lightrag` ↔ `LIGHTRAG_ENABLED`;独立 `infra/lightrag/.env`;卷 `lightrag-data`                                 |
+| 主站 | `rnacos`       | `qingpan/rnacos:v0.8.7`(钉版本)             | `8848`/`9848`/`10848` | **可选** `--profile rnacos` ↔ `RNACOS_ENABLED`;卷 `rnacos-data`                                                                  |
+
+| 主站 | `logto` | `ghcr.io/logto-io/logto:1.45.0` + `postgres:17-alpine` | `3001`/`3002` | **可选** `--profile logto`；含独立 `logto-db` 与迁移服务；控制台建 Confidential Client；卷 `logto-db-data`/`logto-data`；需配 `LOGTO_ENDPOINT` 等 |
+| 主站 | `pocket-id` | `ghcr.io/pocket-id/pocket-id:v3.5.0` | `1411` | **可选** `--profile pocket-id`；SQLite 卷 `pocket-id-data`/`pocket-id-cache`；需配 `POCKET_ID_APP_URL` 与 `POCKET_ID_ENCRYPTION_KEY` || 主站 | `node-exporter` | `prom/node-exporter:v1.9.1` | `9100` | **可选** `--profile observability`;宿主机指标;**只放行监控机出口 IP** |
+| 图库机 | `neo4j` | `neo4j:5.26.31-community` | `7474`/`7687` | 固定 heap 512m + pagecache 256m |
+| 图库机 | `semantica` | `<registry>/lucent-semantica:latest-amd64` | `8099` | 英文侧 OAG;bearer 鉴权(`API_TOKEN` / `SEMANTICA_API_KEY`) |
+| 监控机 | `victoriametrics` | `victoria-metrics:v1.151.0` | `8428` | 抓主站 `3000`/`9100` |
+| 监控机 | `grafana` | `grafana:12.1.0` | `3001` | provisioning/dashboards 来自 `monitoring/grafana/` |
+| 监控机 | `victorialogs` | `victoria-logs:v1.51.1` | `9428` | 接收应用 JSON 日志（pino） |
+| 监控机 | `victoriatraces` | `victoria-traces:v0.12.0` | `10428` | OTLP trace 入口 |
 
 所有服务 `restart: unless-stopped`,主机重启后自动恢复。
 
