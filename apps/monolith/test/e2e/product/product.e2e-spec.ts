@@ -5,8 +5,8 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-  type Prisma,
-} from '#generated/prisma/client.js';
+  UserDevicePlatform,
+} from '../../../src/prisma/contract-types.js';
 
 import {
   createTestApp,
@@ -37,7 +37,7 @@ function validEvent(overrides: Record<string, unknown> = {}) {
     surface: 'review',
     result: 'success',
     appVersion: '1.2.0',
-    platform: 'ios',
+    platform: UserDevicePlatform.ios,
     occurredAt: '2026-08-14T02:00:00.000Z',
     clientEventId: `client-${Math.random().toString(36).slice(2)}`,
     ...overrides,
@@ -58,21 +58,19 @@ function seedEvents(
   targetUser: TestUser,
   events: SeedEvent[],
 ): Promise<unknown> {
-  const data: Prisma.UserProductEventLogCreateManyInput[] = events.map(
-    (event) => ({
-      userId: targetUser.id,
-      clientEventId: event.clientEventId,
-      name: event.name,
-      surface: event.surface,
-      result: event.result,
-      eventStatus: null,
-      suggestionRuleCode: null,
-      appVersion: '1.2.0',
-      platform: 'ios',
-      occurredAt: new Date(event.occurredAt),
-    }),
-  );
-  return ctx.prisma.userProductEventLog.createMany({ data });
+  const data = events.map((event) => ({
+    userId: targetUser.id,
+    clientEventId: event.clientEventId,
+    name: event.name,
+    surface: event.surface,
+    result: event.result,
+    eventStatus: null,
+    suggestionRuleCode: null,
+    appVersion: '1.2.0',
+    platform: UserDevicePlatform.ios,
+    occurredAt: new Date(event.occurredAt),
+  }));
+  return ctx.prisma.orm.UserProductEventLog.createAndCount(data);
 }
 
 describe('Product Events API (e2e)', () => {
@@ -99,8 +97,9 @@ describe('Product Events API (e2e)', () => {
     );
 
     admin = await createTestUser(ctx.prisma, undefined, 'FunnelAdmin');
-    await ctx.prisma.adminUser.create({
-      data: { userId: admin.id, role: AdminRole.SUPER_ADMIN },
+    await ctx.prisma.orm.AdminUser.create({
+      userId: admin.id,
+      role: AdminRole.SUPER_ADMIN,
     });
     adminToken = await createAccessToken(
       ctx.jwtService,
@@ -110,8 +109,9 @@ describe('Product Events API (e2e)', () => {
     );
 
     editor = await createTestUser(ctx.prisma, undefined, 'AdminEditor');
-    await ctx.prisma.adminUser.create({
-      data: { userId: editor.id, role: AdminRole.EDITOR },
+    await ctx.prisma.orm.AdminUser.create({
+      userId: editor.id,
+      role: AdminRole.EDITOR,
     });
     editorToken = await createAccessToken(
       ctx.jwtService,
@@ -168,14 +168,10 @@ describe('Product Events API (e2e)', () => {
       .send({ events: [event] })
       .expect(201);
 
-    const row = await ctx.prisma.userProductEventLog.findUnique({
-      where: {
-        userId_clientEventId: {
-          userId: user.id,
-          clientEventId: event.clientEventId as string,
-        },
-      },
-    });
+    const row = await ctx.prisma.orm.UserProductEventLog.where({
+      userId: user.id,
+      clientEventId: event.clientEventId as string,
+    }).first();
 
     expect(row).toMatchObject({
       userId: user.id,
@@ -185,7 +181,7 @@ describe('Product Events API (e2e)', () => {
       eventStatus: 'ended',
       suggestionRuleCode: null,
       appVersion: '1.2.0',
-      platform: 'ios',
+      platform: UserDevicePlatform.ios,
     });
   });
 
@@ -212,12 +208,12 @@ describe('Product Events API (e2e)', () => {
       recorded: 0,
     });
 
-    const count = await ctx.prisma.userProductEventLog.count({
-      where: {
-        userId: user.id,
-        clientEventId: event.clientEventId as string,
-      },
-    });
+    const count = await ctx.prisma.orm.UserProductEventLog.where({
+      userId: user.id,
+      clientEventId: event.clientEventId as string,
+    })
+      .aggregate((agg) => ({ n: agg.count() }))
+      .then((result) => result.n);
     expect(count).toBe(1);
   });
 
@@ -255,9 +251,11 @@ describe('Product Events API (e2e)', () => {
   });
 
   it('rejects an unknown suggestion rule code with 400 and writes nothing', async () => {
-    const before = await ctx.prisma.userProductEventLog.count({
-      where: { userId: user.id },
-    });
+    const before = await ctx.prisma.orm.UserProductEventLog.where({
+      userId: user.id,
+    })
+      .aggregate((agg) => ({ n: agg.count() }))
+      .then((result) => result.n);
 
     await request(app.getHttpServer())
       .post(PRODUCT_EVENTS_PATH)
@@ -273,9 +271,11 @@ describe('Product Events API (e2e)', () => {
       })
       .expect(400);
 
-    const after = await ctx.prisma.userProductEventLog.count({
-      where: { userId: user.id },
-    });
+    const after = await ctx.prisma.orm.UserProductEventLog.where({
+      userId: user.id,
+    })
+      .aggregate((agg) => ({ n: agg.count() }))
+      .then((result) => result.n);
     expect(after).toBe(before);
   });
 
@@ -487,15 +487,13 @@ describe('Product Events API (e2e)', () => {
 
     it('updates a legal document and records its actor and resource', async () => {
       const docType = `admin-test-${randomUUID()}`;
-      await ctx.prisma.legalDocument.create({
-        data: {
-          docType,
-          titleZh: '测试标题',
-          titleEn: 'Test title',
-          contentZh: '# 原内容',
-          contentEn: '# Original',
-          isActive: false,
-        },
+      await ctx.prisma.orm.LegalDocument.create({
+        docType,
+        titleZh: '测试标题',
+        titleEn: 'Test title',
+        contentZh: '# 原内容',
+        contentEn: '# Original',
+        isActive: false,
       });
 
       await request(app.getHttpServer())
@@ -504,15 +502,13 @@ describe('Product Events API (e2e)', () => {
         .send({ titleEn: 'Updated title' })
         .expect(200);
 
-      const log = await ctx.prisma.auditLog.findFirst({
-        where: {
-          userId: admin.id,
-          action: 'admin.content.legal_document.update',
-          resourceId: docType,
-        },
-      });
+      const log = await ctx.prisma.orm.AuditLog.where({
+        userId: admin.id,
+        action: 'admin.content.legal_document.update',
+        resourceId: docType,
+      }).first();
       expect(log).not.toBeNull();
-      await ctx.prisma.legalDocument.delete({ where: { docType } });
+      await ctx.prisma.orm.LegalDocument.where({ docType }).deleteAndCount();
     });
   });
 

@@ -1,0 +1,27 @@
+// Domain: Meal Plans (lightweight plan summary)
+// Owning module: plan
+
+model Plan {
+  id          String                @id @onCreate(uuid())
+  userId      String                @map("user_id")
+  title       String
+  goal        String?
+  subtitle    String?
+  calories    Int
+  days        Int
+  mealsPerDay Int                   @map("meals_per_day")
+  proteinG    Int?                  @map("protein_g")
+  carbsG      Int?                  @map("carbs_g")
+  fatG        Int?                  @map("fat_g")
+  tags        Json(storage: jsonb)?
+  difficulty  String?
+  active      Boolean               @default(false)
+  day         Int                   @default(1)
+  createdAt   DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt   DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "plans_user_id_active_idx")
+
+  @@index([userId, active], map: "plans_user_id_active_idx")
+  @@index([userId, createdAt], map: "plans_user_id_created_at_idx")
+  @@map("plans")
+}

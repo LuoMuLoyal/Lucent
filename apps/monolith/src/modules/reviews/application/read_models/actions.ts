@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { DoseLogStatus, EventOutcome } from '#generated/prisma/client.js';
+import {
+  DoseLogStatus,
+  EventOutcome,
+} from '../../../../prisma/contract-types.js';
 import { formatDateOnly } from '../../../../common/index.js';
 import type { EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';

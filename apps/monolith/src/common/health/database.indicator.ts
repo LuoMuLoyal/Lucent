@@ -6,6 +6,7 @@ import {
 import { extractErrorInfo } from '../helpers/errors/error-info.utils.js';
 import { now } from '../helpers/format/date-time.utils.js';
 import { PrismaService } from '../../prisma/index.js';
+import { querySelectOne } from '../../prisma/db.js';
 
 /**
  * 探针自身的硬超时。
@@ -51,7 +52,7 @@ export class DatabaseHealthIndicator {
       });
 
     const outcome = await this.withTimeout(
-      this.prisma.$queryRaw`SELECT 1`,
+      querySelectOne(this.prisma.db),
       PROBE_TIMEOUT_MS,
     );
 
@@ -81,8 +82,8 @@ export class DatabaseHealthIndicator {
   /**
    * 给探针套一层硬超时，超时返回 {@link TIMED_OUT} 而不是抛错。
    *
-   * 用 `Promise.race` 而不是 `AbortController`：Prisma 的 `$queryRaw` 不接受
-   * signal，能做的只是「探针不再等它」。底层查询由 `statement_timeout` 与池的
+   * 用 `Promise.race` 而不是 `AbortController`：探针查询不接 signal，
+   * 能做的只是「探针不再等它」。底层查询由 `statement_timeout` 与池的
    * `connectionTimeoutMillis` 兜底，不会永久占用连接。
    *
    * 不抛 `Error` 是刻意的：这条路径的结论是「探针认为依赖不可用」，属于

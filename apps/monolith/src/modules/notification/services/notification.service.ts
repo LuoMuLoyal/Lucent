@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/index.js';
+import type { UserNotificationSettings } from '../../../prisma/contract-types.js';
 import {
   createDomainFailure,
   errAsync,
@@ -32,6 +32,19 @@ const HEALTH_ALERT_RULE_IDS = new Set([
 ]);
 const WATER_RULE_ID = 'water_behind_target';
 
+type NotificationPreferenceUpdate = {
+  isHealthAlertsEnabled?: boolean;
+  isWeeklyInsightEnabled?: boolean;
+  isWaterRemindersEnabled?: boolean;
+  isSleepReminderEnabled?: boolean;
+  sleepBedtimeMinutes?: number | null;
+  sleepWakeTimeMinutes?: number | null;
+  isProactiveAssistantEnabled?: boolean;
+  isDndEnabled?: boolean;
+  dndStartMinutes?: number | null;
+  dndEndMinutes?: number | null;
+};
+
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
@@ -39,9 +52,9 @@ export class NotificationService {
   constructor(private readonly prisma: PrismaService) {}
 
   async get(userId: string): Promise<NotificationSettingsDataDto> {
-    const row = await this.prisma.userNotificationSettings.findUnique({
-      where: { userId },
-    });
+    const row = await this.prisma.orm.UserNotificationSettings.where({
+      userId,
+    }).first();
 
     if (row == null) {
       return {
@@ -97,8 +110,8 @@ export class NotificationService {
     }
 
     return fromPrismaResult(
-      this.prisma.userNotificationSettings.upsert({
-        where: { userId },
+      this.prisma.orm.UserNotificationSettings.upsert({
+        conflictOn: ['userId'],
         create: {
           userId,
           isHealthAlertsEnabled:
@@ -130,8 +143,8 @@ export class NotificationService {
 
   private buildUpdateData(
     dto: UpdateNotificationPreferencesDto,
-  ): Prisma.UserNotificationSettingsUpdateInput {
-    const data: Prisma.UserNotificationSettingsUpdateInput = {};
+  ): NotificationPreferenceUpdate {
+    const data: NotificationPreferenceUpdate = {};
     if (dto.isHealthAlertsEnabled !== undefined) {
       data.isHealthAlertsEnabled = dto.isHealthAlertsEnabled;
     }
@@ -180,19 +193,7 @@ export class NotificationService {
     return null;
   }
 
-  private toDto(row: {
-    isHealthAlertsEnabled: boolean;
-    isWeeklyInsightEnabled: boolean;
-    isWaterRemindersEnabled: boolean;
-    isSleepReminderEnabled: boolean;
-    sleepBedtimeMinutes: number | null;
-    sleepWakeTimeMinutes: number | null;
-    isProactiveAssistantEnabled: boolean;
-    isDndEnabled: boolean;
-    dndStartMinutes: number | null;
-    dndEndMinutes: number | null;
-    updatedAt: Date;
-  }): NotificationSettingsDataDto {
+  private toDto(row: UserNotificationSettings): NotificationSettingsDataDto {
     return {
       isHealthAlertsEnabled: row.isHealthAlertsEnabled,
       isWeeklyInsightEnabled: row.isWeeklyInsightEnabled,

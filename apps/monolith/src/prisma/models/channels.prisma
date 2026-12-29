@@ -1,0 +1,56 @@
+// Domain: IM channel bindings (QwenPaw sidecar ↔ Lucent user)
+// Owning module: channels
+//
+// Bindings map a platform identity to one Lucent user. Pairing codes are
+// short-lived and single-use. Bot credentials are sealed in a secret box and
+// never returned in JWT responses.
+
+model ChannelBinding {
+  id                     String   @id @onCreate(uuid())
+  userId                 String   @map("user_id")
+  channel                String
+  platformUserId         String   @map("platform_user_id")
+  platformConversationId String?  @map("platform_conversation_id")
+  conversationId         String?  @map("conversation_id")
+  enabled                Boolean  @default(true)
+  createdAt              DateTime @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt              DateTime @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "channel_bindings_user_id_channel_idx")
+
+  @@index([channel, platformUserId], map: "channel_bindings_channel_platform_user_id_key", unique: true)
+  @@index([userId, channel], map: "channel_bindings_user_id_channel_idx")
+  @@map("channel_bindings")
+}
+
+model ChannelBotCredential {
+  id        String                @id @onCreate(uuid())
+  userId    String                @map("user_id")
+  channel   String
+  enabled   Boolean               @default(false)
+  cipher    Bytes?
+  iv        Bytes?
+  tag       Bytes?
+  config    Json(storage: jsonb)?
+  createdAt DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime              @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "channel_bot_credentials_user_id_channel_key")
+
+  @@index([userId, channel], map: "channel_bot_credentials_user_id_channel_key", unique: true)
+  @@index([enabled, channel], map: "channel_bot_credentials_enabled_channel_idx")
+  @@map("channel_bot_credentials")
+}
+
+model ChannelPairingCode {
+  id        String    @id @onCreate(uuid())
+  userId    String    @map("user_id")
+  channel   String    @default("")
+  code      String
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @onCreate(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "channel_pairing_codes_user_id_expires_at_idx")
+
+  @@index([code], map: "channel_pairing_codes_code_key", unique: true)
+  @@index([userId, expiresAt], map: "channel_pairing_codes_user_id_expires_at_idx")
+  @@map("channel_pairing_codes")
+}

@@ -1,4 +1,4 @@
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 import { okAsync } from '../../../../common/result/index.js';
 import type { UserRepositoryPort } from '../ports/users.js';
 import type { AuditLogService } from '../../../audit-log/index.js';

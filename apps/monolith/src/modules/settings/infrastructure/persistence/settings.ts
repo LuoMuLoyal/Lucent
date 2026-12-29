@@ -10,14 +10,14 @@
  *
  * ## Prisma types stay here
  *
- * The domain never sees `Prisma.UserSetting*`; the port speaks
+ * The domain never sees stored row types; the port speaks
  * `SettingRowSnapshot` / `SettingRowUpsert`. That is what lets the aggregate be
  * unit-tested with hand-built rows (ADR-0024 section 4).
  *
  * ## Errors
  *
- * A P2002 unique violation (two concurrent `PATCH`es creating the same key) is
- * a legitimate business outcome: it rejects with the mapped `DomainFailure` so
+ * A unique violation (two concurrent `PATCH`es creating the same key) is a
+ * legitimate business outcome: it rejects with the mapped `DomainFailure` so
  * the use case can surface `RESOURCE_CONFLICT`. Every other rejection is
  * infrastructure and propagates untouched, never as a 4xx.
  */
@@ -39,20 +39,19 @@ export class PrismaSettings extends SettingsRepository {
     super();
   }
 
-  listRows(userId: string): Promise<SettingRowSnapshot[]> {
-    return this.prisma.userSetting.findMany({
-      where: { userId },
-      orderBy: { updatedAt: 'desc' },
-      select: { key: true, value: true, updatedAt: true },
-    });
+  async listRows(userId: string): Promise<SettingRowSnapshot[]> {
+    return await this.prisma.orm.UserSetting.where({ userId })
+      .orderBy((row) => row.updatedAt.desc())
+      .select('key', 'value', 'updatedAt')
+      .all();
   }
 
   async upsertMany(userId: string, upserts: SettingRowUpsert[]): Promise<void> {
     await mapKnownFailure(
       Promise.all(
         upserts.map(({ key, value }) =>
-          this.prisma.userSetting.upsert({
-            where: { userId_key: { userId, key } },
+          this.prisma.orm.UserSetting.upsert({
+            conflictOn: ['userId', 'key'],
             create: { userId, key, value },
             update: { value },
           }),
@@ -65,11 +64,12 @@ export class PrismaSettings extends SettingsRepository {
     userId: string,
     defaults: ReadonlyArray<SettingRowUpsert>,
   ): Promise<void> {
+    if (defaults.length === 0) return;
     await mapKnownFailure(
-      this.prisma.userSetting.createMany({
-        data: defaults.map(({ key, value }) => ({ userId, key, value })),
-        skipDuplicates: true,
-      }),
+      this.prisma.orm.UserSetting.createAndCount(
+        defaults.map(({ key, value }) => ({ userId, key, value })),
+        { onConflict: 'skip', conflictOn: ['userId', 'key'] },
+      ),
     );
   }
 }
@@ -77,8 +77,8 @@ export class PrismaSettings extends SettingsRepository {
 /**
  * Awaits a Prisma write, rejecting with a `DomainFailureException` (carrying the
  * mapped failure) when the error is one this backend maps to a business outcome
- * (P2002 -> conflict, P2025 -> not found). Everything else propagates with its
- * original identity.
+ * (unique conflict, missing row). Everything else propagates with its original
+ * identity.
  */
 async function mapKnownFailure(write: Promise<unknown>): Promise<void> {
   try {

@@ -1,4 +1,4 @@
-import { DoseLogStatus } from '#generated/prisma/client.js';
+import { DoseLogStatus } from '../../../../prisma/contract-types.js';
 import {
   errAsync,
   okAsync,

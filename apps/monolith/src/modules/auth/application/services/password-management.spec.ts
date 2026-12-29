@@ -10,8 +10,7 @@ import { PasswordReauthService } from './password-reauth.js';
 import { INotificationSender } from '../../../notifications/index.js';
 import { AuthIdentityService } from '../../application/services/identity.js';
 import type { NotificationListItemDto } from '../../../notifications/index.js';
-import type { User } from '#generated/prisma/client.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus, type User } from '../../../../prisma/contract-types.js';
 import {
   createDomainFailure,
   errAsync,

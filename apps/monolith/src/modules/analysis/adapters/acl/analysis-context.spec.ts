@@ -1,6 +1,6 @@
 import { AnalysisContextService } from './analysis-context.js';
 import { TriggerEvaluatorService } from '../../application/services/trigger-evaluator.js';
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../../prisma/contract-types.js';
 
 function createMockCache() {
   return {
@@ -45,16 +45,30 @@ function mealAnalysisFixture(overrides: Record<string, unknown> = {}) {
 }
 
 describe('AnalysisContextService', () => {
+  const buildCollection = () => {
+    const collection = {
+      where: vi.fn(),
+      select: vi.fn(),
+      orderBy: vi.fn(),
+      all: vi.fn(),
+      first: vi.fn(),
+      aggregate: vi.fn(),
+    };
+    collection.where.mockReturnValue(collection);
+    collection.select.mockReturnValue(collection);
+    collection.orderBy.mockReturnValue(collection);
+    collection.all.mockResolvedValue([]);
+    collection.first.mockResolvedValue(null);
+    collection.aggregate.mockResolvedValue({ n: 0 });
+    return collection;
+  };
+
   const buildMocks = (records: unknown[]) => ({
     prisma: {
-      userCurrentMedicine: {
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-      userAllergy: {
-        count: vi.fn().mockResolvedValue(0),
-      },
-      userSetting: {
-        findUnique: vi.fn().mockResolvedValue(null),
+      orm: {
+        UserCurrentMedicine: buildCollection(),
+        UserAllergy: buildCollection(),
+        UserSetting: buildCollection(),
       },
     },
     dailyRecordReader: {
@@ -303,7 +317,7 @@ describe('AnalysisContextService', () => {
   it('returns water target from user settings when configured', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userSetting.findUnique = vi.fn().mockResolvedValue({
+    prisma.orm.UserSetting.first.mockResolvedValue({
       value: 12,
     });
     const service = new AnalysisContextService(
@@ -323,7 +337,7 @@ describe('AnalysisContextService', () => {
   it('falls back to default water target when user setting is not a number', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userSetting.findUnique = vi.fn().mockResolvedValue({
+    prisma.orm.UserSetting.first.mockResolvedValue({
       value: 'not-a-number',
     });
     const service = new AnalysisContextService(
@@ -343,7 +357,7 @@ describe('AnalysisContextService', () => {
   it('falls back to default water target when user setting is null', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userSetting.findUnique = vi.fn().mockResolvedValue(null);
+    prisma.orm.UserSetting.first.mockResolvedValue(null);
     const service = new AnalysisContextService(
       prisma as never,
       dailyRecordReader as never,
@@ -489,7 +503,7 @@ describe('AnalysisContextService', () => {
   it('includes medication context with pending count and next dose time', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue([
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue([
       {
         id: 'med-1',
         displayName: '阿司匹林',
@@ -539,7 +553,7 @@ describe('AnalysisContextService', () => {
   it('shows "--" for next dose time when no pending reminder matches', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue([
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue([
       {
         id: 'med-1',
         displayName: '阿司匹林',
@@ -732,7 +746,7 @@ describe('AnalysisContextService', () => {
   it('includes active allergy count in low-risk context', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userAllergy.count = vi.fn().mockResolvedValue(3);
+    prisma.orm.UserAllergy.aggregate.mockResolvedValue({ n: 3 });
     const service = new AnalysisContextService(
       prisma as never,
       dailyRecordReader as never,
@@ -808,7 +822,7 @@ describe('AnalysisContextService', () => {
     }));
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue(meds);
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue(meds);
     const service = new AnalysisContextService(
       prisma as never,
       dailyRecordReader as never,
@@ -826,7 +840,7 @@ describe('AnalysisContextService', () => {
   it('filters out empty medicine display names', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue([
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue([
       {
         id: 'med-1',
         displayName: '阿司匹林',
@@ -861,7 +875,7 @@ describe('AnalysisContextService', () => {
   it('filters reminder by startDate and endDate', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue([
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue([
       {
         id: 'med-1',
         displayName: '药品A',
@@ -897,7 +911,7 @@ describe('AnalysisContextService', () => {
   it('matches reminder with daysOfWeek including the current weekday', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue([
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue([
       {
         id: 'med-1',
         displayName: '药品A',
@@ -933,7 +947,7 @@ describe('AnalysisContextService', () => {
   it('does not match reminder with daysOfWeek excluding the current weekday', async () => {
     const { prisma, dailyRecordReader, doseLogReader, reminderReader } =
       buildMocks([]);
-    prisma.userCurrentMedicine.findMany = vi.fn().mockResolvedValue([
+    prisma.orm.UserCurrentMedicine.all.mockResolvedValue([
       {
         id: 'med-1',
         displayName: '药品A',

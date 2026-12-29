@@ -1,25 +1,30 @@
 import { Injectable } from '@nestjs/common';
 
-import { Prisma } from '#generated/prisma/client.js';
 import { mapPrismaKnownRequestError } from '../../../../common/helpers/prisma/prisma-result.utils.js';
 import {
   createDomainFailure,
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { PluginInstall } from '../../../../prisma/contract-types.js';
 import type { PluginInstallState } from '../../domain/install/install.js';
 import {
   InstallRepository,
   type PluginInstallWrite,
 } from '../../domain/install/installs.js';
 
-interface InstallRow {
-  pluginId: string;
-  version: string;
-  enabled: boolean;
-  revision: number;
-  updatedAt: Date;
-}
+type InstallRow = Pick<
+  PluginInstall,
+  'pluginId' | 'version' | 'enabled' | 'revision' | 'updatedAt'
+>;
+
+const INSTALL_SELECT = [
+  'pluginId',
+  'version',
+  'enabled',
+  'revision',
+  'updatedAt',
+] as const;
 
 @Injectable()
 export class PrismaInstalls extends InstallRepository {
@@ -28,16 +33,9 @@ export class PrismaInstalls extends InstallRepository {
   }
 
   async findByUser(userId: string): Promise<PluginInstallState[]> {
-    const rows = await this.prisma.pluginInstall.findMany({
-      where: { userId },
-      select: {
-        pluginId: true,
-        version: true,
-        enabled: true,
-        revision: true,
-        updatedAt: true,
-      },
-    });
+    const rows = await this.prisma.orm.PluginInstall.where({ userId })
+      .select(...INSTALL_SELECT)
+      .all();
     return rows.map(toState);
   }
 
@@ -45,28 +43,21 @@ export class PrismaInstalls extends InstallRepository {
     userId: string,
     pluginId: string,
   ): Promise<PluginInstallState | null> {
-    const row = await this.prisma.pluginInstall.findUnique({
-      where: { userId_pluginId: { userId, pluginId } },
-      select: {
-        pluginId: true,
-        version: true,
-        enabled: true,
-        revision: true,
-        updatedAt: true,
-      },
-    });
+    const row = await this.prisma.orm.PluginInstall.where({
+      userId,
+      pluginId,
+    })
+      .select(...INSTALL_SELECT)
+      .first();
     return row == null ? null : toState(row);
   }
 
   async upsert(write: PluginInstallWrite): Promise<PluginInstallState> {
     try {
-      const row = await this.prisma.pluginInstall.upsert({
-        where: {
-          userId_pluginId: {
-            userId: write.userId,
-            pluginId: write.pluginId,
-          },
-        },
+      const row = await this.prisma.orm.PluginInstall.select(
+        ...INSTALL_SELECT,
+      ).upsert({
+        conflictOn: ['userId', 'pluginId'],
         create: {
           userId: write.userId,
           pluginId: write.pluginId,
@@ -79,20 +70,10 @@ export class PrismaInstalls extends InstallRepository {
           enabled: write.enabled,
           revision: write.revision,
         },
-        select: {
-          pluginId: true,
-          version: true,
-          enabled: true,
-          revision: true,
-          updatedAt: true,
-        },
       });
       return toState(row);
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isUniqueConflict(error)) {
         throw new DomainFailureException(
           createDomainFailure({
             kind: 'conflict',
@@ -109,6 +90,15 @@ export class PrismaInstalls extends InstallRepository {
       throw error;
     }
   }
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return code === '23505' || sqlState === '23505';
 }
 
 function toState(row: InstallRow): PluginInstallState {

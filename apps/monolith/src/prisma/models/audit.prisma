@@ -1,0 +1,35 @@
+// Domain: Audit (Audit, Admin BFF)
+// Owning modules: audit-log, admin
+
+model AdminUser {
+  userId    String             @id @map("user_id")
+  role      pg.enum(AdminRole) @default("VIEWER")
+  createdAt DateTime           @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime           @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("admin_users")
+}
+
+model AuditLog {
+  id           String                @id @onCreate(uuid())
+  userId       String                @map("user_id")
+  action       String
+  resourceType String?               @map("resource_type")
+  resourceId   String?               @map("resource_id")
+  metadata     Json(storage: jsonb)?
+  ipAddress    String?               @map("ip_address")
+  userAgent    String?               @map("user_agent")
+  createdAt    DateTime              @default(now()) @onCreate(now()) @map("created_at")
+
+  @@index([userId, createdAt], map: "audit_logs_user_id_created_at_idx")
+  @@index([action, createdAt], map: "audit_logs_action_created_at_idx")
+  @@map("audit_logs")
+}
+
+native_enum AdminRole {
+  SUPER_ADMIN = "SUPER_ADMIN"
+  ADMIN = "ADMIN"
+  EDITOR = "EDITOR"
+  VIEWER = "VIEWER"
+}

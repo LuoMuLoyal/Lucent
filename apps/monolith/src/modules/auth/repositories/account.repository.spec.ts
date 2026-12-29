@@ -1,6 +1,5 @@
 import type { DeepMocked } from '../../../common/types/deep-mocked.js';
-import { Prisma } from '#generated/prisma/client.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../prisma/contract-types.js';
 import type {
   DomainFailure,
   ResultAsync,
@@ -17,13 +16,24 @@ async function inspectResult<T>(
   );
 }
 
+function buildUserCollection() {
+  const collection = {
+    where: vi.fn(),
+    updateFirst: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  return collection;
+}
+
 describe('AuthAccountRepository', () => {
   let repository: AuthAccountRepository;
+  let userCollection: ReturnType<typeof buildUserCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   beforeEach(() => {
+    userCollection = buildUserCollection();
     prisma = {
-      user: { update: vi.fn().mockResolvedValue(undefined) },
+      orm: { User: userCollection },
     } as unknown as DeepMocked<PrismaService>;
     repository = new AuthAccountRepository(prisma);
   });
@@ -31,23 +41,21 @@ describe('AuthAccountRepository', () => {
   describe('softDeleteUser', () => {
     it('updates user with deletedAt and deleted status', async () => {
       const deletedAt = new Date('2026-07-10T12:00:00.000Z');
+      userCollection.updateFirst.mockResolvedValue({ id: 'user-1' });
       const result = await inspectResult(
         repository.softDeleteUser('user-1', deletedAt),
       );
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-        data: { deletedAt, status: UserStatus.deleted },
+      expect(userCollection.where).toHaveBeenCalledWith({ id: 'user-1' });
+      expect(userCollection.updateFirst).toHaveBeenCalledWith({
+        deletedAt,
+        status: UserStatus.deleted,
       });
       expect(result).toMatchObject({ ok: true, value: undefined });
     });
 
     it('maps a missing user to RESOURCE_NOT_FOUND', async () => {
-      const error = Object.create(
-        Prisma.PrismaClientKnownRequestError.prototype,
-      );
-      error.code = 'P2025';
-      prisma.user.update = vi.fn().mockRejectedValue(error);
+      userCollection.updateFirst.mockResolvedValue(null);
 
       const result = await inspectResult(
         repository.softDeleteUser('missing-user', new Date()),
@@ -61,7 +69,7 @@ describe('AuthAccountRepository', () => {
 
     it('rethrows an unknown database error', async () => {
       const error = new Error('connection lost');
-      prisma.user.update = vi.fn().mockRejectedValue(error);
+      userCollection.updateFirst.mockRejectedValue(error);
 
       await expect(
         repository.softDeleteUser('user-1', new Date()).match(

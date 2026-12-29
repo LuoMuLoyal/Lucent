@@ -2,7 +2,7 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import { RecordFeedbackUseCase } from './record-feedback.js';
 import { SuggestionFeedback } from '../../domain/suggestion/suggestion.types.js';
 import type {

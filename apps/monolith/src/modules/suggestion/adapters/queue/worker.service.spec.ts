@@ -34,11 +34,16 @@ function status(overrides: Record<string, unknown> = {}) {
  * pass a locale to assert the profile-driven path.
  */
 function prismaDouble(locale: string | null = null) {
-  return {
-    user: {
-      findUnique: vi.fn().mockResolvedValue({ profile: { locale } }),
-    },
+  const users = {
+    where: vi.fn(),
+    select: vi.fn(),
+    include: vi.fn(),
+    first: vi.fn().mockResolvedValue({ id: 'user-1', profile: { locale } }),
   };
+  users.where.mockReturnValue(users);
+  users.select.mockReturnValue(users);
+  users.include.mockReturnValue(users);
+  return { orm: { User: users } };
 }
 
 const prisma = prismaDouble();
@@ -452,9 +457,16 @@ describe('SuggestionRecomputeWorkerService', () => {
       markReady: vi.fn().mockResolvedValue(undefined),
       markFailed: vi.fn(),
     };
-    const failingPrisma = {
-      user: { findUnique: vi.fn().mockRejectedValue(new Error('db down')) },
+    const failingUsers = {
+      where: vi.fn(),
+      select: vi.fn(),
+      include: vi.fn(),
+      first: vi.fn().mockRejectedValue(new Error('db down')),
     };
+    failingUsers.where.mockReturnValue(failingUsers);
+    failingUsers.select.mockReturnValue(failingUsers);
+    failingUsers.include.mockReturnValue(failingUsers);
+    const failingPrisma = { orm: { User: failingUsers } };
     const worker = new SuggestionRecomputeWorkerService(
       suggestionService as never,
       materializationStore as never,

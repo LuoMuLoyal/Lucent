@@ -1,8 +1,17 @@
-import { type Prisma } from '#generated/prisma/client.js';
+import type { UserReminder } from '../../../../prisma/contract-types.js';
 import type {
   DomainFailure,
   ResultAsync,
 } from '../../../../common/result/index.js';
+import type {
+  OwnedMedicineReminderRecord,
+  ReminderCreate,
+  ReminderDeliveryFilter,
+  ReminderDeliveryRecord,
+  ReminderEntryRecord,
+  ReminderGroupUpsert,
+  ReminderUpdate,
+} from './reminder-records.js';
 
 /**
  * Lean read-model shape for cross-module consumers (ADR-0009). Exposes
@@ -22,7 +31,7 @@ export interface ReminderEntryFact {
   currentMedicineId: string | null;
   scheduledHour: number;
   scheduledMinute: number;
-  daysOfWeek: Prisma.JsonValue;
+  daysOfWeek: UserReminder['daysOfWeek'];
   startDate: Date | null;
   endDate: Date | null;
   createdAt: Date;
@@ -79,37 +88,36 @@ export abstract class ReminderEntryReaderPort {
  * to depend on an interface rather than `PrismaService` directly.
  */
 export abstract class ReminderRepositoryPort {
-  abstract findManyReminders(
-    where: Prisma.UserReminderWhereInput,
-    orderBy?: Prisma.UserReminderOrderByWithRelationInput[],
-  ): Promise<Prisma.UserReminderGetPayload<object>[]>;
+  abstract listReminders(
+    userId: string,
+    activeOnly: boolean,
+  ): Promise<ReminderEntryRecord[]>;
+
   abstract createReminder(
-    data: Prisma.UserReminderUncheckedCreateInput,
-  ): ResultAsync<Prisma.UserReminderGetPayload<object>, DomainFailure>;
+    data: ReminderCreate,
+  ): ResultAsync<ReminderEntryRecord, DomainFailure>;
 
   abstract updateReminder(
-    where: Prisma.UserReminderWhereUniqueInput,
-    data:
-      Prisma.UserReminderUpdateInput | Prisma.UserReminderUncheckedUpdateInput,
-  ): ResultAsync<Prisma.UserReminderGetPayload<object>, DomainFailure>;
-
-  abstract findManyDeliveries(
-    where: Prisma.UserReminderDeliveryWhereInput,
-    orderBy?: Prisma.UserReminderDeliveryOrderByWithRelationInput[],
-    take?: number,
-  ): Promise<Prisma.UserReminderDeliveryGetPayload<object>[]>;
-
-  abstract findReminderById(
     id: string,
-    select: Prisma.UserReminderSelect,
-  ): Promise<unknown>;
+    data: ReminderUpdate,
+  ): ResultAsync<ReminderEntryRecord, DomainFailure>;
+
+  abstract listDeliveries(
+    filter: ReminderDeliveryFilter,
+    limit: number,
+  ): Promise<ReminderDeliveryRecord[]>;
+
+  abstract findOwnedReminder(
+    id: string,
+  ): Promise<OwnedMedicineReminderRecord | null>;
 
   abstract findCurrentMedicine(
     id: string,
     userId: string,
   ): Promise<{ id: string; userId: string } | null>;
 
-  abstract transaction<T>(
-    fn: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T>;
+  abstract upsertGroup(
+    write: ReminderGroupUpsert,
+    afterWrite: () => Promise<void>,
+  ): Promise<ReminderEntryRecord[]>;
 }

@@ -73,7 +73,7 @@ describe('ConditionUseCases', () => {
     ).resolves.toMatchObject({ ok: true });
     expect(ensureActive).toHaveBeenCalledWith('u1');
     expect(repository.createCondition).toHaveBeenCalledWith(
-      expect.objectContaining({ user: { connect: { id: 'u1' } } }),
+      expect.objectContaining({ userId: 'u1' }),
     );
   });
 

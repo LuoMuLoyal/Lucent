@@ -1,16 +1,27 @@
-import { Prisma } from '#generated/prisma/client.js';
 import { okAsync } from '../../../../common/result/index.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 import type { AuditLogService } from '../../../audit-log/index.js';
 import { getAdminResource } from '../../constants/resource-registry.js';
 import { AdminDataService } from './data.service.js';
 
-function knownRequestError(code: string): Error {
-  const error = Object.create(
-    Prisma.PrismaClientKnownRequestError.prototype,
-  ) as Error & { code: string };
-  error.code = code;
-  return error;
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    orderBy: vi.fn(),
+    offset: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+    deleteAndCount: vi.fn(),
+    aggregate: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.offset.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  return collection;
 }
 
 // Writes are exercised against a writable resource; `users` is read-only in
@@ -28,31 +39,12 @@ const auditLogs = getAdminResource('audit-logs')!;
 
 describe('AdminDataService', () => {
   function buildService() {
-    const user = {
-      findMany: vi.fn(),
-      count: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    };
-    const userSession = {
-      findMany: vi.fn(),
-      count: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    };
-    const userSetting = {
-      findMany: vi.fn(),
-      count: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    };
-    const prisma = { user, userSession, userSetting } as unknown as PrismaService;
+    const user = buildCollection();
+    const userSession = buildCollection();
+    const userSetting = buildCollection();
+    const prisma = {
+      orm: { User: user, UserSession: userSession, UserSetting: userSetting },
+    } as unknown as PrismaService;
     const audit = { log: vi.fn().mockReturnValue(okAsync(undefined)) };
     const service = new AdminDataService(
       prisma,
@@ -64,18 +56,16 @@ describe('AdminDataService', () => {
   describe('list', () => {
     it('injects the soft-delete filter and paginates', async () => {
       const { service, user } = buildService();
-      user.findMany.mockResolvedValue([{ id: 'u1' }]);
-      user.count.mockResolvedValue(1);
+      user.all.mockResolvedValue([{ id: 'u1' }]);
+      user.aggregate.mockResolvedValue({ n: 1 });
 
       const page = await service.list(users, { page: 2, limit: 10, order: 'desc' });
 
-      expect(user.findMany).toHaveBeenCalledWith({
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
-        skip: 10,
-        take: 10,
-      });
-      expect(user.count).toHaveBeenCalledWith({ where: { deletedAt: null } });
+      expect(user.where).toHaveBeenCalledWith({ deletedAt: null });
+      expect(user.orderBy).toHaveBeenCalledWith(expect.any(Function));
+      expect(user.offset).toHaveBeenCalledWith(10);
+      expect(user.limit).toHaveBeenCalledWith(10);
+      expect(user.aggregate).toHaveBeenCalled();
       expect(page).toEqual({
         items: [{ id: 'u1' }],
         total: 1,
@@ -86,30 +76,31 @@ describe('AdminDataService', () => {
 
     it('adds a case-insensitive search across search fields', async () => {
       const { service, user } = buildService();
-      user.findMany.mockResolvedValue([]);
-      user.count.mockResolvedValue(0);
+      user.all.mockResolvedValue([]);
+      user.aggregate.mockResolvedValue({ n: 0 });
 
       await service.list(users, { page: 1, limit: 25, order: 'desc', q: 'ada' });
 
-      expect(user.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            deletedAt: null,
-            OR: [
-              { email: { contains: 'ada', mode: 'insensitive' } },
-              { nickname: { contains: 'ada', mode: 'insensitive' } },
-            ],
-          },
-        }),
-      );
+      const filter = user.where.mock.calls.find(
+        (call) => typeof call[0] === 'function',
+      )?.[0] as ((row: unknown) => unknown) | undefined;
+      expect(filter).toBeDefined();
+      const emailIlike = vi.fn(() => ({ toWhereExpr: () => ({}) }));
+      const nicknameIlike = vi.fn(() => ({ toWhereExpr: () => ({}) }));
+      filter?.({
+        email: { ilike: emailIlike },
+        nickname: { ilike: nicknameIlike },
+      });
+      expect(emailIlike).toHaveBeenCalledWith('%ada%');
+      expect(nicknameIlike).toHaveBeenCalledWith('%ada%');
     });
 
     it('filters by userId only when the resource exposes it', async () => {
       const { service, user, userSession } = buildService();
-      userSession.findMany.mockResolvedValue([]);
-      userSession.count.mockResolvedValue(0);
-      user.findMany.mockResolvedValue([]);
-      user.count.mockResolvedValue(0);
+      userSession.all.mockResolvedValue([]);
+      userSession.aggregate.mockResolvedValue({ n: 0 });
+      user.all.mockResolvedValue([]);
+      user.aggregate.mockResolvedValue({ n: 0 });
 
       await service.list(userSessions, {
         page: 1,
@@ -117,13 +108,9 @@ describe('AdminDataService', () => {
         order: 'desc',
         userId: '00000000-0000-0000-0000-000000000000',
       });
-      expect(userSession.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            userId: '00000000-0000-0000-0000-000000000000',
-          },
-        }),
-      );
+      expect(userSession.where).toHaveBeenCalledWith({
+        userId: '00000000-0000-0000-0000-000000000000',
+      });
 
       await service.list(users, {
         page: 1,
@@ -131,17 +118,17 @@ describe('AdminDataService', () => {
         order: 'desc',
         userId: '00000000-0000-0000-0000-000000000000',
       });
-      expect(user.count).toHaveBeenLastCalledWith({
-        where: { deletedAt: null },
+      expect(user.where).not.toHaveBeenCalledWith({
+        userId: '00000000-0000-0000-0000-000000000000',
       });
     });
 
     it('omits sensitive columns from rows', async () => {
       const { service, userSession } = buildService();
-      userSession.findMany.mockResolvedValue([
+      userSession.all.mockResolvedValue([
         { id: 's1', refreshTokenHash: 'secret', deviceName: 'phone' },
       ]);
-      userSession.count.mockResolvedValue(1);
+      userSession.aggregate.mockResolvedValue({ n: 1 });
 
       const page = await service.list(userSessions, {
         page: 1,
@@ -169,13 +156,15 @@ describe('AdminDataService', () => {
   describe('getOne', () => {
     it('returns null when nothing matches', async () => {
       const { service, user } = buildService();
-      user.findFirst.mockResolvedValue(null);
+      user.first.mockResolvedValue(null);
       await expect(service.getOne(users, 'missing')).resolves.toBeNull();
+      expect(user.where).toHaveBeenCalledWith({ id: 'missing' });
+      expect(user.where).toHaveBeenCalledWith({ deletedAt: null });
     });
 
     it('sanitizes the row it returns', async () => {
       const { service, userSession } = buildService();
-      userSession.findFirst.mockResolvedValue({
+      userSession.first.mockResolvedValue({
         id: 's1',
         refreshTokenHash: 'x',
       });
@@ -193,7 +182,7 @@ describe('AdminDataService', () => {
       await expect(
         service.create('actor-1', writable, { nickname: 'ada' }),
       ).resolves.toEqual({ id: 'u1', nickname: 'ada' });
-      expect(user.create).toHaveBeenCalledWith({ data: { nickname: 'ada' } });
+      expect(user.create).toHaveBeenCalledWith({ nickname: 'ada' });
       expect(audit.log).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: 'actor-1',
@@ -245,7 +234,7 @@ describe('AdminDataService', () => {
 
     it('translates a unique-constraint violation into a conflict', async () => {
       const { service, user } = buildService();
-      user.create.mockRejectedValue(knownRequestError('P2002'));
+      user.create.mockRejectedValue({ sqlState: '23505' });
       await expect(
         service.create('actor-1', writable, { email: 'ada@example.com' }),
       ).rejects.toMatchObject({ status: 409 });
@@ -255,57 +244,56 @@ describe('AdminDataService', () => {
   describe('update', () => {
     it('returns null when the row is missing', async () => {
       const { service, user, audit } = buildService();
-      user.findFirst.mockResolvedValue(null);
+      user.first.mockResolvedValue(null);
       await expect(
         service.update('actor-1', writable, 'missing', { nickname: 'x' }),
       ).resolves.toBeNull();
-      expect(user.update).not.toHaveBeenCalled();
+      expect(user.updateFirst).not.toHaveBeenCalled();
       expect(audit.log).not.toHaveBeenCalled();
     });
 
     it('updates by the resource id field', async () => {
       const { service, user } = buildService();
-      user.findFirst.mockResolvedValue({ id: 'u1' });
-      user.update.mockResolvedValue({ id: 'u1', nickname: 'new' });
+      user.first.mockResolvedValue({ id: 'u1' });
+      user.updateFirst.mockResolvedValue({ id: 'u1', nickname: 'new' });
 
       await expect(
         service.update('actor-1', writable, 'u1', { nickname: 'new' }),
       ).resolves.toEqual({ id: 'u1', nickname: 'new' });
-      expect(user.update).toHaveBeenCalledWith({
-        where: { id: 'u1' },
-        data: { nickname: 'new' },
-      });
+      expect(user.where).toHaveBeenCalledWith({ id: 'u1' });
+      expect(user.updateFirst).toHaveBeenCalledWith({ nickname: 'new' });
     });
   });
 
   describe('remove', () => {
     it('soft-deletes a soft-delete table', async () => {
       const { service, user } = buildService();
-      user.findFirst.mockResolvedValue({ id: 'u1' });
-      user.update.mockResolvedValue({ id: 'u1' });
+      user.first.mockResolvedValue({ id: 'u1' });
+      user.updateFirst.mockResolvedValue({ id: 'u1' });
 
       await expect(service.remove('actor-1', writable, 'u1')).resolves.toBe(true);
-      expect(user.delete).not.toHaveBeenCalled();
-      expect(user.update).toHaveBeenCalledWith({
-        where: { id: 'u1' },
-        data: { deletedAt: expect.any(Date) },
+      expect(user.deleteAndCount).not.toHaveBeenCalled();
+      expect(user.where).toHaveBeenCalledWith({ id: 'u1' });
+      expect(user.updateFirst).toHaveBeenCalledWith({
+        deletedAt: expect.any(Date),
       });
     });
 
     it('hard-deletes other tables', async () => {
       const { service, userSetting } = buildService();
-      userSetting.findFirst.mockResolvedValue({ id: 's1' });
-      userSetting.delete.mockResolvedValue({ id: 's1' });
+      userSetting.first.mockResolvedValue({ id: 's1' });
+      userSetting.deleteAndCount.mockResolvedValue(1);
 
       await expect(
         service.remove('actor-1', userSettings, 's1'),
       ).resolves.toBe(true);
-      expect(userSetting.delete).toHaveBeenCalledWith({ where: { id: 's1' } });
+      expect(userSetting.where).toHaveBeenCalledWith({ id: 's1' });
+      expect(userSetting.deleteAndCount).toHaveBeenCalled();
     });
 
     it('returns false when the row is missing', async () => {
       const { service, user } = buildService();
-      user.findFirst.mockResolvedValue(null);
+      user.first.mockResolvedValue(null);
       await expect(service.remove('actor-1', writable, 'missing')).resolves.toBe(
         false,
       );

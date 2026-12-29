@@ -1,42 +1,41 @@
 /**
- * 记录行与 Prisma 生成类型之间的边界。
+ * 记录行与契约行之间的边界。
  *
- * 这是**唯一**允许知道 Prisma 行形状的文件之一（另一个是仓储实现本身）：
- * 领域层用 `RecordRow`（`domain/record/record-row.ts`），Prisma 用
- * `userRecordGetPayload`，两者在这里互转。
+ * 这是**唯一**允许知道契约行形状的文件之一（另一个是仓储实现本身）：
+ * 领域层用 `RecordRow`（`domain/record/record-row.ts`），契约用
+ * `UserRecord` / `UserRecordAttachment`，两者在这里互转。
  *
- * 为什么要转而不是直接用 Prisma 类型：`ddd-application-no-direct-prisma` 禁止
+ * 为什么要转而不是直接用契约类型：`ddd-application-no-direct-prisma` 禁止
  * `application/**` import 生成物；而读模型与 presenter 都消费 `RecordRow`。
  * 显式写一遍列，也顺带让「新增列」变成一次编译错误而不是静默漏读。
+ *
+ * `occurredAt` 在契约行上是 `YYYY-MM-DD` 字符串，领域行仍用 `Date`。
  */
-import {
-  type RecordAttachmentKind,
-  type RecordKind,
-  Prisma,
-} from '#generated/prisma/client.js';
+import { dateOnlyFromDb } from '../../../../prisma/index.js';
+import type {
+  RecordAttachmentKind,
+  RecordKind,
+  UserRecord,
+  UserRecordAttachment,
+} from '../../../../prisma/contract-types.js';
 import { asDailyRecordKind } from '../../domain/record/record-kind.js';
 import type {
   RecordAttachmentRow,
   RecordRow,
 } from '../../domain/record/record-row.js';
 
-/** 列表/详情都需要的附件 include（附件按创建时间升序）。 */
-export const recordWithAttachments = {
-  attachments: { orderBy: { createdAt: Prisma.SortOrder.asc } },
-} satisfies Prisma.UserRecordInclude;
+export type RecordDbRow = UserRecord & {
+  attachments: readonly UserRecordAttachment[];
+};
 
-export type RecordDbRow = Prisma.UserRecordGetPayload<{
-  include: typeof recordWithAttachments;
-}>;
-
-/** Prisma 行 → 领域行。未知 kind 一律按 `note` 收敛（不该发生的库损坏）。 */
+/** 契约行 → 领域行。未知 kind 一律按 `note` 收敛（不该发生的库损坏）。 */
 export function toRecordRow(row: RecordDbRow): RecordRow {
   return {
     id: row.id,
     userId: row.userId,
     eventId: row.eventId,
     kind: asDailyRecordKind(row.kind) ?? 'note',
-    occurredAt: row.occurredAt,
+    occurredAt: dateOnlyFromDb(row.occurredAt),
     occurredTime: row.occurredTime,
     title: row.title,
     value: row.value,
@@ -72,12 +71,13 @@ export function toRecordRow(row: RecordDbRow): RecordRow {
   };
 }
 
-/** 领域 kind → Prisma enum 值（两边取值逐字一致，转它是为了类型收窄）。 */
+/** 领域 kind → 契约 enum 值。未知值按 `note` 收敛。 */
 export function toDbKind(kind: string): RecordKind {
-  return kind as RecordKind;
+  return asDailyRecordKind(kind) ?? 'note';
 }
 
-/** 领域附件 kind → Prisma enum 值。 */
-export function toDbAttachmentKind(kind: string): RecordAttachmentKind {
-  return kind as RecordAttachmentKind;
+export function isRecordAttachmentKind(
+  kind: string,
+): kind is RecordAttachmentKind {
+  return kind === 'image';
 }

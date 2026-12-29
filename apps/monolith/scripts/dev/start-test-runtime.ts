@@ -109,8 +109,8 @@ function stopProcessTree(pid) {
 
 function applyTestMigrations() {
   const [command, args] = IS_WINDOWS
-    ? [SHELL_COMMAND, ['/d', '/s', '/c', 'pnpm exec prisma migrate deploy']]
-    : [PNPM_COMMAND, ['exec', 'prisma', 'migrate', 'deploy']];
+    ? [SHELL_COMMAND, ['/d', '/s', '/c', 'pnpm exec prisma db migrate']]
+    : [PNPM_COMMAND, ['exec', 'prisma', 'db', 'migrate']];
 
   const result = spawnSync(command, args, {
     cwd: REPO_ROOT,

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import { now } from '../../../../common/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
@@ -29,26 +28,30 @@ export class AdminSharesService {
 
   async list(query: AdminShareListQueryDto): Promise<AdminShareListResponseDto> {
     const current = now();
-    const where: Prisma.UserClinicSummaryShareWhereInput = {
-      ...(query.userId === undefined ? {} : { userId: query.userId }),
-      ...(query.status === 'revoked'
-        ? { revokedAt: { not: null } }
-        : query.status === 'expired'
-          ? { revokedAt: null, expiresAt: { lt: current } }
-          : query.status === 'active'
-            ? { revokedAt: null, expiresAt: { gte: current } }
-            : {}),
-    };
+    let shares = this.prisma.orm.UserClinicSummaryShare;
+    if (query.userId !== undefined) {
+      shares = shares.where({ userId: query.userId });
+    }
+    if (query.status === 'revoked') {
+      shares = shares.where((share) => share.revokedAt.isNotNull());
+    } else if (query.status === 'expired') {
+      shares = shares
+        .where({ revokedAt: null })
+        .where((share) => share.expiresAt.lt(current));
+    } else if (query.status === 'active') {
+      shares = shares
+        .where({ revokedAt: null })
+        .where((share) => share.expiresAt.gte(current));
+    }
 
-    const [rows, total] = await Promise.all([
-      this.prisma.userClinicSummaryShare.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-        include: { user: { select: { email: true } } },
-      }),
-      this.prisma.userClinicSummaryShare.count({ where }),
+    const [rows, counted] = await Promise.all([
+      shares
+        .include('user', (user) => user.select('email'))
+        .orderBy((share) => share.createdAt.desc())
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      shares.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
     return {
@@ -62,7 +65,7 @@ export class AdminSharesService {
         return {
           id: row.id,
           userId: row.userId,
-          userEmail: row.user.email,
+          userEmail: row.user?.email ?? null,
           eventId: row.eventId,
           expiresAt: row.expiresAt.toISOString(),
           revokedAt: row.revokedAt?.toISOString() ?? null,
@@ -71,7 +74,7 @@ export class AdminSharesService {
           status,
         };
       }),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
@@ -87,18 +90,19 @@ export class AdminSharesService {
     userId: string,
     shareId: string,
   ): Promise<boolean> {
-    const share = await this.prisma.userClinicSummaryShare.findFirst({
-      where: { id: shareId, userId },
-      select: { id: true, revokedAt: true },
-    });
+    const share = await this.prisma.orm.UserClinicSummaryShare.where({
+      id: shareId,
+      userId,
+    })
+      .select('id', 'revokedAt')
+      .first();
     if (share === null) return false;
 
     if (share.revokedAt !== null) return true;
 
-    await this.prisma.userClinicSummaryShare.update({
-      where: { id: shareId },
-      data: { revokedAt: now() },
-    });
+    await this.prisma.orm.UserClinicSummaryShare.where({
+      id: shareId,
+    }).updateAndCount({ revokedAt: now() });
     await unwrapResult(
       this.auditLog.log({
         userId: actorUserId,

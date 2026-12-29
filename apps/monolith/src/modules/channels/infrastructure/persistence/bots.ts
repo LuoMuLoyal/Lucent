@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
 
-import { PrismaService } from '../../../../prisma/index.js';
+import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
+import type { ChannelBotCredential } from '../../../../prisma/contract-types.js';
 import type {
   ChannelBotSecretParts,
   ChannelBotState,
@@ -15,10 +15,9 @@ export class PrismaBots extends BotCredentialRepository {
   }
 
   async findByUser(userId: string): Promise<ChannelBotState[]> {
-    const rows = await this.prisma.channelBotCredential.findMany({
-      where: { userId },
-      orderBy: { channel: 'asc' },
-    });
+    const rows = await this.prisma.orm.ChannelBotCredential.where({ userId })
+      .orderBy((bot) => bot.channel.asc())
+      .all();
     return rows.map(toState);
   }
 
@@ -26,9 +25,10 @@ export class PrismaBots extends BotCredentialRepository {
     userId: string,
     channel: string,
   ): Promise<ChannelBotState | null> {
-    const row = await this.prisma.channelBotCredential.findUnique({
-      where: { userId_channel: { userId, channel } },
-    });
+    const row = await this.prisma.orm.ChannelBotCredential.where({
+      userId,
+      channel,
+    }).first();
     return row == null ? null : toState(row);
   }
 
@@ -42,10 +42,11 @@ export class PrismaBots extends BotCredentialRepository {
       updatedAt: Date;
     }>
   > {
-    const rows = await this.prisma.channelBotCredential.findMany({
-      where: { enabled: true },
-      orderBy: [{ channel: 'asc' }, { updatedAt: 'desc' }],
-    });
+    const rows = await this.prisma.orm.ChannelBotCredential.where({
+      enabled: true,
+    })
+      .orderBy([(bot) => bot.channel.asc(), (bot) => bot.updatedAt.desc()])
+      .all();
     return rows.map((row) => ({
       userId: row.userId,
       channel: row.channel,
@@ -71,17 +72,16 @@ export class PrismaBots extends BotCredentialRepository {
     clearSecrets: boolean;
     config: Record<string, unknown> | null | undefined;
   }): Promise<ChannelBotState> {
-    const existing = await this.prisma.channelBotCredential.findUnique({
-      where: {
-        userId_channel: { userId: write.userId, channel: write.channel },
-      },
-    });
+    const existing = await this.prisma.orm.ChannelBotCredential.where({
+      userId: write.userId,
+      channel: write.channel,
+    }).first();
 
-    let cipher: Uint8Array<ArrayBuffer> | null =
+    let cipher: Uint8Array | null =
       existing?.cipher == null ? null : asBytes(Buffer.from(existing.cipher));
-    let iv: Uint8Array<ArrayBuffer> | null =
+    let iv: Uint8Array | null =
       existing?.iv == null ? null : asBytes(Buffer.from(existing.iv));
-    let tag: Uint8Array<ArrayBuffer> | null =
+    let tag: Uint8Array | null =
       existing?.tag == null ? null : asBytes(Buffer.from(existing.tag));
 
     if (write.clearSecrets) {
@@ -96,13 +96,11 @@ export class PrismaBots extends BotCredentialRepository {
 
     const createConfig =
       write.config === undefined || write.config === null
-        ? Prisma.JsonNull
-        : (write.config as Prisma.InputJsonValue);
+        ? null
+        : toJsonValue(write.config);
 
-    const row = await this.prisma.channelBotCredential.upsert({
-      where: {
-        userId_channel: { userId: write.userId, channel: write.channel },
-      },
+    const row = await this.prisma.orm.ChannelBotCredential.upsert({
+      conflictOn: ['userId', 'channel'],
       create: {
         userId: write.userId,
         channel: write.channel,
@@ -119,10 +117,7 @@ export class PrismaBots extends BotCredentialRepository {
         tag,
         ...(write.config !== undefined
           ? {
-              config:
-                write.config === null
-                  ? Prisma.JsonNull
-                  : (write.config as Prisma.InputJsonValue),
+              config: write.config === null ? null : toJsonValue(write.config),
             }
           : {}),
       },
@@ -131,22 +126,15 @@ export class PrismaBots extends BotCredentialRepository {
   }
 
   async delete(userId: string, channel: string): Promise<boolean> {
-    const result = await this.prisma.channelBotCredential.deleteMany({
-      where: { userId, channel },
-    });
-    return result.count > 0;
+    const count = await this.prisma.orm.ChannelBotCredential.where({
+      userId,
+      channel,
+    }).deleteAndCount();
+    return count > 0;
   }
 }
 
-function toState(row: {
-  id: string;
-  userId: string;
-  channel: string;
-  enabled: boolean;
-  cipher: Uint8Array | null;
-  config: unknown;
-  updatedAt: Date;
-}): ChannelBotState {
+function toState(row: ChannelBotCredential): ChannelBotState {
   return {
     id: row.id,
     userId: row.userId,
@@ -158,13 +146,15 @@ function toState(row: {
   };
 }
 
-function asConfig(value: unknown): Record<string, unknown> | null {
+function asConfig(
+  value: ChannelBotCredential['config'],
+): Record<string, unknown> | null {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     return null;
   }
   return value as Record<string, unknown>;
 }
 
-function asBytes(value: Buffer): Uint8Array<ArrayBuffer> {
+function asBytes(value: Buffer): Uint8Array {
   return Uint8Array.from(value);
 }

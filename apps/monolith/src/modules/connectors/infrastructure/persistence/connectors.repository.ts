@@ -1,7 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
 import {
+  createDomainFailure,
+  DomainFailureException,
+} from '../../../../common/result/index.js';
+import {
+  PrismaService,
+  toJsonValue,
+  toJsonValueOrNull,
+} from '../../../../prisma/index.js';
+import type {
+  ConnectorCredential,
+  ConnectorToolCache,
+  UserConnector,
+} from '../../../../prisma/contract-types.js';
+import {
+  CONNECTOR_STATUSES,
   ConnectorRepository,
   ConnectorSlugConflict,
   type CachedToolRecord,
@@ -16,10 +29,6 @@ import {
   type CredentialWrite,
 } from '../../domain/connector.js';
 
-const credentialPresence = {
-  credential: { select: { connectorId: true } },
-} as const;
-
 @Injectable()
 export class PrismaConnectors extends ConnectorRepository {
   constructor(private readonly prisma: PrismaService) {
@@ -27,34 +36,32 @@ export class PrismaConnectors extends ConnectorRepository {
   }
 
   async list(userId: string, limit: number): Promise<ConnectorRecord[]> {
-    const rows = await this.prisma.userConnector.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' },
-      take: limit,
-      include: credentialPresence,
-    });
+    const rows = await this.connectors()
+      .where({ userId })
+      .orderBy((connector) => connector.createdAt.asc())
+      .limit(limit)
+      .all();
     return rows.map(toRecord);
   }
 
   async listEnabled(userId: string, limit: number): Promise<ConnectorRecord[]> {
-    const rows = await this.prisma.userConnector.findMany({
-      where: { userId, enabled: true },
-      orderBy: { createdAt: 'asc' },
-      take: limit,
-      include: credentialPresence,
-    });
+    const rows = await this.connectors()
+      .where({ userId, enabled: true })
+      .orderBy((connector) => connector.createdAt.asc())
+      .limit(limit)
+      .all();
     return rows.map(toRecord);
   }
 
   async count(userId: string): Promise<number> {
-    return this.prisma.userConnector.count({ where: { userId } });
+    const counted = await this.prisma.orm.UserConnector.where({
+      userId,
+    }).aggregate((agg) => ({ n: agg.count() }));
+    return counted.n;
   }
 
   async findOwned(userId: string, id: string): Promise<ConnectorRecord | null> {
-    const row = await this.prisma.userConnector.findFirst({
-      where: { id, userId },
-      include: credentialPresence,
-    });
+    const row = await this.connectors().where({ id, userId }).first();
     return row == null ? null : toRecord(row);
   }
 
@@ -62,56 +69,48 @@ export class PrismaConnectors extends ConnectorRepository {
     userId: string,
     slug: string,
   ): Promise<ConnectorRecord | null> {
-    const row = await this.prisma.userConnector.findUnique({
-      where: { userId_slug: { userId, slug } },
-      include: credentialPresence,
-    });
+    const row = await this.connectors().where({ userId, slug }).first();
     return row == null ? null : toRecord(row);
   }
 
   async create(input: ConnectorWrite): Promise<ConnectorRecord> {
     try {
-      const row = await this.prisma.userConnector.create({
-        data: {
-          userId: input.userId,
-          slug: input.slug,
-          displayName: input.displayName,
-          transport: input.transport,
-          url: input.url,
-          staticHeaders:
-            input.staticHeaders == null
-              ? Prisma.DbNull
-              : (input.staticHeaders as Prisma.InputJsonValue),
-          authMode: input.authMode,
-          tokenIn: input.tokenIn,
-          tokenName: input.tokenName,
-          toolAllowList:
-            input.toolAllowList == null
-              ? Prisma.DbNull
-              : (input.toolAllowList as unknown as Prisma.InputJsonValue),
-          toolDenyList:
-            input.toolDenyList == null
-              ? Prisma.DbNull
-              : (input.toolDenyList as unknown as Prisma.InputJsonValue),
-          requireConfirm: input.requireConfirm,
-          timeoutMs: input.timeoutMs,
-          oauthAuthorizationUrl: input.oauthAuthorizationUrl,
-          oauthTokenUrl: input.oauthTokenUrl,
-          oauthClientId: input.oauthClientId,
-          oauthScopes: [...input.oauthScopes],
-          oauthResource: input.oauthResource,
-          ...(input.lastStatus !== undefined
-            ? { lastStatus: input.lastStatus }
-            : {}),
-        },
-        include: credentialPresence,
+      const created = await this.prisma.orm.UserConnector.create({
+        userId: input.userId,
+        slug: input.slug,
+        displayName: input.displayName,
+        transport: input.transport,
+        url: input.url,
+        staticHeaders: toJsonValueOrNull(input.staticHeaders),
+        authMode: input.authMode,
+        tokenIn: input.tokenIn,
+        tokenName: input.tokenName,
+        toolAllowList: toJsonValueOrNull(input.toolAllowList),
+        toolDenyList: toJsonValueOrNull(input.toolDenyList),
+        requireConfirm: input.requireConfirm,
+        timeoutMs: input.timeoutMs,
+        oauthAuthorizationUrl: input.oauthAuthorizationUrl,
+        oauthTokenUrl: input.oauthTokenUrl,
+        oauthClientId: input.oauthClientId,
+        oauthScopes: [...input.oauthScopes],
+        oauthResource: input.oauthResource,
+        ...(input.lastStatus !== undefined
+          ? { lastStatus: input.lastStatus }
+          : {}),
       });
+      const row = await this.connectors().where({ id: created.id }).first();
+      if (row == null) {
+        throw new DomainFailureException(
+          createDomainFailure({
+            kind: 'internal',
+            code: 'INTERNAL_ERROR',
+            detail: 'Created connector could not be reloaded',
+          }),
+        );
+      }
       return toRecord(row);
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isUniqueConflict(error)) {
         throw new ConnectorSlugConflict();
       }
       throw error;
@@ -125,58 +124,39 @@ export class PrismaConnectors extends ConnectorRepository {
   ): Promise<ConnectorRecord | null> {
     const existing = await this.findOwned(userId, id);
     if (existing == null) return null;
-    const row = await this.prisma.userConnector.update({
-      where: { id },
-      data: {
-        ...(patch.displayName !== undefined
-          ? { displayName: patch.displayName }
-          : {}),
-        ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-        ...(patch.requireConfirm !== undefined
-          ? { requireConfirm: patch.requireConfirm }
-          : {}),
-        ...(patch.lastStatus !== undefined
-          ? { lastStatus: patch.lastStatus }
-          : {}),
-        ...(patch.lastError !== undefined
-          ? { lastError: patch.lastError }
-          : {}),
-        ...(patch.lastProbedAt !== undefined
-          ? { lastProbedAt: patch.lastProbedAt }
-          : {}),
-        ...(patch.url !== undefined ? { url: patch.url } : {}),
-        ...(patch.transport !== undefined
-          ? { transport: patch.transport }
-          : {}),
-        ...(patch.timeoutMs !== undefined
-          ? { timeoutMs: patch.timeoutMs }
-          : {}),
-        ...(patch.toolAllowList !== undefined
-          ? {
-              toolAllowList:
-                patch.toolAllowList == null
-                  ? Prisma.DbNull
-                  : (patch.toolAllowList as unknown as Prisma.InputJsonValue),
-            }
-          : {}),
-        ...(patch.toolDenyList !== undefined
-          ? {
-              toolDenyList:
-                patch.toolDenyList == null
-                  ? Prisma.DbNull
-                  : (patch.toolDenyList as unknown as Prisma.InputJsonValue),
-            }
-          : {}),
-      },
-      include: credentialPresence,
+    await this.prisma.orm.UserConnector.where({ id }).updateFirst({
+      ...(patch.displayName !== undefined
+        ? { displayName: patch.displayName }
+        : {}),
+      ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+      ...(patch.requireConfirm !== undefined
+        ? { requireConfirm: patch.requireConfirm }
+        : {}),
+      ...(patch.lastStatus !== undefined
+        ? { lastStatus: patch.lastStatus }
+        : {}),
+      ...(patch.lastError !== undefined ? { lastError: patch.lastError } : {}),
+      ...(patch.lastProbedAt !== undefined
+        ? { lastProbedAt: patch.lastProbedAt }
+        : {}),
+      ...(patch.url !== undefined ? { url: patch.url } : {}),
+      ...(patch.transport !== undefined ? { transport: patch.transport } : {}),
+      ...(patch.timeoutMs !== undefined ? { timeoutMs: patch.timeoutMs } : {}),
+      ...(patch.toolAllowList !== undefined
+        ? { toolAllowList: toJsonValueOrNull(patch.toolAllowList) }
+        : {}),
+      ...(patch.toolDenyList !== undefined
+        ? { toolDenyList: toJsonValueOrNull(patch.toolDenyList) }
+        : {}),
     });
-    return toRecord(row);
+    const row = await this.connectors().where({ id, userId }).first();
+    return row == null ? null : toRecord(row);
   }
 
   async delete(userId: string, id: string): Promise<boolean> {
     const existing = await this.findOwned(userId, id);
     if (existing == null) return false;
-    await this.prisma.userConnector.delete({ where: { id } });
+    await this.prisma.orm.UserConnector.where({ id }).deleteAndCount();
     return true;
   }
 
@@ -184,8 +164,8 @@ export class PrismaConnectors extends ConnectorRepository {
     connectorId: string,
     credential: CredentialWrite,
   ): Promise<void> {
-    await this.prisma.connectorCredential.upsert({
-      where: { connectorId },
+    await this.prisma.orm.ConnectorCredential.upsert({
+      conflictOn: ['connectorId'],
       create: {
         connectorId,
         cipher: asBytes(credential.cipher),
@@ -211,9 +191,9 @@ export class PrismaConnectors extends ConnectorRepository {
   }
 
   async readCredential(connectorId: string): Promise<CredentialRecord | null> {
-    const row = await this.prisma.connectorCredential.findUnique({
-      where: { connectorId },
-    });
+    const row = await this.prisma.orm.ConnectorCredential.where({
+      connectorId,
+    }).first();
     if (row == null) return null;
     return {
       cipher: Buffer.from(row.cipher),
@@ -224,7 +204,7 @@ export class PrismaConnectors extends ConnectorRepository {
       refreshIv: row.refreshIv == null ? null : Buffer.from(row.refreshIv),
       refreshTag: row.refreshTag == null ? null : Buffer.from(row.refreshTag),
       expiresAt: row.expiresAt,
-      scopes: row.scopes,
+      scopes: stringList(row.scopes),
     };
   }
 
@@ -232,26 +212,30 @@ export class PrismaConnectors extends ConnectorRepository {
     connectorId: string,
     tools: readonly CachedToolRecord[],
   ): Promise<void> {
-    await this.prisma.$transaction([
-      this.prisma.connectorToolCache.deleteMany({ where: { connectorId } }),
-      this.prisma.connectorToolCache.createMany({
-        data: tools.map((tool) => ({
+    await this.prisma.db.transaction(async (tx) => {
+      await tx.orm.public.ConnectorToolCache.where({
+        connectorId,
+      }).deleteAndCount();
+      if (tools.length === 0) return;
+      await tx.orm.public.ConnectorToolCache.createAll(
+        tools.map((tool) => ({
           connectorId,
           remoteName: tool.remoteName,
           description: tool.description,
-          inputSchema: tool.inputSchema as Prisma.InputJsonValue,
+          inputSchema: toJsonValue(tool.inputSchema),
           hash: tool.hash,
           fetchedAt: tool.fetchedAt,
         })),
-      }),
-    ]);
+      );
+    });
   }
 
   async listTools(connectorId: string): Promise<CachedToolRecord[]> {
-    const rows = await this.prisma.connectorToolCache.findMany({
-      where: { connectorId },
-      orderBy: { remoteName: 'asc' },
-    });
+    const rows = await this.prisma.orm.ConnectorToolCache.where({
+      connectorId,
+    })
+      .orderBy((tool) => tool.remoteName.asc())
+      .all();
     return rows.map((row) => ({
       remoteName: row.remoteName,
       description: row.description,
@@ -260,36 +244,26 @@ export class PrismaConnectors extends ConnectorRepository {
       fetchedAt: row.fetchedAt,
     }));
   }
+
+  private connectors() {
+    return this.prisma.orm.UserConnector.include('credential', (credential) =>
+      credential.select('connectorId'),
+    );
+  }
 }
 
-type ConnectorRow = {
-  id: string;
-  userId: string;
-  slug: string;
-  displayName: string;
-  transport: string;
-  url: string;
-  staticHeaders: Prisma.JsonValue | null;
-  authMode: string;
-  tokenIn: string;
-  tokenName: string;
-  enabled: boolean;
-  toolAllowList: Prisma.JsonValue | null;
-  toolDenyList: Prisma.JsonValue | null;
-  requireConfirm: boolean;
-  timeoutMs: number | null;
-  oauthAuthorizationUrl: string | null;
-  oauthTokenUrl: string | null;
-  oauthClientId: string | null;
-  oauthScopes: string[];
-  oauthResource: string | null;
-  lastStatus: string;
-  lastError: string | null;
-  lastProbedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-  credential: { connectorId: string } | null;
+type ConnectorRow = UserConnector & {
+  credential: Pick<ConnectorCredential, 'connectorId'> | null;
 };
+
+function isUniqueConflict(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return code === '23505' || sqlState === '23505';
+}
 
 function toRecord(row: ConnectorRow): ConnectorRecord {
   return {
@@ -311,7 +285,7 @@ function toRecord(row: ConnectorRow): ConnectorRecord {
     oauthAuthorizationUrl: row.oauthAuthorizationUrl,
     oauthTokenUrl: row.oauthTokenUrl,
     oauthClientId: row.oauthClientId,
-    oauthScopes: row.oauthScopes,
+    oauthScopes: stringList(row.oauthScopes),
     oauthResource: row.oauthResource,
     lastStatus: asStatus(row.lastStatus),
     lastError: row.lastError,
@@ -335,19 +309,16 @@ function asTokenIn(value: string): ConnectorTokenIn {
   return value === 'query' ? 'query' : 'header';
 }
 
+function isConnectorStatus(value: string): value is ConnectorStatus {
+  return (CONNECTOR_STATUSES as readonly string[]).includes(value);
+}
+
 function asStatus(value: string): ConnectorStatus {
-  if (
-    value === 'unreachable' ||
-    value === 'auth_expired' ||
-    value === 'needs_auth'
-  ) {
-    return value;
-  }
-  return 'ready';
+  return isConnectorStatus(value) ? value : 'ready';
 }
 
 function asStringRecord(
-  value: Prisma.JsonValue | null,
+  value: UserConnector['staticHeaders'],
 ): Record<string, string> {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     return {};
@@ -359,10 +330,14 @@ function asStringRecord(
   return out;
 }
 
-function asStringList(value: Prisma.JsonValue | null): string[] | null {
+function asStringList(value: UserConnector['toolAllowList']): string[] | null {
   if (value == null) return null;
   if (!Array.isArray(value)) return null;
   return value.filter((item): item is string => typeof item === 'string');
+}
+
+function stringList(value: UserConnector['oauthScopes']): string[] {
+  return [...value];
 }
 
 function asBytes(value: Buffer): Uint8Array<ArrayBuffer> {
@@ -375,9 +350,15 @@ function asBytesOrNull(
   return value == null ? null : asBytes(value);
 }
 
-function asRecord(value: Prisma.JsonValue): Record<string, unknown> {
+function asRecord(
+  value: ConnectorToolCache['inputSchema'],
+): Record<string, unknown> {
   if (value != null && typeof value === 'object' && !Array.isArray(value)) {
-    return value;
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      out[key] = entry;
+    }
+    return out;
   }
   return {};
 }

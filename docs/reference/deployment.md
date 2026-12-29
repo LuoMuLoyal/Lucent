@@ -306,14 +306,19 @@ ssh -N -L 8428:127.0.0.1:8428 -L 9428:127.0.0.1:9428 \
 
 ## 数据库迁移
 
-`entrypoint.sh` 在容器启动时自动执行 `prisma migrate deploy`,**失败则容器不启动**,
-不会带坏 schema 上线。验证:`curl http://<主站IP>:3000/api/v1/health/deep`。
+`entrypoint.sh` 在容器启动时自动执行 `prisma db migrate`,**失败则容器不启动**,
+不会带坏 schema 上线。**从 Prisma 7 升级的存量库**：首次发布前一次性执行 `pnpm db:adopt`（按 `NODE_ENV` 指向目标库）对齐数组约束并写入 Prisma 8 契约签名，之后正常走 `prisma db migrate`。验证:`curl http://<主站IP>:3000/api/v1/health/deep`。
 
 **迁移的唯一执行者是 `app`。** `worker` 通过 `MIGRATE_SKIP=true` 跳过整个迁移段
 (以及 Mem0 的 database 引导),因为两个 service 共用同一份 `.env` 与镜像,若两边
-都跑 `prisma migrate deploy`,并发迁移会在 Prisma 的 advisory lock 上互相等待,
+都跑 `prisma db migrate`,并发迁移会在 Prisma 的 advisory lock 上互相等待,
 慢的一侧超时后容器退出。`MIGRATE_SKIP` 只认精确的 `true`,其余取值(含空)保持
 既有行为。
+
+**从 Prisma 7 升级的存量数据库**没有 Prisma 8 契约签名，直接启动容器会在
+`prisma db migrate` 上失败。升级前先对每个既有库执行一次
+`pnpm --filter monolith db:adopt`（补齐数组列为 NOT NULL 并写入当前契约签名），再启动新镜像。
+新库无需此步。
 
 发布窗口:单 slot 停机(容器重建期间约 15–45s;就地构建含构建耗时会更长),
 SSE 连接会收到终止事件后关闭,建议低峰发布。

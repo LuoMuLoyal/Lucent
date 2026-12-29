@@ -23,15 +23,16 @@ export class SettingsDispatchPolicyReader extends DispatchPolicyReader {
 
   async forUser(userId: string): Promise<GatePolicy> {
     try {
-      const prefs = await this.prisma.userNotificationSettings.findUnique({
-        where: { userId },
-        select: {
-          isProactiveAssistantEnabled: true,
-          isDndEnabled: true,
-          dndStartMinutes: true,
-          dndEndMinutes: true,
-        },
-      });
+      const prefs = await this.prisma.orm.UserNotificationSettings.where({
+        userId,
+      })
+        .select(
+          'isProactiveAssistantEnabled',
+          'isDndEnabled',
+          'dndStartMinutes',
+          'dndEndMinutes',
+        )
+        .first();
       if (prefs == null) {
         return DEFAULT_GATE_POLICY;
       }

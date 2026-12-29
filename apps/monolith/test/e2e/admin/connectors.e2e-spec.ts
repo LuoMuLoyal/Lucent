@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -35,9 +35,7 @@ describe('Admin connectors and skills API (e2e)', () => {
     await cleanupDatabase(ctx.prisma);
 
     opsAdmin = await createTestUser(ctx.prisma, uniqueEmail('cx-ops'), 'CxOps');
-    await ctx.prisma.adminUser.create({
-      data: { userId: opsAdmin.id, role: AdminRole.ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: opsAdmin.id, role: AdminRole.ADMIN });
     opsToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,
@@ -46,9 +44,7 @@ describe('Admin connectors and skills API (e2e)', () => {
     );
 
     editor = await createTestUser(ctx.prisma, uniqueEmail('cx-ed'), 'CxEd');
-    await ctx.prisma.adminUser.create({
-      data: { userId: editor.id, role: AdminRole.EDITOR },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: editor.id, role: AdminRole.EDITOR });
     editorToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,
@@ -57,8 +53,7 @@ describe('Admin connectors and skills API (e2e)', () => {
     );
 
     owner = await createTestUser(ctx.prisma, uniqueEmail('cx-owner'), 'CxOwner');
-    const connector = await ctx.prisma.userConnector.create({
-      data: {
+    const connector = await ctx.prisma.orm.UserConnector.create({
         userId: owner.id,
         slug: 'demo_mcp',
         displayName: 'Demo MCP',
@@ -67,20 +62,17 @@ describe('Admin connectors and skills API (e2e)', () => {
         authMode: 'none',
         enabled: true,
         lastStatus: 'ready',
-      },
-    });
+      });
     connectorId = connector.id;
 
-    const skill = await ctx.prisma.userSkill.create({
-      data: {
+    const skill = await ctx.prisma.orm.UserSkill.create({
         userId: owner.id,
         slug: 'demo_skill',
         name: 'Demo skill',
         description: 'A short skill',
         body: 'Do useful things.',
         enabled: true,
-      },
-    });
+      });
     skillId = skill.id;
   });
 

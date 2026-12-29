@@ -8,7 +8,10 @@ import request from 'supertest';
 import { AppModule } from '../../../src/app.module.js';
 import { setupApp } from '../../../src/setup-app.js';
 import { PrismaService } from '../../../src/prisma/index.js';
-import { EventKind, MedicineSource } from '#generated/prisma/client.js';
+import {
+  EventKind,
+  MedicineSource,
+} from '../../../src/prisma/contract-types.js';
 import { ConfigKey } from '../../../src/config/env/config-keys.enum.js';
 import {
   bearer,
@@ -146,13 +149,11 @@ describe('Medication Overview API (e2e)', () => {
   it('counts an unresolvable medicine without failing the whole request', async () => {
     // 手动录入 / CN 源可能查不到详情。这类条目必须计入 total 但不进
     // resolvable，而不是让整个端点 500。
-    await prisma.userCurrentMedicine.create({
-      data: {
-        userId: user.id,
-        source: MedicineSource.manual,
-        displayName: 'Manual entry',
-        isCurrent: true,
-      },
+    await prisma.orm.UserCurrentMedicine.create({
+      userId: user.id,
+      source: MedicineSource.manual,
+      displayName: 'Manual entry',
+      isCurrent: true,
     });
 
     const { status, body } = await get();
@@ -174,13 +175,11 @@ describe('Medication Overview API (e2e)', () => {
   it("never exposes another user's medicines", async () => {
     // 身份只来自 token：没有任何参数能让调用方读到别人的集合。
     const other = await createTestUser(prisma, undefined, 'OtherUser');
-    await prisma.userCurrentMedicine.create({
-      data: {
-        userId: other.id,
-        source: MedicineSource.manual,
-        displayName: 'Other user medicine',
-        isCurrent: true,
-      },
+    await prisma.orm.UserCurrentMedicine.create({
+      userId: other.id,
+      source: MedicineSource.manual,
+      displayName: 'Other user medicine',
+      isCurrent: true,
     });
 
     const { status, body } = await get(other.id);
@@ -196,24 +195,21 @@ describe('Medication Overview API (e2e)', () => {
   it('groups medicines by the health event that links them', async () => {
     // 有事件关联的条目按事件分组；这是全景区别于条目列表的关键——
     // 它回答「这几个药是同一个病程开的，还是不同时期自己加的」。
-    const event = await prisma.event.create({
-      data: {
-        userId: user.id,
-        title: 'Flu',
-        kind: EventKind.symptom,
-        startedAt: new Date('2026-10-01'),
-      },
+    const event = await prisma.orm.Event.create({
+      userId: user.id,
+      title: 'Flu',
+      kind: EventKind.symptom,
+      startedAt: new Date('2026-10-01'),
     });
-    const linked = await prisma.userCurrentMedicine.create({
-      data: {
-        userId: user.id,
-        source: MedicineSource.manual,
-        displayName: 'Linked medicine',
-        isCurrent: true,
-      },
+    const linked = await prisma.orm.UserCurrentMedicine.create({
+      userId: user.id,
+      source: MedicineSource.manual,
+      displayName: 'Linked medicine',
+      isCurrent: true,
     });
-    await prisma.eventMedicine.create({
-      data: { eventId: event.id, currentMedicineId: linked.id },
+    await prisma.orm.EventMedicine.create({
+      eventId: event.id,
+      currentMedicineId: linked.id,
     });
 
     const { body } = await get();
@@ -234,10 +230,9 @@ describe('Medication Overview API (e2e)', () => {
   it('ignores medicines that are no longer current', async () => {
     // 软删（isCurrent=false）的药不该出现在全景里——否则「我以前吃过」会被
     // 当成「我现在在吃」。
-    await prisma.userCurrentMedicine.updateMany({
-      where: { userId: user.id },
-      data: { isCurrent: false },
-    });
+    await prisma.orm.UserCurrentMedicine.where({
+      userId: user.id,
+    }).updateAndCount({ isCurrent: false });
 
     const { body } = await get();
 

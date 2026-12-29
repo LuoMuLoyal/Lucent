@@ -6,7 +6,7 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import {
   DEFAULT_USER_TIMEZONE,
   DomainEventPublisher,

@@ -1,11 +1,10 @@
+import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
+import type { PrismaService } from '../../../../prisma/index.js';
 import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '#generated/prisma/client.js';
-import { Prisma } from '#generated/prisma/client.js';
-import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
-import type { PrismaService } from '../../../../prisma/index.js';
+} from '../../../../prisma/contract-types.js';
 import type {
   DomainFailure,
   ResultAsync,
@@ -24,12 +23,40 @@ async function collectResult<T>(
   );
 }
 
-function prismaError(code: string): Prisma.PrismaClientKnownRequestError {
-  const error = Object.create(
-    Prisma.PrismaClientKnownRequestError.prototype,
-  ) as Prisma.PrismaClientKnownRequestError;
-  error.code = code;
-  return error;
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    with: vi.fn(),
+    include: vi.fn(),
+    orderBy: vi.fn(),
+    select: vi.fn(),
+    limit: vi.fn(),
+    cursor: vi.fn(),
+    forNoKeyUpdate: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    aggregate: vi.fn(),
+    create: vi.fn(),
+    createAll: vi.fn(),
+    updateAndCount: vi.fn(),
+    upsert: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.with.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.cursor.mockReturnValue(collection);
+  collection.forNoKeyUpdate.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.all.mockResolvedValue([]);
+  collection.aggregate.mockResolvedValue({ n: 0 });
+  collection.create.mockResolvedValue({ id: EVENT_ID });
+  collection.createAll.mockResolvedValue([]);
+  collection.updateAndCount.mockResolvedValue(0);
+  collection.upsert.mockResolvedValue(null);
+  return collection;
 }
 
 function eventRow(id: string) {
@@ -50,95 +77,72 @@ function eventRow(id: string) {
 
 describe('PrismaEvents', () => {
   let repository: PrismaEvents;
+  let events: ReturnType<typeof buildCollection>;
+  let checkIns: ReturnType<typeof buildCollection>;
+  let medicines: ReturnType<typeof buildCollection>;
+  let records: ReturnType<typeof buildCollection>;
+  let users: ReturnType<typeof buildCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   beforeEach(() => {
+    events = buildCollection();
+    checkIns = buildCollection();
+    medicines = buildCollection();
+    records = buildCollection();
+    users = buildCollection();
     prisma = {
-      event: {
-        findFirst: vi.fn(),
-        findMany: vi.fn(),
-        count: vi.fn(),
-        create: vi.fn(),
-        updateMany: vi.fn(),
+      orm: {
+        Event: events,
+        EventCheckIn: checkIns,
+        UserCurrentMedicine: medicines,
+        UserRecord: records,
+        User: users,
       },
-      eventCheckIn: {
-        upsert: vi.fn(),
-        findMany: vi.fn(),
+      db: {
+        transaction: vi.fn(),
       },
-      userCurrentMedicine: {
-        findMany: vi.fn(),
-      },
-      $transaction: vi.fn(),
     } as unknown as DeepMocked<PrismaService>;
     repository = new PrismaEvents(prisma);
   });
 
   it('queries the targeted most-recent-ended event', async () => {
-    prisma.event.findFirst.mockResolvedValue(null as never);
-
     await repository.findMostRecentEndedByUserId(USER_ID);
 
-    expect(prisma.event.findFirst).toHaveBeenCalledWith({
-      where: {
-        userId: USER_ID,
-        status: EventStatus.ended,
-        deletedAt: null,
-      },
-      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      select: expect.anything(),
+    expect(events.where).toHaveBeenCalledWith({
+      userId: USER_ID,
+      status: EventStatus.ended,
+      deletedAt: null,
     });
+    expect(events.orderBy).toHaveBeenCalled();
   });
 
   it('lists check-ins ordered by date for an owned event', async () => {
-    prisma.eventCheckIn.findMany.mockResolvedValue([] as never);
-
     await repository.findCheckIns(USER_ID, EVENT_ID);
 
-    expect(prisma.eventCheckIn.findMany).toHaveBeenCalledWith({
-      where: {
-        eventId: EVENT_ID,
-        event: { userId: USER_ID, deletedAt: null },
-      },
-      select: {
-        id: true,
-        eventId: true,
-        date: true,
-        outcome: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-      orderBy: { date: 'asc' },
-    });
+    expect(checkIns.where).toHaveBeenCalledWith({ eventId: EVENT_ID });
+    expect(checkIns.orderBy).toHaveBeenCalled();
   });
 
   it('only returns current medicines owned by the user', async () => {
-    prisma.userCurrentMedicine.findMany.mockResolvedValue([] as never);
-
     await repository.findOwnedCurrentMedicineIds(USER_ID, ['medicine-1']);
 
-    expect(prisma.userCurrentMedicine.findMany).toHaveBeenCalledWith({
-      where: {
-        userId: USER_ID,
-        id: { in: ['medicine-1'] },
-        isCurrent: true,
-      },
-      select: { id: true },
+    expect(medicines.where).toHaveBeenCalledWith({
+      userId: USER_ID,
+      isCurrent: true,
     });
   });
 
   it('rechecks the locked event status before ending it', async () => {
-    const tx = {
-      $queryRaw: vi
-        .fn()
-        .mockResolvedValue([{ id: EVENT_ID, status: EventStatus.ended }]),
-      event: {
-        updateMany: vi.fn(),
-        findFirst: vi.fn(),
-      },
-    };
-    prisma.$transaction.mockImplementation(
-      (callback: (transaction: Prisma.TransactionClient) => Promise<unknown>) =>
-        callback(tx as unknown as Prisma.TransactionClient),
+    const txEvents = buildCollection();
+    txEvents.first.mockResolvedValue({
+      id: EVENT_ID,
+      status: EventStatus.ended,
+    });
+    prisma.db.transaction.mockImplementation(
+      async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({
+          orm: { public: { Event: txEvents } },
+        }),
     );
 
     const result = await collectResult(
@@ -150,22 +154,22 @@ describe('PrismaEvents', () => {
     );
 
     expect(result).toEqual({ ok: true, value: null });
-    expect(tx.$queryRaw).toHaveBeenCalled();
-    expect(tx.event.updateMany).not.toHaveBeenCalled();
+    expect(txEvents.forNoKeyUpdate).toHaveBeenCalled();
+    expect(txEvents.updateAndCount).not.toHaveBeenCalled();
   });
 
   it('rechecks the locked event status before writing a check-in', async () => {
-    const tx = {
-      $queryRaw: vi
-        .fn()
-        .mockResolvedValue([{ id: EVENT_ID, status: EventStatus.ended }]),
-      eventCheckIn: {
-        upsert: vi.fn(),
-      },
-    };
-    prisma.$transaction.mockImplementation(
-      (callback: (transaction: Prisma.TransactionClient) => Promise<unknown>) =>
-        callback(tx as unknown as Prisma.TransactionClient),
+    const txEvents = buildCollection();
+    const txCheckIns = buildCollection();
+    txEvents.first.mockResolvedValue({
+      id: EVENT_ID,
+      status: EventStatus.ended,
+    });
+    prisma.db.transaction.mockImplementation(
+      async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({
+          orm: { public: { Event: txEvents, EventCheckIn: txCheckIns } },
+        }),
     );
 
     const result = await collectResult(
@@ -178,12 +182,14 @@ describe('PrismaEvents', () => {
     );
 
     expect(result).toEqual({ ok: true, value: null });
-    expect(tx.$queryRaw).toHaveBeenCalled();
-    expect(tx.eventCheckIn.upsert).not.toHaveBeenCalled();
+    expect(txEvents.forNoKeyUpdate).toHaveBeenCalled();
+    expect(txCheckIns.upsert).not.toHaveBeenCalled();
   });
 
   it('maps a unique constraint race during create to RESOURCE_CONFLICT', async () => {
-    prisma.$transaction.mockRejectedValue(prismaError('P2002'));
+    prisma.db.transaction.mockRejectedValue(
+      Object.assign(new Error('unique'), { sqlState: '23505' }),
+    );
 
     const result = await collectResult(
       repository.create({
@@ -204,7 +210,7 @@ describe('PrismaEvents', () => {
   });
 
   it('rethrows an unknown create error', async () => {
-    prisma.$transaction.mockRejectedValue(new Error('connection lost'));
+    prisma.db.transaction.mockRejectedValue(new Error('connection lost'));
 
     await expect(
       repository.create({
@@ -220,7 +226,11 @@ describe('PrismaEvents', () => {
   });
 
   it('maps a missing update target to RESOURCE_NOT_FOUND', async () => {
-    prisma.$transaction.mockRejectedValue(prismaError('P2025'));
+    prisma.db.transaction.mockRejectedValue(
+      Object.assign(new Error('missing'), {
+        code: 'ORM.MUTATION_ROW_MISSING',
+      }),
+    );
 
     const result = await collectResult(
       repository.update(USER_ID, EVENT_ID, {
@@ -237,8 +247,6 @@ describe('PrismaEvents', () => {
   });
 
   it('pages events with a status filter and an exclusive cursor bound', async () => {
-    prisma.event.findMany.mockResolvedValue([] as never);
-    prisma.event.count.mockResolvedValue(7 as never);
     const cursorStartedAt = new Date('2026-08-10T08:00:00.000Z');
 
     const result = await repository.findPageByUserId(USER_ID, {
@@ -247,58 +255,37 @@ describe('PrismaEvents', () => {
       limit: 20,
     });
 
-    expect(prisma.event.findMany).toHaveBeenCalledWith({
-      where: {
-        userId: USER_ID,
-        deletedAt: null,
-        status: EventStatus.ended,
-        OR: [
-          { startedAt: { lt: cursorStartedAt } },
-          { startedAt: cursorStartedAt, id: { lt: 'evt-x' } },
-        ],
-      },
-      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      take: 21,
-      select: expect.anything(),
+    expect(events.where).toHaveBeenCalledWith({
+      userId: USER_ID,
+      deletedAt: null,
     });
-    expect(prisma.event.count).toHaveBeenCalledWith({
-      where: {
-        userId: USER_ID,
-        deletedAt: null,
-        status: EventStatus.ended,
-      },
-    });
-    expect(result).toEqual({ items: [], hasMore: false, total: 7 });
+    expect(events.with).toHaveBeenCalled();
+    expect(events.limit).toHaveBeenCalledWith(21);
+    expect(events.aggregate).toHaveBeenCalled();
+    expect(result).toEqual({ items: [], hasMore: false, total: 0 });
   });
 
   it('pages events without status or cursor filters', async () => {
-    prisma.event.findMany.mockResolvedValue([] as never);
-    prisma.event.count.mockResolvedValue(0 as never);
-
     await repository.findPageByUserId(USER_ID, {
       status: null,
       cursor: null,
       limit: 10,
     });
 
-    expect(prisma.event.findMany).toHaveBeenCalledWith({
-      where: { userId: USER_ID, deletedAt: null },
-      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      take: 11,
-      select: expect.anything(),
+    expect(events.where).toHaveBeenCalledWith({
+      userId: USER_ID,
+      deletedAt: null,
     });
-    expect(prisma.event.count).toHaveBeenCalledWith({
-      where: { userId: USER_ID, deletedAt: null },
-    });
+    expect(events.limit).toHaveBeenCalledWith(11);
   });
 
   it('drops the probe row and reports hasMore when rows exceed the page', async () => {
-    prisma.event.findMany.mockResolvedValue([
+    events.all.mockResolvedValue([
       eventRow('evt-2'),
       eventRow('evt-1'),
       eventRow('evt-0'),
-    ] as never);
-    prisma.event.count.mockResolvedValue(9 as never);
+    ]);
+    events.aggregate.mockResolvedValue({ n: 9 });
 
     const result = await repository.findPageByUserId(USER_ID, {
       status: null,

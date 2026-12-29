@@ -1,10 +1,20 @@
 export { PrismaModule } from './prisma.module.js';
 export { PrismaService } from './prisma.service.js';
 export {
-  softDeleteExtension,
-  applySoftDeleteExtension,
-} from './prisma.extension.js';
-export type { ExtendedPrismaClient } from './prisma.extension.js';
+  contract,
+  createLucentDb,
+  queryInstalledExtensions,
+  querySelectOne,
+} from './db.js';
+export type { LucentDb } from './db.js';
+export {
+  dateOnlyFromDb,
+  dateOnlyFromDbOrNull,
+  dateOnlyToDb,
+  dateOnlyToDbOrNull,
+} from './date-only.js';
+export type { JsonValue } from './contract-types.js';
+export { toJsonValue, toJsonValueOrNull } from './json-value.js';
 export {
   PostgresExtensionProbeService,
   POSTGRES_EXTENSION_NAMES,

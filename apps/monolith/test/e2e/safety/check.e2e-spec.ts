@@ -1,4 +1,5 @@
 import { Test, type TestingModule } from '@nestjs/testing';
+import { all } from '@prisma/orm-postgres/orm-client';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
@@ -63,7 +64,7 @@ describe('Medicine Risk Check API (e2e)', () => {
     configService = app.get(ConfigService);
 
     await cleanupDatabase(prisma);
-    await prisma.medicineRiskCheckRecord.deleteMany();
+    await prisma.orm.MedicineRiskCheckRecord.where(all()).deleteAndCount();
 
     user = await createTestUser(prisma);
     token = await createAccessToken(
@@ -75,13 +76,13 @@ describe('Medicine Risk Check API (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.medicineRiskCheckRecord.deleteMany();
+    await prisma.orm.MedicineRiskCheckRecord.where(all()).deleteAndCount();
     await cleanupDatabase(prisma);
     await app.close();
   });
 
   beforeEach(async () => {
-    await prisma.medicineRiskCheckRecord.deleteMany();
+    await prisma.orm.MedicineRiskCheckRecord.where(all()).deleteAndCount();
   });
 
   it('rejects unauthenticated GET', async () => {

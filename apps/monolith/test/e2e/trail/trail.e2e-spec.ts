@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -285,9 +285,9 @@ describe('Trails API (e2e)', () => {
       .send({ points })
       .expect(200);
 
-    const stored = await ctx.prisma.trail.findUniqueOrThrow({
-      where: { recordId },
-    });
+    const stored = await ctx.prisma.orm.Trail.where({
+      recordId,
+    }).firstOrThrow();
     expect(stored.pointCount).toBe(2);
   });
 

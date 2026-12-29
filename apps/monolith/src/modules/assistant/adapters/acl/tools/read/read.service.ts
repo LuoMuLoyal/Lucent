@@ -337,10 +337,12 @@ export class AssistantToolReadService {
           return null;
         },
       );
-    const account = await this.prisma.user.findFirstOrThrow({
-      where: { id: context.userId, deletedAt: null },
-      select: { nickname: true },
-    });
+    const account = await this.prisma.orm.User.where({
+      id: context.userId,
+      deletedAt: null,
+    })
+      .select('nickname')
+      .firstOrThrow();
     return buildReadEnvelope({
       toolName: 'get_user_profile',
       query: {

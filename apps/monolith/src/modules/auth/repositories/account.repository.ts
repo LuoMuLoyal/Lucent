@@ -4,7 +4,7 @@
  * Decouples AuthAccountService from direct PrismaService usage.
  */
 import { Injectable } from '@nestjs/common';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../prisma/contract-types.js';
 import { fromPrismaResult } from '../../../common/index.js';
 import { PrismaService } from '../../../prisma/index.js';
 import type {
@@ -27,13 +27,21 @@ export class AuthAccountRepository implements AuthAccountRepositoryPort {
     userId: string,
     deletedAt: Date,
   ): ResultAsync<void, DomainFailure> {
-    return fromPrismaResult(
-      this.prisma.user
-        .update({
-          where: { id: userId },
-          data: { deletedAt, status: UserStatus.deleted },
-        })
-        .then(() => undefined),
-    );
+    return fromPrismaResult(this.writeSoftDelete(userId, deletedAt));
+  }
+
+  private async writeSoftDelete(
+    userId: string,
+    deletedAt: Date,
+  ): Promise<void> {
+    const row = await this.prisma.orm.User.where({ id: userId }).updateFirst({
+      deletedAt,
+      status: UserStatus.deleted,
+    });
+    if (row == null) {
+      throw Object.assign(new Error('User row is missing'), {
+        code: 'ORM.MUTATION_ROW_MISSING' as const,
+      });
+    }
   }
 }

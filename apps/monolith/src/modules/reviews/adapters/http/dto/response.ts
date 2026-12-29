@@ -3,7 +3,7 @@ import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '#generated/prisma/client.js';
+} from '../../../../../prisma/contract-types.js';
 
 /**
  * Event Review read model response schemas.

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/index.js';
+import type { LegalDocument } from '../../../prisma/contract-types.js';
 import { AuditLogService } from '../../audit-log/index.js';
 import type { AuditLogEntry } from '../../audit-log/services/audit-log.service.js';
 import { unwrapResult } from '../../../common/result/index.js';
@@ -13,15 +14,16 @@ export interface LegalDocAdminUpdate {
   isActive?: boolean | undefined;
 }
 
-interface LegalDocAdminRow {
-  docType: string;
-  titleZh: string;
-  titleEn: string;
-  contentZh: string;
-  contentEn: string;
-  isActive: boolean;
-  updatedAt: Date;
-}
+type LegalDocAdminRow = Pick<
+  LegalDocument,
+  | 'docType'
+  | 'titleZh'
+  | 'titleEn'
+  | 'contentZh'
+  | 'contentEn'
+  | 'isActive'
+  | 'updatedAt'
+>;
 
 /**
  * The administration response schema types `updatedAt` as an ISO string, and
@@ -41,18 +43,17 @@ export class LegalAdminService {
   ) {}
 
   async list() {
-    const rows = await this.prisma.legalDocument.findMany({
-      select: {
-        docType: true,
-        titleZh: true,
-        titleEn: true,
-        contentZh: true,
-        contentEn: true,
-        isActive: true,
-        updatedAt: true,
-      },
-      orderBy: { docType: 'asc' },
-    });
+    const rows = await this.prisma.orm.LegalDocument.select(
+      'docType',
+      'titleZh',
+      'titleEn',
+      'contentZh',
+      'contentEn',
+      'isActive',
+      'updatedAt',
+    )
+      .orderBy((row) => row.docType.asc())
+      .all();
     return rows.map(toAdminDocument);
   }
 
@@ -61,32 +62,36 @@ export class LegalAdminService {
     docType: string,
     input: LegalDocAdminUpdate,
   ) {
-    const before = await this.prisma.legalDocument.findUnique({
-      where: { docType },
-      select: {
-        titleZh: true,
-        titleEn: true,
-        isActive: true,
-        updatedAt: true,
-      },
-    });
+    const before = await this.prisma.orm.LegalDocument.where({ docType })
+      .select('titleZh', 'titleEn', 'isActive', 'updatedAt')
+      .first();
     if (before === null) return null;
 
-    const updated = await this.prisma.legalDocument.update({
-      where: { docType },
-      data: Object.fromEntries(
-        Object.entries(input).filter(([, value]) => value !== undefined),
-      ),
-      select: {
-        docType: true,
-        titleZh: true,
-        titleEn: true,
-        contentZh: true,
-        contentEn: true,
-        isActive: true,
-        updatedAt: true,
-      },
-    });
+    const data: {
+      titleZh?: string;
+      titleEn?: string;
+      contentZh?: string;
+      contentEn?: string;
+      isActive?: boolean;
+    } = {};
+    if (input.titleZh !== undefined) data.titleZh = input.titleZh;
+    if (input.titleEn !== undefined) data.titleEn = input.titleEn;
+    if (input.contentZh !== undefined) data.contentZh = input.contentZh;
+    if (input.contentEn !== undefined) data.contentEn = input.contentEn;
+    if (input.isActive !== undefined) data.isActive = input.isActive;
+
+    const updated = await this.prisma.orm.LegalDocument.where({ docType })
+      .select(
+        'docType',
+        'titleZh',
+        'titleEn',
+        'contentZh',
+        'contentEn',
+        'isActive',
+        'updatedAt',
+      )
+      .updateFirst(data);
+    if (updated === null) return null;
 
     const entry: AuditLogEntry = {
       userId: actorUserId,

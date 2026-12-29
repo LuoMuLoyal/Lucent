@@ -6,7 +6,12 @@ import {
   parseDateOnly,
 } from '../../../../common/index.js';
 import { MetricsService } from '../../../../common/metrics/metrics.service.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+} from '../../../../prisma/index.js';
+import type { UserSuggestionMaterialization } from '../../../../prisma/contract-types.js';
 import {
   TODAY_SUGGESTION_MATERIALIZATION_CHANGED,
   type TodaySuggestionMaterializationChangedPayload,
@@ -20,6 +25,7 @@ import type {
   MaterializationStatusView,
   MaterializationVersionInput,
 } from '../../application/ports/materialization.js';
+import { MATERIALIZATION_REASON_CODES } from '../../application/ports/materialization.js';
 
 /**
  * Milliseconds in a second — the stale-age metric is reported in seconds.
@@ -29,6 +35,38 @@ import type {
  * would misreport staleness by three orders of magnitude.
  */
 const MILLISECONDS_PER_SECOND = 1000;
+
+const REASON_CODES = new Set<string>(MATERIALIZATION_REASON_CODES);
+
+function isMaterializationReasonCode(
+  value: string,
+): value is MaterializationReasonCode {
+  return REASON_CODES.has(value);
+}
+
+function reasonCodesFromDb(
+  codes: UserSuggestionMaterialization['reasonCodes'],
+): MaterializationReasonCode[] {
+  return codes.filter(isMaterializationReasonCode);
+}
+
+function toMaterializationRow(
+  row: UserSuggestionMaterialization,
+): MaterializationRow {
+  return {
+    id: row.id,
+    userId: row.userId,
+    localDate: dateOnlyFromDb(row.localDate),
+    sourceVersion: row.sourceVersion,
+    computedVersion: row.computedVersion,
+    status: row.status,
+    reasonCodes: reasonCodesFromDb(row.reasonCodes),
+    lastErrorCode: row.lastErrorCode,
+    queuedAt: row.queuedAt,
+    computedAt: row.computedAt,
+    updatedAt: row.updatedAt,
+  };
+}
 
 @Injectable()
 export class MaterializationStore implements MaterializationStorePort {
@@ -43,11 +81,12 @@ export class MaterializationStore implements MaterializationStorePort {
     localDate: string,
   ): Promise<MaterializationStatusView> {
     const date = parseDateOnly(localDate);
-    const row = (await this.prisma.userSuggestionMaterialization.findUnique({
-      where: { userId_localDate: { userId, localDate: date } },
-    })) as MaterializationRow | null;
+    const found = await this.prisma.orm.UserSuggestionMaterialization.where({
+      userId,
+      localDate: dateOnlyToDb(date),
+    }).first();
 
-    if (!row) {
+    if (found == null) {
       return {
         id: '',
         userId,
@@ -63,6 +102,7 @@ export class MaterializationStore implements MaterializationStorePort {
       };
     }
 
+    const row = toMaterializationRow(found);
     const status = this.toPublicStatus(row);
     if (status === 'stale' && row.computedAt != null) {
       const ageSeconds = Math.max(
@@ -82,42 +122,38 @@ export class MaterializationStore implements MaterializationStorePort {
     input: MarkPendingInput,
   ): Promise<MaterializationStatusView> {
     const localDate = parseDateOnly(input.localDate);
-    const current = (await this.prisma.userSuggestionMaterialization.findUnique(
-      {
-        where: {
-          userId_localDate: { userId: input.userId, localDate },
-        },
-      },
-    )) as MaterializationRow | null;
+    const localDateDb = dateOnlyToDb(localDate);
+    const found = await this.prisma.orm.UserSuggestionMaterialization.where({
+      userId: input.userId,
+      localDate: localDateDb,
+    }).first();
+    const current = found == null ? null : toMaterializationRow(found);
     const queuedAt = new Date();
     const reasonCodes =
       current?.status === 'pending'
         ? this.uniqueReasonCodes([...current.reasonCodes, ...input.reasonCodes])
         : this.uniqueReasonCodes(input.reasonCodes);
 
-    if (!current) {
-      await this.prisma.userSuggestionMaterialization.create({
-        data: {
-          userId: input.userId,
-          localDate,
-          sourceVersion: input.sourceVersion,
-          computedVersion: 0,
-          status: 'pending',
-          reasonCodes,
-          lastErrorCode: null,
-          queuedAt,
-        },
+    if (current == null) {
+      await this.prisma.orm.UserSuggestionMaterialization.create({
+        userId: input.userId,
+        localDate: localDateDb,
+        sourceVersion: input.sourceVersion,
+        computedVersion: 0,
+        status: 'pending',
+        reasonCodes,
+        lastErrorCode: null,
+        queuedAt,
       });
     } else if (input.sourceVersion >= current.sourceVersion) {
-      await this.prisma.userSuggestionMaterialization.update({
-        where: { id: current.id },
-        data: {
-          sourceVersion: input.sourceVersion,
-          status: 'pending',
-          reasonCodes,
-          lastErrorCode: null,
-          queuedAt,
-        },
+      await this.prisma.orm.UserSuggestionMaterialization.where({
+        id: current.id,
+      }).updateFirst({
+        sourceVersion: input.sourceVersion,
+        status: 'pending',
+        reasonCodes,
+        lastErrorCode: null,
+        queuedAt,
       });
     }
 
@@ -127,25 +163,22 @@ export class MaterializationStore implements MaterializationStorePort {
   async markReady(
     input: MaterializationVersionInput,
   ): Promise<MaterializationStatusView> {
-    const result = await this.prisma.userSuggestionMaterialization.updateMany({
-      where: {
-        userId: input.userId,
-        localDate: parseDateOnly(input.localDate),
-        sourceVersion: input.sourceVersion,
-        status: 'pending',
-      },
-      data: {
-        computedVersion: input.sourceVersion,
-        status: 'ready',
-        lastErrorCode: null,
-        computedAt: new Date(),
-      },
+    const count = await this.prisma.orm.UserSuggestionMaterialization.where({
+      userId: input.userId,
+      localDate: dateOnlyToDb(parseDateOnly(input.localDate)),
+      sourceVersion: input.sourceVersion,
+      status: 'pending',
+    }).updateAndCount({
+      computedVersion: input.sourceVersion,
+      status: 'ready',
+      lastErrorCode: null,
+      computedAt: new Date(),
     });
-    if (result.count === 1) {
+    if (count === 1) {
       this.metricsService?.recordSuggestionMaterializationReady();
     }
 
-    if (result.count === 1 && this.publisher != null) {
+    if (count === 1 && this.publisher != null) {
       const reasonCodes = input.reasonCodes ?? [];
       const analysisEligible = reasonCodes.some(
         (reason) => reason === 'dose_log_changed' || reason === 'event_changed',
@@ -177,16 +210,13 @@ export class MaterializationStore implements MaterializationStorePort {
         ? { computedVersion: input.computedVersion }
         : {}),
     };
-    const result = await this.prisma.userSuggestionMaterialization.updateMany({
-      where: {
-        userId: input.userId,
-        localDate: parseDateOnly(input.localDate),
-        sourceVersion: input.sourceVersion,
-        status: 'pending',
-      },
-      data,
-    });
-    if (result.count === 1) {
+    const count = await this.prisma.orm.UserSuggestionMaterialization.where({
+      userId: input.userId,
+      localDate: dateOnlyToDb(parseDateOnly(input.localDate)),
+      sourceVersion: input.sourceVersion,
+      status: 'pending',
+    }).updateAndCount(data);
+    if (count === 1) {
       this.metricsService?.recordSuggestionMaterializationFailed();
     }
 

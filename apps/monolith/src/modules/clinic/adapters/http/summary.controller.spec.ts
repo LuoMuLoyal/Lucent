@@ -4,7 +4,7 @@ import type { FastifyReply } from 'fastify';
 import { ConfigService } from '@nestjs/config';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { I18nService } from 'nestjs-i18n';
-import type { ClinicSummaryShareField } from '#generated/prisma/client.js';
+import type { ClinicSummaryShareField } from '../../../../prisma/contract-types.js';
 import type { ClinicSummaryDto } from '../../application/read_models/clinic-summary-response.js';
 import { CLINIC_SUMMARY_SELECTABLE_FIELDS } from '../../application/use_cases/clinic-summary-request.js';
 import {

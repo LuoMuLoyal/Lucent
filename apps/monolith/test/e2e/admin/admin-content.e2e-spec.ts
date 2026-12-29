@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -40,7 +40,7 @@ describe('Admin content API (e2e)', () => {
   }
 
   async function grant(user: TestUser, role: AdminRole): Promise<string> {
-    await ctx.prisma.adminUser.create({ data: { userId: user.id, role } });
+    await ctx.prisma.orm.AdminUser.create({ userId: user.id, role });
     return adminTokenFor(user);
   }
 
@@ -62,14 +62,12 @@ describe('Admin content API (e2e)', () => {
     );
     outsiderToken = await adminTokenFor(outsider);
 
-    const chunk = await ctx.prisma.medicalQaChunk.create({
-      data: {
+    const chunk = await ctx.prisma.orm.MedicalQaChunk.create({
         qaId: `E2E-${randomUUID()}`,
         question: '高血压怎么预防？',
         answer: '低盐饮食、规律运动、控制体重，并遵医嘱用药。',
         safetyLabel: 'safe',
-      },
-    });
+      });
     chunkId = chunk.id;
   });
 
@@ -150,9 +148,7 @@ describe('Admin content API (e2e)', () => {
         safetyLabel: 'blocked',
       });
 
-      const audit = await ctx.prisma.auditLog.findFirst({
-        where: { action: 'admin.content.qa_chunk.update', resourceId: chunkId },
-      });
+      const audit = await ctx.prisma.orm.AuditLog.where({ action: 'admin.content.qa_chunk.update', resourceId: chunkId }).first();
       expect(audit).not.toBeNull();
       expect(audit?.userId).toBe(editor.id);
     });

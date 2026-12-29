@@ -19,7 +19,7 @@ import {
   UserAllergySeverity,
   UserConditionStatus,
   UserStatus,
-} from '#generated/prisma/client.js';
+} from '../../../src/prisma/contract-types.js';
 
 interface ContextData {
   summary: {
@@ -90,78 +90,72 @@ describe('User Health Context API (e2e)', () => {
 
   it('should return the authenticated user health context aggregate', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        nickname: 'Health User',
-        status: UserStatus.active,
-        emailVerifiedAt: new Date('2026-05-01T00:00:00.000Z'),
-        profile: {
-          create: {
-            birthDate: new Date('1998-03-15T00:00:00.000Z'),
-            sexAtBirth: SexAtBirth.female,
-            heightCm: 168,
-            activityLevel: ActivityLevel.moderatelyActive,
-            locale: 'en-US',
-            timezone: 'Asia/Shanghai',
-            unitSystem: UnitSystem.metric,
-            onboardingCompletedAt: new Date('2026-05-01T08:00:00.000Z'),
-            extras: { preferredReminderHour: 9 },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      nickname: 'Health User',
+      status: UserStatus.active,
+      emailVerifiedAt: new Date('2026-05-01T00:00:00.000Z'),
+      profile: (profile) =>
+        profile.create({
+          birthDate: '1998-03-15',
+          sexAtBirth: SexAtBirth.female,
+          heightCm: 168,
+          activityLevel: ActivityLevel.moderatelyActive,
+          locale: 'en-US',
+          timezone: 'Asia/Shanghai',
+          unitSystem: UnitSystem.metric,
+          onboardingCompletedAt: new Date('2026-05-01T08:00:00.000Z'),
+          extras: { preferredReminderHour: 9 },
+        }),
+      allergies: (allergies) =>
+        allergies.create([
+          {
+            kind: UserAllergyKind.drug,
+            label: 'Penicillin',
+            reaction: 'Rash',
+            severity: UserAllergySeverity.severe,
+            isActive: true,
+            note: 'Avoid completely',
+            extras: { source: 'manual' },
+            recordedAt: new Date('2026-05-20T09:00:00.000Z'),
           },
-        },
-        allergies: {
-          create: [
-            {
-              kind: UserAllergyKind.drug,
-              label: 'Penicillin',
-              reaction: 'Rash',
-              severity: UserAllergySeverity.severe,
-              isActive: true,
-              note: 'Avoid completely',
-              extras: { source: 'manual' },
-              recordedAt: new Date('2026-05-20T09:00:00.000Z'),
-            },
-            {
-              kind: UserAllergyKind.food,
-              label: 'Shrimp',
-              severity: UserAllergySeverity.mild,
-              isActive: false,
-            },
-          ],
-        },
-        conditions: {
-          create: [
-            {
-              label: 'Asthma',
-              status: UserConditionStatus.active,
-              diagnosedAt: new Date('2024-02-01T00:00:00.000Z'),
-              note: 'Triggered during pollen season',
-              extras: { severityBand: 'moderate' },
-            },
-          ],
-        },
-        currentMedicines: {
-          create: [
-            {
-              source: MedicineSource.drugbank,
-              sourceRefId: 'DB01050',
-              displayName: 'Ibuprofen',
-              strengthText: '200 mg',
-              doseText: '1 tablet after meals',
-              route: 'oral',
-              startedAt: new Date('2026-05-01T00:00:00.000Z'),
-              isCurrent: true,
-              note: 'Use only when needed for headaches',
-              sourcePayload: { ingredient: 'ibuprofen' },
-            },
-            {
-              source: MedicineSource.manual,
-              displayName: 'Old medicine',
-              isCurrent: false,
-            },
-          ],
-        },
-      },
+          {
+            kind: UserAllergyKind.food,
+            label: 'Shrimp',
+            severity: UserAllergySeverity.mild,
+            isActive: false,
+          },
+        ]),
+      conditions: (conditions) =>
+        conditions.create([
+          {
+            label: 'Asthma',
+            status: UserConditionStatus.active,
+            diagnosedAt: '2024-02-01',
+            note: 'Triggered during pollen season',
+            extras: { severityBand: 'moderate' },
+          },
+        ]),
+      currentMedicines: (currentMedicines) =>
+        currentMedicines.create([
+          {
+            source: MedicineSource.drugbank,
+            sourceRefId: 'DB01050',
+            displayName: 'Ibuprofen',
+            strengthText: '200 mg',
+            doseText: '1 tablet after meals',
+            route: 'oral',
+            startedAt: '2026-05-01',
+            isCurrent: true,
+            note: 'Use only when needed for headaches',
+            sourcePayload: { ingredient: 'ibuprofen' },
+          },
+          {
+            source: MedicineSource.manual,
+            displayName: 'Old medicine',
+            isCurrent: false,
+          },
+        ]),
     });
 
     const accessToken = await makeToken(
@@ -235,18 +229,15 @@ describe('User Health Context API (e2e)', () => {
 
   it('should update profile fields for the authenticated user', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        profile: {
-          create: {
-            locale: 'en',
-            timezone: 'UTC',
-            unitSystem: UnitSystem.imperial,
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      profile: (profile) =>
+        profile.create({
+          locale: 'en',
+          timezone: 'UTC',
+          unitSystem: UnitSystem.imperial,
+        }),
     });
 
     const accessToken = await makeToken(
@@ -281,9 +272,9 @@ describe('User Health Context API (e2e)', () => {
     expect(data.profile.activityLevel).toBe(ActivityLevel.moderatelyActive);
     expect(data.summary.onboardingCompleted).toBe(true);
 
-    const storedProfile = await ctx.prisma.userProfile.findUniqueOrThrow({
-      where: { userId: user.id },
-    });
+    const storedProfile = await ctx.prisma.orm.UserProfile.where({
+      userId: user.id,
+    }).firstOrThrow();
     expect(storedProfile.locale).toBe('zh-CN');
     expect(storedProfile.timezone).toBeNull();
     expect(storedProfile.unitSystem).toBe(UnitSystem.metric);
@@ -298,11 +289,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should set onboardingCompletedAt when onboarding creates a profile', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -322,27 +311,24 @@ describe('User Health Context API (e2e)', () => {
     expect(data.summary.onboardingCompleted).toBe(true);
     expect(data.profile.onboardingCompletedAt).not.toBeNull();
 
-    const storedProfile = await ctx.prisma.userProfile.findUniqueOrThrow({
-      where: { userId: user.id },
-    });
+    const storedProfile = await ctx.prisma.orm.UserProfile.where({
+      userId: user.id,
+    }).firstOrThrow();
     expect(storedProfile.onboardingCompletedAt).not.toBeNull();
   });
 
   it('should clear profile fields when sending null', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        profile: {
-          create: {
-            birthDate: new Date('1998-03-15T00:00:00.000Z'),
-            sexAtBirth: SexAtBirth.female,
-            heightCm: 168,
-            activityLevel: ActivityLevel.moderatelyActive,
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      profile: (profile) =>
+        profile.create({
+          birthDate: '1998-03-15',
+          sexAtBirth: SexAtBirth.female,
+          heightCm: 168,
+          activityLevel: ActivityLevel.moderatelyActive,
+        }),
     });
 
     const accessToken = await makeToken(
@@ -369,9 +355,9 @@ describe('User Health Context API (e2e)', () => {
     expect(data.profile.heightCm).toBeNull();
     expect(data.profile.activityLevel).toBeNull();
 
-    const storedProfile = await ctx.prisma.userProfile.findUniqueOrThrow({
-      where: { userId: user.id },
-    });
+    const storedProfile = await ctx.prisma.orm.UserProfile.where({
+      userId: user.id,
+    }).firstOrThrow();
     expect(storedProfile.birthDate).toBeNull();
     expect(storedProfile.sexAtBirth).toBeNull();
     expect(storedProfile.heightCm).toBeNull();
@@ -380,11 +366,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should reject invalid birthDate format', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -401,11 +385,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should reject heightCm out of range', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -428,11 +410,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should reject unsupported sexAtBirth enum value', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -451,11 +431,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should create an allergy and return the refreshed aggregate', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -489,32 +467,29 @@ describe('User Health Context API (e2e)', () => {
     expect(firstAllergy.kind).toBe(UserAllergyKind.drug);
     expect(firstAllergy.isActive).toBe(true);
 
-    const stored = await ctx.prisma.userAllergy.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const stored = await ctx.prisma.orm.UserAllergy.where({
+      userId: user.id,
+    }).firstOrThrow();
     expect(stored.label).toBe('Penicillin');
     expect(stored.isActive).toBe(true);
   });
 
   it('should update an allergy', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        allergies: {
-          create: {
-            kind: UserAllergyKind.drug,
-            label: 'Penicillin',
-            severity: UserAllergySeverity.mild,
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      allergies: (allergies) =>
+        allergies.create({
+          kind: UserAllergyKind.drug,
+          label: 'Penicillin',
+          severity: UserAllergySeverity.mild,
+        }),
     });
 
-    const allergy = await ctx.prisma.userAllergy.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const allergy = await ctx.prisma.orm.UserAllergy.where({
+      userId: user.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user.id,
       expectDefined(user.email, 'Expected user email'),
@@ -538,22 +513,19 @@ describe('User Health Context API (e2e)', () => {
 
   it('should soft-delete an allergy', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        allergies: {
-          create: {
-            kind: UserAllergyKind.food,
-            label: 'Shrimp',
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      allergies: (allergies) =>
+        allergies.create({
+          kind: UserAllergyKind.food,
+          label: 'Shrimp',
+        }),
     });
 
-    const allergy = await ctx.prisma.userAllergy.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const allergy = await ctx.prisma.orm.UserAllergy.where({
+      userId: user.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user.id,
       expectDefined(user.email, 'Expected user email'),
@@ -567,35 +539,30 @@ describe('User Health Context API (e2e)', () => {
     const data = expectData(response.body as ContextData);
     expect(data.summary.activeAllergyCount).toBe(0);
 
-    const stored = await ctx.prisma.userAllergy.findUniqueOrThrow({
-      where: { id: allergy.id },
-    });
+    const stored = await ctx.prisma.orm.UserAllergy.where({
+      id: allergy.id,
+    }).firstOrThrow();
     expect(stored.isActive).toBe(false);
   });
 
   it('should return 404 when accessing a foreign allergy', async () => {
     const email1 = uniqueEmail('hc');
-    const user1 = await ctx.prisma.user.create({
-      data: {
-        email: email1,
-        status: UserStatus.active,
-        allergies: {
-          create: { kind: UserAllergyKind.drug, label: 'Penicillin' },
-        },
-      },
+    const user1 = await ctx.prisma.orm.User.create({
+      email: email1,
+      status: UserStatus.active,
+      allergies: (allergies) =>
+        allergies.create({ kind: UserAllergyKind.drug, label: 'Penicillin' }),
     });
 
     const email2 = uniqueEmail('hc');
-    const user2 = await ctx.prisma.user.create({
-      data: {
-        email: email2,
-        status: UserStatus.active,
-      },
+    const user2 = await ctx.prisma.orm.User.create({
+      email: email2,
+      status: UserStatus.active,
     });
 
-    const allergy = await ctx.prisma.userAllergy.findFirstOrThrow({
-      where: { userId: user1.id },
-    });
+    const allergy = await ctx.prisma.orm.UserAllergy.where({
+      userId: user1.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user2.id,
       expectDefined(user2.email, 'Expected user email'),
@@ -612,11 +579,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should create a condition and return the refreshed aggregate', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -648,32 +613,29 @@ describe('User Health Context API (e2e)', () => {
     expect(firstCondition.status).toBe(UserConditionStatus.active);
     expect(firstCondition.diagnosedAt).toBe('2024-02-01');
 
-    const stored = await ctx.prisma.userCondition.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const stored = await ctx.prisma.orm.UserCondition.where({
+      userId: user.id,
+    }).firstOrThrow();
     expect(stored.label).toBe('Asthma');
     expect(stored.status).toBe(UserConditionStatus.active);
   });
 
   it('should update a condition', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        conditions: {
-          create: {
-            label: 'Asthma',
-            status: UserConditionStatus.active,
-            diagnosedAt: new Date('2024-02-01T00:00:00.000Z'),
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      conditions: (conditions) =>
+        conditions.create({
+          label: 'Asthma',
+          status: UserConditionStatus.active,
+          diagnosedAt: '2024-02-01',
+        }),
     });
 
-    const condition = await ctx.prisma.userCondition.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const condition = await ctx.prisma.orm.UserCondition.where({
+      userId: user.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user.id,
       expectDefined(user.email, 'Expected user email'),
@@ -700,22 +662,19 @@ describe('User Health Context API (e2e)', () => {
 
   it('should soft-resolve a condition', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        conditions: {
-          create: {
-            label: 'Asthma',
-            status: UserConditionStatus.active,
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      conditions: (conditions) =>
+        conditions.create({
+          label: 'Asthma',
+          status: UserConditionStatus.active,
+        }),
     });
 
-    const condition = await ctx.prisma.userCondition.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const condition = await ctx.prisma.orm.UserCondition.where({
+      userId: user.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user.id,
       expectDefined(user.email, 'Expected user email'),
@@ -735,36 +694,34 @@ describe('User Health Context API (e2e)', () => {
     expect(resolvedCondition.status).toBe(UserConditionStatus.resolved);
     expect(resolvedCondition.resolvedAt).not.toBeNull();
 
-    const stored = await ctx.prisma.userCondition.findUniqueOrThrow({
-      where: { id: condition.id },
-    });
+    const stored = await ctx.prisma.orm.UserCondition.where({
+      id: condition.id,
+    }).firstOrThrow();
     expect(stored.status).toBe(UserConditionStatus.resolved);
     expect(stored.resolvedAt).not.toBeNull();
   });
 
   it('should return 404 when accessing a foreign condition', async () => {
     const email1 = uniqueEmail('hc');
-    const user1 = await ctx.prisma.user.create({
-      data: {
-        email: email1,
-        status: UserStatus.active,
-        conditions: {
-          create: { label: 'Asthma', status: UserConditionStatus.active },
-        },
-      },
+    const user1 = await ctx.prisma.orm.User.create({
+      email: email1,
+      status: UserStatus.active,
+      conditions: (conditions) =>
+        conditions.create({
+          label: 'Asthma',
+          status: UserConditionStatus.active,
+        }),
     });
 
     const email2 = uniqueEmail('hc');
-    const user2 = await ctx.prisma.user.create({
-      data: {
-        email: email2,
-        status: UserStatus.active,
-      },
+    const user2 = await ctx.prisma.orm.User.create({
+      email: email2,
+      status: UserStatus.active,
     });
 
-    const condition = await ctx.prisma.userCondition.findFirstOrThrow({
-      where: { userId: user1.id },
-    });
+    const condition = await ctx.prisma.orm.UserCondition.where({
+      userId: user1.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user2.id,
       expectDefined(user2.email, 'Expected user email'),
@@ -781,11 +738,9 @@ describe('User Health Context API (e2e)', () => {
 
   it('should create a current medicine and return the refreshed aggregate', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
     });
 
     const accessToken = await makeToken(
@@ -823,23 +778,20 @@ describe('User Health Context API (e2e)', () => {
 
   it('should update a current medicine', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        currentMedicines: {
-          create: {
-            source: MedicineSource.drugbank,
-            sourceRefId: 'DB01050',
-            displayName: 'Ibuprofen',
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      currentMedicines: (currentMedicines) =>
+        currentMedicines.create({
+          source: MedicineSource.drugbank,
+          sourceRefId: 'DB01050',
+          displayName: 'Ibuprofen',
+        }),
     });
 
-    const medicine = await ctx.prisma.userCurrentMedicine.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const medicine = await ctx.prisma.orm.UserCurrentMedicine.where({
+      userId: user.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user.id,
       expectDefined(user.email, 'Expected user email'),
@@ -863,22 +815,19 @@ describe('User Health Context API (e2e)', () => {
 
   it('should soft-delete a current medicine', async () => {
     const email = uniqueEmail('hc');
-    const user = await ctx.prisma.user.create({
-      data: {
-        email,
-        status: UserStatus.active,
-        currentMedicines: {
-          create: {
-            source: MedicineSource.manual,
-            displayName: 'Vitamin D',
-          },
-        },
-      },
+    const user = await ctx.prisma.orm.User.create({
+      email,
+      status: UserStatus.active,
+      currentMedicines: (currentMedicines) =>
+        currentMedicines.create({
+          source: MedicineSource.manual,
+          displayName: 'Vitamin D',
+        }),
     });
 
-    const medicine = await ctx.prisma.userCurrentMedicine.findFirstOrThrow({
-      where: { userId: user.id },
-    });
+    const medicine = await ctx.prisma.orm.UserCurrentMedicine.where({
+      userId: user.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user.id,
       expectDefined(user.email, 'Expected user email'),
@@ -892,39 +841,34 @@ describe('User Health Context API (e2e)', () => {
     const data = expectData(response.body as ContextData);
     expect(data.summary.currentMedicineCount).toBe(0);
 
-    const stored = await ctx.prisma.userCurrentMedicine.findUniqueOrThrow({
-      where: { id: medicine.id },
-    });
+    const stored = await ctx.prisma.orm.UserCurrentMedicine.where({
+      id: medicine.id,
+    }).firstOrThrow();
     expect(stored.isCurrent).toBe(false);
     expect(stored.endedAt).not.toBeNull();
   });
 
   it('should return 404 when accessing a foreign current medicine', async () => {
     const email1 = uniqueEmail('hc');
-    const user1 = await ctx.prisma.user.create({
-      data: {
-        email: email1,
-        status: UserStatus.active,
-        currentMedicines: {
-          create: {
-            source: MedicineSource.manual,
-            displayName: 'Vitamin D',
-          },
-        },
-      },
+    const user1 = await ctx.prisma.orm.User.create({
+      email: email1,
+      status: UserStatus.active,
+      currentMedicines: (currentMedicines) =>
+        currentMedicines.create({
+          source: MedicineSource.manual,
+          displayName: 'Vitamin D',
+        }),
     });
 
     const email2 = uniqueEmail('hc');
-    const user2 = await ctx.prisma.user.create({
-      data: {
-        email: email2,
-        status: UserStatus.active,
-      },
+    const user2 = await ctx.prisma.orm.User.create({
+      email: email2,
+      status: UserStatus.active,
     });
 
-    const medicine = await ctx.prisma.userCurrentMedicine.findFirstOrThrow({
-      where: { userId: user1.id },
-    });
+    const medicine = await ctx.prisma.orm.UserCurrentMedicine.where({
+      userId: user1.id,
+    }).firstOrThrow();
     const accessToken = await makeToken(
       user2.id,
       expectDefined(user2.email, 'Expected user email'),

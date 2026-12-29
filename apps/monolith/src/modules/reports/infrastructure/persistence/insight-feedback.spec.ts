@@ -1,16 +1,24 @@
 import { PrismaReportInsightFeedbackStore } from './insight-feedback.js';
 
 describe('PrismaReportInsightFeedbackStore', () => {
-  const makePrisma = () => ({
-    userReportInsightFeedback: {
-      findMany: vi.fn(),
+  const makePrisma = () => {
+    const collection = {
+      where: vi.fn(),
+      select: vi.fn(),
+      all: vi.fn(),
       upsert: vi.fn(),
-    },
-  });
+    };
+    collection.where.mockReturnValue(collection);
+    collection.select.mockReturnValue(collection);
+    return {
+      orm: { UserReportInsightFeedback: collection },
+      collection,
+    };
+  };
 
   it('lists stored feedback for the user', async () => {
     const prisma = makePrisma();
-    prisma.userReportInsightFeedback.findMany.mockResolvedValue([
+    prisma.collection.all.mockResolvedValue([
       {
         targetType: 'finding',
         targetId: 'hydration_low',
@@ -22,15 +30,13 @@ describe('PrismaReportInsightFeedbackStore', () => {
 
     const rows = await store.listFeedback('u1');
 
-    expect(prisma.userReportInsightFeedback.findMany).toHaveBeenCalledWith({
-      where: { userId: 'u1' },
-      select: {
-        targetType: true,
-        targetId: true,
-        feedback: true,
-        updatedAt: true,
-      },
-    });
+    expect(prisma.collection.where).toHaveBeenCalledWith({ userId: 'u1' });
+    expect(prisma.collection.select).toHaveBeenCalledWith(
+      'targetType',
+      'targetId',
+      'feedback',
+      'updatedAt',
+    );
     expect(rows).toEqual([
       {
         targetType: 'finding',
@@ -43,7 +49,7 @@ describe('PrismaReportInsightFeedbackStore', () => {
 
   it('upserts feedback by user and target', async () => {
     const prisma = makePrisma();
-    prisma.userReportInsightFeedback.upsert.mockResolvedValue({
+    prisma.collection.upsert.mockResolvedValue({
       targetType: 'pattern',
       targetId: 'hydration_trend',
       feedback: 'not_applicable',
@@ -58,14 +64,14 @@ describe('PrismaReportInsightFeedbackStore', () => {
       'not_applicable',
     );
 
-    expect(prisma.userReportInsightFeedback.upsert).toHaveBeenCalledWith({
-      where: {
-        userId_targetType_targetId: {
-          userId: 'u1',
-          targetType: 'pattern',
-          targetId: 'hydration_trend',
-        },
-      },
+    expect(prisma.collection.select).toHaveBeenCalledWith(
+      'targetType',
+      'targetId',
+      'feedback',
+      'updatedAt',
+    );
+    expect(prisma.collection.upsert).toHaveBeenCalledWith({
+      conflictOn: ['userId', 'targetType', 'targetId'],
       create: {
         userId: 'u1',
         targetType: 'pattern',
@@ -73,12 +79,6 @@ describe('PrismaReportInsightFeedbackStore', () => {
         feedback: 'not_applicable',
       },
       update: { feedback: 'not_applicable' },
-      select: {
-        targetType: true,
-        targetId: true,
-        feedback: true,
-        updatedAt: true,
-      },
     });
     expect(row.feedback).toBe('not_applicable');
   });

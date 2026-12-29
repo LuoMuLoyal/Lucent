@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -26,9 +26,7 @@ describe('Admin notifications API (e2e)', () => {
     await cleanupDatabase(ctx.prisma);
 
     opsAdmin = await createTestUser(ctx.prisma, uniqueEmail('notify-ops'), 'Ops');
-    await ctx.prisma.adminUser.create({
-      data: { userId: opsAdmin.id, role: AdminRole.ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: opsAdmin.id, role: AdminRole.ADMIN });
     opsToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,
@@ -36,9 +34,7 @@ describe('Admin notifications API (e2e)', () => {
       opsAdmin.email,
     );
     const editor = await createTestUser(ctx.prisma, uniqueEmail('notify-editor'), 'Editor');
-    await ctx.prisma.adminUser.create({
-      data: { userId: editor.id, role: AdminRole.EDITOR },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: editor.id, role: AdminRole.EDITOR });
     editorToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,
@@ -86,28 +82,24 @@ describe('Admin notifications API (e2e)', () => {
         push: 'skipped',
       }),
     ]);
-    const notification = await ctx.prisma.userNotification.findUnique({
-      where: { id: response.body.results[0].notificationId as string },
-    });
+    const notification = await ctx.prisma.orm.UserNotification.where({ id: response.body.results[0].notificationId as string }).first();
     expect(notification).toMatchObject({
       userId: recipient.id,
       type: 'system_announcement',
       title: 'Maintenance window',
     });
-    const audit = await ctx.prisma.auditLog.findFirst({
-      where: { action: 'admin.notifications.send', userId: opsAdmin.id },
-    });
+    const audit = await ctx.prisma.orm.AuditLog.where({ action: 'admin.notifications.send', userId: opsAdmin.id }).first();
     expect(audit?.resourceType).toBe('notification');
   });
 
   it('returns 404 when any recipient is unknown and writes nothing', async () => {
-    const before = await ctx.prisma.userNotification.count();
+    const before = await ctx.prisma.orm.UserNotification.aggregate((agg) => ({ n: agg.count() })).then((result) => result.n);
     await request(app.getHttpServer())
       .post(SEND_PATH)
       .set('Authorization', bearer(opsToken))
       .send(body([recipient.id, '00000000-0000-4000-8000-000000000000']))
       .expect(404);
-    expect(await ctx.prisma.userNotification.count()).toBe(before);
+    expect(await ctx.prisma.orm.UserNotification.aggregate((agg) => ({ n: agg.count() })).then((result) => result.n)).toBe(before);
   });
 
   it('rejects a batch larger than 100 recipients', async () => {
@@ -122,7 +114,7 @@ describe('Admin notifications API (e2e)', () => {
   });
 
   it('records push deliveries for a batch and allows retrying a failed one', async () => {
-    const pushed = await ctx.prisma.userNotification.count();
+    const pushed = await ctx.prisma.orm.UserNotification.aggregate((agg) => ({ n: agg.count() })).then((result) => result.n);
 
     const response = await request(app.getHttpServer())
       .post(SEND_PATH)
@@ -138,13 +130,10 @@ describe('Admin notifications API (e2e)', () => {
       response.body.results[0].push,
     );
     expect(
-      await ctx.prisma.userNotification.count(),
+      await ctx.prisma.orm.UserNotification.aggregate((agg) => ({ n: agg.count() })).then((result) => result.n),
     ).toBeGreaterThanOrEqual(pushed + 1);
 
-    const delivery = await ctx.prisma.adminPushDelivery.findFirst({
-      where: { userId: recipient.id, status: 'failed' },
-      orderBy: { createdAt: 'desc' },
-    });
+    const delivery = await ctx.prisma.orm.AdminPushDelivery.where({ userId: recipient.id, status: 'failed' }).first();
     if (delivery != null) {
       const listed = await request(app.getHttpServer())
         .get('/api/v1/admin/notifications/push-deliveries?status=failed')
@@ -156,7 +145,7 @@ describe('Admin notifications API (e2e)', () => {
         ),
       ).toBe(true);
 
-      const before = await ctx.prisma.userNotification.count();
+      const before = await ctx.prisma.orm.UserNotification.aggregate((agg) => ({ n: agg.count() })).then((result) => result.n);
       const retried = await request(app.getHttpServer())
         .post(`/api/v1/admin/notifications/push-deliveries/${delivery.id}/retry`)
         .set('Authorization', bearer(opsToken))
@@ -165,7 +154,7 @@ describe('Admin notifications API (e2e)', () => {
         id: delivery.id,
         attempts: delivery.attempts + 1,
       });
-      expect(await ctx.prisma.userNotification.count()).toBe(before);
+      expect(await ctx.prisma.orm.UserNotification.aggregate((agg) => ({ n: agg.count() })).then((result) => result.n)).toBe(before);
     }
   });
 
@@ -178,9 +167,7 @@ describe('Admin notifications API (e2e)', () => {
       .set('Authorization', bearer(editorToken))
       .expect(403);
 
-    const sent = await ctx.prisma.adminPushDelivery.findFirst({
-      where: { status: { not: 'failed' } },
-    });
+    const sent = await ctx.prisma.orm.AdminPushDelivery.where((row) => row.status.neq('failed')).first();
     if (sent != null) {
       await request(app.getHttpServer())
         .post(`/api/v1/admin/notifications/push-deliveries/${sent.id}/retry`)

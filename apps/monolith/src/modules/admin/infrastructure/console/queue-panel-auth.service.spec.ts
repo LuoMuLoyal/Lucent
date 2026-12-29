@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../../prisma/contract-types.js';
 import type { AdminAccessService } from '../../infrastructure/persistence/access.service.js';
 import { QueuePanelAuthService } from './queue-panel-auth.service.js';
 

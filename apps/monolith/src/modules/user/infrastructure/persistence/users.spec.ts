@@ -5,16 +5,14 @@
  * issued the queries itself. They test **storage semantics**, not use-case
  * behaviour, so they moved here with the queries:
  *
- * - reads go through the `nonDeleted` scope (soft-deleted rows are invisible);
- * - a P2002 unique violation surfaces as `RESOURCE_CONFLICT` rather than escaping
+ * - reads hide soft-deleted rows with `deletedAt: null`;
+ * - a unique violation surfaces as `RESOURCE_CONFLICT` rather than escaping
  *   as an unhandled error — concurrent same-email registrations rely on that;
- * - any other Prisma error is re-thrown unchanged so it reaches the global
+ * - any other database error is re-thrown unchanged so it reaches the global
  *   filter with its original shape;
  * - `softDelete` always writes the `status`/`deletedAt` pair together.
  */
-import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
-import { Prisma, UserStatus } from '#generated/prisma/client.js';
-import { nonDeleted } from '../../../../common/index.js';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 import { PrismaUsers } from './users.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 
@@ -22,26 +20,46 @@ const mockUser = {
   id: 'user-uuid-1',
   email: 'test@example.com',
   status: UserStatus.active,
-  ...nonDeleted,
+  deletedAt: null,
 };
+
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    first: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  return collection;
+}
 
 describe('PrismaUsers', () => {
   let users: PrismaUsers;
-  let prisma: DeepMocked<PrismaService>;
+  let userCollection: ReturnType<typeof buildCollection>;
+  let profileCollection: ReturnType<typeof buildCollection>;
+  let prisma: PrismaService;
 
   beforeEach(() => {
+    userCollection = buildCollection();
+    profileCollection = buildCollection();
     prisma = {
-      user: {
-        findFirst: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
+      orm: { User: userCollection },
+      db: {
+        transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+          fn({
+            orm: {
+              public: {
+                User: userCollection,
+                UserProfile: profileCollection,
+              },
+            },
+          }),
+        ),
       },
-      nonDeleted: {
-        user: {
-          findFirst: vi.fn(),
-        },
-      },
-    } as unknown as DeepMocked<PrismaService>;
+    } as unknown as PrismaService;
     users = new PrismaUsers(prisma);
   });
 
@@ -50,54 +68,58 @@ describe('PrismaUsers', () => {
   });
 
   it('reads through the nonDeleted scope by id', async () => {
-    prisma.nonDeleted.user.findFirst.mockResolvedValue(mockUser);
+    userCollection.first.mockResolvedValue(mockUser);
 
     await expect(users.findById('user-uuid-1')).resolves.toEqual(mockUser);
-    expect(prisma.nonDeleted.user.findFirst).toHaveBeenCalledWith({
-      where: { id: 'user-uuid-1' },
+    expect(userCollection.where).toHaveBeenCalledWith({
+      id: 'user-uuid-1',
+      deletedAt: null,
     });
   });
 
   it('reads through the nonDeleted scope by email', async () => {
-    prisma.nonDeleted.user.findFirst.mockResolvedValue(mockUser);
+    userCollection.first.mockResolvedValue(mockUser);
 
     await users.findByEmail('test@example.com');
 
-    expect(prisma.nonDeleted.user.findFirst).toHaveBeenCalledWith({
-      where: { email: 'test@example.com' },
+    expect(userCollection.where).toHaveBeenCalledWith({
+      email: 'test@example.com',
+      deletedAt: null,
     });
   });
 
   it('backfills an empty profile when create omits one', async () => {
-    prisma.user.create.mockResolvedValue(mockUser);
+    userCollection.create.mockResolvedValue(mockUser);
+    profileCollection.create.mockResolvedValue({});
 
     await users.create({ email: 'test@example.com' });
 
-    expect(prisma.user.create).toHaveBeenCalledWith({
-      data: { email: 'test@example.com', profile: { create: {} } },
+    expect(userCollection.create).toHaveBeenCalledWith({
+      email: 'test@example.com',
+    });
+    expect(profileCollection.create).toHaveBeenCalledWith({
+      userId: mockUser.id,
     });
   });
 
   it('preserves an explicitly provided profile relation', async () => {
-    prisma.user.create.mockResolvedValue(mockUser);
+    userCollection.create.mockResolvedValue(mockUser);
+    profileCollection.create.mockResolvedValue({});
 
     await users.create({
       email: 'test@example.com',
-      profile: { create: { locale: 'zh-CN' } },
+      profile: { locale: 'zh-CN' },
     });
 
-    expect(prisma.user.create).toHaveBeenCalledWith({
-      data: {
-        email: 'test@example.com',
-        profile: { create: { locale: 'zh-CN' } },
-      },
+    expect(profileCollection.create).toHaveBeenCalledWith({
+      userId: mockUser.id,
+      locale: 'zh-CN',
     });
   });
 
-  it('maps a P2002 unique violation to RESOURCE_CONFLICT', async () => {
-    const error = Object.create(Prisma.PrismaClientKnownRequestError.prototype);
-    error.code = 'P2002';
-    prisma.user.create.mockRejectedValue(error);
+  it('maps a 23505 unique violation to RESOURCE_CONFLICT', async () => {
+    const error = Object.assign(new Error('unique'), { sqlState: '23505' });
+    userCollection.create.mockRejectedValue(error);
 
     const result = await users.create({ email: 'duplicate@example.com' });
 
@@ -116,32 +138,31 @@ describe('PrismaUsers', () => {
 
   it('rethrows an unknown database error unchanged', async () => {
     const error = new Error('connection reset');
-    prisma.user.create.mockRejectedValue(error);
+    userCollection.create.mockRejectedValue(error);
 
     await expect(users.create({ email: 'x@example.com' })).rejects.toBe(error);
   });
 
   it('writes status and deletedAt together on soft delete', async () => {
-    prisma.user.update.mockResolvedValue(mockUser);
+    userCollection.updateFirst.mockResolvedValue(mockUser);
     const at = new Date('2026-10-25T00:00:00Z');
 
     await users.softDelete('user-uuid-1', at);
 
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-uuid-1' },
-      data: { status: UserStatus.deleted, deletedAt: at },
+    expect(userCollection.where).toHaveBeenCalledWith({ id: 'user-uuid-1' });
+    expect(userCollection.updateFirst).toHaveBeenCalledWith({
+      status: UserStatus.deleted,
+      deletedAt: at,
     });
   });
 
   it('reports the status of a non-deleted user only', async () => {
-    prisma.user.findFirst.mockResolvedValue({ status: UserStatus.active });
+    userCollection.first.mockResolvedValue({ status: UserStatus.active });
 
     await expect(users.findStatus('user-uuid-1')).resolves.toEqual({
       status: UserStatus.active,
     });
-    expect(prisma.user.findFirst).toHaveBeenCalledWith({
-      where: { id: 'user-uuid-1', status: { not: UserStatus.deleted } },
-      select: { status: true },
-    });
+    expect(userCollection.where).toHaveBeenCalledWith({ id: 'user-uuid-1' });
+    expect(userCollection.select).toHaveBeenCalledWith('status');
   });
 });

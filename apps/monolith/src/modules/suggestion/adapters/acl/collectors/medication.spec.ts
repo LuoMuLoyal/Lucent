@@ -1,6 +1,6 @@
 import type { DeepMocked } from '../../../../../common/types/deep-mocked.js';
 import { okAsync } from '../../../../../common/result/index.js';
-import { DoseLogStatus } from '#generated/prisma/client.js';
+import { DoseLogStatus } from '../../../../../prisma/contract-types.js';
 import type { DoseLogEntryReaderPort } from '../../../../dose/index.js';
 import type { ReminderEntryReaderPort } from '../../../../reminder/index.js';
 import type {

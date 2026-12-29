@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -33,9 +33,7 @@ describe('Admin dependencies API (e2e)', () => {
     await cleanupDatabase(ctx.prisma);
 
     opsAdmin = await createTestUser(ctx.prisma, uniqueEmail('deps'), 'DepsOps');
-    await ctx.prisma.adminUser.create({
-      data: { userId: opsAdmin.id, role: AdminRole.ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: opsAdmin.id, role: AdminRole.ADMIN });
     opsToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,
@@ -44,9 +42,7 @@ describe('Admin dependencies API (e2e)', () => {
     );
 
     editor = await createTestUser(ctx.prisma, uniqueEmail('deps-ed'), 'DepsEd');
-    await ctx.prisma.adminUser.create({
-      data: { userId: editor.id, role: AdminRole.EDITOR },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: editor.id, role: AdminRole.EDITOR });
     editorToken = await createAccessToken(
       ctx.jwtService,
       ctx.configService,

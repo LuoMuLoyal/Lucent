@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { or } from '@prisma/orm-postgres/orm-client';
+import { PrismaService } from '../../../../prisma/index.js';
 import type {
   DrugbankDrug,
   DrugbankDrugTarget,
   DrugbankStructure,
   DrugbankTarget,
-} from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
+} from '../../../../prisma/contract-types.js';
 import {
   composeSubtitle,
   detectMatchedBy,
@@ -34,6 +34,12 @@ type DrugbankDrugTargetWithTarget = DrugbankDrugTarget & {
   target: DrugbankTarget;
 };
 
+function hasLoadedTarget<TTarget>(
+  target: TTarget | null | undefined,
+): target is TTarget {
+  return target != null;
+}
+
 /**
  * `drugbank_drug_targets.relation_kind` doubles as provenance: the CSV import
  * writes its dataset name (`all`, `pharmacologically_active`), while the XML
@@ -53,58 +59,54 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
   async search(
     criteria: MedicineSearchCriteria,
   ): Promise<MedicineSearchResultLike> {
-    const where = this.buildWhere(criteria.q);
+    const drugs = this.searchQuery(criteria.q);
     const skip = (criteria.page - 1) * criteria.pageSize;
 
-    const [rows, total] = await Promise.all([
-      this.prisma.drugbankDrug.findMany({
-        where,
-        orderBy: [{ name: 'asc' }],
-        skip,
-        take: criteria.pageSize,
+    const [rows, counted] = await Promise.all([
+      drugs
         // `groups` and `synonyms` moved from JsonB columns to relation tables, so
         // a search result now needs them selected explicitly.
-        include: {
-          groupRows: { select: { groupName: true } },
-          synonymRows: { select: { synonym: true } },
-        },
-      }),
-      this.prisma.drugbankDrug.count({ where }),
+        .include('groupRows', (groups) => groups.select('groupName'))
+        .include('synonymRows', (synonyms) => synonyms.select('synonym'))
+        .orderBy((row) => row.name.asc())
+        .offset(skip)
+        .limit(criteria.pageSize)
+        .all(),
+      drugs.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
     return {
       items: rows.map((row) => this.toSearchItem(row, criteria.q)),
-      pagination: toPagination(criteria.page, criteria.pageSize, total),
+      pagination: toPagination(criteria.page, criteria.pageSize, counted.n),
     };
   }
 
   async getDetail(id: string): Promise<MedicineDetailView | null> {
-    const row = await this.prisma.drugbankDrug.findUnique({
-      where: { drugbankId: id },
-      include: {
-        targetRelations: {
-          include: { target: true },
-          orderBy: { createdAt: 'asc' },
-        },
-        structure: true,
-        // Promoted to relation tables: these used to be JsonB columns on the
-        // drug row. `take` caps the interaction list because a well-studied drug
-        // can carry hundreds of partners and the detail page shows a summary,
-        // not the whole graph (that is the ego-graph endpoint's job).
-        groupRows: true,
-        synonymRows: { select: { synonym: true }, orderBy: { synonym: 'asc' } },
-        externalIdentifierRows: { orderBy: { resource: 'asc' } },
-        interactions: {
-          select: {
-            interactsWithId: true,
-            interactsWithName: true,
-            description: true,
-          },
-          orderBy: { interactsWithId: 'asc' },
-          take: 200,
-        },
-      },
-    });
+    const row = await this.prisma.orm.DrugbankDrug.where({ drugbankId: id })
+      .include('targetRelations', (relations) =>
+        relations
+          .include('target')
+          .orderBy((relation) => relation.createdAt.asc()),
+      )
+      .include('structure')
+      // Promoted to relation tables: these used to be JsonB columns on the
+      // drug row. `limit` caps the interaction list because a well-studied drug
+      // can carry hundreds of partners and the detail page shows a summary,
+      // not the whole graph (that is the ego-graph endpoint's job).
+      .include('groupRows')
+      .include('synonymRows', (synonyms) =>
+        synonyms.select('synonym').orderBy((synonym) => synonym.synonym.asc()),
+      )
+      .include('externalIdentifierRows', (identifiers) =>
+        identifiers.orderBy((identifier) => identifier.resource.asc()),
+      )
+      .include('interactions', (interactions) =>
+        interactions
+          .select('interactsWithId', 'interactsWithName', 'description')
+          .orderBy((interaction) => interaction.interactsWithId.asc())
+          .limit(200),
+      )
+      .first();
 
     if (!row) {
       return null;
@@ -112,7 +114,10 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
 
     const sequenceSummary = await this.countSequences(
       row.drugbankId,
-      row.targetRelations,
+      row.targetRelations.filter(
+        (relation): relation is DrugbankDrugTargetWithTarget =>
+          hasLoadedTarget(relation.target),
+      ),
     );
 
     const detail: DrugbankMedicineDetail = {
@@ -131,25 +136,34 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
       routeOfElimination: row.routeOfElimination,
       volumeOfDistribution: row.volumeOfDistribution,
       clearance: row.clearance,
-      groups: row.groupRows.map((g) => g.groupName),
+      groups: row.groupRows.map((group) => group.groupName),
       categories: toStringList(row.categories),
       atcCodes: toStringList(row.atcCodes),
-      synonyms: row.synonymRows.map((s) => s.synonym),
+      synonyms: row.synonymRows.map((synonym) => synonym.synonym),
       foodInteractions: toStringList(row.foodInteractions),
       drugInteractions: row.interactions
         // The API contract requires a description; a row without one carries no
         // explanation and is dropped rather than emitted as an empty string.
         .filter(
-          (i): i is typeof i & { description: string } => i.description != null,
+          (
+            interaction,
+          ): interaction is typeof interaction & {
+            description: string;
+          } => interaction.description != null,
         )
-        .map((i) => ({
-          drugbankId: i.interactsWithId,
-          description: i.description,
+        .map((interaction) => ({
+          drugbankId: interaction.interactsWithId,
+          description: interaction.description,
         })),
-      targets: this.toTargets(row.targetRelations),
-      externalIdentifiers: row.externalIdentifierRows.map((e) => ({
-        resource: e.resource,
-        identifier: e.identifier,
+      targets: this.toTargets(
+        row.targetRelations.filter(
+          (relation): relation is DrugbankDrugTargetWithTarget =>
+            hasLoadedTarget(relation.target),
+        ),
+      ),
+      externalIdentifiers: row.externalIdentifierRows.map((identifier) => ({
+        resource: identifier.resource,
+        identifier: identifier.identifier,
       })),
       externalLinks: toDrugbankExternalLinks(row.externalLinks),
       sequenceSummary,
@@ -174,33 +188,41 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
    * of protein each), which has no business riding along with every page load.
    */
   async getSequences(id: string): Promise<MedicineSequenceView | null> {
-    const row = await this.prisma.drugbankDrug.findUnique({
-      where: { drugbankId: id },
-      select: {
-        drugbankId: true,
-        targetRelations: {
-          select: { target: { select: { uniprotId: true } } },
-        },
-      },
-    });
+    const row = await this.prisma.orm.DrugbankDrug.where({ drugbankId: id })
+      .select('drugbankId')
+      .include('targetRelations', (relations) =>
+        relations.include('target', (target) => target.select('uniprotId')),
+      )
+      .first();
 
     if (!row) {
       return null;
     }
 
-    const uniprotIds = this.resolveTargetUniprotIds(row.targetRelations);
+    const uniprotIds = this.resolveTargetUniprotIds(
+      row.targetRelations.filter(
+        (
+          relation,
+        ): relation is typeof relation & {
+          target: { uniprotId: string | null };
+        } => hasLoadedTarget(relation.target),
+      ),
+    );
 
     const [drugRows, targetRows] = await Promise.all([
-      this.prisma.drugbankDrugSequence.findMany({
-        where: { drugbankId: id },
-        orderBy: { description: 'asc' },
-      }),
+      this.prisma.orm.DrugbankDrugSequence.where({ drugbankId: id })
+        .orderBy((sequence) => sequence.description.asc())
+        .all(),
       uniprotIds.length === 0
         ? Promise.resolve([])
-        : this.prisma.drugbankTargetSequence.findMany({
-            where: { uniprotId: { in: uniprotIds } },
-            orderBy: [{ uniprotId: 'asc' }, { sourceDataset: 'asc' }],
-          }),
+        : this.prisma.orm.DrugbankTargetSequence.where((sequence) =>
+            sequence.uniprotId.in(uniprotIds),
+          )
+            .orderBy([
+              (sequence) => sequence.uniprotId.asc(),
+              (sequence) => sequence.sourceDataset.asc(),
+            ])
+            .all(),
     ]);
 
     return {
@@ -282,19 +304,24 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
     const uniprotIds = this.resolveTargetUniprotIds(targetRelations);
 
     const [drugChainCount, targetSequenceCount] = await Promise.all([
-      this.prisma.drugbankDrugSequence.count({ where: { drugbankId } }),
+      this.prisma.orm.DrugbankDrugSequence.where({ drugbankId }).aggregate(
+        (agg) => ({ n: agg.count() }),
+      ),
       uniprotIds.length === 0
-        ? Promise.resolve(0)
-        : this.prisma.drugbankTargetSequence.count({
-            where: { uniprotId: { in: uniprotIds } },
-          }),
+        ? Promise.resolve({ n: 0 })
+        : this.prisma.orm.DrugbankTargetSequence.where((sequence) =>
+            sequence.uniprotId.in(uniprotIds),
+          ).aggregate((agg) => ({ n: agg.count() })),
     ]);
 
-    if (drugChainCount === 0 && targetSequenceCount === 0) {
+    if (drugChainCount.n === 0 && targetSequenceCount.n === 0) {
       return null;
     }
 
-    return { drugChainCount, targetSequenceCount };
+    return {
+      drugChainCount: drugChainCount.n,
+      targetSequenceCount: targetSequenceCount.n,
+    };
   }
 
   /**
@@ -316,12 +343,12 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
   }
 
   /**
-   * Builds the search WHERE clause for DrugBank drugs.
+   * Builds the search query for DrugBank drugs.
    *
    * `searchText` is the primary discovery field — a pre-built text blob (see
    * import script `drugbank_drugs.py`) that already carries the drug name,
    * CAS number, UNII, secondary IDs, groups, and the first 20 synonyms, so a
-   * single `contains` over it covers almost every query. The business fields
+   * single `ilike` over it covers almost every query. The business fields
    * (`name` / `casNumber` / `unii`) are kept as a nested fallback OR for rows
    * whose `searchText` is empty (import gaps), not as a parallel matching
    * path.
@@ -330,23 +357,22 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
    * is an internal index, and its content is already decomposed into the
    * business fields the client actually highlights.
    */
-  private buildWhere(q: string): Prisma.DrugbankDrugWhereInput {
+  private searchQuery(q: string) {
     if (!q) {
-      return {};
+      return this.prisma.orm.DrugbankDrug;
     }
 
-    return {
-      OR: [
-        { searchText: { contains: q, mode: 'insensitive' } },
-        {
-          OR: [
-            { name: { contains: q, mode: 'insensitive' } },
-            { casNumber: { contains: q, mode: 'insensitive' } },
-            { unii: { contains: q, mode: 'insensitive' } },
-          ],
-        },
-      ],
-    };
+    const pattern = `%${q}%`;
+    return this.prisma.orm.DrugbankDrug.where((row) =>
+      or(
+        row.searchText.ilike(pattern),
+        or(
+          row.name.ilike(pattern),
+          row.casNumber.ilike(pattern),
+          row.unii.ilike(pattern),
+        ),
+      ),
+    );
   }
 
   private toSearchItem(
@@ -358,14 +384,14 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
   ) {
     const tags = uniqueNonEmptyStrings(
       [
-        ...row.groupRows.map((g) => g.groupName),
+        ...row.groupRows.map((group) => group.groupName),
         ...toStringList(row.categories),
         ...toStringList(row.atcCodes),
       ],
       4,
     );
 
-    const synonymList = row.synonymRows.map((s) => s.synonym);
+    const synonymList = row.synonymRows.map((synonym) => synonym.synonym);
     return {
       id: row.drugbankId,
       source: 'drugbank' as const,
@@ -395,7 +421,7 @@ export class DrugbankMedicinesService implements MedicinesSourceReader<MedicineD
   ): string | null {
     return composeSubtitle(
       row.casNumber ? `CAS ${row.casNumber}` : null,
-      ...row.groupRows.map((g) => g.groupName).slice(0, 2),
+      ...row.groupRows.map((group) => group.groupName).slice(0, 2),
       row.drugType,
     );
   }

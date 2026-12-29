@@ -7,7 +7,7 @@ import request from 'supertest';
 import { AppModule } from '../../../src/app.module.js';
 import { setupApp } from '../../../src/setup-app.js';
 import { EnvKey } from '../../../src/config/env/env-keys.enum.js';
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../src/prisma/contract-types.js';
 
 const TESTING_PATH = '/api/v1/testing/fullstack-e2e/record-lane/prepare';
 const LOGIN_PATH = '/api/v1/auth/login';

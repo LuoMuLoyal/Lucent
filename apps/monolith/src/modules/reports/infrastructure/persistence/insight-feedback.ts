@@ -9,6 +9,13 @@ import {
   type StoredReportInsightFeedback,
 } from '../../application/ports/insight-feedback.js';
 
+const FEEDBACK_SELECT = [
+  'targetType',
+  'targetId',
+  'feedback',
+  'updatedAt',
+] as const;
+
 /** Prisma implementation of the report insight feedback port. */
 @Injectable()
 export class PrismaReportInsightFeedbackStore extends ReportInsightFeedbackStore {
@@ -17,15 +24,11 @@ export class PrismaReportInsightFeedbackStore extends ReportInsightFeedbackStore
   }
 
   async listFeedback(userId: string): Promise<StoredReportInsightFeedback[]> {
-    const rows = await this.prisma.userReportInsightFeedback.findMany({
-      where: { userId },
-      select: {
-        targetType: true,
-        targetId: true,
-        feedback: true,
-        updatedAt: true,
-      },
-    });
+    const rows = await this.prisma.orm.UserReportInsightFeedback.where({
+      userId,
+    })
+      .select(...FEEDBACK_SELECT)
+      .all();
     return rows.map((row) => ({
       targetType: row.targetType,
       targetId: row.targetId,
@@ -40,18 +43,12 @@ export class PrismaReportInsightFeedbackStore extends ReportInsightFeedbackStore
     targetId: string,
     feedback: ReportInsightFeedbackValue,
   ): Promise<StoredReportInsightFeedback> {
-    const row = await this.prisma.userReportInsightFeedback.upsert({
-      where: {
-        userId_targetType_targetId: { userId, targetType, targetId },
-      },
+    const row = await this.prisma.orm.UserReportInsightFeedback.select(
+      ...FEEDBACK_SELECT,
+    ).upsert({
+      conflictOn: ['userId', 'targetType', 'targetId'],
       create: { userId, targetType, targetId, feedback },
       update: { feedback },
-      select: {
-        targetType: true,
-        targetId: true,
-        feedback: true,
-        updatedAt: true,
-      },
     });
     return {
       targetType: row.targetType,

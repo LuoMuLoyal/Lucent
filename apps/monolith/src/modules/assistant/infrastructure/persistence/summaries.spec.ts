@@ -6,8 +6,7 @@
  * unique-key race is re-checked, and rows map to the read shapes the reports
  * context consumes.
  */
-import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
-import { DigestHistoryKind } from '#generated/prisma/client.js';
+import { DigestHistoryKind } from '../../../../prisma/contract-types.js';
 import { PrismaSummaries } from './summaries.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 
@@ -28,72 +27,89 @@ function todayWrite(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    select: vi.fn(),
+    orderBy: vi.fn(),
+    limit: vi.fn(),
+    with: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    create: vi.fn(),
+    updateAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.with.mockReturnValue(collection);
+  collection.first.mockResolvedValue(null);
+  collection.all.mockResolvedValue([]);
+  collection.updateAndCount.mockResolvedValue(1);
+  return collection;
+}
+
 describe('PrismaSummaries', () => {
   let repository: PrismaSummaries;
-  let prisma: DeepMocked<PrismaService>;
+  let summaries: ReturnType<typeof buildCollection>;
+  let prisma: PrismaService;
 
   beforeEach(() => {
+    summaries = buildCollection();
     prisma = {
-      assistantSummaryHistory: {
-        findUnique: vi.fn(),
-        findMany: vi.fn(),
-        findFirst: vi.fn(),
-        create: vi.fn(),
-        updateMany: vi.fn(),
-      },
-    } as unknown as DeepMocked<PrismaService>;
+      orm: { AssistantSummaryHistory: summaries },
+    } as unknown as PrismaService;
     repository = new PrismaSummaries(prisma);
   });
 
   it('derives the storage key from the scope, not from the caller', async () => {
-    prisma.assistantSummaryHistory.findUnique.mockResolvedValue(null);
-    prisma.assistantSummaryHistory.create.mockResolvedValue({} as never);
-
     await repository.save(todayWrite({ sourceVersion: 1 }));
 
-    expect(prisma.assistantSummaryHistory.findUnique).toHaveBeenCalledWith({
-      where: {
-        userId_scopeKey: { userId: 'user-1', scopeKey: 'today:2026-10-25' },
-      },
-      select: { sourceVersion: true },
+    expect(summaries.where).toHaveBeenCalledWith({
+      userId: 'user-1',
+      scopeKey: 'today:2026-10-25',
     });
+    expect(summaries.select).toHaveBeenCalledWith('sourceVersion');
+    expect(summaries.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scopeKey: 'today:2026-10-25',
+        kind: DigestHistoryKind.today,
+        date: '2026-10-25',
+      }),
+    );
   });
 
   it('refuses a write whose version is not newer than the stored one', async () => {
-    prisma.assistantSummaryHistory.findUnique.mockResolvedValue({
-      sourceVersion: 3,
-    } as never);
+    summaries.first.mockResolvedValue({ sourceVersion: 3 } as never);
 
     const result = await repository.save(todayWrite({ sourceVersion: 3 }));
 
     expect(result).toEqual({ written: false });
-    expect(prisma.assistantSummaryHistory.updateMany).not.toHaveBeenCalled();
+    expect(summaries.updateAndCount).not.toHaveBeenCalled();
   });
 
   it('writes a strictly newer version', async () => {
-    prisma.assistantSummaryHistory.findUnique.mockResolvedValue({
-      sourceVersion: 3,
-    } as never);
-    prisma.assistantSummaryHistory.updateMany.mockResolvedValue({
-      count: 1,
-    } as never);
+    summaries.first.mockResolvedValue({ sourceVersion: 3 } as never);
 
     const result = await repository.save(todayWrite({ sourceVersion: 4 }));
 
     expect(result).toEqual({ written: true });
-    expect(prisma.assistantSummaryHistory.updateMany).toHaveBeenCalled();
+    expect(summaries.updateAndCount).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceVersion: 4 }),
+    );
   });
 
   it('re-checks the fence when another writer won the unique-key race', async () => {
-    prisma.assistantSummaryHistory.findUnique
+    summaries.first
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ sourceVersion: 9 } as never);
-    prisma.assistantSummaryHistory.create.mockRejectedValue({ code: 'P2002' });
+    summaries.create.mockRejectedValue({ sqlState: '23505' });
 
     const result = await repository.save(todayWrite({ sourceVersion: 2 }));
 
     expect(result).toEqual({ written: false });
-    expect(prisma.assistantSummaryHistory.updateMany).not.toHaveBeenCalled();
+    expect(summaries.updateAndCount).not.toHaveBeenCalled();
   });
 
   it('returns no row for an unaddressable scope', async () => {
@@ -108,9 +124,9 @@ describe('PrismaSummaries', () => {
   });
 
   it('maps a today row to the read shape', async () => {
-    prisma.assistantSummaryHistory.findMany.mockResolvedValue([
+    summaries.all.mockResolvedValue([
       {
-        date: T0,
+        date: '2026-10-25',
         generatedAt: T0,
         summary: 's',
         bullets: [{ kind: 'water', text: '300ml' }],
@@ -134,22 +150,20 @@ describe('PrismaSummaries', () => {
   });
 
   it('queries report rows by kind', async () => {
-    prisma.assistantSummaryHistory.findMany.mockResolvedValue([]);
-
     await repository.listRecentReports('user-1', 6);
 
-    expect(prisma.assistantSummaryHistory.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId: 'user-1', kind: DigestHistoryKind.report },
-      }),
-    );
+    expect(summaries.where).toHaveBeenCalledWith({
+      userId: 'user-1',
+      kind: DigestHistoryKind.report,
+    });
+    expect(summaries.limit).toHaveBeenCalledWith(6);
   });
 
   it('maps a report row payload into the read shape', async () => {
-    prisma.assistantSummaryHistory.findFirst.mockResolvedValue({
+    summaries.first.mockResolvedValue({
       rangeKey: 'last_7_days',
-      startDate: T0,
-      endDate: T0,
+      startDate: '2026-10-25',
+      endDate: '2026-10-25',
       generatedAt: T0,
       summary: 's',
       bullets: [],

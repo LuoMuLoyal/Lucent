@@ -11,22 +11,29 @@
  * ## Prisma types stop here
  *
  * The domain ports speak `DoseLogRecord` / `NewDoseLog` / `DoseLogPatch`, never
- * `Prisma.UserDoseLog*`. Mapping happens in `toRecord`.
+ * ORM row types. Mapping happens in `toRecord`. Date-only `scheduledFor` stays
+ * a `Date` after the persistence boundary conversion.
  *
  * ## Errors
  *
- * Mapped storage outcomes (P2002 -> conflict, P2025 -> not found) reject with a
- * `DomainFailureException` carrying the failure; the use cases unwrap it back into
- * their Result channel. Anything else propagates untouched so a connection loss
- * never becomes a 4xx.
+ * Mapped storage outcomes (unique conflict -> conflict, missing row -> not found)
+ * reject with a `DomainFailureException` carrying the failure; the use cases
+ * unwrap it back into their Result channel. Anything else propagates untouched
+ * so a connection loss never becomes a 4xx.
  */
 
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma, type DoseLogStatus } from '#generated/prisma/client.js';
 
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+} from '../../../../prisma/index.js';
+import {
+  DoseLogStatus,
+  type UserDoseLog,
+} from '../../../../prisma/contract-types.js';
 import { mapPrismaKnownRequestError } from '../../../../common/helpers/prisma/prisma-result.utils.js';
-import { nonDeleted } from '../../../../common/index.js';
 import {
   createDomainFailure,
   DomainFailureException,
@@ -56,9 +63,9 @@ const MAX_READER_FACTS = 500;
  * Created by migration `20261124120000_add_dose_log_slot_uniq` (where it was
  * still named after the long module name) and renamed to this short name by
  * `20261124150000_rename_tables_to_short_module_names`. A literal here is
- * deliberate: P2002 does not distinguish constraints structurally, and the
- * alternative — treating *every* P2002 as "slot taken" — would turn an
- * unrelated conflict into a silent overwrite.
+ * deliberate: a unique violation does not distinguish constraints structurally,
+ * and the alternative — treating *every* unique conflict as "slot taken" —
+ * would turn an unrelated conflict into a silent overwrite.
  *
  * Exported so the spec can assert it against the migration text rather than
  * restating it (a restated literal stays green even after one side drifts).
@@ -68,25 +75,28 @@ export const DOSE_LOG_SLOT_INDEX = 'dose_logs_slot_uniq';
 /**
  * Whether a write failed because another row already owns the slot.
  *
- * Prisma surfaces the violated constraints in `meta.target`; that field is a
- * string on some providers and an array on Postgres, so both shapes are read.
- *
- * ## Why this is structural rather than `instanceof`
- *
- * Prisma is loaded through more than one module identity in this repo (the
- * generated client and the runtime client are separate packages), so
- * `instanceof Prisma.PrismaClientKnownRequestError` can be false for an error
- * Prisma itself threw. The shape it needs — `code === 'P2002'` plus a target —
- * is stable across both.
+ * Dual-run still sees Prisma 7 `P2002` with `meta.target`. Prisma 8 surfaces
+ * SQLSTATE `23505`; the constraint name then lives on `constraint` or in the
+ * message.
  */
 function isSlotConflict(error: unknown): boolean {
   if (error == null || typeof error !== 'object') return false;
   const candidate = error as {
     code?: unknown;
+    sqlState?: unknown;
+    constraint?: unknown;
     meta?: unknown;
     message?: unknown;
   };
-  if (candidate.code !== 'P2002') return false;
+  const unique = candidate.code === 'P2002' || candidate.sqlState === '23505';
+  if (!unique) return false;
+
+  if (
+    typeof candidate.constraint === 'string' &&
+    candidate.constraint.includes(DOSE_LOG_SLOT_INDEX)
+  ) {
+    return true;
+  }
 
   const target = (candidate.meta as { target?: unknown } | undefined)?.target;
   if (typeof target === 'string') return target.includes(DOSE_LOG_SLOT_INDEX);
@@ -96,21 +106,19 @@ function isSlotConflict(error: unknown): boolean {
         typeof entry === 'string' && entry.includes(DOSE_LOG_SLOT_INDEX),
     );
   }
-  // Postgres can omit `target`; the constraint name then only appears in the
-  // message. Fall back to it rather than losing the race silently.
   return (
     typeof candidate.message === 'string' &&
     candidate.message.includes(DOSE_LOG_SLOT_INDEX)
   );
 }
 
-const doseLogFactSelect = {
-  currentMedicineId: true,
-  reminderId: true,
-  status: true,
-  scheduledTime: true,
-  scheduledFor: true,
-} satisfies Prisma.UserDoseLogSelect;
+const DOSE_LOG_FACT_SELECT = [
+  'currentMedicineId',
+  'reminderId',
+  'status',
+  'scheduledTime',
+  'scheduledFor',
+] as const;
 
 @Injectable()
 export class PrismaDoseLogs
@@ -122,15 +130,17 @@ export class PrismaDoseLogs
   }
 
   async listAllForExport(userId: string): Promise<DoseLogRecord[]> {
-    const rows = await this.prisma.userDoseLog.findMany({
-      where: { userId, ...nonDeleted },
-      orderBy: [
-        { scheduledFor: 'asc' },
-        { scheduledTime: 'asc' },
-        { createdAt: 'asc' },
-        { id: 'asc' },
-      ],
-    });
+    const rows = await this.prisma.orm.UserDoseLog.where({
+      userId,
+      deletedAt: null,
+    })
+      .orderBy([
+        (row) => row.scheduledFor.asc(),
+        (row) => row.scheduledTime.asc(),
+        (row) => row.createdAt.asc(),
+        (row) => row.id.asc(),
+      ])
+      .all();
     return rows.map(toRecord);
   }
 
@@ -141,21 +151,27 @@ export class PrismaDoseLogs
     date: Date,
     pagination: { page: number; pageSize: number },
   ): Promise<{ items: DoseLogRecord[]; total: number }> {
-    const where: Prisma.UserDoseLogWhereInput = {
-      userId,
-      scheduledFor: date,
-      ...nonDeleted,
-    };
-    const [items, total] = await Promise.all([
-      this.prisma.userDoseLog.findMany({
-        where,
-        orderBy: [{ scheduledTime: 'asc' }, { createdAt: 'desc' }],
-        skip: (pagination.page - 1) * pagination.pageSize,
-        take: pagination.pageSize,
-      }),
-      this.prisma.userDoseLog.count({ where }),
+    const scheduledFor = dateOnlyToDb(date);
+    const [items, counted] = await Promise.all([
+      this.prisma.orm.UserDoseLog.where({
+        userId,
+        scheduledFor,
+        deletedAt: null,
+      })
+        .orderBy([
+          (row) => row.scheduledTime.asc(),
+          (row) => row.createdAt.desc(),
+        ])
+        .offset((pagination.page - 1) * pagination.pageSize)
+        .limit(pagination.pageSize)
+        .all(),
+      this.prisma.orm.UserDoseLog.where({
+        userId,
+        scheduledFor,
+        deletedAt: null,
+      }).aggregate((agg) => ({ n: agg.count() })),
     ]);
-    return { items: items.map(toRecord), total };
+    return { items: items.map(toRecord), total: counted.n };
   }
 
   async findBySlot(
@@ -166,16 +182,15 @@ export class PrismaDoseLogs
       scheduledTime: string | null;
     },
   ): Promise<DoseLogRecord | null> {
-    const row = await this.prisma.userDoseLog.findFirst({
-      where: {
-        userId,
-        reminderId: slot.reminderId,
-        scheduledFor: slot.scheduledFor,
-        scheduledTime: slot.scheduledTime,
-        ...nonDeleted,
-      },
-      orderBy: [{ updatedAt: 'desc' }],
-    });
+    const row = await this.prisma.orm.UserDoseLog.where({
+      userId,
+      reminderId: slot.reminderId,
+      scheduledFor: dateOnlyToDb(slot.scheduledFor),
+      scheduledTime: slot.scheduledTime,
+      deletedAt: null,
+    })
+      .orderBy((entry) => entry.updatedAt.desc())
+      .first();
     return row === null ? null : toRecord(row);
   }
 
@@ -183,10 +198,18 @@ export class PrismaDoseLogs
     userId: string,
     id: string,
   ): Promise<{ userId: string; scheduledFor: Date } | null> {
-    return await this.prisma.userDoseLog.findFirst({
-      where: { id, userId, ...nonDeleted },
-      select: { userId: true, scheduledFor: true },
-    });
+    const row = await this.prisma.orm.UserDoseLog.where({
+      id,
+      userId,
+      deletedAt: null,
+    })
+      .select('userId', 'scheduledFor')
+      .first();
+    if (row == null) return null;
+    return {
+      userId: row.userId,
+      scheduledFor: dateOnlyFromDb(row.scheduledFor),
+    };
   }
 
   async create(input: NewDoseLog): Promise<DoseLogRecord> {
@@ -196,23 +219,22 @@ export class PrismaDoseLogs
   /**
    * The insert itself, mapped to a record but **not** error-mapped.
    *
-   * Split out so `createOrUpdateOnSlot` can inspect the raw Prisma error (it
-   * needs the constraint name) while `create` still gets the mapped form.
+   * Split out so `createOrUpdateOnSlot` can inspect the raw unique-conflict
+   * error (it needs the constraint name) while `create` still gets the mapped
+   * form.
    */
   private async insertRaw(input: NewDoseLog): Promise<DoseLogRecord> {
-    const row = await this.prisma.userDoseLog.create({
-      data: {
-        userId: input.userId,
-        currentMedicineId: input.currentMedicineId,
-        reminderId: input.reminderId,
-        status: input.status as DoseLogStatus,
-        scheduledFor: input.scheduledFor,
-        scheduledTime: input.scheduledTime,
-        takenAt: input.takenAt,
-        doseText: input.doseText,
-        note: input.note,
-        eventId: input.eventId,
-      },
+    const row = await this.prisma.orm.UserDoseLog.create({
+      userId: input.userId,
+      currentMedicineId: input.currentMedicineId,
+      reminderId: input.reminderId,
+      status: toDoseLogStatus(input.status),
+      scheduledFor: dateOnlyToDb(input.scheduledFor),
+      scheduledTime: input.scheduledTime,
+      takenAt: input.takenAt,
+      doseText: input.doseText,
+      note: input.note,
+      eventId: input.eventId,
     });
     return toRecord(row);
   }
@@ -222,15 +244,16 @@ export class PrismaDoseLogs
    *
    * ## Why not Prisma `upsert`
    *
-   * `upsert` needs a unique *key* Prisma knows about, and this constraint is a
+   * `upsert` needs a unique *key* the ORM knows about, and this constraint is a
    * **partial** index (`WHERE deleted_at IS NULL AND reminder_id IS NOT NULL`)
-   * that Prisma's schema cannot express. Writing it as a compound `where` would
-   * silently target a different set of rows than the index guards.
+   * that the contract cannot express as a conflict target. Writing it as a
+   * compound `where` would silently target a different set of rows than the
+   * index guards.
    *
-   * So: try the insert, and let the database arbitrate. Losing the race with
-   * P2002 means the slot is taken — re-read it and apply the patch. That is the
-   * same outcome as the old find-then-create when no race happens, and a
-   * convergent one when a race does.
+   * So: try the insert, and let the database arbitrate. Losing the race with a
+   * unique conflict means the slot is taken — re-read it and apply the patch.
+   * That is the same outcome as the old find-then-create when no race happens,
+   * and a convergent one when a race does.
    *
    * A temporary log has no slot identity, so its insert can never raise the slot
    * violation; it falls through to `create`.
@@ -244,7 +267,6 @@ export class PrismaDoseLogs
       return await this.insertRaw(input);
     } catch (error) {
       if (!isSlotConflict(error)) {
-        // Not the slot race: rethrow in the exception form the use case expects.
         const failure = mapPrismaKnownRequestError(error);
         if (failure != null) throw new DomainFailureException(failure);
         throw error;
@@ -252,17 +274,12 @@ export class PrismaDoseLogs
       conflict = error;
     }
 
-    // The slot is taken. `input.reminderId` is non-null here by construction:
-    // the partial index ignores rows without one, so they cannot conflict.
     const existing = await this.findBySlot(input.userId, {
       reminderId: input.reminderId as string,
       scheduledFor: input.scheduledFor,
       scheduledTime: input.scheduledTime,
     });
     if (existing === null) {
-      // The winner was soft-deleted between our insert and this read. Update is
-      // impossible (there is no live row) and re-inserting could loop, so report
-      // the conflict honestly instead of masking it.
       this.logger.warn(
         `Dose log slot conflict whose winning row is not live: ${
           conflict instanceof Error ? conflict.message : String(conflict)
@@ -280,88 +297,113 @@ export class PrismaDoseLogs
   }
 
   async update(id: string, patch: DoseLogPatch): Promise<DoseLogRecord> {
-    const data: Prisma.UserDoseLogUncheckedUpdateInput = {};
-    if (patch.status !== undefined) data.status = patch.status as DoseLogStatus;
-    if (patch.scheduledTime !== undefined) {
-      data.scheduledTime = patch.scheduledTime;
-    }
-    if (patch.takenAt !== undefined) data.takenAt = patch.takenAt;
-    if (patch.doseText !== undefined) data.doseText = patch.doseText;
-    if (patch.note !== undefined) data.note = patch.note;
-    if (patch.eventId !== undefined) {
-      data.eventId = patch.eventId;
-    }
-    if (patch.currentMedicineId !== undefined) {
-      data.currentMedicineId = patch.currentMedicineId;
-    }
-    if (patch.reminderId !== undefined) data.reminderId = patch.reminderId;
     const row = await this.lift(
-      this.prisma.userDoseLog.update({ where: { id }, data }),
+      this.prisma.orm.UserDoseLog.where({ id }).updateFirst({
+        ...(patch.status !== undefined
+          ? { status: toDoseLogStatus(patch.status) }
+          : {}),
+        ...(patch.scheduledTime !== undefined
+          ? { scheduledTime: patch.scheduledTime }
+          : {}),
+        ...(patch.takenAt !== undefined ? { takenAt: patch.takenAt } : {}),
+        ...(patch.doseText !== undefined ? { doseText: patch.doseText } : {}),
+        ...(patch.note !== undefined ? { note: patch.note } : {}),
+        ...(patch.eventId !== undefined ? { eventId: patch.eventId } : {}),
+        ...(patch.currentMedicineId !== undefined
+          ? { currentMedicineId: patch.currentMedicineId }
+          : {}),
+        ...(patch.reminderId !== undefined
+          ? { reminderId: patch.reminderId }
+          : {}),
+      }),
     );
+    if (row == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'not_found',
+          code: 'RESOURCE_NOT_FOUND',
+        }),
+      );
+    }
     return toRecord(row);
   }
 
   async softDelete(id: string, at: Date): Promise<void> {
-    await this.lift(
-      this.prisma.userDoseLog.update({
-        where: { id },
-        data: { deletedAt: at },
-      }),
+    const row = await this.lift(
+      this.prisma.orm.UserDoseLog.where({ id }).updateFirst({ deletedAt: at }),
     );
+    if (row == null) {
+      throw new DomainFailureException(
+        createDomainFailure({
+          kind: 'not_found',
+          code: 'RESOURCE_NOT_FOUND',
+        }),
+      );
+    }
   }
 
   findReminder(
     userId: string,
     reminderId: string,
   ): Promise<ReminderSchedule | null> {
-    return this.prisma.nonDeleted.userReminder.findFirst({
-      where: { id: reminderId, userId },
-      select: {
-        userId: true,
-        currentMedicineId: true,
-        scheduledHour: true,
-        scheduledMinute: true,
-      },
-    });
+    return this.prisma.orm.UserReminder.where({
+      id: reminderId,
+      userId,
+      deletedAt: null,
+    })
+      .select('userId', 'currentMedicineId', 'scheduledHour', 'scheduledMinute')
+      .first();
   }
 
   findOwnedCurrentMedicine(
     userId: string,
     currentMedicineId: string,
   ): Promise<OwnedCurrentMedicine | null> {
-    return this.prisma.userCurrentMedicine.findFirst({
-      where: { id: currentMedicineId, userId },
-      select: { userId: true },
-    });
+    return this.prisma.orm.UserCurrentMedicine.where({
+      id: currentMedicineId,
+      userId,
+    })
+      .select('userId')
+      .first();
   }
 
-  // ── DosageLogFacts (cross-context reads, ADR-0009) ─────────────────────────
-
-  listFactsInRange(
+  async listFactsInRange(
     userId: string,
     from: Date,
     to: Date,
   ): Promise<DoseLogFact[]> {
-    return this.prisma.userDoseLog.findMany({
-      where: {
-        userId,
-        ...nonDeleted,
-        scheduledFor: { gte: from, lte: to },
-      },
-      select: doseLogFactSelect,
-      orderBy: [{ scheduledFor: 'asc' }],
-      take: MAX_READER_FACTS,
-    });
+    const rows = await this.prisma.orm.UserDoseLog.where({
+      userId,
+      deletedAt: null,
+    })
+      .where((row) => row.scheduledFor.gte(dateOnlyToDb(from)))
+      .where((row) => row.scheduledFor.lte(dateOnlyToDb(to)))
+      .select(...DOSE_LOG_FACT_SELECT)
+      .orderBy((row) => row.scheduledFor.asc())
+      .limit(MAX_READER_FACTS)
+      .all();
+    return rows.map((row) => ({
+      currentMedicineId: row.currentMedicineId,
+      reminderId: row.reminderId,
+      status: row.status,
+      scheduledTime: row.scheduledTime,
+      scheduledFor: dateOnlyFromDb(row.scheduledFor),
+    }));
   }
 
-  countFactsInRange(userId: string, from: Date, to: Date): Promise<number> {
-    return this.prisma.userDoseLog.count({
-      where: {
-        userId,
-        ...nonDeleted,
-        scheduledFor: { gte: from, lte: to },
-      },
-    });
+  async countFactsInRange(
+    userId: string,
+    from: Date,
+    to: Date,
+  ): Promise<number> {
+    const counted = await this.prisma.orm.UserDoseLog.where({
+      userId,
+      deletedAt: null,
+    })
+      .where((row) => row.scheduledFor.gte(dateOnlyToDb(from)))
+      .where((row) => row.scheduledFor.lte(dateOnlyToDb(to)))
+      .aggregate((agg) => ({ n: agg.count() }));
+    return counted.n;
   }
 
   async findLatestScheduledForInRange(
@@ -369,16 +411,16 @@ export class PrismaDoseLogs
     from: Date,
     to: Date,
   ): Promise<Date | null> {
-    const row = await this.prisma.userDoseLog.findFirst({
-      where: {
-        userId,
-        ...nonDeleted,
-        scheduledFor: { gte: from, lte: to },
-      },
-      select: { scheduledFor: true },
-      orderBy: [{ scheduledFor: 'desc' }],
-    });
-    return row?.scheduledFor ?? null;
+    const row = await this.prisma.orm.UserDoseLog.where({
+      userId,
+      deletedAt: null,
+    })
+      .where((entry) => entry.scheduledFor.gte(dateOnlyToDb(from)))
+      .where((entry) => entry.scheduledFor.lte(dateOnlyToDb(to)))
+      .select('scheduledFor')
+      .orderBy((entry) => entry.scheduledFor.desc())
+      .first();
+    return row == null ? null : dateOnlyFromDb(row.scheduledFor);
   }
 
   /**
@@ -398,7 +440,7 @@ export class PrismaDoseLogs
   }
 }
 
-function toRecord(row: Prisma.UserDoseLogGetPayload<object>): DoseLogRecord {
+function toRecord(row: UserDoseLog): DoseLogRecord {
   return {
     id: row.id,
     userId: row.userId,
@@ -406,7 +448,7 @@ function toRecord(row: Prisma.UserDoseLogGetPayload<object>): DoseLogRecord {
     currentMedicineId: row.currentMedicineId,
     reminderId: row.reminderId,
     status: row.status,
-    scheduledFor: row.scheduledFor,
+    scheduledFor: dateOnlyFromDb(row.scheduledFor),
     scheduledTime: row.scheduledTime,
     doseText: row.doseText,
     note: row.note,
@@ -416,4 +458,22 @@ function toRecord(row: Prisma.UserDoseLogGetPayload<object>): DoseLogRecord {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function toDoseLogStatus(value: string): DoseLogStatus {
+  if (
+    value === DoseLogStatus.taken ||
+    value === DoseLogStatus.skipped ||
+    value === DoseLogStatus.missed ||
+    value === DoseLogStatus.planned
+  ) {
+    return value;
+  }
+  throw new DomainFailureException(
+    createDomainFailure({
+      kind: 'internal',
+      code: 'INTERNAL_ERROR',
+      detail: `Unknown dose log status: ${value}`,
+    }),
+  );
 }

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type {
+  RunnerDevice,
+  RunnerPairingCode,
+} from '../../../../prisma/contract-types.js';
 import type {
   RunnerMemoryMode,
   RunnerPermissionTier,
@@ -12,7 +15,7 @@ import {
   type StoredRunnerDevice,
 } from '../../application/ports/device-store.js';
 
-function asStringArray(value: Prisma.JsonValue): string[] {
+function asStringArray(value: RunnerDevice['capabilities']): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === 'string');
 }
@@ -42,23 +45,7 @@ function toWorkspacePack(value: string): RunnerWorkspacePack {
   return 'openclaw';
 }
 
-function mapDevice(row: {
-  id: string;
-  userId: string;
-  displayName: string;
-  platform: string;
-  protocolVersion: number;
-  capabilities: Prisma.JsonValue;
-  approvedCapabilities: Prisma.JsonValue;
-  permissionTier: string;
-  memoryMode: string;
-  workspacePack: string;
-  tokenHash: string;
-  lastSeenAt: Date | null;
-  revokedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}): StoredRunnerDevice {
+function mapDevice(row: RunnerDevice): StoredRunnerDevice {
   return {
     id: row.id,
     userId: row.userId,
@@ -78,15 +65,7 @@ function mapDevice(row: {
   };
 }
 
-function mapPairing(row: {
-  id: string;
-  userId: string;
-  code: string;
-  approvedCapabilities: Prisma.JsonValue | null;
-  expiresAt: Date;
-  usedAt: Date | null;
-  createdAt: Date;
-}): StoredPairingCode {
+function mapPairing(row: RunnerPairingCode): StoredPairingCode {
   return {
     id: row.id,
     userId: row.userId,
@@ -113,34 +92,31 @@ export class PrismaRunners extends RunnerStore {
     expiresAt: Date;
     approvedCapabilities?: string[];
   }): Promise<StoredPairingCode> {
-    const row = await this.prisma.runnerPairingCode.create({
-      data: {
-        userId: input.userId,
-        code: input.code,
-        expiresAt: input.expiresAt,
-        ...(input.approvedCapabilities !== undefined
-          ? { approvedCapabilities: input.approvedCapabilities }
-          : {}),
-      },
+    const row = await this.prisma.orm.RunnerPairingCode.create({
+      userId: input.userId,
+      code: input.code,
+      expiresAt: input.expiresAt,
+      ...(input.approvedCapabilities !== undefined
+        ? { approvedCapabilities: input.approvedCapabilities }
+        : {}),
     });
     return mapPairing(row);
   }
 
   async findUsablePairingCode(code: string): Promise<StoredPairingCode | null> {
-    const row = await this.prisma.runnerPairingCode.findFirst({
-      where: {
-        code,
-        usedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-    });
+    const now = new Date();
+    const row = await this.prisma.orm.RunnerPairingCode.where({
+      code,
+      usedAt: null,
+    })
+      .where((pairing) => pairing.expiresAt.gt(now))
+      .first();
     return row ? mapPairing(row) : null;
   }
 
   async markPairingCodeUsed(id: string, usedAt: Date): Promise<void> {
-    await this.prisma.runnerPairingCode.update({
-      where: { id },
-      data: { usedAt },
+    await this.prisma.orm.RunnerPairingCode.where({ id }).updateFirst({
+      usedAt,
     });
   }
 
@@ -154,26 +130,26 @@ export class PrismaRunners extends RunnerStore {
     permissionTier: RunnerPermissionTier;
     tokenHash: string;
   }): Promise<StoredRunnerDevice> {
-    const row = await this.prisma.runnerDevice.create({
-      data: {
-        userId: input.userId,
-        displayName: input.displayName,
-        platform: input.platform,
-        protocolVersion: input.protocolVersion,
-        capabilities: input.capabilities,
-        approvedCapabilities: input.approvedCapabilities,
-        permissionTier: input.permissionTier,
-        tokenHash: input.tokenHash,
-      },
+    const row = await this.prisma.orm.RunnerDevice.create({
+      userId: input.userId,
+      displayName: input.displayName,
+      platform: input.platform,
+      protocolVersion: input.protocolVersion,
+      capabilities: input.capabilities,
+      approvedCapabilities: input.approvedCapabilities,
+      permissionTier: input.permissionTier,
+      tokenHash: input.tokenHash,
     });
     return mapDevice(row);
   }
 
   async listDevicesForUser(userId: string): Promise<StoredRunnerDevice[]> {
-    const rows = await this.prisma.runnerDevice.findMany({
-      where: { userId, revokedAt: null },
-      orderBy: { createdAt: 'desc' },
-    });
+    const rows = await this.prisma.orm.RunnerDevice.where({
+      userId,
+      revokedAt: null,
+    })
+      .orderBy((device) => device.createdAt.desc())
+      .all();
     return rows.map(mapDevice);
   }
 
@@ -181,9 +157,11 @@ export class PrismaRunners extends RunnerStore {
     userId: string,
     deviceId: string,
   ): Promise<StoredRunnerDevice | null> {
-    const row = await this.prisma.runnerDevice.findFirst({
-      where: { id: deviceId, userId, revokedAt: null },
-    });
+    const row = await this.prisma.orm.RunnerDevice.where({
+      id: deviceId,
+      userId,
+      revokedAt: null,
+    }).first();
     return row ? mapDevice(row) : null;
   }
 
@@ -192,11 +170,12 @@ export class PrismaRunners extends RunnerStore {
     deviceId: string,
     at: Date,
   ): Promise<boolean> {
-    const result = await this.prisma.runnerDevice.updateMany({
-      where: { id: deviceId, userId, revokedAt: null },
-      data: { revokedAt: at },
-    });
-    return result.count > 0;
+    const count = await this.prisma.orm.RunnerDevice.where({
+      id: deviceId,
+      userId,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: at });
+    return count > 0;
   }
 
   async updateDevice(
@@ -212,42 +191,42 @@ export class PrismaRunners extends RunnerStore {
   ): Promise<StoredRunnerDevice | null> {
     const existing = await this.findDeviceForUser(userId, deviceId);
     if (!existing) return null;
-    const row = await this.prisma.runnerDevice.update({
-      where: { id: deviceId },
-      data: {
-        ...(patch.displayName !== undefined
-          ? { displayName: patch.displayName }
-          : {}),
-        ...(patch.permissionTier !== undefined
-          ? { permissionTier: patch.permissionTier }
-          : {}),
-        ...(patch.approvedCapabilities !== undefined
-          ? { approvedCapabilities: patch.approvedCapabilities }
-          : {}),
-        ...(patch.memoryMode !== undefined
-          ? { memoryMode: patch.memoryMode }
-          : {}),
-        ...(patch.workspacePack !== undefined
-          ? { workspacePack: patch.workspacePack }
-          : {}),
-      },
+    const row = await this.prisma.orm.RunnerDevice.where({
+      id: deviceId,
+    }).updateFirst({
+      ...(patch.displayName !== undefined
+        ? { displayName: patch.displayName }
+        : {}),
+      ...(patch.permissionTier !== undefined
+        ? { permissionTier: patch.permissionTier }
+        : {}),
+      ...(patch.approvedCapabilities !== undefined
+        ? { approvedCapabilities: patch.approvedCapabilities }
+        : {}),
+      ...(patch.memoryMode !== undefined
+        ? { memoryMode: patch.memoryMode }
+        : {}),
+      ...(patch.workspacePack !== undefined
+        ? { workspacePack: patch.workspacePack }
+        : {}),
     });
-    return mapDevice(row);
+    return row ? mapDevice(row) : null;
   }
 
   async findDeviceByTokenHash(
     tokenHash: string,
   ): Promise<StoredRunnerDevice | null> {
-    const row = await this.prisma.runnerDevice.findFirst({
-      where: { tokenHash, revokedAt: null },
-    });
+    const row = await this.prisma.orm.RunnerDevice.where({
+      tokenHash,
+      revokedAt: null,
+    }).first();
     return row ? mapDevice(row) : null;
   }
 
   async touchLastSeen(deviceId: string, at: Date): Promise<void> {
-    await this.prisma.runnerDevice.updateMany({
-      where: { id: deviceId, revokedAt: null },
-      data: { lastSeenAt: at },
-    });
+    await this.prisma.orm.RunnerDevice.where({
+      id: deviceId,
+      revokedAt: null,
+    }).updateAndCount({ lastSeenAt: at });
   }
 }

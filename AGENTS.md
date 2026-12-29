@@ -140,7 +140,7 @@ Lucent 是 **pnpm workspace + Turborepo 多语言仓库**，不是一个单独�
 - **Workspace**：Node `>=26 <27`（`.node-version` 钉 26.13.0）、Bun `1.5.x`（`.bun-version` 钉 1.5.0）、pnpm `>=11 <13`、
   Turborepo（`turbo.json` 开 `experimentalPythonWorkspaces` / `experimentalGoWorkspaces` /
   `experimentalTaskCommand`）。根 `pnpm-workspace.yaml` 成员为 `apps/*`、`packages/*`、`admin`。
-- **后端**（`apps/monolith`）：NestJS 12 (ESM, SWC builder), Prisma 7, PostgreSQL, Redis, JWT auth。
+- **后端**（`apps/monolith`）：NestJS 12 (ESM, SWC builder), Prisma 8（`src/prisma/models/*.prisma` + `migrations/app/`）, PostgreSQL, Redis, JWT auth。
   `admin-console` 模块在进程内提供 `/admin` 静态托管与权限门禁，前端产物来自 `admin/`。
 - 请求/响应校验与序列化走 zod 4 + Standard Schema(`@Body/@Query/@Param({ schema })` 与
   `@SerializeOptions({ schema })`;DTO 为 `z.infer` 类型导出),不引入 class-validator。

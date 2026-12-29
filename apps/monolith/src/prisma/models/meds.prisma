@@ -1,0 +1,35 @@
+// Domain: Medication Stock & Taper Plans
+// Owning module: meds
+
+model MedStock {
+  id        String              @id @onCreate(uuid())
+  userId    String              @map("user_id")
+  medId     String              @map("med_id")
+  stock     Int?
+  total     Int?
+  refillAt  Date?               @map("refill_at")
+  createdAt DateTime            @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime            @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  medicine  UserCurrentMedicine @relation(fields: [medId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([medId], map: "med_stock_med_id_key", unique: true)
+  @@index([userId], map: "med_stock_user_id_idx")
+  @@map("med_stock")
+}
+
+model MedTaper {
+  id        String               @id @onCreate(uuid())
+  userId    String               @map("user_id")
+  medId     String               @map("med_id")
+  startsOn  Date                 @map("starts_on")
+  phases    Json(storage: jsonb)
+  createdAt DateTime             @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime             @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  medicine  UserCurrentMedicine  @relation(fields: [medId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([medId], map: "med_taper_med_id_key", unique: true)
+  @@index([userId], map: "med_taper_user_id_idx")
+  @@map("med_taper")
+}

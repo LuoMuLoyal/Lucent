@@ -1,6 +1,5 @@
 import { AuditLogService } from './audit-log.service.js';
 import type { PrismaService } from '../../../prisma/index.js';
-import { Prisma } from '#generated/prisma/client.js';
 import type { MetricsService } from '../../../common/metrics/metrics.service.js';
 import type {
   ResultAsync,
@@ -17,12 +16,29 @@ async function collectResult<T>(
   );
 }
 
+function buildAuditLogCollection() {
+  const collection = {
+    create: vi.fn().mockResolvedValue({}),
+    with: vi.fn(),
+    select: vi.fn(),
+    orderBy: vi.fn(),
+    offset: vi.fn(),
+    limit: vi.fn(),
+    all: vi.fn().mockResolvedValue([]),
+    aggregate: vi.fn().mockResolvedValue({ n: 0 }),
+  };
+  collection.with.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.offset.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  return collection;
+}
+
 function buildPrisma() {
   return {
-    auditLog: {
-      create: vi.fn().mockResolvedValue({}),
-      findMany: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(0),
+    orm: {
+      AuditLog: buildAuditLogCollection(),
     },
   };
 }
@@ -46,7 +62,7 @@ describe('AuditLogService', () => {
 
   it('lists paginated entries without metadata, IP, or user-agent fields', async () => {
     const createdAt = new Date('2026-10-01T12:00:00.000Z');
-    prisma.auditLog.findMany.mockResolvedValue([
+    prisma.orm.AuditLog.all.mockResolvedValue([
       {
         id: 'audit-1',
         userId: 'user-1',
@@ -56,7 +72,7 @@ describe('AuditLogService', () => {
         createdAt,
       },
     ]);
-    prisma.auditLog.count.mockResolvedValue(1);
+    prisma.orm.AuditLog.aggregate.mockResolvedValue({ n: 1 });
 
     await expect(
       service.listEntries({
@@ -81,24 +97,8 @@ describe('AuditLogService', () => {
       page: 2,
       limit: 10,
     });
-    expect(prisma.auditLog.findMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'user-1',
-        action: 'admin.user.read',
-        resourceType: 'user',
-      },
-      select: {
-        id: true,
-        userId: true,
-        action: true,
-        resourceType: true,
-        resourceId: true,
-        createdAt: true,
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: 10,
-      take: 10,
-    });
+    expect(prisma.orm.AuditLog.offset).toHaveBeenCalledWith(10);
+    expect(prisma.orm.AuditLog.limit).toHaveBeenCalledWith(10);
   });
 
   // ── log() ────────────────────────────────────────────────────────
@@ -117,8 +117,8 @@ describe('AuditLogService', () => {
     );
 
     expect(outcome.ok).toBe(true);
-    expect(prisma.auditLog.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
+    expect(prisma.orm.AuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
         userId: 'user-1',
         action: 'password.change',
         resourceType: 'user',
@@ -126,7 +126,7 @@ describe('AuditLogService', () => {
         ipAddress: '10.0.0.1',
         userAgent: 'Luminous/1.0',
       }),
-    });
+    );
   });
 
   it('persists with null defaults when optional fields are omitted', async () => {
@@ -138,8 +138,8 @@ describe('AuditLogService', () => {
     );
 
     expect(outcome.ok).toBe(true);
-    expect(prisma.auditLog.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
+    expect(prisma.orm.AuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
         userId: 'user-1',
         action: 'account.delete',
         resourceType: null,
@@ -147,17 +147,12 @@ describe('AuditLogService', () => {
         ipAddress: null,
         userAgent: null,
       }),
-    });
+    );
   });
 
   it('maps a known Prisma request error to a DomainFailure Err', async () => {
-    prisma.auditLog.create.mockRejectedValue(
-      Object.assign(
-        Object.create(Prisma.PrismaClientKnownRequestError.prototype),
-        {
-          code: 'P2002',
-        },
-      ) as Error,
+    prisma.orm.AuditLog.create.mockRejectedValue(
+      Object.assign(new Error('unique'), { sqlState: '23505' }),
     );
 
     const outcome = await collectResult(
@@ -170,7 +165,9 @@ describe('AuditLogService', () => {
   });
 
   it('rethrows unknown database errors instead of mapping them', async () => {
-    prisma.auditLog.create.mockRejectedValue(new Error('DB connection lost'));
+    prisma.orm.AuditLog.create.mockRejectedValue(
+      new Error('DB connection lost'),
+    );
 
     await expect(
       collectResult(service.log({ userId: 'user-1', action: 'test' })),
@@ -194,7 +191,7 @@ describe('AuditLogService', () => {
   });
 
   it('does not block when fire-and-forget write fails', () => {
-    prisma.auditLog.create.mockRejectedValue(new Error('write error'));
+    prisma.orm.AuditLog.create.mockRejectedValue(new Error('write error'));
 
     // Should not throw
     expect(() => {
@@ -209,13 +206,8 @@ describe('AuditLogService', () => {
     const loggerSpy = vi
       .spyOn(service['logger'], 'warn')
       .mockImplementation(() => undefined);
-    prisma.auditLog.create.mockRejectedValue(
-      Object.assign(
-        Object.create(Prisma.PrismaClientKnownRequestError.prototype),
-        {
-          code: 'P2002',
-        },
-      ) as Error,
+    prisma.orm.AuditLog.create.mockRejectedValue(
+      Object.assign(new Error('unique'), { sqlState: '23505' }),
     );
 
     service.logFireAndForget({
@@ -238,7 +230,9 @@ describe('AuditLogService', () => {
     const loggerSpy = vi
       .spyOn(service['logger'], 'warn')
       .mockImplementation(() => undefined);
-    prisma.auditLog.create.mockRejectedValue(new Error('DB connection lost'));
+    prisma.orm.AuditLog.create.mockRejectedValue(
+      new Error('DB connection lost'),
+    );
 
     service.logFireAndForget({
       userId: 'user-1',

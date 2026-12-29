@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createDomainFailure } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
-import { RecordKind, EventStatus } from '#generated/prisma/client.js';
+import { RecordKind, EventStatus } from '../../../../prisma/contract-types.js';
 import {
   DEFAULT_USER_TIMEZONE,
   formatDateOnly,

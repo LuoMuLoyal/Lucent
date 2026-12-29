@@ -1,0 +1,109 @@
+// Domain: Daily Records (User Daily Records, Attachments, Meal Analysis)
+// Owning module: record
+
+model UserRecord {
+  id                        String                               @id @onCreate(uuid())
+  userId                    String                               @map("user_id")
+  kind                      pg.enum(RecordKind)
+  occurredAt                Date                                 @map("occurred_at")
+  occurredTime              String(storage: varchar, length: 5)? @map("occurred_time")
+  title                     String?
+  value                     String?
+  unit                      String?
+  note                      String?
+  payload                   Json(storage: jsonb)?
+  source                    String?                              @default("manual")
+  mealAnalysisStatus        pg.enum(MealAnalysisStatus)?         @map("meal_analysis_status")
+  mealAnalysisUpdatedAt     DateTime?                            @map("meal_analysis_updated_at")
+  mealAnalysisFailureReason String?                              @map("meal_analysis_failure_reason")
+  mealHeadline              String?                              @map("meal_headline")
+  mealCalorieMin            Int?                                 @map("meal_calorie_min")
+  mealCalorieMax            Int?                                 @map("meal_calorie_max")
+  mealCalorieBucket         pg.enum(MealCalorieBucket)?          @map("meal_calorie_bucket")
+  mealSourceRevision        Int                                  @default(0) @map("meal_source_revision")
+  deletedAt                 DateTime?                            @map("deleted_at")
+  eventId                   String?                              @map("event_id")
+  createdAt                 DateTime                             @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt                 DateTime                             @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  attachments               UserRecordAttachment[]
+  trail                     Trail?
+  user                      User                                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "records_user_id_occurred_at_occurred_time_idx")
+  event                     Event?                               @relation(name: "UserRecord_event", fields: [eventId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  reasonForEvents           Event[]                              @relation(name: "Event_reasonRecord")
+
+  @@index([userId, occurredAt, occurredTime], map: "records_user_id_occurred_at_occurred_time_idx")
+  @@index([userId, deletedAt, occurredAt, createdAt], map: "records_user_id_deleted_at_occurred_at_created_at_idx")
+  @@index([userId, kind], map: "records_user_id_kind_idx")
+  @@index([userId, mealAnalysisStatus], map: "records_user_id_meal_analysis_status_idx")
+  @@index([userId, mealAnalysisUpdatedAt], map: "records_user_id_meal_analysis_updated_at_idx")
+  @@index([userId, deletedAt], map: "records_user_id_deleted_at_idx")
+  @@index([userId, eventId], map: "records_user_id_event_id_idx")
+  @@map("records")
+}
+
+model Trail {
+  id         String               @id @onCreate(uuid())
+  userId     String               @map("user_id")
+  recordId   String               @map("record_id")
+  points     Json(storage: jsonb)
+  pointCount Int                  @map("point_count")
+  startedAt  DateTime?            @map("started_at")
+  endedAt    DateTime?            @map("ended_at")
+  createdAt  DateTime             @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt  DateTime             @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  record     UserRecord           @relation(fields: [recordId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([recordId], map: "trails_record_id_key", unique: true)
+  @@index([userId], map: "trails_user_id_idx")
+  @@map("trails")
+}
+
+model UserRecordAttachment {
+  id          String                        @id @onCreate(uuid())
+  userId      String                        @map("user_id")
+  recordId    String                        @map("record_id")
+  kind        pg.enum(RecordAttachmentKind) @default("image")
+  objectKey   String                        @map("object_key")
+  bucket      String?
+  provider    String?
+  fileName    String?                       @map("file_name")
+  contentType String?                       @map("content_type")
+  sizeBytes   Int?                          @map("size_bytes")
+  width       Int?
+  height      Int?
+  publicUrl   String?                       @map("public_url")
+  createdAt   DateTime                      @default(now()) @onCreate(now()) @map("created_at")
+  user        User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "record_attachments_user_id_record_id_idx")
+  record      UserRecord                    @relation(fields: [recordId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@index([userId, recordId], map: "record_attachments_user_id_record_id_idx")
+  @@map("record_attachments")
+}
+
+native_enum RecordKind {
+  water = "water"
+  meal = "meal"
+  vital = "vital"
+  mood = "mood"
+  symptom = "symptom"
+  activity = "activity"
+  note = "note"
+  sleep = "sleep"
+}
+
+native_enum RecordAttachmentKind {
+  image = "image"
+}
+
+native_enum MealAnalysisStatus {
+  analyzing = "analyzing"
+  analyzed = "analyzed"
+  analysis_failed = "analysis_failed"
+}
+
+native_enum MealCalorieBucket {
+  low = "low"
+  medium = "medium"
+  high = "high"
+}

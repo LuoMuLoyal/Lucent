@@ -28,20 +28,35 @@ function buildReminderRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    orderBy: vi.fn(),
+    with: vi.fn(),
+    include: vi.fn(),
+    limit: vi.fn(),
+    select: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    createAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.with.mockReturnValue(collection);
+  collection.include.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.all.mockResolvedValue([]);
+  collection.first.mockResolvedValue(null);
+  collection.createAndCount.mockResolvedValue(1);
+  return collection;
+}
+
 function buildPrisma(overrides: Record<string, unknown> = {}) {
-  const reminderFindMany = vi.fn().mockResolvedValue([]);
   return {
-    userReminder: {
-      findMany: reminderFindMany,
-    },
-    nonDeleted: {
-      userReminder: {
-        findMany: reminderFindMany,
-      },
-    },
-    userReminderDelivery: {
-      findFirst: vi.fn().mockResolvedValue(null),
-      createMany: vi.fn().mockResolvedValue({ count: 1 }),
+    orm: {
+      UserReminder: buildCollection(),
+      UserReminderDelivery: buildCollection(),
     },
     ...overrides,
   };
@@ -142,104 +157,109 @@ describe('ReminderSchedulerService', () => {
 
   /** 收集写入的 push 审计行（channel='push' 的 createMany 调用）。 */
   function pushWrites(): Array<{ data: Record<string, unknown> }> {
-    return prisma.userReminderDelivery.createMany.mock.calls
-      .map((call) => call[0] as { data: Record<string, unknown> })
-      .filter((args) => args.data['channel'] === 'push');
+    return prisma.orm.UserReminderDelivery.createAndCount.mock.calls
+      .map((call) => call[0] as Array<Record<string, unknown>>)
+      .filter((rows) => rows[0]?.['channel'] === 'push')
+      .map((rows) => ({ data: rows[0] ?? {} }));
   }
 
   // ── No-op cases ──────────────────────────────────────────────────
 
   it('does nothing when no active reminders exist', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([]);
+    prisma.orm.UserReminder.all.mockResolvedValue([]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).not.toHaveBeenCalled();
     expect(notifications.createOrReplaceScoped).not.toHaveBeenCalled();
   });
 
   it('skips reminders whose scheduledHour does not match', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ scheduledHour: 9, scheduledMinute: 30 }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
   });
 
   it('skips reminders whose scheduledMinute does not match', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ scheduledHour: 8, scheduledMinute: 31 }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
   });
 
   it('skips reminders whose daysOfWeek does not include the current weekday', async () => {
     // 2026-07-20 is a Monday (weekday=1); set days to Sunday only
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ daysOfWeek: [0] }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
   });
 
   it('skips reminders whose startDate is in the future', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow({ startDate: new Date('2026-07-21') }),
+    prisma.orm.UserReminder.all.mockResolvedValue([
+      buildReminderRow({ startDate: '2026-07-21' }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
   });
 
   it('skips reminders whose endDate is in the past', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
-      buildReminderRow({ endDate: new Date('2026-07-19') }),
+    prisma.orm.UserReminder.all.mockResolvedValue([
+      buildReminderRow({ endDate: '2026-07-19' }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
   });
 
   // ── Happy path ───────────────────────────────────────────────────
 
   it('creates an in_app delivery record and sends a notification for a due reminder', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ label: 'Breakfast dose' }),
     ]);
 
     await service.dispatchDueReminders();
 
     // 站内去重检查按 in_app 通道过滤
-    expect(prisma.userReminderDelivery.findFirst).toHaveBeenCalledWith({
-      where: {
-        reminderId: 'reminder-1',
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-        channel: 'in_app',
-      },
-      select: { id: true },
+    expect(prisma.orm.UserReminderDelivery.where).toHaveBeenCalledWith({
+      reminderId: 'reminder-1',
+      scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+      channel: 'in_app',
     });
 
     // in_app 审计行写入
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        userId: 'user-1',
-        reminderId: 'reminder-1',
-        channel: 'in_app',
-        status: 'delivered',
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.orm.UserReminderDelivery.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          userId: 'user-1',
+          reminderId: 'reminder-1',
+          channel: 'in_app',
+          status: 'delivered',
+          scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
 
     // 通知发送
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledWith(
@@ -272,7 +292,7 @@ describe('ReminderSchedulerService', () => {
       cache as unknown as Cache,
       i18n as unknown as I18nService,
     );
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ label: 'Solo dose' }),
     ]);
 
@@ -283,7 +303,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('uses a default label when reminder label is null', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ label: null }),
     ]);
 
@@ -302,7 +322,7 @@ describe('ReminderSchedulerService', () => {
   // ── i18n ────────────────────────────────────────────────────────
 
   it('localizes reminder copy to English when profile locale is en', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({
         label: 'Morning dose',
         user: { profile: { timezone: null, locale: 'en' } },
@@ -329,7 +349,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('falls back to English when profile locale is null', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({
         label: null,
         user: { profile: { timezone: null, locale: null } },
@@ -358,7 +378,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('falls back to English when profile locale is an empty string', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({
         label: null,
         user: { profile: { timezone: null, locale: '' } },
@@ -386,7 +406,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('passes the reminder label as the interpolation arg', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ label: 'Breakfast dose' }),
     ]);
 
@@ -401,14 +421,16 @@ describe('ReminderSchedulerService', () => {
   // ── Deduplication ───────────────────────────────────────────────
 
   it('skips dispatch when an in_app delivery record already exists', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
-    prisma.userReminderDelivery.findFirst.mockResolvedValue({
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminderDelivery.first.mockResolvedValue({
       id: 'existing-delivery',
     });
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).not.toHaveBeenCalled();
     expect(notifications.createOrReplaceScoped).not.toHaveBeenCalled();
     expect(pushDelivery.sendToUser).not.toHaveBeenCalled();
   });
@@ -416,7 +438,7 @@ describe('ReminderSchedulerService', () => {
   // ── Multiple reminders ──────────────────────────────────────────
 
   it('dispatches multiple due reminders in a single tick', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ id: 'r1', userId: 'u1', label: 'Morning' }),
       buildReminderRow({ id: 'r2', userId: 'u2', label: 'Evening' }),
     ]);
@@ -424,7 +446,9 @@ describe('ReminderSchedulerService', () => {
     await service.dispatchDueReminders();
 
     // 每个提醒 = 1 条 in_app + 1 条 push（能力 unconfirmed 且未配置→failed）
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledTimes(4);
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).toHaveBeenCalledTimes(4);
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledTimes(2);
   });
 
@@ -432,7 +456,7 @@ describe('ReminderSchedulerService', () => {
 
   it('respects user timezone for matching', async () => {
     // 2026-07-20T00:30:00Z = 20:30 previous day in America/New_York (UTC-4)
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({
         id: 'r-tz',
         userId: 'u-tz',
@@ -444,25 +468,29 @@ describe('ReminderSchedulerService', () => {
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledTimes(2);
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).toHaveBeenCalledTimes(2);
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledTimes(1);
   });
 
   // ── Error handling ───────────────────────────────────────────────
 
   it('logs and returns when the database query fails', async () => {
-    prisma.userReminder.findMany.mockRejectedValue(
+    prisma.orm.UserReminder.all.mockRejectedValue(
       new Error('connection refused'),
     );
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.findFirst).not.toHaveBeenCalled();
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(prisma.orm.UserReminderDelivery.first).not.toHaveBeenCalled();
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).not.toHaveBeenCalled();
   });
 
   it('logs and continues when a single dispatch fails', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ id: 'r-fail' }),
       buildReminderRow({ id: 'r-ok' }),
     ]);
@@ -475,12 +503,14 @@ describe('ReminderSchedulerService', () => {
     await service.dispatchDueReminders();
 
     // 只有第二个提醒写记录：1 条 in_app + 1 条 push
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledTimes(2);
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).toHaveBeenCalledTimes(2);
     expect(notifications.createOrReplaceScoped).toHaveBeenCalledTimes(2);
   });
 
   it('skips the delivery record when the notification write returns an Err', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ id: 'r-err' }),
     ]);
     notifications.createOrReplaceScoped.mockReturnValueOnce(
@@ -495,14 +525,16 @@ describe('ReminderSchedulerService', () => {
     await service.dispatchDueReminders();
 
     // Err → 不写任何投递记录（in_app/push 都没有），下一个 tick 重试。
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).not.toHaveBeenCalled();
   });
 
   it('logs a structured warn (failure code + reminder/user context) and skips the delivery record on an Err', async () => {
     const warnSpy = vi
       .spyOn(service['logger'], 'warn')
       .mockImplementation(() => undefined);
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ id: 'r-err-log' }),
     ]);
     notifications.createOrReplaceScoped.mockReturnValueOnce(
@@ -527,38 +559,44 @@ describe('ReminderSchedulerService', () => {
       expect.stringContaining('user=user-1'),
     );
     // Err → 不写任何投递记录（in_app/push 都没有），下一个 tick 重试。
-    expect(prisma.userReminderDelivery.createMany).not.toHaveBeenCalled();
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).not.toHaveBeenCalled();
     warnSpy.mockRestore();
   });
 
   // ── daysOfWeek edge cases ───────────────────────────────────────
 
   it('fires every day when daysOfWeek is null', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ daysOfWeek: null }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledTimes(2);
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).toHaveBeenCalledTimes(2);
   });
 
   it('fires when daysOfWeek includes the current weekday', async () => {
     // 2026-07-20 is Monday (weekday=1)
-    prisma.userReminder.findMany.mockResolvedValue([
+    prisma.orm.UserReminder.all.mockResolvedValue([
       buildReminderRow({ daysOfWeek: [1, 3, 5] }),
     ]);
 
     await service.dispatchDueReminders();
 
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledTimes(2);
+    expect(
+      prisma.orm.UserReminderDelivery.createAndCount,
+    ).toHaveBeenCalledTimes(2);
   });
 
   // ── Local capability gating ─────────────────────────────────────
 
   it('skips push entirely when local capability is active', async () => {
     cache.store.set('reminder:local-capability:user-1', 'active');
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
@@ -569,7 +607,7 @@ describe('ReminderSchedulerService', () => {
 
   it('skips push entirely when local capability is disabled', async () => {
     cache.store.set('reminder:local-capability:user-1', 'disabled');
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
@@ -578,7 +616,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('sends push when local capability is unconfirmed (cache miss)', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
     await service.dispatchDueReminders();
@@ -595,7 +633,7 @@ describe('ReminderSchedulerService', () => {
 
   it('sends push when local capability is unavailable', async () => {
     cache.store.set('reminder:local-capability:user-1', 'unavailable');
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
     await service.dispatchDueReminders();
@@ -604,7 +642,7 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('continues with push when the capability cache read fails', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
     cache.get.mockRejectedValue(new Error('redis down'));
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
@@ -614,21 +652,26 @@ describe('ReminderSchedulerService', () => {
     expect(cache.get).toHaveBeenCalledWith('reminder:local-capability:user-1');
     expect(pushDelivery.sendToUser).toHaveBeenCalledTimes(1);
     expect(pushWrites()).toHaveLength(1);
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        channel: 'push',
-        status: 'delivered',
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.orm.UserReminderDelivery.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          channel: 'push',
+          status: 'delivered',
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
   });
 
   // ── Local delivery row skips push ────────────────────────────────
 
   it('skips push when a local delivery row already exists', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
     // 第一次 findFirst（in_app 去重）→ null；第二次（local 行）→ 已存在
-    prisma.userReminderDelivery.findFirst
+    prisma.orm.UserReminderDelivery.first
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: 'local-delivery' });
 
@@ -639,54 +682,53 @@ describe('ReminderSchedulerService', () => {
   });
 
   it('checks the local delivery row with a channel filter', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
     // 第一次 findFirst：in_app 去重（channel='in_app'）
-    expect(prisma.userReminderDelivery.findFirst).toHaveBeenNthCalledWith(1, {
-      where: {
-        reminderId: 'reminder-1',
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-        channel: 'in_app',
-      },
-      select: { id: true },
+    expect(prisma.orm.UserReminderDelivery.where).toHaveBeenNthCalledWith(1, {
+      reminderId: 'reminder-1',
+      scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+      channel: 'in_app',
     });
     // 第二次 findFirst：local 行检查（channel='local'）
-    expect(prisma.userReminderDelivery.findFirst).toHaveBeenNthCalledWith(2, {
-      where: {
-        reminderId: 'reminder-1',
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-        channel: 'local',
-      },
-      select: { id: true },
+    expect(prisma.orm.UserReminderDelivery.where).toHaveBeenNthCalledWith(2, {
+      reminderId: 'reminder-1',
+      scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+      channel: 'local',
     });
   });
 
   // ── Push result rows ─────────────────────────────────────────────
 
   it('writes a delivered push row when push succeeds', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({ sent: true });
 
     await service.dispatchDueReminders();
 
     expect(pushWrites()).toHaveLength(1);
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        userId: 'user-1',
-        reminderId: 'reminder-1',
-        channel: 'push',
-        status: 'delivered',
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-        deliveredAt: expect.any(Date),
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.orm.UserReminderDelivery.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          userId: 'user-1',
+          reminderId: 'reminder-1',
+          channel: 'push',
+          status: 'delivered',
+          scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+          deliveredAt: expect.any(Date),
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
   });
 
   it('writes a failed push row with error message when push fails', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
     pushDelivery.sendToUser.mockResolvedValue({
       sent: false,
       errorMessage: 'JPush unavailable',
@@ -695,32 +737,42 @@ describe('ReminderSchedulerService', () => {
     await service.dispatchDueReminders();
 
     expect(pushWrites()).toHaveLength(1);
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        userId: 'user-1',
-        reminderId: 'reminder-1',
-        channel: 'push',
-        status: 'failed',
-        scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
-        errorMessage: 'JPush unavailable',
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.orm.UserReminderDelivery.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          userId: 'user-1',
+          reminderId: 'reminder-1',
+          channel: 'push',
+          status: 'failed',
+          scheduledFor: new Date('2026-07-20T00:30:00.000Z'),
+          errorMessage: 'JPush unavailable',
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
   });
 
   it('writes a failed push row with human not-configured message when push is off', async () => {
-    prisma.userReminder.findMany.mockResolvedValue([buildReminderRow()]);
+    prisma.orm.UserReminder.all.mockResolvedValue([buildReminderRow()]);
 
     await service.dispatchDueReminders();
 
     expect(pushWrites()).toHaveLength(1);
-    expect(prisma.userReminderDelivery.createMany).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        channel: 'push',
-        status: 'failed',
-        errorMessage: expect.stringMatching(/not configured/i),
-      }),
-      skipDuplicates: true,
-    });
+    expect(prisma.orm.UserReminderDelivery.createAndCount).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          channel: 'push',
+          status: 'failed',
+          errorMessage: expect.stringMatching(/not configured/i),
+        }),
+      ],
+      {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+      },
+    );
   });
 });

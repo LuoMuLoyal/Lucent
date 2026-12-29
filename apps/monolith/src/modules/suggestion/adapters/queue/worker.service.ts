@@ -245,10 +245,10 @@ export class SuggestionRecomputeWorkerService {
    */
   private async resolveUserLocale(userId: string): Promise<string> {
     try {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { profile: { select: { locale: true } } },
-      });
+      const user = await this.prisma.orm.User.where({ id: userId })
+        .select('id')
+        .include('profile', (profile) => profile.select('locale'))
+        .first();
       const raw = user?.profile?.locale;
       if (raw != null && raw.trim().length > 0) {
         return resolveLocale(raw);

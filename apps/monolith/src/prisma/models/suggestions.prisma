@@ -1,0 +1,203 @@
+// Domain: Suggestion Engine (Suggestions, Baselines, Materialization, Feedback)
+// Owning modules: suggestion, analysis
+
+model UserAnalysisMaterialization {
+  id              String                                 @id @onCreate(uuid())
+  userId          String                                 @map("user_id")
+  localDate       Date                                   @map("local_date")
+  sourceVersion   Int                                    @default(0) @map("source_version")
+  computedVersion Int                                    @default(0) @map("computed_version")
+  status          pg.enum(AnalysisMaterializationStatus) @default("pending")
+  reasonCodes     String[]                              @map("reason_codes")
+  generationCount Int                                    @default(0) @map("generation_count")
+  activeVersion   Int?                                   @map("active_version")
+  activeAt        DateTime?                              @map("active_at")
+  lastManualAt    DateTime?                              @map("last_manual_at")
+  lastTriggerKey  String?                                @map("last_trigger_key")
+  lastErrorCode   String?                                @map("last_error_code")
+  queuedAt        DateTime?                              @map("queued_at")
+  computedAt      DateTime?                              @map("computed_at")
+  createdAt       DateTime                               @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       DateTime                               @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user            User                                   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "analysis_materializations_user_id_local_date_key")
+
+  @@index([userId, localDate], map: "analysis_materializations_user_id_local_date_key", unique: true)
+  @@index([userId, status], map: "analysis_materializations_user_id_status_idx")
+  @@map("analysis_materializations")
+}
+
+model UserMedicineNotifyMark {
+  id                String              @id @onCreate(uuid())
+  userId            String              @map("user_id")
+  currentMedicineId String              @map("current_medicine_id")
+  notifyDate        String              @map("notify_date")
+  notifiedAt        DateTime            @default(now()) @onCreate(now()) @map("notified_at")
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "medicine_notify_marks_user_id_current_medicine_id_notify_da_key")
+  currentMedicine   UserCurrentMedicine @relation(fields: [currentMedicineId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@index([userId, currentMedicineId, notifyDate], map: "medicine_notify_marks_user_id_current_medicine_id_notify_da_key", unique: true)
+  @@index([userId, notifyDate], map: "medicine_notify_marks_user_id_notify_date_idx")
+  @@map("medicine_notify_marks")
+}
+
+model UserSuggestion {
+  id                     String                            @id @onCreate(uuid())
+  userId                 String                            @map("user_id")
+  date                   String
+  type                   pg.enum(SuggestionType)
+  triggerType            pg.enum(SuggestionTriggerType)    @map("trigger_type")
+  ruleId                 String                            @map("rule_id")
+  ruleVersion            String                            @map("rule_version")
+  title                  String
+  reason                 String
+  boundary               String
+  evidence               Json(storage: jsonb)
+  primaryAction          Json(storage: jsonb)              @map("primary_action")
+  secondaryActions       Json(storage: jsonb)?             @map("secondary_actions")
+  priorityScore          Int                               @map("priority_score")
+  confidence             pg.enum(SuggestionConfidence)
+  lifecycleState         pg.enum(SuggestionLifecycleState) @default("generated") @map("lifecycle_state")
+  isNotificationEligible Boolean                           @default(false) @map("is_notification_eligible")
+  notificationSentAt     DateTime?                         @map("notification_sent_at")
+  feedback               pg.enum(SuggestionFeedbackType)?
+  feedbackAt             DateTime?                         @map("feedback_at")
+  subtype                String?
+  locale                 String?
+  sourceVersion          Int                               @default(0) @map("source_version")
+  generatedAt            DateTime                          @map("generated_at")
+  activatedAt            DateTime?                         @map("activated_at")
+  fadingAt               DateTime?                         @map("fading_at")
+  expiredAt              DateTime?                         @map("expired_at")
+  createdAt              DateTime                          @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt              DateTime                          @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user                   User                              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_suggestions_user_id_date_idx")
+
+  @@index([userId, date], map: "user_suggestions_user_id_date_idx")
+  @@index([userId, date, locale], map: "user_suggestions_user_id_date_locale_idx")
+  @@index([userId, date, lifecycleState], map: "user_suggestions_user_id_date_lifecycle_state_idx")
+  @@index([userId, type, generatedAt], map: "user_suggestions_user_id_type_generated_at_idx")
+  @@index([userId, lifecycleState, generatedAt], map: "user_suggestions_user_id_lifecycle_state_generated_at_idx")
+  @@index([lifecycleState, activatedAt], map: "user_suggestions_lifecycle_state_activated_at_idx")
+  @@map("user_suggestions")
+}
+
+model UserSuggestionBaseline {
+  id            String                     @id @onCreate(uuid())
+  userId        String                     @map("user_id")
+  dimension     pg.enum(BaselineDimension)
+  daysCollected Int                        @default(0) @map("days_collected")
+  baselineValue Float?                     @map("baseline_value")
+  establishedAt DateTime?                  @map("established_at")
+  createdAt     DateTime                   @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime                   @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user          User                       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_suggestion_baselines_user_id_dimension_key")
+
+  @@index([userId, dimension], map: "user_suggestion_baselines_user_id_dimension_key", unique: true)
+  @@map("user_suggestion_baselines")
+}
+
+model UserSuggestionBaselineObservation {
+  id        String                     @id @onCreate(uuid())
+  userId    String                     @map("user_id")
+  dimension pg.enum(BaselineDimension)
+  localDate Date                       @map("local_date")
+  value     Float
+  createdAt DateTime                   @default(now()) @onCreate(now()) @map("created_at")
+  user      User                       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_suggestion_baseline_observations_user_id_dimension_loc_key")
+
+  @@index([userId, dimension, localDate], map: "user_suggestion_baseline_observations_user_id_dimension_loc_key", unique: true)
+  @@index([userId, dimension], map: "user_suggestion_baseline_observations_user_id_dimension_idx")
+  @@map("user_suggestion_baseline_observations")
+}
+
+model UserSuggestionFeedback {
+  id             String                          @id @onCreate(uuid())
+  userId         String                          @map("user_id")
+  suggestionId   String                          @map("suggestion_id")
+  suggestionType pg.enum(SuggestionType)         @map("suggestion_type")
+  feedback       pg.enum(SuggestionFeedbackType)
+  appliedAt      DateTime                        @default(now()) @onCreate(now()) @map("applied_at")
+  expiresAt      DateTime?                       @map("expires_at")
+  createdAt      DateTime                        @default(now()) @onCreate(now()) @map("created_at")
+  user           User                            @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_suggestion_feedbacks_user_id_suggestion_type_expires_a_idx")
+
+  @@index([userId, suggestionType, expiresAt], map: "user_suggestion_feedbacks_user_id_suggestion_type_expires_a_idx")
+  @@index([userId, suggestionId], map: "user_suggestion_feedbacks_user_id_suggestion_id_idx")
+  @@map("user_suggestion_feedbacks")
+}
+
+model UserSuggestionMaterialization {
+  id              String                                   @id @onCreate(uuid())
+  userId          String                                   @map("user_id")
+  localDate       Date                                     @map("local_date")
+  sourceVersion   Int                                      @default(0) @map("source_version")
+  computedVersion Int                                      @default(0) @map("computed_version")
+  status          pg.enum(SuggestionMaterializationStatus) @default("pending")
+  reasonCodes     String[]                                @map("reason_codes")
+  lastErrorCode   String?                                  @map("last_error_code")
+  queuedAt        DateTime?                                @map("queued_at")
+  computedAt      DateTime?                                @map("computed_at")
+  createdAt       DateTime                                 @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       DateTime                                 @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user            User                                     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "user_suggestion_materializations_user_id_local_date_key")
+
+  @@index([userId, localDate], map: "user_suggestion_materializations_user_id_local_date_key", unique: true)
+  @@index([userId, status], map: "user_suggestion_materializations_user_id_status_idx")
+  @@map("user_suggestion_materializations")
+}
+
+native_enum SuggestionType {
+  confirmed_risk = "confirmed_risk"
+  compliance = "compliance"
+  trend = "trend"
+  behavior_advice = "behavior_advice"
+  coverage = "coverage"
+}
+
+native_enum SuggestionTriggerType {
+  event = "event"
+  timer = "timer"
+}
+
+native_enum SuggestionLifecycleState {
+  generated = "generated"
+  active = "active"
+  fading = "fading"
+  expired = "expired"
+  dismissed = "dismissed"
+}
+
+native_enum SuggestionConfidence {
+  high = "high"
+  medium = "medium"
+  low = "low"
+}
+
+native_enum SuggestionFeedbackType {
+  accepted = "accepted"
+  later = "later"
+  not_applicable = "not_applicable"
+  suppress = "suppress"
+}
+
+native_enum BaselineDimension {
+  water_intake = "water_intake"
+  sleep_duration = "sleep_duration"
+  caffeine_intake = "caffeine_intake"
+  symptom_severity = "symptom_severity"
+  medication_adherence = "medication_adherence"
+  mood = "mood"
+}
+
+native_enum SuggestionMaterializationStatus {
+  pending = "pending"
+  ready = "ready"
+  failed = "failed"
+}
+
+native_enum AnalysisMaterializationStatus {
+  pending = "pending"
+  ready = "ready"
+  failed = "failed"
+  capped = "capped"
+}

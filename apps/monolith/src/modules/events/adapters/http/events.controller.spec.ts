@@ -3,7 +3,7 @@ import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import { okAsync, errAsync } from '../../../../common/result/index.js';
 import type { DomainFailure } from '../../../../common/result/index.js';
 import type { UserPayload } from '../../../auth/index.js';

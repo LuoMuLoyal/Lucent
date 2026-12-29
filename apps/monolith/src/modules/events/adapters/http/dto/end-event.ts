@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EventOutcome } from '#generated/prisma/client.js';
+import { EventOutcome } from '../../../../../prisma/contract-types.js';
 
 /**
  * Request schema for `POST /events/:id/end`.

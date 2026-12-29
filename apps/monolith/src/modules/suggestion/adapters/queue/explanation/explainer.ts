@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { I18nService } from 'nestjs-i18n';
 import { PrismaService } from '../../../../../prisma/index.js';
+import type { UserSuggestion } from '../../../../../prisma/contract-types.js';
 import { LlmSafetyPolicyService } from '../../../../../common/llm/safety/llm-safety-policy.service.js';
 import { extractErrorInfo } from '../../../../../common/index.js';
 import { resolveLocale } from '../../../../../common/index.js';
@@ -18,6 +19,105 @@ import type {
   ExplanationPromptCopy,
 } from '../../../prompts/explanation.prompt.js';
 import type { ExplanationStructuredOutput } from '../../../schemas/explanation.schema.js';
+import {
+  SuggestionConfidence,
+  SuggestionType,
+  TriggerType,
+} from '../../../domain/suggestion/suggestion.types.js';
+import type { EvidenceItem } from '../../../domain/signal/signal.js';
+
+const SUGGESTION_TYPE: Record<UserSuggestion['type'], SuggestionType> = {
+  confirmed_risk: SuggestionType.CONFIRMED_RISK,
+  compliance: SuggestionType.COMPLIANCE,
+  trend: SuggestionType.TREND,
+  behavior_advice: SuggestionType.BEHAVIOR_ADVICE,
+  coverage: SuggestionType.COVERAGE,
+};
+
+const TRIGGER_TYPE: Record<UserSuggestion['triggerType'], TriggerType> = {
+  event: TriggerType.EVENT,
+  timer: TriggerType.TIMER,
+};
+
+const CONFIDENCE: Record<UserSuggestion['confidence'], SuggestionConfidence> = {
+  high: SuggestionConfidence.HIGH,
+  medium: SuggestionConfidence.MEDIUM,
+  low: SuggestionConfidence.LOW,
+};
+
+const EVIDENCE_KINDS = new Set<string>([
+  'record',
+  'reminder',
+  'risk_check',
+  'trend',
+  'profile',
+  'baseline',
+]);
+
+function isEvidenceKind(value: string): value is EvidenceItem['kind'] {
+  return EVIDENCE_KINDS.has(value);
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function toUnknownArray(value: unknown): readonly unknown[] | null {
+  return Array.isArray(value) ? (value as readonly unknown[]) : null;
+}
+
+function readEvidenceArgs(
+  raw: unknown,
+): Record<string, string | number> | undefined {
+  if (!isRecord(raw)) {
+    return undefined;
+  }
+  const args: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'string' || typeof value === 'number') {
+      args[key] = value;
+    }
+  }
+  return args;
+}
+
+function readEvidence(raw: UserSuggestion['evidence']): EvidenceItem[] {
+  const entries = toUnknownArray(raw);
+  if (entries == null) {
+    return [];
+  }
+  const items: EvidenceItem[] = [];
+  for (const entry of entries) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const kind = entry['kind'];
+    const label = entry['label'];
+    const value = entry['value'];
+    if (
+      typeof kind !== 'string' ||
+      !isEvidenceKind(kind) ||
+      typeof label !== 'string' ||
+      typeof value !== 'string'
+    ) {
+      continue;
+    }
+    const args = readEvidenceArgs(entry['args']);
+    const recordId =
+      typeof entry['recordId'] === 'string' ? entry['recordId'] : undefined;
+    const medicineId =
+      typeof entry['medicineId'] === 'string' ? entry['medicineId'] : undefined;
+    items.push({
+      kind,
+      label,
+      value,
+      ...(args != null ? { args } : {}),
+      ...(recordId != null ? { recordId } : {}),
+      ...(medicineId != null ? { medicineId } : {}),
+    });
+  }
+  return items;
+}
 
 /**
  * The slice of the explanation generator this adapter drives.
@@ -103,9 +203,10 @@ export class ExplanationService {
   ): Promise<ExplanationResult> {
     const locale = resolveLocale(language);
 
-    const suggestion = await this.prisma.userSuggestion.findFirst({
-      where: { id: suggestionId, userId },
-    });
+    const suggestion = await this.prisma.orm.UserSuggestion.where({
+      id: suggestionId,
+      userId,
+    }).first();
 
     if (suggestion == null) {
       throw new DomainFailureException(
@@ -182,25 +283,15 @@ export class ExplanationService {
     };
   }
 
-  private buildContext(suggestion: {
-    type: string;
-    triggerType: string;
-    confidence: string;
-    title: string;
-    ruleId: string;
-    subtype: string | null;
-    evidence: unknown;
-    reason: string;
-    boundary: string;
-  }): ExplanationContext {
+  private buildContext(suggestion: UserSuggestion): ExplanationContext {
     return {
-      suggestionType: suggestion.type as ExplanationContext['suggestionType'],
-      triggerType: suggestion.triggerType as ExplanationContext['triggerType'],
-      confidence: suggestion.confidence as ExplanationContext['confidence'],
+      suggestionType: SUGGESTION_TYPE[suggestion.type],
+      triggerType: TRIGGER_TYPE[suggestion.triggerType],
+      confidence: CONFIDENCE[suggestion.confidence],
       title: suggestion.title,
       ruleId: suggestion.ruleId,
       ...(suggestion.subtype != null ? { subtype: suggestion.subtype } : {}),
-      evidence: suggestion.evidence as ExplanationContext['evidence'],
+      evidence: readEvidence(suggestion.evidence),
       originalReason: suggestion.reason,
       originalBoundary: suggestion.boundary,
     };

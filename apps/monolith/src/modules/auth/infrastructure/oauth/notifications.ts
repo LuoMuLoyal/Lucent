@@ -81,10 +81,9 @@ export class AuthNotificationService {
     }
 
     try {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { profile: { select: { locale: true } } },
-      });
+      const user = await this.prisma.orm.User.where({ id: userId })
+        .include('profile', (profile) => profile.select('locale'))
+        .first();
       const stored = user?.profile?.locale;
       if (stored != null && stored.trim().length > 0) {
         return resolveLocale(stored);

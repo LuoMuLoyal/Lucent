@@ -5,8 +5,8 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '#generated/prisma/client.js';
-import type { UserClinicSummaryShare } from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
+import type { ClinicSummaryShareRecord } from '../ports/clinic-summary.js';
 import { now } from '../../../../common/index.js';
 import { createDomainFailure } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/domain-failure.exception.js';
@@ -310,7 +310,7 @@ export class ShareService {
 
   // ── Read model ────────────────────────────────────────────
 
-  private toReadModel(record: UserClinicSummaryShare): ShareReadModel {
+  private toReadModel(record: ClinicSummaryShareRecord): ShareReadModel {
     return {
       shareId: record.id,
       scope: {

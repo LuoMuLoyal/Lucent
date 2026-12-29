@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { UserSkill } from '../../../../prisma/contract-types.js';
 import {
   SkillRepository,
   SkillSlugConflict,
@@ -16,57 +16,47 @@ export class PrismaSkills extends SkillRepository {
   }
 
   async list(userId: string, limit: number): Promise<SkillRecord[]> {
-    const rows = await this.prisma.userSkill.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' },
-      take: limit,
-    });
+    const rows = await this.prisma.orm.UserSkill.where({ userId })
+      .orderBy((row) => row.createdAt.asc())
+      .limit(limit)
+      .all();
     return rows.map(toRecord);
   }
 
   async listEnabled(userId: string): Promise<SkillRecord[]> {
-    const rows = await this.prisma.userSkill.findMany({
-      where: { userId, enabled: true },
-      orderBy: { createdAt: 'asc' },
-    });
+    const rows = await this.prisma.orm.UserSkill.where({
+      userId,
+      enabled: true,
+    })
+      .orderBy((row) => row.createdAt.asc())
+      .all();
     return rows.map(toRecord);
   }
 
   async findOwned(userId: string, id: string): Promise<SkillRecord | null> {
-    const row = await this.prisma.userSkill.findFirst({
-      where: { id, userId },
-    });
+    const row = await this.prisma.orm.UserSkill.where({ id, userId }).first();
     return row == null ? null : toRecord(row);
   }
 
   async findBySlug(userId: string, slug: string): Promise<SkillRecord | null> {
-    const row = await this.prisma.userSkill.findUnique({
-      where: { userId_slug: { userId, slug } },
-    });
+    const row = await this.prisma.orm.UserSkill.where({ userId, slug }).first();
     return row == null ? null : toRecord(row);
   }
 
   async create(input: SkillWrite): Promise<SkillRecord> {
     try {
-      const row = await this.prisma.userSkill.create({
-        data: {
-          userId: input.userId,
-          slug: input.slug,
-          name: input.name,
-          description: input.description,
-          body: input.body,
-          allowedTools:
-            input.allowedTools == null
-              ? Prisma.DbNull
-              : ([...input.allowedTools] as Prisma.InputJsonValue),
-        },
+      const row = await this.prisma.orm.UserSkill.create({
+        userId: input.userId,
+        slug: input.slug,
+        name: input.name,
+        description: input.description,
+        body: input.body,
+        allowedTools:
+          input.allowedTools == null ? null : [...input.allowedTools],
       });
       return toRecord(row);
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isUniqueConflict(error)) {
         throw new SkillSlugConflict();
       }
       throw error;
@@ -80,48 +70,47 @@ export class PrismaSkills extends SkillRepository {
   ): Promise<SkillRecord | null> {
     const existing = await this.findOwned(userId, id);
     if (existing == null) return null;
-    const row = await this.prisma.userSkill.update({
-      where: { id },
-      data: {
-        ...(patch.name !== undefined ? { name: patch.name } : {}),
-        ...(patch.description !== undefined
-          ? { description: patch.description }
-          : {}),
-        ...(patch.body !== undefined ? { body: patch.body } : {}),
-        ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-        ...(patch.allowedTools !== undefined
-          ? {
-              allowedTools:
-                patch.allowedTools == null
-                  ? Prisma.DbNull
-                  : ([...patch.allowedTools] as Prisma.InputJsonValue),
-            }
-          : {}),
-      },
-    });
-    return toRecord(row);
+    const data: {
+      name?: string;
+      description?: string;
+      body?: string;
+      enabled?: boolean;
+      allowedTools?: string[] | null;
+    } = {};
+    if (patch.name !== undefined) data.name = patch.name;
+    if (patch.description !== undefined) data.description = patch.description;
+    if (patch.body !== undefined) data.body = patch.body;
+    if (patch.enabled !== undefined) data.enabled = patch.enabled;
+    if (patch.allowedTools !== undefined) {
+      data.allowedTools =
+        patch.allowedTools == null ? null : [...patch.allowedTools];
+    }
+    const row = await this.prisma.orm.UserSkill.where({
+      id,
+      userId,
+    }).updateFirst(data);
+    return row == null ? null : toRecord(row);
   }
 
   async delete(userId: string, id: string): Promise<boolean> {
-    const existing = await this.findOwned(userId, id);
-    if (existing == null) return false;
-    await this.prisma.userSkill.delete({ where: { id } });
-    return true;
+    const deleted = await this.prisma.orm.UserSkill.where({
+      id,
+      userId,
+    }).deleteAndCount();
+    return deleted > 0;
   }
 }
 
-function toRecord(row: {
-  id: string;
-  userId: string;
-  slug: string;
-  name: string;
-  description: string;
-  body: string;
-  allowedTools: Prisma.JsonValue | null;
-  enabled: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}): SkillRecord {
+function isUniqueConflict(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return code === '23505' || sqlState === '23505';
+}
+
+function toRecord(row: UserSkill): SkillRecord {
   return {
     id: row.id,
     userId: row.userId,
@@ -136,7 +125,7 @@ function toRecord(row: {
   };
 }
 
-function asStringList(value: Prisma.JsonValue | null): string[] | null {
+function asStringList(value: UserSkill['allowedTools']): string[] | null {
   if (value == null) return null;
   if (!Array.isArray(value)) return null;
   return value.filter((item): item is string => typeof item === 'string');

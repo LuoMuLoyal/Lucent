@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
-import type { Prisma } from '#generated/prisma/client.js';
-import { UserStatus } from '#generated/prisma/client.js';
 import {
   createDomainFailure,
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { LucentDb } from '../../../../prisma/index.js';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 import {
   Accounts,
   type CreateLocalAccountResult,
@@ -22,6 +22,8 @@ export const CREDENTIAL_PROVIDER_ID = 'credential';
 /** `issuer` recorded on local email+password identities. */
 export const LOCAL_CREDENTIAL_ISSUER = 'local:credential';
 
+type AuthOrm = LucentDb['orm']['public'];
+
 /**
  * `Accounts` 端口的 Prisma 实现。
  *
@@ -35,7 +37,7 @@ export const LOCAL_CREDENTIAL_ISSUER = 'local:credential';
  * ## 事务句柄怎么用
  *
  * 端口签名收的是不透明的 `TransactionScope`；这里在**入口处**做一次 cast
- * 收敛成 Prisma 客户端。应用层因此不必 import Prisma（分层护栏要求）。
+ * 收敛成 Prisma 8 事务客户端。应用层因此不必 import ORM（分层护栏要求）。
  */
 @Injectable()
 export class PrismaAccounts extends Accounts {
@@ -45,27 +47,7 @@ export class PrismaAccounts extends Accounts {
 
   async findByEmail(email: string): Promise<LocalCredentialAccount | null> {
     try {
-      const record = await this.prisma.user.findUnique({
-        where: { email },
-        select: {
-          id: true,
-          email: true,
-          status: true,
-          accounts: {
-            where: { providerId: CREDENTIAL_PROVIDER_ID },
-            select: { password: true },
-            take: 1,
-          },
-        },
-      });
-      if (record === null) return null;
-
-      return {
-        userId: record.id,
-        email: record.email,
-        status: record.status,
-        password: toStoredPassword(record.accounts[0]?.password),
-      };
+      return await this.loadCredentialAccount({ email });
     } catch (error) {
       throw infraFailure(error, 'Failed to load account by email');
     }
@@ -73,27 +55,7 @@ export class PrismaAccounts extends Accounts {
 
   async findByUserId(userId: string): Promise<LocalCredentialAccount | null> {
     try {
-      const record = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          email: true,
-          status: true,
-          accounts: {
-            where: { providerId: CREDENTIAL_PROVIDER_ID },
-            select: { password: true },
-            take: 1,
-          },
-        },
-      });
-      if (record === null) return null;
-
-      return {
-        userId: record.id,
-        email: record.email,
-        status: record.status,
-        password: toStoredPassword(record.accounts[0]?.password),
-      };
+      return await this.loadCredentialAccount({ id: userId });
     } catch (error) {
       throw infraFailure(error, 'Failed to load account by user id');
     }
@@ -114,33 +76,28 @@ export class PrismaAccounts extends Accounts {
     nickname?: string;
   }): Promise<CreateLocalAccountResult> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const existing = await tx.user.findUnique({
-          where: { email: input.email },
-          select: { id: true },
-        });
+      return await this.prisma.db.transaction(async (tx) => {
+        const existing = await tx.orm.public.User.where({
+          email: input.email,
+        })
+          .select('id')
+          .first();
         if (existing !== null) {
           return { userId: existing.id, created: false };
         }
 
-        const user = await tx.user.create({
-          data: {
-            email: input.email,
-            ...(input.nickname !== undefined && { nickname: input.nickname }),
-            profile: { create: {} },
-          },
-          select: { id: true },
+        const user = await tx.orm.public.User.create({
+          email: input.email,
+          ...(input.nickname !== undefined ? { nickname: input.nickname } : {}),
         });
-
-        await tx.account.create({
-          data: {
-            id: randomUUID(),
-            userId: user.id,
-            issuer: LOCAL_CREDENTIAL_ISSUER,
-            providerId: CREDENTIAL_PROVIDER_ID,
-            accountId: user.id,
-            password: input.passwordHash,
-          },
+        await tx.orm.public.UserProfile.create({ userId: user.id });
+        await tx.orm.public.Account.create({
+          id: randomUUID(),
+          userId: user.id,
+          issuer: LOCAL_CREDENTIAL_ISSUER,
+          providerId: CREDENTIAL_PROVIDER_ID,
+          accountId: user.id,
+          password: input.passwordHash,
         });
 
         return { userId: user.id, created: true };
@@ -155,15 +112,10 @@ export class PrismaAccounts extends Accounts {
     passwordHash: string,
     tx?: TransactionScope,
   ): Promise<void> {
-    const client = toClient(tx) ?? this.prisma;
+    const orm = this.ormOf(tx);
     try {
-      await client.account.upsert({
-        where: {
-          providerId_accountId: {
-            providerId: CREDENTIAL_PROVIDER_ID,
-            accountId: userId,
-          },
-        },
+      await orm.Account.upsert({
+        conflictOn: ['providerId', 'accountId'],
         update: { password: passwordHash },
         create: {
           userId,
@@ -179,12 +131,14 @@ export class PrismaAccounts extends Accounts {
   }
 
   async hasPassword(userId: string, tx?: TransactionScope): Promise<boolean> {
-    const client = toClient(tx) ?? this.prisma;
+    const orm = this.ormOf(tx);
     try {
-      const account = await client.account.findFirst({
-        where: { userId, providerId: CREDENTIAL_PROVIDER_ID },
-        select: { password: true },
-      });
+      const account = await orm.Account.where({
+        userId,
+        providerId: CREDENTIAL_PROVIDER_ID,
+      })
+        .select('password')
+        .first();
       return account?.password !== null && account?.password !== undefined;
     } catch (error) {
       throw infraFailure(error, 'Failed to check credential account');
@@ -193,10 +147,13 @@ export class PrismaAccounts extends Accounts {
 
   async softDeleteUser(userId: string, deletedAt: Date): Promise<void> {
     try {
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { deletedAt, status: UserStatus.deleted },
+      const row = await this.prisma.orm.User.where({ id: userId }).updateFirst({
+        deletedAt,
+        status: UserStatus.deleted,
       });
+      if (row == null) {
+        throw missingUser();
+      }
     } catch (error) {
       throw infraFailure(error, 'Failed to soft-delete user');
     }
@@ -204,27 +161,51 @@ export class PrismaAccounts extends Accounts {
 
   async markEmailVerified(userId: string, at: Date): Promise<void> {
     try {
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { isEmailVerified: true, emailVerifiedAt: at },
+      const row = await this.prisma.orm.User.where({ id: userId }).updateFirst({
+        isEmailVerified: true,
+        emailVerifiedAt: at,
       });
+      if (row == null) {
+        throw missingUser();
+      }
     } catch (error) {
       throw infraFailure(error, 'Failed to mark email verified');
     }
   }
+
+  private async loadCredentialAccount(
+    where: { email: string } | { id: string },
+  ): Promise<LocalCredentialAccount | null> {
+    const record = await this.prisma.orm.User.where(where)
+      .select('id', 'email', 'status')
+      .include('accounts', (accounts) =>
+        accounts
+          .where({ providerId: CREDENTIAL_PROVIDER_ID })
+          .select('password')
+          .limit(1),
+      )
+      .first();
+    if (record === null) return null;
+
+    return {
+      userId: record.id,
+      email: record.email,
+      status: record.status,
+      password: toStoredPassword(record.accounts[0]?.password),
+    };
+  }
+
+  private ormOf(tx: TransactionScope | undefined): AuthOrm {
+    return tx === undefined
+      ? this.prisma.orm
+      : (tx as Pick<LucentDb, 'orm'>).orm.public;
+  }
 }
 
-/**
- * 不透明句柄 → Prisma 客户端。
- *
- * 这是**唯一**允许把 `TransactionScope` 解释成 Prisma 类型的地方。端口之所以
- * 收不透明句柄，是为了让应用层不必 import `@prisma/client`（分层护栏）；
- * 不透明性在实现层的入口处结束。
- */
-function toClient(
-  tx: TransactionScope | undefined,
-): Prisma.TransactionClient | null {
-  return tx === undefined ? null : (tx as Prisma.TransactionClient);
+function missingUser(): Error & { code: 'ORM.MUTATION_ROW_MISSING' } {
+  return Object.assign(new Error('User row is missing'), {
+    code: 'ORM.MUTATION_ROW_MISSING' as const,
+  });
 }
 
 /**

@@ -15,7 +15,7 @@ import type {
   TestUser,
 } from '../helpers/e2e-helpers.js';
 import { randomUUID } from 'node:crypto';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../src/prisma/contract-types.js';
 
 /**
  * Security tests: cross-user authorization.
@@ -326,15 +326,13 @@ describe('Security: Cross-User Authorization (e2e)', () => {
 
     beforeAll(async () => {
       // Alice logs in to create a session
-      await ctx.prisma.userSession.create({
-        data: {
-          familyId: randomUUID(),
-          userId: alice.id,
-          refreshTokenHash: 'alice-test-refresh-token-hash',
-          userAgent: 'test',
-          ipAddress: '127.0.0.1',
-          expiresAt: new Date(Date.now() + 86_400_000),
-        },
+      await ctx.prisma.orm.UserSession.create({
+        familyId: randomUUID(),
+        userId: alice.id,
+        refreshTokenHash: 'alice-test-refresh-token-hash',
+        userAgent: 'test',
+        ipAddress: '127.0.0.1',
+        expiresAt: new Date(Date.now() + 86_400_000),
       });
 
       const res = await request(app.getHttpServer())
@@ -372,11 +370,9 @@ describe('Security: Cross-User Authorization (e2e)', () => {
 
     beforeAll(async () => {
       // No POST /conversations endpoint exists; create directly in DB
-      const conversation = await ctx.prisma.assistantConversation.create({
-        data: {
-          userId: alice.id,
-          title: 'Alice private chat',
-        },
+      const conversation = await ctx.prisma.orm.AssistantConversation.create({
+        userId: alice.id,
+        title: 'Alice private chat',
       });
       aliceConversationId = conversation.id;
     });
@@ -398,14 +394,12 @@ describe('Security: Cross-User Authorization (e2e)', () => {
 
     beforeAll(async () => {
       // Data export rows are isolated by user; create Alice's directly in DB.
-      const exportRequest = await ctx.prisma.exportRequest.create({
-        data: {
-          userId: alice.id,
-          kind: 'daily_records',
-          format: 'json',
-          range: 'last_30_days',
-          status: 'requested',
-        },
+      const exportRequest = await ctx.prisma.orm.ExportRequest.create({
+        userId: alice.id,
+        kind: 'daily_records',
+        format: 'json',
+        range: 'last_30_days',
+        status: 'requested',
       });
       aliceExportId = exportRequest.id;
     });
