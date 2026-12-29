@@ -43,7 +43,6 @@ export type NodeEnvironment =
 // ── Shared building blocks ──────────────────────────────────────────
 
 const optionalString = z.string().optional();
-const optionalUri = z.url().optional();
 const optionalEmptyUri = z.union([z.literal(''), z.url()]).optional();
 
 /**
@@ -655,34 +654,6 @@ const envSchema = z.object({
     .min(1)
     .default(5000)
     .describe('失败任务的保留条数上限'),
-
-  // ── OAuth provider credentials (sensitive, in .env) ─────────────
-  [EnvKey.WECHAT_WEB_APP_ID]: optionalString.describe('微信网页登录的 AppID'),
-  [EnvKey.WECHAT_WEB_APP_SECRET]: optionalString.describe(
-    '微信网页登录的 AppSecret；只从环境注入',
-  ),
-  [EnvKey.WECHAT_WEB_REDIRECT_URI]: optionalEmptyUri.describe(
-    '微信网页登录回调地址，必须与控制台配置一致',
-  ),
-  [EnvKey.WECHAT_MOBILE_APP_ID]:
-    optionalString.describe('微信移动端登录的 AppID'),
-  [EnvKey.WECHAT_MOBILE_APP_SECRET]:
-    optionalString.describe('微信移动端登录的 AppSecret'),
-
-  [EnvKey.APPLE_APP_ID]: optionalString.describe(
-    'Sign in with Apple 的 Service ID',
-  ),
-  [EnvKey.APPLE_CLIENT_SECRET]: optionalString.describe(
-    'Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）',
-  ),
-  [EnvKey.QQ_APP_ID]: optionalString.describe('QQ 互联 AppID'),
-  [EnvKey.QQ_APP_SECRET]: optionalString.describe('QQ 互联 AppKey'),
-  [EnvKey.QQ_REDIRECT_URI]: optionalEmptyUri.describe('QQ 登录回调地址'),
-
-  [EnvKey.GOOGLE_CLIENT_ID]: optionalString.describe('Google OAuth 客户端 ID'),
-  [EnvKey.GOOGLE_CLIENT_SECRET]:
-    optionalString.describe('Google OAuth 客户端密钥'),
-  [EnvKey.GOOGLE_REDIRECT_URI]: optionalUri.describe('Google 登录回调地址'),
 
   // ── OIDC upstreams: Logto (OAuth aggregation) / Pocket ID (passkey) ──
   [EnvKey.LOGTO_ISSUER]: optionalEmptyUri.describe('Logto OIDC issuer URL'),

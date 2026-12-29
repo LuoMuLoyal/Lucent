@@ -40,8 +40,8 @@ const baseUser = {
 const baseIdentity = {
   id: 'identity-uuid-1',
   userId: baseUser.id,
-  issuer: 'wechat_web',
-  providerId: 'wechat_web',
+  issuer: 'logto',
+  providerId: 'logto',
   accountId: 'wx-openid-xxx',
   providerUnionId: null,
   providerEmail: 'wechat-bound@example.com',

@@ -95,6 +95,12 @@ const definitions = {
     detailKey: 'common.problem_auth_oauth_failed_detail',
     retryable: false,
   },
+  AUTH_EMAIL_IN_USE: {
+    status: 409,
+    titleKey: 'common.problem_auth_email_in_use_title',
+    detailKey: 'common.problem_auth_email_in_use_detail',
+    retryable: false,
+  },
   AUTH_METHOD_DISABLED: {
     status: 503,
     titleKey: 'common.problem_auth_method_disabled_title',

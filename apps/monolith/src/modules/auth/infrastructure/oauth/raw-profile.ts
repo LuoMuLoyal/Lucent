@@ -17,7 +17,7 @@ import { toJsonValue } from '../../../../prisma/index.js';
  *
  * ## 谁决定落库
  *
- * 结果随 `OAuthProviderProfile.rawProfile` 交给
+ * 结果随 `OidcProviderProfile.rawProfile` 交给
  * `infrastructure/persistence`，由那里决定写不写、写成什么形状。
  * 本函数不碰数据库。
  */

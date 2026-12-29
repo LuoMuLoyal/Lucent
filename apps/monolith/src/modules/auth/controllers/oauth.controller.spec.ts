@@ -1,5 +1,5 @@
 import { Test, type TestingModule } from '@nestjs/testing';
-import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyRequest } from 'fastify';
 import { OAuthController } from './oauth.controller.js';
 import { AuthOAuthFacadeService } from '../application/services/oauth-facade.js';
 import {
@@ -21,6 +21,10 @@ const mockAuthResult = {
     nickname: 'TestUser',
     avatar: null,
     emailVerifiedAt: null,
+    isEmailVerified: true,
+    status: 'active',
+    lastLoginAt: null,
+    deletedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),
   },
@@ -46,15 +50,9 @@ describe('OAuthController', () => {
         {
           provide: AuthOAuthFacadeService,
           useValue: {
-            createWechatWebAuthorizeUrl: vi.fn(),
-            loginWithWechatWeb: vi.fn(),
-            resolveWechatWebCallbackRedirect: vi.fn(),
-            loginWithWechatMobile: vi.fn(),
-            loginWithApple: vi.fn(),
-            createQqAuthorizeUrl: vi.fn(),
-            loginWithQq: vi.fn(),
-            createGoogleAuthorizeUrl: vi.fn(),
-            loginWithGoogle: vi.fn(),
+            listProviders: vi.fn(),
+            createAuthorizeUrl: vi.fn(),
+            loginWithOAuth: vi.fn(),
           },
         },
       ],
@@ -68,179 +66,60 @@ describe('OAuthController', () => {
     vi.restoreAllMocks();
   });
 
-  describe('POST /auth/oauth/wechat-web/authorize', () => {
-    it('returns the authorize URL resource', async () => {
-      oauthFacade.createWechatWebAuthorizeUrl.mockReturnValue(
-        okAsync({
-          authorizeUrl: 'https://wx/auth',
-          state: 'state-123',
-          expiresIn: 300,
-        }),
-      );
+  it('returns configured providers from GET /auth/providers', () => {
+    oauthFacade.listProviders.mockReturnValue([
+      { id: 'logto', kind: 'oauth' },
+      { id: 'pocket-id', kind: 'passkey' },
+    ]);
 
-      const result = await controller.createWechatWebAuthorizeUrl({
-        callbackUri: 'https://app/cb',
-      });
-
-      expect(result).toHaveProperty('authorizeUrl');
+    expect(controller.listAuthProviders()).toEqual({
+      providers: [
+        { id: 'logto', kind: 'oauth' },
+        { id: 'pocket-id', kind: 'passkey' },
+      ],
     });
   });
 
-  describe('POST /auth/oauth/wechat-web/callback', () => {
-    it('returns an auth resource', async () => {
-      oauthFacade.loginWithWechatWeb.mockReturnValue(
-        okAsync(mockAuthResult as never),
-      );
+  it('returns the authorize URL resource', async () => {
+    oauthFacade.createAuthorizeUrl.mockReturnValue(
+      okAsync({
+        authorizeUrl: 'https://auth.example.com/authorize',
+        state: 'state-123',
+        expiresIn: 300,
+      }),
+    );
 
-      const result = await controller.loginWithWechatWeb(
-        { code: 'wx-code', state: 'state-123' },
+    const result = await controller.createOAuthAuthorizeUrl('logto', {
+      callbackUri: 'https://app.example.com/login/oauth/logto',
+    });
+
+    expect(result).toHaveProperty('authorizeUrl');
+    expect(oauthFacade.createAuthorizeUrl).toHaveBeenCalledWith('logto', {
+      callbackUri: 'https://app.example.com/login/oauth/logto',
+    });
+  });
+
+  it('returns an auth resource from the callback and folds failures', async () => {
+    oauthFacade.loginWithOAuth.mockReturnValue(
+      okAsync(mockAuthResult as never),
+    );
+
+    const result = await controller.loginWithOAuth(
+      'logto',
+      { code: 'code-1', state: 'state-123' },
+      mockRequest,
+    );
+
+    expect(result).toHaveProperty('user');
+    expect(oauthFacade.loginWithOAuth).toHaveBeenCalled();
+
+    oauthFacade.loginWithOAuth.mockReturnValue(errAsync(stateInvalidFailure));
+    await expect(
+      controller.loginWithOAuth(
+        'logto',
+        { code: 'x', state: 'bad' },
         mockRequest,
-      );
-
-      expect(oauthFacade.loginWithWechatWeb).toHaveBeenCalled();
-      expect(result).toHaveProperty('user');
-    });
-
-    it('folds an invalid state into a DomainFailureException', async () => {
-      oauthFacade.loginWithWechatWeb.mockReturnValue(
-        errAsync(stateInvalidFailure),
-      );
-
-      await expect(
-        controller.loginWithWechatWeb({ code: 'x', state: 'bad' }, mockRequest),
-      ).rejects.toMatchObject({ failure: stateInvalidFailure });
-    });
-  });
-
-  describe('GET /auth/oauth/wechat-web/callback (redirect)', () => {
-    it('redirects to the resolved URL', async () => {
-      oauthFacade.resolveWechatWebCallbackRedirect.mockReturnValue(
-        okAsync('https://app/cb?code=wx-code&state=state-123'),
-      );
-
-      const mockReply = {
-        redirect: vi.fn(),
-      } as unknown as FastifyReply;
-
-      await controller.redirectWechatWebCallback(
-        { code: 'wx-code', state: 'state-123' },
-        mockReply,
-      );
-
-      expect(mockReply.redirect).toHaveBeenCalledWith(
-        'https://app/cb?code=wx-code&state=state-123',
-        302,
-      );
-    });
-
-    it('folds an invalid state into a DomainFailureException instead of redirecting', async () => {
-      oauthFacade.resolveWechatWebCallbackRedirect.mockReturnValue(
-        errAsync(stateInvalidFailure),
-      );
-
-      const mockReply = {
-        redirect: vi.fn(),
-      } as unknown as FastifyReply;
-
-      await expect(
-        controller.redirectWechatWebCallback(
-          { code: 'wx-code', state: 'bad-state' },
-          mockReply,
-        ),
-      ).rejects.toMatchObject({ failure: stateInvalidFailure });
-      expect(mockReply.redirect).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('POST /auth/oauth/wechat-mobile/callback', () => {
-    it('returns an auth resource', async () => {
-      oauthFacade.loginWithWechatMobile.mockReturnValue(
-        okAsync(mockAuthResult as never),
-      );
-
-      const result = await controller.loginWithWechatMobile(
-        { code: 'wx-code' },
-        mockRequest,
-      );
-
-      expect(result).toHaveProperty('user');
-    });
-  });
-
-  describe('POST /auth/oauth/apple/callback', () => {
-    it('returns an auth resource', async () => {
-      oauthFacade.loginWithApple.mockReturnValue(
-        okAsync(mockAuthResult as never),
-      );
-
-      const result = await controller.loginWithApple(
-        { identityToken: 'apple-token', authorizationCode: 'code' },
-        mockRequest,
-      );
-
-      expect(result).toHaveProperty('user');
-    });
-  });
-
-  describe('POST /auth/oauth/qq/authorize', () => {
-    it('returns the authorize URL resource', async () => {
-      oauthFacade.createQqAuthorizeUrl.mockReturnValue(
-        okAsync({
-          authorizeUrl: 'https://qq/auth',
-          state: 'state-qq',
-          expiresIn: 300,
-        }),
-      );
-
-      const result = await controller.createQqAuthorizeUrl();
-
-      expect(result).toHaveProperty('authorizeUrl');
-    });
-  });
-
-  describe('POST /auth/oauth/qq/callback', () => {
-    it('returns an auth resource', async () => {
-      oauthFacade.loginWithQq.mockReturnValue(okAsync(mockAuthResult as never));
-
-      const result = await controller.loginWithQq(
-        { code: 'qq-code', state: 'state-qq' },
-        mockRequest,
-      );
-
-      expect(result).toHaveProperty('user');
-    });
-  });
-
-  describe('POST /auth/oauth/google/authorize', () => {
-    it('returns the authorize URL resource', async () => {
-      oauthFacade.createGoogleAuthorizeUrl.mockReturnValue(
-        okAsync({
-          authorizeUrl: 'https://google/auth',
-          state: 'state-google',
-          expiresIn: 300,
-        }),
-      );
-
-      const result = await controller.createGoogleAuthorizeUrl({
-        callbackUri: 'https://app/cb',
-      });
-
-      expect(result).toHaveProperty('authorizeUrl');
-    });
-  });
-
-  describe('POST /auth/oauth/google/callback', () => {
-    it('returns an auth resource', async () => {
-      oauthFacade.loginWithGoogle.mockReturnValue(
-        okAsync(mockAuthResult as never),
-      );
-
-      const result = await controller.loginWithGoogle(
-        { code: 'google-code', state: 'state-google' },
-        mockRequest,
-      );
-
-      expect(result).toHaveProperty('user');
-    });
+      ),
+    ).rejects.toMatchObject({ failure: stateInvalidFailure });
   });
 });

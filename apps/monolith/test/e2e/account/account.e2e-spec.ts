@@ -16,19 +16,9 @@ import type {
   TestUser,
 } from '../../helpers/e2e-helpers.js';
 import { UserStatus } from '../../../src/prisma/contract-types.js';
-import { WechatWebOAuthProvider } from '../../../src/modules/auth/index.js';
-import { WechatMobileOAuthProvider } from '../../../src/modules/auth/index.js';
-// 局部别名：既有夹具沿用 OAuthProfile 这个变量名，而那个类型已删除——
-// 现在唯一的身份形状是端口契约 OAuthProviderProfile。别名只为不动夹具，
-// **不是**因为旧类型还在。
-import type { OAuthProviderProfile as OAuthProfile } from '../../../src/modules/auth/index.js';
-import { okAsync } from '../../../src/common/result/index.js';
 
 const ACCOUNT_PATH = '/api/v1/account';
 const SET_PASSWORD_PATH = `${ACCOUNT_PATH}/set-password`;
-const WECHAT_WEB_AUTHORIZE_PATH = `${ACCOUNT_PATH}/identities/wechat-web/authorize`;
-const WECHAT_WEB_CALLBACK_PATH = `${ACCOUNT_PATH}/identities/wechat-web/callback`;
-const WECHAT_MOBILE_CALLBACK_PATH = `${ACCOUNT_PATH}/identities/wechat-mobile/callback`;
 const SEND_VERIFICATION_CODE_PATH = '/api/v1/auth/send-verification-code';
 const LOGIN_PATH = '/api/v1/auth/login';
 
@@ -58,8 +48,6 @@ describe('Account API (e2e)', () => {
   let app: E2eApp;
   let user: TestUser;
   let accessToken: string;
-  let wechatWebProvider: WechatWebOAuthProvider;
-  let wechatMobileProvider: WechatMobileOAuthProvider;
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -73,9 +61,6 @@ describe('Account API (e2e)', () => {
       user.id,
       user.email,
     );
-
-    wechatWebProvider = app.get(WechatWebOAuthProvider);
-    wechatMobileProvider = app.get(WechatMobileOAuthProvider);
   });
 
   afterAll(async () => {
@@ -304,253 +289,6 @@ describe('Account API (e2e)', () => {
         .set('Authorization', bearer(accessToken))
         .send({})
         .expect(400);
-    });
-  });
-
-  // ════════════════════════════════════════════════════════════
-  // POST /account/identities/wechat-web/authorize — Create WeChat authorize URL
-  // ════════════════════════════════════════════════════════════
-
-  describe('POST /account/identities/wechat-web/authorize', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it('should return 401 for unauthenticated request', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_WEB_AUTHORIZE_PATH)
-        .expect(401);
-    });
-
-    it('should return 503 when WeChat OAuth is not configured', async () => {
-      // In test environment, WeChat OAuth env vars are not set
-      await request(app.getHttpServer())
-        .post(WECHAT_WEB_AUTHORIZE_PATH)
-        .set('Authorization', bearer(accessToken))
-        .expect(503);
-    });
-
-    it('should return authorize URL when WeChat OAuth is configured (mocked)', async () => {
-      vi.spyOn(wechatWebProvider, 'buildAuthorizeUrl').mockReturnValue(
-        'https://open.weixin.qq.com/connect/qrconnect?appid=wx123&state=mock-state',
-      );
-
-      const res = await request(app.getHttpServer())
-        .post(WECHAT_WEB_AUTHORIZE_PATH)
-        .set('Authorization', bearer(accessToken))
-        .expect(200);
-
-      const data = expectData(
-        res.body as {
-          authorizeUrl: string;
-          state: string;
-          expiresIn: number;
-        },
-      );
-      expect(data.authorizeUrl).toContain('open.weixin.qq.com');
-      expect(data.state).toBeTruthy();
-      expect(data.expiresIn).toBeGreaterThan(0);
-    });
-
-    it('should include callbackUri in response when provided', async () => {
-      vi.spyOn(wechatWebProvider, 'buildAuthorizeUrl').mockReturnValue(
-        'https://open.weixin.qq.com/connect/qrconnect',
-      );
-
-      const callbackUri = 'http://localhost:3000/login/oauth/wechat';
-      const res = await request(app.getHttpServer())
-        .post(WECHAT_WEB_AUTHORIZE_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({ callbackUri })
-        .expect(200);
-
-      const data = expectData(
-        res.body as {
-          authorizeUrl: string;
-          state: string;
-          expiresIn: number;
-          callbackUri?: string;
-        },
-      );
-      expect(data.callbackUri).toBe(callbackUri);
-    });
-  });
-
-  // ════════════════════════════════════════════════════════════
-  // POST /account/identities/wechat-web/callback — Link WeChat web identity
-  // ════════════════════════════════════════════════════════════
-
-  describe('POST /account/identities/wechat-web/callback', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it('should return 401 for unauthenticated request', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_WEB_CALLBACK_PATH)
-        .send({ code: 'test-code', state: 'test-state' })
-        .expect(401);
-    });
-
-    it('should reject missing code with 400', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_WEB_CALLBACK_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({ state: 'test-state' })
-        .expect(400);
-    });
-
-    it('should reject missing state with 400', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_WEB_CALLBACK_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({ code: 'test-code' })
-        .expect(400);
-    });
-
-    it('should reject empty body with 400', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_WEB_CALLBACK_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({})
-        .expect(400);
-    });
-
-    it('should reject with 400 for invalid state', async () => {
-      const res = await request(app.getHttpServer())
-        .post(WECHAT_WEB_CALLBACK_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({ code: 'test-code', state: 'non-existent-state' })
-        .expect(400);
-
-      const body = res.body as Record<string, unknown>;
-      expect(body['code']).toBe('AUTH_OAUTH_STATE_INVALID');
-    });
-
-    it('should link WeChat web identity with valid state and code', async () => {
-      // Mock buildAuthorizeUrl so authorize endpoint creates a valid state
-      vi.spyOn(wechatWebProvider, 'buildAuthorizeUrl').mockReturnValue(
-        'https://open.weixin.qq.com/connect/qrconnect',
-      );
-
-      // Mock fetchProfile to return a fake WeChat profile
-      const mockProfile: OAuthProfile = {
-        provider: 'wechat_web',
-        providerUserId: 'wx-openid-web-link',
-        unionId: 'wx-union-web-link',
-        nickname: 'WeChat Web User',
-        avatar: 'https://wx.qlogo.cn/web-avatar',
-      };
-      vi.spyOn(wechatWebProvider, 'fetchProfile').mockReturnValue(
-        okAsync(mockProfile),
-      );
-
-      // Create a fresh user for this test
-      const linkEmail = uniqueEmail('wx-web-link');
-      const linkUser = await ctx.prisma.orm.User.create({
-        email: linkEmail,
-        nickname: 'WxWebLinkUser',
-        status: UserStatus.active,
-      });
-      const linkToken = await createAccessToken(
-        ctx.jwtService,
-        ctx.configService,
-        linkUser.id,
-        linkUser.email!,
-      );
-
-      // Step 1: Get a valid state from the authorize endpoint
-      const authorizeRes = await request(app.getHttpServer())
-        .post(WECHAT_WEB_AUTHORIZE_PATH)
-        .set('Authorization', bearer(linkToken))
-        .expect(200);
-      const { state } = expectData(authorizeRes.body as { state: string });
-
-      // Step 2: Call the callback with the state and a code
-      const res = await request(app.getHttpServer())
-        .post(WECHAT_WEB_CALLBACK_PATH)
-        .set('Authorization', bearer(linkToken))
-        .send({ code: 'mock-wechat-code', state })
-        .expect(200);
-
-      // Step 3: Verify the identity is linked in the account response
-      const accountData = expectData(res.body as AccountDto);
-      expect(accountData.linkedIdentities).toHaveLength(1);
-      expect(accountData.linkedIdentities[0]!.provider).toBe('wechat_web');
-      expect(accountData.linkedIdentities[0]!.id).toBeTruthy();
-    });
-  });
-
-  // ════════════════════════════════════════════════════════════
-  // POST /account/identities/wechat-mobile/callback — Link WeChat mobile identity
-  // ════════════════════════════════════════════════════════════
-
-  describe('POST /account/identities/wechat-mobile/callback', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it('should return 401 for unauthenticated request', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_MOBILE_CALLBACK_PATH)
-        .send({ code: 'test-code' })
-        .expect(401);
-    });
-
-    it('should reject missing code with 400', async () => {
-      await request(app.getHttpServer())
-        .post(WECHAT_MOBILE_CALLBACK_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({})
-        .expect(400);
-    });
-
-    it('should return 503 when WeChat mobile OAuth is not configured', async () => {
-      // Don't mock fetchProfile — real provider calls getConfig() → 503
-      await request(app.getHttpServer())
-        .post(WECHAT_MOBILE_CALLBACK_PATH)
-        .set('Authorization', bearer(accessToken))
-        .send({ code: 'test-code' })
-        .expect(503);
-    });
-
-    it('should link WeChat mobile identity with valid code', async () => {
-      // Mock fetchProfile to return a fake WeChat mobile profile
-      const mockProfile: OAuthProfile = {
-        provider: 'wechat_mobile',
-        providerUserId: 'wx-openid-mobile-link',
-        unionId: 'wx-union-mobile-link',
-        nickname: 'WeChat Mobile User',
-        avatar: 'https://wx.qlogo.cn/mobile-avatar',
-      };
-      vi.spyOn(wechatMobileProvider, 'fetchProfile').mockReturnValue(
-        okAsync(mockProfile),
-      );
-
-      // Create a fresh user for this test
-      const linkEmail = uniqueEmail('wx-mobile-link');
-      const linkUser = await ctx.prisma.orm.User.create({
-        email: linkEmail,
-        nickname: 'WxMobileLinkUser',
-        status: UserStatus.active,
-      });
-      const linkToken = await createAccessToken(
-        ctx.jwtService,
-        ctx.configService,
-        linkUser.id,
-        linkUser.email!,
-      );
-
-      const res = await request(app.getHttpServer())
-        .post(WECHAT_MOBILE_CALLBACK_PATH)
-        .set('Authorization', bearer(linkToken))
-        .send({ code: 'mock-wechat-mobile-code' })
-        .expect(200);
-
-      // Verify the identity is linked in the account response
-      const accountData = expectData(res.body as AccountDto);
-      expect(accountData.linkedIdentities).toHaveLength(1);
-      expect(accountData.linkedIdentities[0]!.provider).toBe('wechat_mobile');
     });
   });
 });

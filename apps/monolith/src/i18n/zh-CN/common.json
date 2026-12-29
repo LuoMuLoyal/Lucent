@@ -26,6 +26,8 @@
   "problem_auth_oauth_state_invalid_detail": "第三方登录请求无效或已过期，请重新发起登录。",
   "problem_auth_oauth_failed_title": "第三方登录失败",
   "problem_auth_oauth_failed_detail": "无法使用第三方账号完成登录，请稍后重试。",
+  "problem_auth_email_in_use_title": "邮箱已被其他账号使用",
+  "problem_auth_email_in_use_detail": "该邮箱已关联到现有账号，请改用已有方式登录。",
   "problem_auth_method_disabled_title": "认证方式不可用",
   "problem_auth_method_disabled_detail": "当前认证方式不可用，请稍后重试或使用其他方式登录。",
   "problem_auth_session_not_found_title": "会话不存在",

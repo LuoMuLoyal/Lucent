@@ -26,7 +26,7 @@ import {
 import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
-import { CredentialsSelfService, IdentityLink } from '../../../auth/index.js';
+import { CredentialsSelfService } from '../../../auth/index.js';
 import { DeleteAccount } from '../../../auth/index.js';
 
 import type { UserPayload } from '../../../auth/index.js';
@@ -35,19 +35,12 @@ import {
   changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
-  oauthAuthorizeSchema,
-  oauthCallbackSchema,
-  oauthCodeCallbackSchema,
   setPasswordSchema,
 } from '../../../auth/index.js';
-import { oauthAuthorizeResponseSchema } from '../../../auth/index.js';
 import type {
   ChangeEmailDto,
   ChangePasswordDto,
   DeleteAccountDto,
-  OAuthAuthorizeDto,
-  OAuthCallbackDto,
-  OAuthCodeCallbackDto,
   SetPasswordDto,
 } from '../../../auth/index.js';
 import { Account } from '../../application/use_cases/account.js';
@@ -64,7 +57,6 @@ export class AccountController {
   constructor(
     private readonly accountService: Account,
     private readonly credentials: CredentialsSelfService,
-    private readonly identityLink: IdentityLink,
     private readonly deleteAccountUseCase: DeleteAccount,
     private readonly auditLogService: AuditLogService,
   ) {}
@@ -294,145 +286,6 @@ export class AccountController {
     return result;
   }
 
-  @Post('identities/wechat-web/authorize')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    operationId: 'createWechatWebIdentityLinkAuthorizeUrl',
-    summary: 'Create WeChat web OAuth authorize URL for linking',
-  })
-  @ApiResponse({ status: 200, description: 'OAuth authorize URL.' })
-  @SerializeOptions({ schema: oauthAuthorizeResponseSchema })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid callback URI',
-    type: ProblemDetailsDto,
-  })
-  async createWechatWebIdentityLinkAuthorizeUrl(
-    @Body({ schema: oauthAuthorizeSchema }) dto?: OAuthAuthorizeDto,
-  ) {
-    return unwrapResult(
-      this.identityLink.createWechatWebIdentityLinkAuthorizeUrl(dto),
-    );
-  }
-
-  @Post('identities/wechat-web/callback')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    operationId: 'linkWechatWebIdentity',
-    summary: 'Link WeChat web identity to authenticated account',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Account profile with the linked identity.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid OAuth state or missing/malformed callback credential',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Account not found',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'OAuth identity is already linked to another account',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 502,
-    description:
-      'OAuth provider rejected the exchange or returned an unusable profile',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 503,
-    description: 'OAuth provider is unavailable',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 504,
-    description: 'OAuth provider timed out',
-    type: ProblemDetailsDto,
-  })
-  @SerializeOptions({ schema: accountDataSchema })
-  async linkWechatWebIdentity(
-    @CurrentUser() user: UserPayload,
-    @Body({ schema: oauthCallbackSchema }) dto: OAuthCallbackDto,
-    @Req() request: FastifyRequest,
-  ) {
-    await unwrapResult(this.identityLink.linkWechatWebIdentity(user.sub, dto));
-    this.auditLogService.logFireAndForget({
-      ...extractAuthRequestContext(request),
-      userId: user.sub,
-      action: 'identity.link',
-      resourceType: 'oauth',
-      resourceId: 'wechat_web',
-    });
-    return unwrapResult(this.accountService.get(user.sub));
-  }
-
-  @Post('identities/wechat-mobile/callback')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    operationId: 'linkWechatMobileIdentity',
-    summary: 'Link WeChat mobile identity to authenticated account',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Account profile with the linked identity.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Missing/malformed callback credential',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Account not found',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'OAuth identity is already linked to another account',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 502,
-    description:
-      'OAuth provider rejected the exchange or returned an unusable profile',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 503,
-    description: 'OAuth provider is unavailable',
-    type: ProblemDetailsDto,
-  })
-  @ApiResponse({
-    status: 504,
-    description: 'OAuth provider timed out',
-    type: ProblemDetailsDto,
-  })
-  @SerializeOptions({ schema: accountDataSchema })
-  async linkWechatMobileIdentity(
-    @CurrentUser() user: UserPayload,
-    @Body({ schema: oauthCodeCallbackSchema }) dto: OAuthCodeCallbackDto,
-    @Req() request: FastifyRequest,
-  ) {
-    await unwrapResult(
-      this.identityLink.linkWechatMobileIdentity(user.sub, dto),
-    );
-    this.auditLogService.logFireAndForget({
-      ...extractAuthRequestContext(request),
-      userId: user.sub,
-      action: 'identity.link',
-      resourceType: 'oauth',
-      resourceId: 'wechat_mobile',
-    });
-    return unwrapResult(this.accountService.get(user.sub));
-  }
-
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
@@ -507,28 +360,4 @@ registerResponseSchema({
   componentName: 'AccountResponse',
   schema: accountDataSchema,
   description: 'Account profile with the identity unlinked.',
-});
-
-registerResponseSchema({
-  path: '/api/v1/account/identities/wechat-web/callback',
-  method: 'post',
-  componentName: 'AccountResponse',
-  schema: accountDataSchema,
-  description: 'Account profile with the linked identity.',
-});
-
-registerResponseSchema({
-  path: '/api/v1/account/identities/wechat-mobile/callback',
-  method: 'post',
-  componentName: 'AccountResponse',
-  schema: accountDataSchema,
-  description: 'Account profile with the linked identity.',
-});
-
-registerResponseSchema({
-  path: '/api/v1/account/identities/wechat-web/authorize',
-  method: 'post',
-  componentName: 'OAuthAuthorizeResponse',
-  schema: oauthAuthorizeResponseSchema,
-  description: 'WeChat web OAuth authorize URL for identity linking.',
 });

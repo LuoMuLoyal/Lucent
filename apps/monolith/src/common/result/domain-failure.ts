@@ -68,6 +68,7 @@ const DOMAIN_FAILURE_KIND_BY_CODE: Record<
   AUTH_CAPTCHA_INVALID: 'authorization',
   AUTH_OAUTH_STATE_INVALID: 'authentication',
   AUTH_OAUTH_FAILED: 'authentication',
+  AUTH_EMAIL_IN_USE: 'conflict',
   AUTH_SESSION_NOT_FOUND: 'authentication',
   AUTH_SESSION_ACCESS_DENIED: 'authorization',
   AUTH_LOGIN_RATE_LIMITED: 'rate_limited',

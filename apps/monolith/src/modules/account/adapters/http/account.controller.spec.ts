@@ -14,11 +14,7 @@ import type { UserPayload } from '../../../auth/index.js';
 
 import { AccountController } from './account.controller.js';
 import { Account } from '../../application/use_cases/account.js';
-import {
-  CredentialsSelfService,
-  DeleteAccount,
-  IdentityLink,
-} from '../../../auth/index.js';
+import { CredentialsSelfService, DeleteAccount } from '../../../auth/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import type { UpdateAccountDto } from './dto/update.js';
 import type { AccountDto } from './dto/response.js';
@@ -47,8 +43,8 @@ const mockAccount = {
   linkedIdentities: [
     {
       id: 'identity-uuid-1',
-      provider: 'wechat_web',
-      email: 'wechat-bound@example.com',
+      provider: 'logto',
+      email: 'logto-bound@example.com',
       emailVerifiedAt: '2026-01-15T10:30:00.000Z',
       linkedAt: '2026-01-01T00:00:00.000Z',
     },
@@ -61,7 +57,6 @@ describe('AccountController', () => {
   let controller: AccountController;
   let accountService: vi.Mocked<Account>;
   let credentials: vi.Mocked<CredentialsSelfService>;
-  let identityLink: vi.Mocked<IdentityLink>;
   let deleteAccountUseCase: vi.Mocked<DeleteAccount>;
 
   beforeEach(async () => {
@@ -85,14 +80,6 @@ describe('AccountController', () => {
           },
         },
         {
-          provide: IdentityLink,
-          useValue: {
-            createWechatWebIdentityLinkAuthorizeUrl: vi.fn(),
-            linkWechatWebIdentity: vi.fn(),
-            linkWechatMobileIdentity: vi.fn(),
-          },
-        },
-        {
           provide: DeleteAccount,
           useValue: { execute: vi.fn(), run: vi.fn() },
         },
@@ -109,7 +96,6 @@ describe('AccountController', () => {
     controller = module.get(AccountController);
     accountService = module.get(Account);
     credentials = module.get(CredentialsSelfService);
-    identityLink = module.get(IdentityLink);
     deleteAccountUseCase = module.get(DeleteAccount);
   });
 
@@ -361,92 +347,6 @@ describe('AccountController', () => {
         name: 'DomainFailureException',
         failure: { code: 'AUTH_WRONG_PASSWORD' },
       });
-    });
-  });
-
-  describe('POST /account/identities/wechat-web/authorize', () => {
-    it('should return the authorize URL resource', async () => {
-      const authorizeResult = {
-        authorizeUrl: 'https://open.weixin.qq.com/connect/qrconnect?…',
-        state: 'state-xxx',
-        expiresIn: 300,
-      };
-      identityLink.createWechatWebIdentityLinkAuthorizeUrl.mockReturnValue(
-        okAsync(authorizeResult),
-      );
-
-      const result = await controller.createWechatWebIdentityLinkAuthorizeUrl();
-
-      expect(
-        identityLink.createWechatWebIdentityLinkAuthorizeUrl,
-      ).toHaveBeenCalledWith(undefined);
-      expect(result).toEqual(authorizeResult);
-    });
-
-    it('should pass callbackUri when provided', async () => {
-      const authorizeResult = {
-        authorizeUrl: 'https://open.weixin.qq.com/connect/qrconnect?…',
-        state: 'state-yyy',
-        expiresIn: 300,
-      };
-      identityLink.createWechatWebIdentityLinkAuthorizeUrl.mockReturnValue(
-        okAsync(authorizeResult),
-      );
-
-      await controller.createWechatWebIdentityLinkAuthorizeUrl({
-        callbackUri: 'http://127.0.0.1:49152/oauth/wechat',
-      });
-
-      expect(
-        identityLink.createWechatWebIdentityLinkAuthorizeUrl,
-      ).toHaveBeenCalledWith({
-        callbackUri: 'http://127.0.0.1:49152/oauth/wechat',
-      });
-    });
-  });
-
-  describe('POST /account/identities/wechat-web/callback', () => {
-    it('should link WeChat web identity and return the account resource', async () => {
-      identityLink.linkWechatWebIdentity.mockReturnValue(okAsync(undefined));
-      accountService.get.mockReturnValue(okAsync(mockAccount));
-
-      const result = await controller.linkWechatWebIdentity(
-        mockUser,
-        {
-          code: 'auth-code',
-          state: 'state-xxx',
-        },
-        mockRequest,
-      );
-
-      expect(identityLink.linkWechatWebIdentity).toHaveBeenCalledWith(
-        mockUser.sub,
-        { code: 'auth-code', state: 'state-xxx' },
-      );
-      expect(accountService.get).toHaveBeenCalledWith(mockUser.sub);
-      expect(result).toEqual(mockAccount);
-    });
-  });
-
-  describe('POST /account/identities/wechat-mobile/callback', () => {
-    it('should link WeChat mobile identity and return the account resource', async () => {
-      identityLink.linkWechatMobileIdentity.mockReturnValue(okAsync(undefined));
-      accountService.get.mockReturnValue(okAsync(mockAccount));
-
-      const result = await controller.linkWechatMobileIdentity(
-        mockUser,
-        {
-          code: 'mobile-auth-code',
-        },
-        mockRequest,
-      );
-
-      expect(identityLink.linkWechatMobileIdentity).toHaveBeenCalledWith(
-        mockUser.sub,
-        { code: 'mobile-auth-code' },
-      );
-      expect(accountService.get).toHaveBeenCalledWith(mockUser.sub);
-      expect(result).toEqual(mockAccount);
     });
   });
 

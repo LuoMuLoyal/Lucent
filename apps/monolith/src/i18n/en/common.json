@@ -26,6 +26,8 @@
   "problem_auth_oauth_state_invalid_detail": "The OAuth sign-in request is invalid or expired. Start sign-in again.",
   "problem_auth_oauth_failed_title": "OAuth sign-in failed",
   "problem_auth_oauth_failed_detail": "Unable to complete sign-in with the third-party account. Please try again later.",
+  "problem_auth_email_in_use_title": "Email already in use",
+  "problem_auth_email_in_use_detail": "This email is already linked to an existing account. Sign in with your existing method.",
   "problem_auth_method_disabled_title": "Authentication method unavailable",
   "problem_auth_method_disabled_detail": "This sign-in method is currently unavailable. Please try again later or use another method.",
   "problem_auth_session_not_found_title": "Session not found",

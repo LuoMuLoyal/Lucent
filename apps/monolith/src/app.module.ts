@@ -10,7 +10,6 @@ import { JwtAuthGuard } from './modules/auth/index.js';
 import { appConfig } from './config/app.config.js';
 import { llmConfig } from './config/services/llm.config.js';
 import { jwtConfig } from './config/services/jwt.config.js';
-import { oauthConfig } from './config/services/oauth.config.js';
 import { oidcConfig } from './config/services/oidc.config.js';
 import { turnstileConfig } from './config/services/turnstile.config.js';
 import { generativeSurfaceConfig } from './config/services/generative-surface.config.js';
@@ -127,7 +126,6 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
         appConfig,
         llmConfig,
         jwtConfig,
-        oauthConfig,
         oidcConfig,
         turnstileConfig,
         generativeSurfaceConfig,

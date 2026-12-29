@@ -16,9 +16,6 @@ export enum ConfigKey {
   /** Mail configuration */
   Mail = 'mail',
 
-  /** OAuth provider configuration */
-  OAuth = 'oauth',
-
   /** OIDC upstream configuration (Logto / Pocket ID) */
   Oidc = 'oidc',
 

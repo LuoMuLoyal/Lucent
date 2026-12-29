@@ -18,13 +18,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { EnvKey } from '../../../../config/env/env-keys.enum.js';
 import { RuntimeConfigService } from '../../../../config/runtime/runtime-config.service.js';
 import type { RuntimeConfigPort } from '../../../../config/runtime/runtime-config.types.js';
-import {
-  OAUTH_PROVIDER_WECHAT_WEB,
-  OAUTH_PROVIDER_QQ,
-  OAUTH_PROVIDER_GOOGLE,
-  type OAuthProviderName,
-  type OAuthStateEntry,
-} from '../../types/oauth.types.js';
+import type { OidcProviderId } from '../../application/ports/oidc-provider.js';
+import type { OAuthStateEntry } from '../../types/oauth.types.js';
 
 export type { OAuthStateEntry };
 
@@ -70,10 +65,6 @@ export class AuthOAuthStateService {
     );
   }
 
-  /**
-   * State TTL resolved per state creation: a published value applies to the
-   * next OAuth round trip; states already handed to a provider keep theirs.
-   */
   private get stateTtlMs(): number {
     return (
       this.runtimeConfig?.getSnapshot().values[EnvKey.OAUTH_STATE_TTL_MS] ??
@@ -82,16 +73,30 @@ export class AuthOAuthStateService {
   }
 
   createState(
-    provider: OAuthProviderName,
-    purpose: OAuthStateEntry['purpose'],
+    provider: OidcProviderId,
     callbackUri?: string,
-  ): ResultAsync<{ state: string; ttlSec: number }, DomainFailure> {
+  ): ResultAsync<
+    {
+      state: string;
+      ttlSec: number;
+      codeChallenge: string;
+      nonce: string;
+      callbackUri?: string;
+    },
+    DomainFailure
+  > {
     const state = randomBytes(24).toString('base64url');
+    const codeVerifier = randomBytes(48).toString('base64url');
+    const codeChallenge = createHash('sha256')
+      .update(codeVerifier)
+      .digest('base64url');
+    const nonce = randomBytes(24).toString('base64url');
     const normalized = this.normalizeCallbackUri(provider, callbackUri);
     if (normalized.isErr()) {
       return errAsync(normalized.error);
     }
     const normalizedUri = normalized.value;
+    const ttlSec = this.stateTtlMs / 1000;
 
     return fromPromise(
       this.cache
@@ -99,16 +104,21 @@ export class AuthOAuthStateService {
           this.stateKey(provider, state),
           {
             provider,
-            purpose,
             ...(normalizedUri !== undefined && { callbackUri: normalizedUri }),
+            codeVerifier,
+            nonce,
           },
           this.stateTtlMs,
         )
         .then(() => {
-          this.logger.debug(
-            `OAuth state created (provider=${provider}, purpose=${purpose})`,
-          );
-          return { state, ttlSec: this.stateTtlMs / 1000 };
+          this.logger.debug(`OAuth state created (provider=${provider})`);
+          return {
+            state,
+            ttlSec,
+            codeChallenge,
+            nonce,
+            ...(normalizedUri !== undefined && { callbackUri: normalizedUri }),
+          };
         }),
       (error) => {
         throw error;
@@ -117,9 +127,8 @@ export class AuthOAuthStateService {
   }
 
   consume(
-    provider: OAuthProviderName,
+    provider: OidcProviderId,
     state: string,
-    purpose: OAuthStateEntry['purpose'],
   ): ResultAsync<OAuthStateEntry, DomainFailure> {
     const key = this.stateKey(provider, state);
 
@@ -130,76 +139,42 @@ export class AuthOAuthStateService {
         fromPromise(this.cache.del(key), (error) => {
           throw error;
         }).map(() => {
-          this.logger.debug(
-            `OAuth state consumed (provider=${provider}, purpose=${purpose})`,
-          );
+          this.logger.debug(`OAuth state consumed (provider=${provider})`);
           return entry;
         }),
       )
       .andThen((entry) => {
-        if (!this.isValidEntry(provider, entry, purpose)) {
+        if (!this.isValidEntry(provider, entry)) {
           return errAsync(this.invalidState());
         }
         return okAsync(entry);
       });
   }
 
-  peek(
-    provider: OAuthProviderName,
-    state: string,
-  ): ResultAsync<OAuthStateEntry, DomainFailure> {
-    return fromPromise(
-      this.cache.get<OAuthStateEntry>(this.stateKey(provider, state)),
-      (error) => {
-        throw error;
-      },
-    ).andThen((entry) => {
-      if (!this.isValidEntry(provider, entry)) {
-        return errAsync(this.invalidState());
-      }
-      return okAsync(entry);
-    });
-  }
-
-  buildRedirectUrl(
-    entry: OAuthStateEntry,
-    code: string,
-    state: string,
-  ): Result<string, DomainFailure> {
-    if (entry.callbackUri === undefined) {
-      return err(this.invalidUri());
-    }
-    const redirect = new URL(entry.callbackUri);
-    redirect.searchParams.set('code', code);
-    redirect.searchParams.set('state', state);
-    return ok(redirect.toString());
-  }
-
   // ── Private helpers ──
 
-  private stateKey(provider: OAuthProviderName, state: string): string {
+  private stateKey(provider: OidcProviderId, state: string): string {
     const digest = createHash('sha256').update(state).digest('hex');
     return `${AuthOAuthStateService.CACHE_KEY_PREFIX}:${provider}:${digest}`;
   }
 
   private isValidEntry(
-    provider: OAuthProviderName,
+    provider: OidcProviderId,
     entry: unknown,
-    purpose?: OAuthStateEntry['purpose'],
   ): entry is OAuthStateEntry {
     if (typeof entry !== 'object' || entry === null) return false;
     const candidate = entry as Partial<OAuthStateEntry>;
     return (
       candidate.provider === provider &&
-      (candidate.purpose === 'login' || candidate.purpose === 'link') &&
-      (purpose === undefined || candidate.purpose === purpose) &&
+      typeof candidate.codeVerifier === 'string' &&
+      typeof candidate.nonce === 'string' &&
       (candidate.callbackUri === undefined ||
         typeof candidate.callbackUri === 'string')
     );
   }
 
   private normalizeCallbackUri(
-    provider: OAuthProviderName,
+    provider: OidcProviderId,
     uri: string | undefined,
   ): Result<string | undefined, DomainFailure> {
     const trimmed = uri?.trim();
@@ -274,17 +249,10 @@ export class AuthOAuthStateService {
     return ok(parsed.toString());
   }
 
-  private providerCallbackPath(provider: OAuthProviderName): string {
-    switch (provider) {
-      case OAUTH_PROVIDER_WECHAT_WEB:
-        return '/login/oauth/wechat';
-      case OAUTH_PROVIDER_QQ:
-        return '/login/oauth/qq';
-      case OAUTH_PROVIDER_GOOGLE:
-        return '/login/oauth/google';
-      default:
-        return '/login/oauth/wechat';
-    }
+  private providerCallbackPath(provider: OidcProviderId): string {
+    return provider === 'pocket-id'
+      ? '/login/oauth/pocket-id'
+      : '/login/oauth/logto';
   }
 
   private isTrustedOrigin(origin: string): boolean {

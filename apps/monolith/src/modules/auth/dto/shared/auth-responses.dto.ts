@@ -39,7 +39,7 @@ export type LoginResponseDto = z.infer<typeof loginResponseSchema>;
 export const oauthAuthorizeResponseSchema = z.object({
   authorizeUrl: z.string().describe('第三方授权地址').meta({
     example:
-      'https://open.weixin.qq.com/connect/qrconnect?appid=wx1234567890abcdef&redirect_uri=https%3A%2F%2Flumos.app%2Fauth%2Fcallback&response_type=code&scope=snsapi_login&state=xyz',
+      'https://auth.example.com/oidc/auth?client_id=lucent&redirect_uri=https%3A%2F%2Fapp.example.com%2Flogin%2Foauth%2Flogto&response_type=code&scope=openid+profile+email&state=xyz',
   }),
   state: z
     .string()
@@ -55,6 +55,24 @@ export const oauthAuthorizeResponseSchema = z.object({
 /** Strongly typed OAuth authorize response body. */
 export type OAuthAuthorizeResponseDto = z.infer<
   typeof oauthAuthorizeResponseSchema
+>;
+
+/** Enabled external login providers returned by `GET /auth/providers`. */
+export const authProvidersResponseSchema = z.object({
+  providers: z
+    .array(
+      z.object({
+        id: z.enum(['logto', 'pocket-id']).describe('OIDC provider id'),
+        kind: z
+          .enum(['oauth', 'passkey'])
+          .describe('Login category: social OAuth aggregate or passkey'),
+      }),
+    )
+    .describe('Configured external login providers in fixed order.'),
+});
+
+export type AuthProvidersResponseDto = z.infer<
+  typeof authProvidersResponseSchema
 >;
 
 /**
