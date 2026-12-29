@@ -477,7 +477,7 @@ UserHealthContext、DailyRecords、MedicineReminders、Corpus。Port DI（ADR-00
 `assistant.controller.spec.ts`、`services/core.service.spec.ts`、
 `adapters/agent/*.spec.ts`（graph/nodes/respond/review/validate/model-stream 等）、
 `tools/**/*.spec.ts`
-（含 `retrieval/knowledge.service.spec.ts`：成功/超时/4xx/5xx/未配置/qa 选 mix 被拒/
+（含 `tests/knowledge-retrieval.integration.spec.ts`：成功/超时/4xx/5xx/未配置/qa 选 mix 被拒/
 leaflet 评测前选 mix 被拒/空结果/溯源缺失标 partial）、
 `repositories/conversation.repository.spec.ts`、`services/policy.service.spec.ts`。
 sidecar 客户端与语料编辑单测在 `corpus`。

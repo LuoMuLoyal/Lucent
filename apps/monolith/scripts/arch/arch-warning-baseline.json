@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-29",
   "ruleExpiry": {
     "no-magic-numbers": "2027-01-21",
     "no-restricted-syntax": "2027-01-21"
@@ -8,7 +8,6 @@
     "depcruise|common-no-module-imports|src/common/queue/cron-jobs.module.ts",
     "depcruise|common-no-module-imports|src/common/queue/cron-jobs.service.spec.ts",
     "depcruise|common-no-module-imports|src/common/queue/cron-jobs.service.ts",
-    "depcruise|ddd-adapters-no-infrastructure|src/modules/assistant/adapters/acl/tools/retrieval/knowledge.service.spec.ts",
     "depcruise|ddd-infrastructure-no-adapters|src/modules/admin/infrastructure/console/analysis.service.spec.ts",
     "depcruise|ddd-infrastructure-no-adapters|src/modules/admin/infrastructure/console/analysis.service.ts",
     "depcruise|ddd-infrastructure-no-adapters|src/modules/admin/infrastructure/console/console.service.ts",

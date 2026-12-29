@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { I18nService } from 'nestjs-i18n';
-import { EnvKey } from '../../../../../../config/env/env-keys.enum.js';
-import type { RuntimeConfigPort } from '../../../../../../config/runtime/runtime-config.types.js';
-import type { AssistantToolExecutionContext } from '../../../../application/ports/assistant.js';
-import { LightragClientService } from '../../../../../corpus/index.js';
-import type { LightragAvailability } from '../../../../../corpus/index.js';
-import { AssistantToolKnowledgeRetrievalService } from './knowledge.service.js';
+import { EnvKey } from '../../../config/env/env-keys.enum.js';
+import type { RuntimeConfigPort } from '../../../config/runtime/runtime-config.types.js';
+import type { AssistantToolExecutionContext } from '../application/ports/assistant.js';
+import { LightragClientService } from '../../corpus/index.js';
+import type { LightragAvailability } from '../../corpus/index.js';
+import { AssistantToolKnowledgeRetrievalService } from '../adapters/acl/tools/retrieval/knowledge.service.js';
 
 describe('AssistantToolKnowledgeRetrievalService', () => {
   const originalFetch = globalThis.fetch;
