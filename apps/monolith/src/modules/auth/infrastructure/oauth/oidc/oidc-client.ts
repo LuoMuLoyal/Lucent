@@ -207,9 +207,12 @@ export class OidcClient implements OidcProvider {
     });
   }
 
-  private getJwksUrl(jwksUri: string): ResultAsync<Jwk[], DomainFailure> {
+  private getJwksUrl(
+    jwksUri: string,
+    forceRefresh = false,
+  ): ResultAsync<Jwk[], DomainFailure> {
     const now = Date.now();
-    if (this.jwks && now - this.jwks.fetchedAt < JWKS_TTL_MS) {
+    if (!forceRefresh && this.jwks && now - this.jwks.fetchedAt < JWKS_TTL_MS) {
       return okAsync(this.jwks.keys);
     }
     return this.fetchJson<Record<string, unknown>>(jwksUri).andThen((data) => {
@@ -263,49 +266,84 @@ export class OidcClient implements OidcProvider {
       return errAsync(dependencyBadGateway());
     }
 
+    const signingInput = `${headerPart}.${payloadPart}`;
     return this.getJwksUrl(doc.jwks_uri).andThen((keys) => {
-      const candidates = keys.filter(
-        (key) =>
-          (typeof kid !== 'string' || key.kid === kid) &&
-          (key.use === undefined || key.use === 'sig') &&
-          (key.alg === undefined || key.alg === alg),
-      );
-      const verifyResult = this.verifySignatureWithAnyKey(
-        alg,
-        candidates,
-        `${headerPart}.${payloadPart}`,
-        signaturePart,
-      );
-      if (!verifyResult) return errAsync(dependencyBadGateway());
-
-      const nowSeconds = Math.floor(Date.now() / 1000);
-      const iss = claims['iss'];
-      const aud = claims['aud'];
-      const exp = claims['exp'];
-      const nonce = claims['nonce'];
-      const sub = claims['sub'];
-      const audOk =
-        typeof aud === 'string'
-          ? aud === this.config.clientId
-          : Array.isArray(aud) && aud.includes(this.config.clientId);
-      const claimsOk =
-        typeof iss === 'string' &&
-        normalizeIssuer(iss) === normalizeIssuer(doc.issuer) &&
-        audOk &&
-        typeof exp === 'number' &&
-        exp + CLOCK_SKEW_SECONDS > nowSeconds &&
-        nonce === expectedNonce &&
-        typeof sub === 'string' &&
-        sub.length > 0;
-      if (!claimsOk) {
-        this.logger.warn(
-          { provider: this.id },
-          'OIDC ID token claims validation failed',
-        );
-        return errAsync(dependencyBadGateway());
+      if (
+        this.matchesKeyAndSignature(alg, kid, keys, signingInput, signaturePart)
+      ) {
+        return this.validateClaims(doc, claims, expectedNonce);
       }
-      return okAsync(claims);
+      // Cached JWKS may predate a key rotation: force one refresh before failing.
+      return this.getJwksUrl(doc.jwks_uri, true).andThen((freshKeys) => {
+        if (
+          !this.matchesKeyAndSignature(
+            alg,
+            kid,
+            freshKeys,
+            signingInput,
+            signaturePart,
+          )
+        ) {
+          return errAsync(dependencyBadGateway());
+        }
+        return this.validateClaims(doc, claims, expectedNonce);
+      });
     });
+  }
+
+  private matchesKeyAndSignature(
+    alg: string,
+    kid: unknown,
+    keys: Jwk[],
+    signingInput: string,
+    signaturePart: string,
+  ): boolean {
+    const candidates = keys.filter(
+      (key) =>
+        (typeof kid !== 'string' || key.kid === kid) &&
+        (key.use === undefined || key.use === 'sig') &&
+        (key.alg === undefined || key.alg === alg),
+    );
+    return this.verifySignatureWithAnyKey(
+      alg,
+      candidates,
+      signingInput,
+      signaturePart,
+    );
+  }
+
+  private validateClaims(
+    doc: OidcDiscoveryDocument,
+    claims: Record<string, unknown>,
+    expectedNonce: string,
+  ): ResultAsync<Record<string, unknown>, DomainFailure> {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const iss = claims['iss'];
+    const aud = claims['aud'];
+    const exp = claims['exp'];
+    const nonce = claims['nonce'];
+    const sub = claims['sub'];
+    const audOk =
+      typeof aud === 'string'
+        ? aud === this.config.clientId
+        : Array.isArray(aud) && aud.includes(this.config.clientId);
+    const claimsOk =
+      typeof iss === 'string' &&
+      normalizeIssuer(iss) === normalizeIssuer(doc.issuer) &&
+      audOk &&
+      typeof exp === 'number' &&
+      exp + CLOCK_SKEW_SECONDS > nowSeconds &&
+      nonce === expectedNonce &&
+      typeof sub === 'string' &&
+      sub.length > 0;
+    if (!claimsOk) {
+      this.logger.warn(
+        { provider: this.id },
+        'OIDC ID token claims validation failed',
+      );
+      return errAsync(dependencyBadGateway());
+    }
+    return okAsync(claims);
   }
 
   private verifySignatureWithAnyKey(

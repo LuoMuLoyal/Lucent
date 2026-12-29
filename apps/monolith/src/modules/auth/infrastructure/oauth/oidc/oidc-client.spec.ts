@@ -18,9 +18,10 @@ function collect<T>(
 function signJwt(
   privateKey: KeyObject,
   payload: Record<string, unknown>,
+  kid = 'test-key',
 ): string {
   const header = Buffer.from(
-    JSON.stringify({ alg: 'RS256', kid: 'test-key', typ: 'JWT' }),
+    JSON.stringify({ alg: 'RS256', kid, typ: 'JWT' }),
   ).toString('base64url');
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = createSign('RSA-SHA256')
@@ -34,16 +35,21 @@ describe('OidcClient', () => {
   let server: Server;
   let issuer: string;
   let privateKey: KeyObject;
+  let originalPublicJwk: Record<string, unknown>;
+  let currentPublicJwk: Record<string, unknown>;
+  let currentKid: string;
   let tokenRequests: URLSearchParams[];
   let tokenIdToken: () => string;
 
   beforeAll(async () => {
     const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
     privateKey = pair.privateKey;
-    const publicJwk = pair.publicKey.export({ format: 'jwk' }) as Record<
+    originalPublicJwk = pair.publicKey.export({ format: 'jwk' }) as Record<
       string,
       unknown
     >;
+    currentPublicJwk = originalPublicJwk;
+    currentKid = 'test-key';
     tokenRequests = [];
 
     server = createServer((req, res) => {
@@ -66,8 +72,8 @@ describe('OidcClient', () => {
           JSON.stringify({
             keys: [
               {
-                ...publicJwk,
-                kid: 'test-key',
+                ...currentPublicJwk,
+                kid: currentKid,
                 use: 'sig',
                 alg: 'RS256',
               },
@@ -117,6 +123,8 @@ describe('OidcClient', () => {
 
   beforeEach(() => {
     tokenRequests = [];
+    currentKid = 'test-key';
+    currentPublicJwk = originalPublicJwk;
     tokenIdToken = () =>
       signJwt(privateKey, {
         iss: issuer,
@@ -243,6 +251,49 @@ describe('OidcClient', () => {
     );
 
     expect(result.ok).toBe(false);
+  });
+
+  it('refreshes cached JWKS once when a rotated key signs the ID token', async () => {
+    const client = buildClient();
+    const first = collect(
+      await client.exchangeCode({
+        code: 'auth-code',
+        codeVerifier: 'verifier-1',
+        nonce: 'nonce-1',
+        callbackUri: 'https://app.example.com/login/oauth/logto',
+      }),
+    );
+    expect(first.ok).toBe(true);
+
+    const rotated = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    currentKid = 'rotated-key';
+    currentPublicJwk = rotated.publicKey.export({ format: 'jwk' }) as Record<
+      string,
+      unknown
+    >;
+    tokenIdToken = () =>
+      signJwt(
+        rotated.privateKey,
+        {
+          iss: issuer,
+          aud: 'client-id',
+          sub: 'user-sub',
+          nonce: 'nonce-1',
+          exp: Math.floor(Date.now() / 1000) + 600,
+        },
+        'rotated-key',
+      );
+
+    const second = collect(
+      await client.exchangeCode({
+        code: 'auth-code',
+        codeVerifier: 'verifier-1',
+        nonce: 'nonce-1',
+        callbackUri: 'https://app.example.com/login/oauth/logto',
+      }),
+    );
+
+    expect(second.ok).toBe(true);
   });
 
   it('rejects a discovery document whose issuer does not match', async () => {
