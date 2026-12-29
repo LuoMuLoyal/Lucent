@@ -89,6 +89,10 @@
     "lucent-rust#test": {
       "outputs": []
     },
+    "go-workspace#lint:check": {
+      "dependsOn": [],
+      "outputs": []
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
