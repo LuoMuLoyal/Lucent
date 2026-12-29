@@ -33,10 +33,6 @@
       "command": ["go", "build", "-o", "bin/", "./..."],
       "outputs": ["bin/**"]
     },
-    "runner#build": {
-      "command": ["go", "build", "-o", "bin/", "./cmd/lucent-runner"],
-      "outputs": ["bin/**"]
-    },
     "orchestrator#test": {
       "command": ["go", "test", "./..."],
       "outputs": []

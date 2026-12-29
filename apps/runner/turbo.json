@@ -3,7 +3,6 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "command": ["go", "build", "-o", "bin/", "./cmd/lucent-runner"],
       "outputs": ["bin/**"]
     }
   }
