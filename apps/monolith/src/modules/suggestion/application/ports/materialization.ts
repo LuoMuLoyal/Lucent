@@ -7,7 +7,7 @@ export const MATERIALIZATION_REASON_CODES = [
   'reminder_changed',
   'context_changed',
   'settings_changed',
-  'health_event_changed',
+  'event_changed',
 ] as const;
 
 export type MaterializationReasonCode =

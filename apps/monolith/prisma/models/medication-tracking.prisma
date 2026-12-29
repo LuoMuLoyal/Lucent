@@ -33,7 +33,7 @@ model UserCurrentMedicine {
   user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   doseLogs             UserDoseLog[]
   reminders            UserReminder[]
-  healthEventMedicines HealthEventMedicine[]
+  eventMedicines       EventMedicine[]
   notifyMarks          UserMedicineNotifyMark[]
   stock                MedStock?
   taper                MedTaper?
@@ -99,7 +99,7 @@ model UserDoseLog {
   userId            String               @map("user_id")
   currentMedicineId String?              @map("current_medicine_id")
   reminderId        String?              @map("reminder_id")
-  healthEventId     String?              @map("health_event_id")
+  eventId           String?              @map("event_id")
   status            DoseLogStatus        @default(planned)
   scheduledFor      DateTime             @map("scheduled_for") @db.Date
   scheduledTime     String?              @map("scheduled_time") @db.VarChar(5)
@@ -113,14 +113,14 @@ model UserDoseLog {
   user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   currentMedicine   UserCurrentMedicine? @relation(fields: [currentMedicineId], references: [id], onDelete: SetNull)
   reminder          UserReminder?        @relation(fields: [reminderId], references: [id], onDelete: SetNull)
-  healthEvent       HealthEvent?         @relation("HealthEventDoseLogs", fields: [healthEventId], references: [id], onDelete: SetNull)
+  event             Event?               @relation("EventDoseLogs", fields: [eventId], references: [id], onDelete: SetNull)
 
   @@index([userId, scheduledFor])
   // userId+currentMedicineId index removed — redundant prefix of (userId, currentMedicineId, scheduledFor, scheduledTime)
   @@index([userId, reminderId, scheduledFor])
   @@index([userId, currentMedicineId, scheduledFor, scheduledTime])
   @@index([userId, deletedAt])
-  @@index([userId, healthEventId])
+  @@index([userId, eventId])
   /// Slot uniqueness for `mark` idempotency. Prisma cannot express a PARTIAL
   /// unique index, so it lives only in migration
   /// `20261124120000_add_dose_log_slot_uniq`:

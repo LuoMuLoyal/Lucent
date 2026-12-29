@@ -55,7 +55,7 @@ examples:
             "items": [
               {
                 "id": "",
-                "healthEventId": "",
+                "eventId": "",
                 "currentMedicineId": "",
                 "reminderId": "",
                 "status": "taken",

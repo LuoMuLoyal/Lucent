@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { EnvKey } from '../../config/env/env-keys.enum.js';
 import type { RuntimeConfigPort } from '../../config/runtime/runtime-config.types.js';
 import type { BullmqQueueFactory } from './queue.factory.js';
-import type { MealAnalysisSweeperService } from '../../modules/record/index.js';
+import type { MealAnalysisSweeperService } from '../../modules/meal/index.js';
 import type { RetentionService } from '../../modules/retention/index.js';
 import type { LifecycleService } from '../../modules/suggestion/index.js';
 import type { WeeklyInsightSchedulerService } from '../../modules/notification/index.js';

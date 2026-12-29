@@ -12,7 +12,7 @@
  *
  * - 文本列：`null` / 空白 → `null`（`normalizeNullableText`），避免库里出现
  *   「空字符串 vs null」两种空值。
- * - `healthEventId`：`undefined` = 不改；`null` = 解除关联。
+ * - `eventId`：`undefined` = 不改；`null` = 解除关联。
  * - 餐食 payload 一律走 `prepareMealPayload`（客户端只能改菜名）。
  */
 import { normalizeNullableText } from '../../../../common/index.js';
@@ -87,7 +87,7 @@ export function toCreateWriteValues(
     unit: normalizeNullableText(dto.unit),
     note: normalizeNullableText(dto.note),
     source: dto.source ?? 'manual',
-    healthEventId: dto.healthEventId ?? null,
+    eventId: dto.eventId ?? null,
   };
 
   if (isMeal(dto.kind)) {
@@ -129,8 +129,8 @@ export function toUpdateWriteValues(
     values['value'] = normalizeNullableText(dto.value);
   if (dto.unit !== undefined) values['unit'] = normalizeNullableText(dto.unit);
   if (dto.note !== undefined) values['note'] = normalizeNullableText(dto.note);
-  if (dto.healthEventId !== undefined) {
-    values['healthEventId'] = dto.healthEventId;
+  if (dto.eventId !== undefined) {
+    values['eventId'] = dto.eventId;
   }
 
   if (dto.payload === undefined) {

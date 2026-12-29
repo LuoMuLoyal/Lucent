@@ -1,0 +1,23 @@
+// Domain: user-installed assistant skills
+// Owning module: skills
+//
+// A skill is text the model loads on demand. It carries no network
+// credentials; installing a connector must not imply a skill.
+
+model UserSkill {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  slug         String
+  name         String
+  description  String
+  body         String
+  allowedTools Json?    @map("allowed_tools") @db.JsonB
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slug])
+  @@index([userId, enabled])
+  @@map("user_skills")
+}

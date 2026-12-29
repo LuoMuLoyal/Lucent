@@ -7,15 +7,9 @@ import { MedicineDetailReadModel } from '../../application/read_models/medicine-
 import { MedicineSequenceReadModel } from '../../application/read_models/medicine-sequence.js';
 import { ReadMedicineNetwork } from '../../application/use_cases/read-network.js';
 import { MedicineRecognitionQueueService } from '../queue/recognition.js';
-import { MedicineRiskCheckService } from '../../application/use_cases/check-risk.js';
-import { runRiskCheckSchema } from './dto/risk-check.js';
 import { recognizeMedicineSchema } from './dto/recognition.js';
 import { medicineSearchQuerySchema } from './dto/source.js';
-import {
-  okAsync,
-  DomainFailureException,
-} from '../../../../common/result/index.js';
-import { I18nService } from 'nestjs-i18n';
+import { okAsync } from '../../../../common/result/index.js';
 
 describe('MedicinesController', () => {
   let controller: MedicinesController;
@@ -58,20 +52,6 @@ describe('MedicinesController', () => {
             isConfigured: false,
             enqueue: vi.fn(),
             getStatus: vi.fn(),
-          },
-        },
-        {
-          provide: MedicineRiskCheckService,
-          useValue: {
-            getRecords: vi.fn(),
-            runStaticCheck: vi.fn(),
-            runLlmCheck: vi.fn(),
-          },
-        },
-        {
-          provide: I18nService,
-          useValue: {
-            t: vi.fn((key: string) => key),
           },
         },
       ],
@@ -288,115 +268,6 @@ describe('MedicinesController', () => {
       expect(network.execute).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'cn-1', source: 'cn' }),
       );
-    });
-  });
-
-  describe('risk-check endpoints', () => {
-    const riskCheckService = () =>
-      (
-        controller as unknown as {
-          riskCheckService: {
-            getRecords: ReturnType<typeof vi.fn>;
-            runStaticCheck: ReturnType<typeof vi.fn>;
-            runLlmCheck: ReturnType<typeof vi.fn>;
-          };
-        }
-      ).riskCheckService;
-
-    it('GET /risk-check returns records from the service', async () => {
-      const records = { static: null, llm: null };
-      riskCheckService().getRecords.mockResolvedValue(records);
-
-      const result = await controller.getRiskCheck({ sub: 'u1' } as never);
-
-      expect(riskCheckService().getRecords).toHaveBeenCalledWith('u1');
-      expect(result).toEqual(records);
-    });
-
-    it('POST /risk-check dispatches static vs llm by body type', async () => {
-      const svc = riskCheckService();
-      svc.runStaticCheck.mockReturnValue(okAsync({ checkType: 'static' }));
-      svc.runLlmCheck.mockReturnValue(okAsync({ checkType: 'llm' }));
-
-      await controller.runRiskCheck(
-        { sub: 'u1' } as never,
-        {
-          type: 'static',
-        } as never,
-      );
-      await controller.runRiskCheck(
-        { sub: 'u1' } as never,
-        {
-          type: 'llm',
-        } as never,
-      );
-
-      expect(svc.runStaticCheck).toHaveBeenCalledWith('u1', undefined);
-      expect(svc.runLlmCheck).toHaveBeenCalledWith('u1');
-      expect(svc.runStaticCheck).toHaveBeenCalledTimes(1);
-      expect(svc.runLlmCheck).toHaveBeenCalledTimes(1);
-    });
-
-    it('POST /risk-check rejects a candidate pre-check with llm type (400)', async () => {
-      await expect(
-        controller.runRiskCheck(
-          { sub: 'u1' } as never,
-          {
-            type: 'llm',
-            candidate: { source: 'cn', id: 'cn-1' },
-          } as never,
-        ),
-      ).rejects.toThrow(DomainFailureException);
-
-      const svc = riskCheckService();
-      expect(svc.runLlmCheck).not.toHaveBeenCalled();
-      expect(svc.runStaticCheck).not.toHaveBeenCalled();
-    });
-
-    it('POST /risk-check forwards the candidate to runStaticCheck', async () => {
-      const candidate = { source: 'cn' as const, id: 'cn-1' };
-      const svc = riskCheckService();
-      svc.runStaticCheck.mockReturnValue(okAsync({ checkType: 'static' }));
-
-      await controller.runRiskCheck(
-        { sub: 'u1' } as never,
-        { type: 'static', candidate } as never,
-      );
-
-      expect(svc.runStaticCheck).toHaveBeenCalledWith('u1', candidate);
-    });
-
-    it('POST /risk-check rejects a candidate missing source or id via schema validation (400)', () => {
-      // Replaces the former class-validator ValidationPipe metatype test:
-      // the DTO is now a zod schema, so the boundary behaviour is asserted
-      // against `runRiskCheckSchema` directly.
-      for (const candidate of [{ id: 'cn-1' }, { source: 'cn' }]) {
-        const parsed = runRiskCheckSchema.safeParse({
-          type: 'static',
-          candidate,
-        });
-        expect(parsed.success).toBe(false);
-      }
-    });
-
-    it('POST /risk-check accepts a full candidate and rejects unknown body keys', () => {
-      expect(
-        runRiskCheckSchema.safeParse({
-          type: 'static',
-          candidate: { source: 'cn', id: 'cn-1' },
-        }).success,
-      ).toBe(true);
-
-      expect(
-        runRiskCheckSchema.safeParse({
-          type: 'static',
-          candidate: { source: 'cn', id: 'cn-1', extra: 1 },
-        }).success,
-      ).toBe(false);
-
-      expect(
-        runRiskCheckSchema.safeParse({ type: 'static', extra: 1 }).success,
-      ).toBe(false);
     });
   });
 

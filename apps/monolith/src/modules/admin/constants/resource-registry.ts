@@ -290,7 +290,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
       'userId',
       'currentMedicineId',
       'reminderId',
-      'healthEventId',
+      'eventId',
       'status',
       'scheduledFor',
       'scheduledTime',
@@ -339,7 +339,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
       'mealCalorieMax',
       'mealCalorieBucket',
       'mealSourceRevision',
-      'healthEventId',
+      'eventId',
     ],
   }),
   defineResource({
@@ -363,8 +363,8 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     ],
   }),
   defineResource({
-    key: 'health-events',
-    model: 'healthEvent',
+    key: 'events',
+    model: 'event',
     softDelete: true,
     searchFields: ['title'],
     filterFields: ['userId', 'status', 'kind'],
@@ -380,14 +380,14 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
     ],
   }),
   defineResource({
-    key: 'health-event-check-ins',
-    model: 'healthEventCheckIn',
+    key: 'event-check-ins',
+    model: 'eventCheckIn',
     filterFields: ['eventId'],
     writableFields: ['eventId', 'date', 'outcome'],
   }),
   defineResource({
-    key: 'health-event-medicines',
-    model: 'healthEventMedicine',
+    key: 'event-medicines',
+    model: 'eventMedicine',
     filterFields: ['eventId', 'currentMedicineId'],
     writableFields: ['eventId', 'currentMedicineId'],
   }),
@@ -940,7 +940,7 @@ export interface AdminUserRelatedGroup {
 /**
  * User-owned resources grouped by domain for
  * `GET /admin/users/:id/related`. Only tables with a direct `userId` column are
- * listed — child tables (`health-event-check-ins`, `assistant-messages`, …) are
+ * listed — child tables (`event-check-ins`, `assistant-messages`, …) are
  * reached through their parent. Unknown keys are dropped here; the registry
  * spec asserts every key resolves.
  */
@@ -967,7 +967,7 @@ const USER_RELATED_GROUP_KEYS: readonly {
     key: 'records',
     resources: ['user-record', 'user-daily-record-attachments'],
   },
-  { key: 'events', resources: ['health-events'] },
+  { key: 'events', resources: ['events'] },
   {
     key: 'suggestions',
     resources: [

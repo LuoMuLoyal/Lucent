@@ -1,4 +1,4 @@
-import { HealthEventKind } from '#generated/prisma/client.js';
+import { EventKind } from '#generated/prisma/client.js';
 import { formatDateOnlyInTimezone } from '../../../../common/index.js';
 import type { DomainEventJobData } from '../../../../common/index.js';
 import { RecomputeEventTriggerService } from './event-trigger.service.js';
@@ -78,7 +78,7 @@ describe('RecomputeEventTriggerService', () => {
     ['reminder.changed', 'reminder_changed'],
     ['context.changed', 'context_changed'],
     ['settings.changed', 'settings_changed'],
-    ['health-event.changed', 'health_event_changed'],
+    ['event.changed', 'event_changed'],
   ] as const)('%s maps to reason code %s', async (eventType, reasonCode) => {
     const resolved = await service.resolve(
       event(eventType, { date: '2026-08-08' }),
@@ -152,7 +152,7 @@ describe('RecomputeEventTriggerService', () => {
     },
   );
 
-  it.each(['daily-record.changed', 'dose-log.changed', 'health-event.changed'])(
+  it.each(['daily-record.changed', 'dose-log.changed', 'event.changed'])(
     'does not touch the baseline for %s',
     async (eventType) => {
       await service.resolve(event(eventType, { date: '2026-08-08' }));
@@ -162,10 +162,10 @@ describe('RecomputeEventTriggerService', () => {
 
   it('invalidates caches but skips the recompute for a non-symptom check-in', async () => {
     const resolved = await service.resolve(
-      event('health-event.changed', {
+      event('event.changed', {
         date: '2026-08-08',
         change: 'check-in',
-        kind: HealthEventKind.other,
+        kind: EventKind.other,
       }),
     );
     expect(resolved).toBeNull();
@@ -179,10 +179,10 @@ describe('RecomputeEventTriggerService', () => {
 
   it('recomputes for a symptom check-in', async () => {
     const resolved = await service.resolve(
-      event('health-event.changed', {
+      event('event.changed', {
         date: '2026-08-08',
         change: 'check-in',
-        kind: HealthEventKind.symptom,
+        kind: EventKind.symptom,
       }),
     );
     expect(resolved).not.toBeNull();

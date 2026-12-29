@@ -33,7 +33,7 @@ export const TODAY_ANALYSIS_CLAIM_TIMEOUT_MS =
 export const TODAY_ANALYSIS_REASON_CODES = [
   'symptom_check_in',
   'daily_record_changed',
-  'health_event_changed',
+  'event_changed',
   'dose_log_changed',
   'suggestion_materialization_changed',
   'manual_refresh',

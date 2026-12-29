@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/health-events'
+  url: '{{baseUrl}}/api/v1/user/events'
   body:
     type: json
     data: |-
@@ -29,7 +29,7 @@ examples:
   - name: 201 Response
     description: The created health event.
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events'
+      url: '{{baseUrl}}/api/v1/user/events'
       method: POST
       body:
         type: json
@@ -76,7 +76,7 @@ examples:
   - name: 404 Response
     description: Related medicine or reason record not found
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events'
+      url: '{{baseUrl}}/api/v1/user/events'
       method: POST
       body:
         type: json
@@ -109,7 +109,7 @@ examples:
   - name: 409 Response
     description: An active health event already exists
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events'
+      url: '{{baseUrl}}/api/v1/user/events'
       method: POST
       body:
         type: json

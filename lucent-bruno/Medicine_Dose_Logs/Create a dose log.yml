@@ -14,7 +14,7 @@ http:
       {
         "currentMedicineId": "",
         "reminderId": "",
-        "healthEventId": "",
+        "eventId": "",
         "status": "taken",
         "scheduledFor": "",
         "scheduledTime": "",
@@ -41,7 +41,7 @@ examples:
           {
             "currentMedicineId": "",
             "reminderId": "",
-            "healthEventId": "",
+            "eventId": "",
             "status": "taken",
             "scheduledFor": "",
             "scheduledTime": "",
@@ -59,7 +59,7 @@ examples:
         data: |-
           {
             "id": "",
-            "healthEventId": "",
+            "eventId": "",
             "currentMedicineId": "",
             "reminderId": "",
             "status": "taken",
@@ -82,7 +82,7 @@ examples:
           {
             "currentMedicineId": "",
             "reminderId": "",
-            "healthEventId": "",
+            "eventId": "",
             "status": "taken",
             "scheduledFor": "",
             "scheduledTime": "",
@@ -119,7 +119,7 @@ examples:
           {
             "currentMedicineId": "",
             "reminderId": "",
-            "healthEventId": "",
+            "eventId": "",
             "status": "taken",
             "scheduledFor": "",
             "scheduledTime": "",
@@ -156,7 +156,7 @@ examples:
           {
             "currentMedicineId": "",
             "reminderId": "",
-            "healthEventId": "",
+            "eventId": "",
             "status": "taken",
             "scheduledFor": "",
             "scheduledTime": "",

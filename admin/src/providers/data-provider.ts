@@ -110,7 +110,7 @@ export const dataProvider: DataProvider = {
     }
     if (resource === 'qa-chunks') {
       const response = await api.get<ListResult<RecordData>>(
-        '/admin/content/qa-chunks',
+        '/admin/corpus/qa-chunks',
         {
           params: {
             ...params,
@@ -205,7 +205,7 @@ export const dataProvider: DataProvider = {
     }
     if (resource === 'qa-chunks') {
       const { data } = await api.put<RecordData>(
-        `/admin/content/qa-chunks/${id}`,
+        `/admin/corpus/qa-chunks/${id}`,
         variables
       )
       return { data: { ...data, id: data.id ?? id } as never }

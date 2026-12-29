@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shared/:token'
+  url: '{{baseUrl}}/api/v1/user/clinic/shared/:token'
   params:
     - name: token
       value: ''
@@ -24,7 +24,7 @@ examples:
   - name: 200 Response
     description: The shared clinic summary.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/clinic-summary/shared/:token'
+      url: '{{baseUrl}}/api/v1/user/clinic/shared/:token'
       method: GET
       params:
         - name: token

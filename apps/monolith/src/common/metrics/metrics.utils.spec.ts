@@ -119,8 +119,8 @@ describe('metrics.utils', () => {
       expect(healthProbeEndpoint('/api/v1/medicines')).toBeNull();
       expect(healthProbeEndpoint('/metrics')).toBeNull();
       expect(healthProbeEndpoint('/')).toBeNull();
-      // `/health-events` is a business resource, not a probe.
-      expect(healthProbeEndpoint('/api/v1/user/health-events')).toBeNull();
+      // `/events` is a business resource, not a probe.
+      expect(healthProbeEndpoint('/api/v1/user/events')).toBeNull();
     });
   });
 });

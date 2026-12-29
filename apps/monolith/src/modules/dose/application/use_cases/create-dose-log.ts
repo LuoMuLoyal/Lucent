@@ -56,13 +56,13 @@ export class CreateDoseLog {
         scheduledFor: parseDateOnly(command.scheduledFor),
         scheduledTime: command.scheduledTime,
       },
-      command.healthEventId,
+      command.eventId,
     );
 
     const at = now();
     const record = await this.repository.create({
       userId,
-      healthEventId: command.healthEventId ?? null,
+      eventId: command.eventId ?? null,
       currentMedicineId: target.currentMedicineId,
       reminderId: target.reminderId,
       status: command.status,

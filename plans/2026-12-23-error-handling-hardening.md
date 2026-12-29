@@ -164,7 +164,7 @@ retryAfter/errors/traceId` 词汇）；旧 `LucentApiException` 兼容分支若�
     `DomainFailureException(createDomainFailure(...))`（保留 `cause`），不裸 `throw new Error`；
   - `catch` 改为 translate/enrich/recover，记录必要日志；启动期环境校验的 throw 仅保留
     唯一、注明原因的启动期豁免。
-- 各业务模块（auth/account/context/record/dose/reminder/medicines/health-events/layouts/
+- 各业务模块（auth/account/context/record/dose/reminder/medicines/events/layouts/
   connectors/plugins/assistant/models/files/export/reports/settings/...）：
   - 检索 `throw new DomainFailureException`、返回 `Promise` 的 service/use case 与
     controller：能由调用方分支的失败改为 `ResultAsync<T, DomainFailure>`，链式组合；

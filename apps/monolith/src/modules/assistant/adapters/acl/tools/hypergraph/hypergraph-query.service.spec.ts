@@ -6,7 +6,7 @@ import type {
   HypergraphAvailability,
   HypergraphCallFailure,
   HypergraphQueryOutcome,
-} from '../../../../application/ports/hypergraph.js';
+} from '../../../../../corpus/index.js';
 import { AssistantToolHypergraphQueryService } from './hypergraph-query.service.js';
 
 const OK_OUTCOME: HypergraphQueryOutcome = {

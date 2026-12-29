@@ -30,8 +30,8 @@ import { Records } from '../../domain/record/records.js';
 import type { RecordItem } from '../read_models/record-list.js';
 import { toRecordItem } from '../read_models/record-item.js';
 import { validationFailed } from '../services/domain-failures.js';
-import { HealthEventLink } from '../services/health-event-link.js';
-import { getMealSourceRevision } from '../../domain/meal/meal-analysis.js';
+import { EventLink } from '../services/event-link.js';
+import { getMealSourceRevision } from '../../../meal/index.js';
 import {
   toAttachmentWrites,
   toCreateWriteValues,
@@ -42,7 +42,7 @@ import { RecordWriteEffects } from '../services/record-write-effects.js';
 export class CreateRecord {
   constructor(
     private readonly records: Records,
-    private readonly healthEvents: HealthEventLink,
+    private readonly events: EventLink,
     private readonly effects: RecordWriteEffects,
   ) {}
 
@@ -56,16 +56,16 @@ export class CreateRecord {
       return errAsync(validationFailed());
     }
 
-    const healthEventId = dto.healthEventId ?? null;
-    return this.healthEvents
-      .requireActive(userId, healthEventId)
-      .andThen(() => this.persist(userId, dto, healthEventId));
+    const eventId = dto.eventId ?? null;
+    return this.events
+      .requireActive(userId, eventId)
+      .andThen(() => this.persist(userId, dto, eventId));
   }
 
   private persist(
     userId: string,
     dto: CreateRecordInput,
-    healthEventId: string | null,
+    eventId: string | null,
   ): ResultAsync<RecordItem, DomainFailure> {
     const values = toCreateWriteValues(userId, dto);
     const attachments = dto.attachments ?? [];
@@ -78,7 +78,7 @@ export class CreateRecord {
 
     return fromPromise(
       this.records.transaction(async (tx) => {
-        const row = await tx.insert({ ...values, healthEventId });
+        const row = await tx.insert({ ...values, eventId });
         await tx.replaceAttachments(
           userId,
           row.id,
@@ -109,7 +109,7 @@ export class CreateRecord {
     dto: CreateRecordInput,
     row: RecordRow,
   ): ResultAsync<RecordItem, DomainFailure> {
-    const item = toRecordItem(row, { includeMealPayload: true });
+    const item = toRecordItem(row, { includeMealDishes: true });
     const queuedRevision =
       row.kind === 'meal' && row.attachments.length === 1
         ? getMealSourceRevision(row.payload)
@@ -120,7 +120,9 @@ export class CreateRecord {
         await this.effects.enqueueMealAnalysis(
           userId,
           item,
-          item.payload,
+          row.payload != null && typeof row.payload === 'object'
+            ? (row.payload as Record<string, unknown>)
+            : null,
           queuedRevision,
         );
         await this.effects.invalidateDay(

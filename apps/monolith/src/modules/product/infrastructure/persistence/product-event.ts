@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import {
   Prisma,
-  type HealthEventStatus,
+  type EventStatus,
   type ProductEventLogName as PrismaProductEventName,
   type ProductEventLogResult as PrismaProductEventResult,
   type ProductEventLogSurface as PrismaProductEventSurface,
@@ -41,7 +41,7 @@ export class PrismaProductEventLog extends ProductEventLog {
         name: row.name as PrismaProductEventName,
         surface: row.surface as PrismaProductEventSurface,
         result: row.result as PrismaProductEventResult,
-        eventStatus: (row.eventStatus as HealthEventStatus | null) ?? null,
+        eventStatus: (row.eventStatus as EventStatus | null) ?? null,
         suggestionRuleCode: row.suggestionRuleCode,
         appVersion: row.appVersion,
         platform: row.platform as PrismaUserDevicePlatform,

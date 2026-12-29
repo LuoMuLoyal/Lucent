@@ -148,8 +148,7 @@ export class MaterializationStore implements MaterializationStorePort {
     if (result.count === 1 && this.publisher != null) {
       const reasonCodes = input.reasonCodes ?? [];
       const analysisEligible = reasonCodes.some(
-        (reason) =>
-          reason === 'dose_log_changed' || reason === 'health_event_changed',
+        (reason) => reason === 'dose_log_changed' || reason === 'event_changed',
       );
       if (analysisEligible) {
         await this.publisher.publish(TODAY_SUGGESTION_MATERIALIZATION_CHANGED, {

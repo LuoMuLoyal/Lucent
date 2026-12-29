@@ -2,7 +2,7 @@ import { DomainEventPublisher } from './domain-event-publisher.service.js';
 import type { DomainEventOutboxService } from './domain-events-outbox.service.js';
 import {
   DAILY_RECORD_CHANGED,
-  HEALTH_EVENT_CHANGED,
+  EVENT_CHANGED,
   REMINDER_CHANGED,
   RISK_ASSESSMENT_COMPLETED,
 } from './domain-events.js';
@@ -65,7 +65,7 @@ describe('DomainEventPublisher', () => {
   });
 
   it('prefers the specific aggregate id when both are present', async () => {
-    await publisher.publish(HEALTH_EVENT_CHANGED, {
+    await publisher.publish(EVENT_CHANGED, {
       userId: 'u1',
       eventId: 'evt-7',
       date: '2026-10-24',
@@ -75,7 +75,7 @@ describe('DomainEventPublisher', () => {
       aggregateType: string;
       aggregateId: string;
     };
-    expect(appended.aggregateType).toBe('health-event');
+    expect(appended.aggregateType).toBe('event');
     expect(appended.aggregateId).toBe('evt-7');
   });
 

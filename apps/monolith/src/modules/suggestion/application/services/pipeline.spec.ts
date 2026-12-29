@@ -51,7 +51,7 @@ interface MockDeps {
   medicationCollector: { collect: vi.Mock };
   recordCollector: { collect: vi.Mock; getTimeOfDay: vi.Mock };
   profileCollector: { collect: vi.Mock };
-  healthEventCollector: { collect: vi.Mock };
+  eventCollector: { collect: vi.Mock };
   registry: { getAll: vi.Mock };
   feedbackRead: { loadActive: vi.Mock; loadStats: vi.Mock };
   baseline: { getBaselineStatus: vi.Mock };
@@ -71,7 +71,7 @@ function buildMocks(): MockDeps {
       getTimeOfDay: vi.fn().mockReturnValue('morning' as const),
     },
     profileCollector: { collect: vi.fn().mockResolvedValue([]) },
-    healthEventCollector: { collect: vi.fn().mockResolvedValue([]) },
+    eventCollector: { collect: vi.fn().mockResolvedValue([]) },
     registry: { getAll: vi.fn().mockReturnValue([]) },
     feedbackRead: {
       loadActive: vi.fn().mockResolvedValue([]),
@@ -99,7 +99,7 @@ describe('SuggestionPipelineService', () => {
       deps.medicationCollector as never,
       deps.recordCollector as never,
       deps.profileCollector as never,
-      deps.healthEventCollector as never,
+      deps.eventCollector as never,
       deps.registry as never,
       deps.feedbackRead as never,
       deps.baseline as never,
@@ -131,7 +131,7 @@ describe('SuggestionPipelineService', () => {
       'user-1',
       '2026-07-09',
     );
-    expect(deps.healthEventCollector.collect).toHaveBeenCalledWith(
+    expect(deps.eventCollector.collect).toHaveBeenCalledWith(
       'user-1',
       '2026-07-09',
     );
@@ -175,7 +175,7 @@ describe('SuggestionPipelineService', () => {
     expect(deps.medicationCollector.collect).not.toHaveBeenCalled();
     expect(deps.recordCollector.collect).not.toHaveBeenCalled();
     expect(deps.profileCollector.collect).not.toHaveBeenCalled();
-    expect(deps.healthEventCollector.collect).not.toHaveBeenCalled();
+    expect(deps.eventCollector.collect).not.toHaveBeenCalled();
   });
 
   it('caches collected signals for subsequent requests', async () => {

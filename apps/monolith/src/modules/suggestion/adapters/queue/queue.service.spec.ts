@@ -110,7 +110,7 @@ describe('RecomputeQueueService', () => {
     await service.enqueue(
       data({
         sourceVersion: 2,
-        reasonCodes: ['health_event_changed'],
+        reasonCodes: ['event_changed'],
       }),
     );
 
@@ -118,7 +118,7 @@ describe('RecomputeQueueService', () => {
     expect(existing.updateData).toHaveBeenCalledWith({
       ...first,
       sourceVersion: 2,
-      reasonCodes: ['daily_record_changed', 'health_event_changed'],
+      reasonCodes: ['daily_record_changed', 'event_changed'],
     });
     expect(existing.changeDelay).toHaveBeenCalledWith(RECOMPUTE_DEBOUNCE_MS);
   });

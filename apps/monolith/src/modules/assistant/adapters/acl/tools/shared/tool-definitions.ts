@@ -23,7 +23,7 @@ import {
   LIGHTRAG_MAX_LIMIT,
   LIGHTRAG_QUERY_MODES,
   LIGHTRAG_SOURCES,
-} from '../../../../application/ports/retrieval.js';
+} from '../../../../../corpus/index.js';
 import {
   DEFAULT_REACTION_DRUG_LIMIT,
   MAX_REACTION_DRUG_LIMIT,
@@ -33,11 +33,11 @@ import {
   SEMANTICA_MAX_LIMIT,
   SEMANTICA_REASON_DEFAULT_LIMIT,
   SEMANTICA_REASON_MAX_LIMIT,
-} from '../../../../application/ports/semantica.types.js';
+} from '../../../../../corpus/index.js';
 import {
   HYPERGRAPH_DEFAULT_LIMIT,
   HYPERGRAPH_MAX_LIMIT,
-} from '../../../../application/ports/hypergraph.js';
+} from '../../../../../corpus/index.js';
 
 interface ToolDefinition {
   type: 'function';

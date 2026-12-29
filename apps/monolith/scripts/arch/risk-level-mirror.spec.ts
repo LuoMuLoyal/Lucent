@@ -1,11 +1,11 @@
 import { RISK_LEVELS } from '../../src/common/risk/risk-level.js';
-import { MEDICINE_RISK_LEVELS } from '../../src/modules/medicines/domain/services/risk-model.js';
+import { MEDICINE_RISK_LEVELS } from '../../src/modules/safety/domain/services/risk-model.js';
 
 /**
  * 风险等级阶梯有两份定义，这条测试锁住它们不漂移。
  *
  * 为什么必须有两份：`common/risk/risk-level.ts` 是共享内核的真源（事件契约、
- * 通知、看板都用它），而 `medicines/domain/services/risk-model.ts` 的
+ * 通知、看板都用它），而 `safety/domain/services/risk-model.ts` 的
  * `MedicineRiskLevel` 供领域层使用 —— `ddd-domain-purity` 只允许 `domain/**`
  * 引用同 domain 树内的文件，领域层**不能** import `src/common/`。
  *

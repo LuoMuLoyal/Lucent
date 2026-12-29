@@ -75,7 +75,7 @@ export function Shares() {
   const [revokeTarget, setRevokeTarget] = useState<ShareSummary | null>(null)
 
   const { result, query: listQuery } = useCustom<ShareList>({
-    url: '/admin/shares/clinic-summary',
+    url: '/admin/shares/clinic',
     method: 'get',
     config: {
       query: {

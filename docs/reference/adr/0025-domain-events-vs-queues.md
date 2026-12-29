@@ -5,7 +5,7 @@ description: 决定领域事件与任务投递的分界。
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-01T00:00:00Z'
+  at: '2026-12-25T00:00:00Z'
 x-lucent-id: adr-0025
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -178,7 +178,7 @@ payload 形状，没有任何报错。所以扇出用独立 job 名 `event-trigg
 且没有任何编译错误。用作用域后**原子路径是默认行为**，生产者代码一行不用改。
 
 已改到事务内的生产者：`reminder`（`reminder.changed`）。
-其余生产者（`record`、`health-events`、`health-context`、`settings`、
+其余生产者（`record`、`events`、`health-context`、`settings`、
 `dose-log`、`suggestion`、`check-risk`）的 append 已能自动加入事务，
 但只在它们的写入确实经由 `PrismaTransactionRunner` 时才生效；这部分随 E1（接入
 RabbitMQ 前的收口）逐个把事务入口迁到 runner 上，未完成前它们的行为与改动前一致。

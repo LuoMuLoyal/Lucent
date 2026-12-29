@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/health-events/:id'
+  url: '{{baseUrl}}/api/v1/user/events/:id'
   params:
     - name: id
       value: ''
@@ -30,7 +30,7 @@ examples:
   - name: 200 Response
     description: The health event.
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id'
+      url: '{{baseUrl}}/api/v1/user/events/:id'
       method: GET
       params:
         - name: id
@@ -78,7 +78,7 @@ examples:
   - name: 403 Response
     description: Health event is owned by another user
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id'
+      url: '{{baseUrl}}/api/v1/user/events/:id'
       method: GET
       params:
         - name: id
@@ -112,7 +112,7 @@ examples:
   - name: 404 Response
     description: Health event not found
     request:
-      url: '{{baseUrl}}/api/v1/user/health-events/:id'
+      url: '{{baseUrl}}/api/v1/user/events/:id'
       method: GET
       params:
         - name: id

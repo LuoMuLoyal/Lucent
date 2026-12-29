@@ -63,7 +63,7 @@ function doseLogRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'dose-1',
     userId: 'user-1',
-    healthEventId: null,
+    eventId: null,
     currentMedicineId: null,
     reminderId: null,
     status: 'taken',
@@ -311,7 +311,7 @@ describe('PrismaDoseLogs', () => {
 
       const record = await repository.create({
         userId: 'user-1',
-        healthEventId: null,
+        eventId: null,
         currentMedicineId: 'medicine-1',
         reminderId: 'reminder-1',
         status: 'taken',
@@ -348,7 +348,7 @@ describe('PrismaDoseLogs', () => {
       await expect(
         repository.create({
           userId: 'user-1',
-          healthEventId: null,
+          eventId: null,
           currentMedicineId: null,
           reminderId: 'reminder-1',
           status: 'taken',
@@ -369,7 +369,7 @@ describe('PrismaDoseLogs', () => {
       await expect(
         repository.create({
           userId: 'user-1',
-          healthEventId: null,
+          eventId: null,
           currentMedicineId: null,
           reminderId: null,
           status: 'taken',
@@ -393,7 +393,7 @@ describe('PrismaDoseLogs', () => {
       await expect(
         repository.create({
           userId: 'user-1',
-          healthEventId: null,
+          eventId: null,
           currentMedicineId: null,
           reminderId: null,
           status: 'taken',
@@ -410,7 +410,7 @@ describe('PrismaDoseLogs', () => {
   describe('createOrUpdateOnSlot', () => {
     const input = {
       userId: 'user-1',
-      healthEventId: null,
+      eventId: null,
       currentMedicineId: 'medicine-1',
       reminderId: 'reminder-1',
       status: 'taken' as const,

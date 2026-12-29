@@ -20,7 +20,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { I18nLang, I18nService } from 'nestjs-i18n';
+import { I18nLang } from 'nestjs-i18n';
 import { CurrentUser } from '../../../auth/index.js';
 
 import { Public } from '../../../auth/index.js';
@@ -55,12 +55,6 @@ import { recognizeMedicineSchema } from './dto/recognition.js';
 import type { RecognizeMedicineDto } from './dto/recognition.js';
 import { medicineRecognitionAsyncResponseSchema } from './dto/recognition.response.js';
 import { medicineRecognitionResponseSchema } from './dto/recognition.response.js';
-import { runRiskCheckSchema } from './dto/risk-check.js';
-import type { RunRiskCheckDto } from './dto/risk-check.js';
-import {
-  medicineRiskCheckRecordResponseSchema,
-  medicineRiskCheckRecordsResponseSchema,
-} from './dto/risk-check.response.js';
 import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { MEDICINES_BYPASS_CACHE_HEADER } from '../../application/ports/cache.js';
 import { MedicinesService } from '../../application/use_cases/medicines.js';
@@ -70,12 +64,7 @@ import { MedicineSequenceReadModel } from '../../application/read_models/medicin
 import { ReadMedicineNetwork } from '../../application/use_cases/read-network.js';
 
 import { MedicineRecognitionQueueService } from '../queue/recognition.js';
-import { MedicineRiskCheckService } from '../../application/use_cases/check-risk.js';
-import {
-  createDomainFailure,
-  DomainFailureException,
-  unwrapResult,
-} from '../../../../common/result/index.js';
+import { unwrapResult } from '../../../../common/result/index.js';
 
 @ApiTags('Medicines')
 @ApiBearerAuth('access-token')
@@ -87,9 +76,7 @@ export class MedicinesController {
     private readonly sequenceReadModel: MedicineSequenceReadModel,
     private readonly medicinesService: MedicinesService,
     private readonly recognitionQueueService: MedicineRecognitionQueueService,
-    private readonly riskCheckService: MedicineRiskCheckService,
     private readonly networkUseCase: ReadMedicineNetwork,
-    private readonly i18n: I18nService,
   ) {}
 
   // Consumed by Luminous `safety.tip_card` (builtin plugin `luminous.safety-tip`).
@@ -294,56 +281,6 @@ export class MedicinesController {
     );
   }
 
-  // ── Medicine Risk Check ──────────────────────────────────────────
-
-  @Get('risk-check')
-  @ApiOperation({
-    operationId: 'getRiskCheck',
-    summary: 'Get latest medicine risk check records',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Latest static and LLM medicine risk check records.',
-  })
-  @SerializeOptions({ schema: medicineRiskCheckRecordsResponseSchema })
-  async getRiskCheck(@CurrentUser() user: UserPayload) {
-    const records = await this.riskCheckService.getRecords(user.sub);
-    return records;
-  }
-
-  @Post('risk-check')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    operationId: 'runRiskCheck',
-    summary: 'Run medicine risk check (static or LLM)',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'The created medicine risk check record.',
-  })
-  @SerializeOptions({ schema: medicineRiskCheckRecordResponseSchema })
-  async runRiskCheck(
-    @CurrentUser() user: UserPayload,
-    @Body({ schema: runRiskCheckSchema }) dto: RunRiskCheckDto,
-  ) {
-    if (dto.candidate != null && dto.type === 'llm') {
-      throw new DomainFailureException(
-        createDomainFailure({
-          kind: 'validation',
-          code: 'VALIDATION_FAILED',
-          detail: this.i18n.t('medicine.candidate_static_only'),
-        }),
-      );
-    }
-
-    const record = await unwrapResult(
-      dto.type === 'llm'
-        ? this.riskCheckService.runLlmCheck(user.sub)
-        : this.riskCheckService.runStaticCheck(user.sub, dto.candidate),
-    );
-    return record;
-  }
-
   // ── AI Medicine Box Recognition ──────────────────────────────────
 
   @Post('recognize')
@@ -460,22 +397,6 @@ registerResponseSchema({
   schema: medicineNetworkSchema,
   description:
     'Neighbourhood graph of one drug: facts only, capped neighbours, and an explicit truncated count.',
-});
-
-registerResponseSchema({
-  path: '/api/v1/medicines/risk-check',
-  method: 'get',
-  componentName: 'MedicineRiskCheckRecordsResponse',
-  schema: medicineRiskCheckRecordsResponseSchema,
-  description: 'Latest static and LLM medicine risk check records.',
-});
-
-registerResponseSchema({
-  path: '/api/v1/medicines/risk-check',
-  method: 'post',
-  componentName: 'MedicineRiskCheckRecordResponse',
-  schema: medicineRiskCheckRecordResponseSchema,
-  description: 'The created medicine risk check record.',
 });
 
 registerResponseSchema({

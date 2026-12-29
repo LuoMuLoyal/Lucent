@@ -10,15 +10,6 @@ export { DailyRecordExportReaderPort } from './application/ports/records-export.
 export { DailyRecordReaderPort } from './application/ports/records-query.js';
 export type { RecordItem } from './application/read_models/record-list.js';
 export { RecordsService } from './application/services/records-facade.service.js';
-export { MealAnalysisSweeper as MealAnalysisSweeperService } from './adapters/queue/meal-analysis-sweeper.js';
-export {
-  MEAL_ANALYSIS_REAP_CRON,
-  MEAL_ANALYSIS_REAP_JOB_NAME,
-} from './constants/meal-analysis.constants.js';
-export type { MealAnalysisStatus } from './domain/meal/meal-analysis.js';
-export type { MealAnalysisFacetLevel } from './domain/meal/meal-analysis.js';
-export type { MealAnalysisItemKind } from './domain/meal/meal-facets.js';
-export { parseMealRecordPayload } from './domain/meal/meal-analysis.js';
 export {
   MOOD_SCORE_MAX,
   MOOD_SCORE_MIN,

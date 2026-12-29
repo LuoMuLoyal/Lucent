@@ -19,7 +19,7 @@ import type { DailyRecordFact } from '../../../record/index.js';
 import { DoseLogEntryReaderPort } from '../../../dose/index.js';
 import { ReminderEntryReaderPort } from '../../../reminder/index.js';
 import type { ReminderEntryFact } from '../../../reminder/index.js';
-import { parseMealRecordPayload } from '../../../record/index.js';
+import { parseMealRecordPayload } from '../../../meal/index.js';
 import {
   USER_SETTING_KEYS,
   USER_SETTINGS_DEFAULTS,

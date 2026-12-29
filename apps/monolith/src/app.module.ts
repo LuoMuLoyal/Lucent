@@ -41,7 +41,9 @@ import { BullmqModule } from './common/queue/queue.module.js';
 import { CronJobsModule } from './common/queue/cron-jobs.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { MedicinesModule } from './modules/medicines/medicines.module.js';
+import { SafetyModule } from './modules/safety/safety.module.js';
 import { RecordModule } from './modules/record/record.module.js';
+import { MealModule } from './modules/meal/meal.module.js';
 import { TrailModule } from './modules/trail/trail.module.js';
 import { PlanModule } from './modules/plan/plan.module.js';
 import { LabsModule } from './modules/labs/labs.module.js';
@@ -49,12 +51,15 @@ import { MedsModule } from './modules/meds/meds.module.js';
 import { CycleModule } from './modules/cycle/cycle.module.js';
 import { HabitModule } from './modules/habit/habit.module.js';
 import { DoseModule } from './modules/dose/dose.module.js';
-import { HealthEventsModule } from './modules/health-events/health-events.module.js';
+import { EventsModule } from './modules/events/events.module.js';
 import { ReminderModule } from './modules/reminder/reminder.module.js';
 import { ContextModule } from './modules/context/context.module.js';
 import { AccountModule } from './modules/account/account.module.js';
 import { EnvironmentModule } from './modules/environment/environment.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { SummaryModule } from './modules/summary/summary.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
+import { ClinicModule } from './modules/clinic/clinic.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { AppInfoModule } from './modules/app-info/app-info.module.js';
 import { LegalModule } from './modules/legal/legal.module.js';
@@ -68,6 +73,7 @@ import { LayoutsModule } from './modules/layouts/layouts.module.js';
 import { PluginsModule } from './modules/plugins/plugins.module.js';
 import { ChannelsModule } from './modules/channels/channels.module.js';
 import { ConnectorsModule } from './modules/connectors/connectors.module.js';
+import { SkillsModule } from './modules/skills/skills.module.js';
 import { ModelsModule } from './modules/models/models.module.js';
 import { RunnerModule } from './modules/runner/runner.module.js';
 import { TicketsModule } from './modules/tickets/tickets.module.js';
@@ -76,7 +82,8 @@ import { LlmRuntimeModule } from './llm-runtime/llm-runtime.module.js';
 import { AnalysisModule } from './modules/analysis/analysis.module.js';
 import { SuggestionModule } from './modules/suggestion/suggestion.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
-import { McpModule } from './modules/assistant/adapters/mcp/mcp.module.js';
+import { CorpusModule } from './modules/corpus/corpus.module.js';
+import { McpModule } from './modules/mcp/mcp.module.js';
 import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { RetentionModule } from './modules/retention/retention.module.js';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
@@ -169,14 +176,20 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     ...(isGraphqlEnabled ? [GraphqlModule] : []),
     AccountModule,
     MedicinesModule,
+    SafetyModule,
     ContextModule,
     RecordModule,
+    MealModule,
     DoseModule,
-    HealthEventsModule,
+    EventsModule,
     ReminderModule,
     EnvironmentModule,
     ReportsModule,
+    SummaryModule,
+    ReviewsModule,
+    ClinicModule,
     LlmRuntimeModule,
+    CorpusModule,
     AssistantModule,
     // MCP 是对外协议出口（`/api/v1/mcp`），与 assistant 的会话流程分开：
     // MCP_ENABLED=true 才装载模块；关则为不进入 DI 图。
@@ -210,6 +223,7 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
     PluginsModule,
     ChannelsModule,
     ConnectorsModule,
+    SkillsModule,
     ModelsModule,
     // Top-level (not under `/user`): pairing is public; device list uses JWT.
     // See `src/modules/runner/README.md`.
@@ -224,16 +238,20 @@ const isMcpEnabled = process.env[EnvKey.MCP_ENABLED] === 'true';
           AssistantModule,
           ModelsModule,
           RecordModule,
+          MealModule,
           ExportModule,
           PortabilityModule,
           FilesModule,
           ContextModule,
           DoseModule,
-          HealthEventsModule,
+          EventsModule,
           ReminderModule,
           NotificationsModule,
           ProductModule,
           ReportsModule,
+          SummaryModule,
+          ReviewsModule,
+          ClinicModule,
           SettingsModule,
           AnalysisModule,
           SuggestionModule,

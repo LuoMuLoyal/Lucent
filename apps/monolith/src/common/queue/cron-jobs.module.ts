@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { RecordModule } from '../../modules/record/record.module.js';
+import { MealModule } from '../../modules/meal/meal.module.js';
 import { RetentionModule } from '../../modules/retention/retention.module.js';
 import { SuggestionModule } from '../../modules/suggestion/suggestion.module.js';
 import { NotificationModule } from '../../modules/notification/notification.module.js';
@@ -20,12 +20,7 @@ import { CronJobsService } from './cron-jobs.service.js';
  * import below is a module whose *cron service* is genuinely low-frequency.
  */
 @Module({
-  imports: [
-    RecordModule,
-    RetentionModule,
-    SuggestionModule,
-    NotificationModule,
-  ],
+  imports: [MealModule, RetentionModule, SuggestionModule, NotificationModule],
   providers: [CronJobsService],
 })
 export class CronJobsModule {}

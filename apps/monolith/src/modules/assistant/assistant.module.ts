@@ -38,6 +38,7 @@ import { PrismaConversations } from './infrastructure/persistence/conversations.
 import { Mem0ClientService } from './infrastructure/memory/mem0-client.js';
 import { ASSISTANT_MEMORY_SIDECAR } from './application/ports/memory.js';
 import { ConnectorsModule } from '../connectors/connectors.module.js';
+import { SkillsModule } from '../skills/skills.module.js';
 import { ModelsModule } from '../models/models.module.js';
 import { FilesModule } from '../files/files.module.js';
 import { RunnerModule } from '../runner/runner.module.js';
@@ -54,18 +55,10 @@ import { AssistantToolDrugbankEntityResolveService } from './adapters/acl/tools/
 
 import { AssistantToolDrugbankSearchService } from './adapters/acl/tools/drugbank/search.service.js';
 
-import {
-  ASSISTANT_LIGHTRAG,
-  ASSISTANT_SEMANTICA,
-} from './application/ports/retrieval.js';
-import { ASSISTANT_HYPERGRAPH } from './application/ports/hypergraph.js';
-import { HypergraphClient } from './infrastructure/retrieval/hypergraph-client.js';
+import { CorpusModule } from '../corpus/corpus.module.js';
 import { AssistantToolHypergraphQueryService } from './adapters/acl/tools/hypergraph/hypergraph-query.service.js';
-import { LightragClientService } from './infrastructure/retrieval/lightrag-client.js';
 
 import { AssistantToolKnowledgeRetrievalService } from './adapters/acl/tools/retrieval/knowledge.service.js';
-
-import { SemanticaClientService } from './infrastructure/retrieval/semantica-client.js';
 
 import { OntologyCypherGeneratorService } from './adapters/acl/tools/ontology/cypher-generator.service.js';
 
@@ -94,6 +87,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
   imports: [
     AuthModule,
     ConnectorsModule,
+    SkillsModule,
     RunnerModule,
     ModelsModule,
     FilesModule,
@@ -105,6 +99,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     RecordModule,
     ReminderModule,
     PluginsModule,
+    CorpusModule,
   ],
   controllers: [AssistantController],
   providers: [
@@ -140,18 +135,10 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
       useExisting: AssistantCheckpointerService,
     },
     AssistantToolReadService,
-    LightragClientService,
-    // The tool adapters inject these ports by string token (see
-    // `application/ports/retrieval.ts`), so the aliases must exist here.
-    { provide: ASSISTANT_LIGHTRAG, useExisting: LightragClientService },
     AssistantToolKnowledgeRetrievalService,
-    SemanticaClientService,
-    { provide: ASSISTANT_SEMANTICA, useExisting: SemanticaClientService },
     OntologyCypherGeneratorService,
     AssistantToolOntologyReasoningService,
     AssistantToolRuleReasoningService,
-    HypergraphClient,
-    { provide: ASSISTANT_HYPERGRAPH, useExisting: HypergraphClient },
     AssistantToolHypergraphQueryService,
     AssistantToolMedicineLookupService,
     AssistantDrugbankLookupService,
@@ -176,7 +163,7 @@ import { VectorStoreFactory } from './adapters/acl/tools/vector/vector-store.fac
     },
   ],
   // `AssistantToolService` 的导出是给 `McpModule` 的：MCP 执行适配器把调用转发给
-  // 既有 `executeMany`，而那是它唯一的依赖（见 `adapters/mcp/execution.ts`）。
+  // 既有 `executeMany`，而那是它唯一的依赖（见 `mcp` 模块的 `adapters/execution.ts`）。
   // `ASSISTANT_EXTERNAL_MCP` / `CompositeExternalMcp` 供 tickets 等共用 runner+connectors 工具源。
   exports: [
     HistoricalAiSummaryService,

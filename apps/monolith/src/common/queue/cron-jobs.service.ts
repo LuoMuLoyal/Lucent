@@ -16,7 +16,7 @@ import {
   MealAnalysisSweeperService,
   MEAL_ANALYSIS_REAP_CRON,
   MEAL_ANALYSIS_REAP_JOB_NAME,
-} from '../../modules/record/index.js';
+} from '../../modules/meal/index.js';
 import {
   RetentionService,
   DATA_RETENTION_CRON,

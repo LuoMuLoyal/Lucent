@@ -47,7 +47,7 @@ examples:
                 "latest": {
                   "id": "",
                   "kind": "water",
-                  "healthEventId": "",
+                  "eventId": "",
                   "occurredAt": "",
                   "occurredTime": "",
                   "title": "",

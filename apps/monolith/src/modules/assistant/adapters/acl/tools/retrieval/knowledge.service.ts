@@ -9,13 +9,13 @@ import type {
   AssistantToolExecutionContext,
 } from '../../../../application/ports/assistant.js';
 import { buildReadEnvelope } from '../../../http/presenters/proposal.js';
-import type { LightragAvailability } from '../../../../application/ports/retrieval.js';
-import { ASSISTANT_LIGHTRAG } from '../../../../application/ports/retrieval.js';
+import type { LightragAvailability } from '../../../../../corpus/index.js';
+import { ASSISTANT_LIGHTRAG } from '../../../../../corpus/index.js';
 import type {
   LightragCallFailure,
   LightragQueryMode,
   LightragSource,
-} from '../../../../application/ports/retrieval.js';
+} from '../../../../../corpus/index.js';
 import {
   LIGHTRAG_DEFAULT_LIMIT,
   LIGHTRAG_DEFAULT_MODE,
@@ -25,7 +25,7 @@ import {
   LIGHTRAG_REJECTED_MODES,
   LIGHTRAG_SOURCES,
   parseGraphSources,
-} from '../../../../application/ports/retrieval.js';
+} from '../../../../../corpus/index.js';
 
 /** 该工具在 `source` 判定前拒绝非法入参的统一前缀。 */
 const INVALID_ARGUMENT_PREFIX = 'Invalid search_cn_knowledge arguments';

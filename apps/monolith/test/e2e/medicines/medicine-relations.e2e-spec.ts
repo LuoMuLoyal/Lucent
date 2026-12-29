@@ -202,8 +202,7 @@ describe('Medicine relations graph API (e2e)', () => {
     );
 
     it('medication-overview 的 200 也有 body', () => {
-      const response =
-        paths['/api/v1/medicines/medication-overview'].get.responses['200'];
+      const response = paths['/api/v1/safety/overview'].get.responses['200'];
       expect(response.content['application/json'].schema).toEqual({
         $ref: '#/components/schemas/MedicationOverviewResponse',
       });

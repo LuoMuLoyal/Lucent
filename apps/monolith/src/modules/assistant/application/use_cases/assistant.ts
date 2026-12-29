@@ -25,7 +25,8 @@ import { AssistantMemoryService } from '../services/memory.js';
 import type { AssistantStreamChunkEvent } from '../ports/assistant.js';
 import { AssistantProposalConfirmService } from './confirm-proposal.js';
 import { AssistantStreamOrchestratorService } from './stream-message.js';
-import { ConnectorService, SkillsService } from '../../../connectors/index.js';
+import { ConnectorService } from '../../../connectors/index.js';
+import { SkillsService } from '../../../skills/index.js';
 import { externalToolName } from '../../domain/mcp/external-tools.js';
 import {
   ModelExecutionService,

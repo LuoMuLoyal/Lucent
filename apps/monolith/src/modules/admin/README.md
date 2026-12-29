@@ -48,11 +48,11 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/notifications/push-deliveries`：`ops:read`，分页列出管理端通知的推送投递记录（可按 `status`/`batchId`/`userId` 过滤），含用户邮箱、批次标题、尝试次数与最近错误。
 - `POST /api/v1/admin/notifications/push-deliveries/:id/retry`：`ops:write`，只重试 `failed` 的推送投递（`sent`/`not_configured`/`skipped`/`pending` → 400；未知 → 404），只重发 JPush，不重建站内通知；结果回写状态、尝试次数与错误并审计 `admin.notifications.push.retry`。每次发送（含 `push:false`）会落 `AdminNotificationBatch` 与逐收件人 `AdminPushDelivery`（`push` 关闭时状态 `skipped`）。
 - `POST /api/v1/admin/analysis/:userId/refresh`：`ops:write`，代一个用户发起今日分析手动刷新（可带 `date`）；复用 AnalysisService/AnalysisQueueService 的冷却、源版本与预算约束，审计 `admin.analysis.refresh`。该端点在 AdminOpsModule 中单独挂载，AnalysisModule 因此导出 AnalysisService、AnalysisQueueService 与 materialization token。
-- `GET /api/v1/admin/shares/clinic-summary`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
+- `GET /api/v1/admin/shares/clinic`：`users:read`，跨用户 clinic-summary 分享列表（无 tokenHash）。
 - `GET /api/v1/admin/connectors`、`GET /api/v1/admin/connectors/:id`：`ops:read`，跨用户列出/查看 MCP 连接器摘要（含 `userEmail`、`lastStatus`、`toolCount`、`hasCredential`）；列表支持 `page`/`limit`(≤100)/`q`/`userId`/`status`/`enabled`。
 - `PATCH /api/v1/admin/connectors/:id`、`POST /api/v1/admin/connectors/:id/probe`、`DELETE /api/v1/admin/connectors/:id`：`ops:write`，启用/改名、探测刷新工具缓存、删除；委托 `connectors` 模块 owner 服务，并写审计。
 - `GET /api/v1/admin/skills`、`GET /api/v1/admin/skills/:id`：`ops:read`，跨用户列出/查看技能摘要（只给 `bodyChars`，不回 body 正文）。
-- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`ops:write`，启用/改名描述、删除；委托 `connectors` 模块 `SkillsService`，并写审计。
+- `PATCH /api/v1/admin/skills/:id`、`DELETE /api/v1/admin/skills/:id`：`ops:write`，启用/改名描述、删除；委托 `skills` 模块 `SkillsService`，并写审计。
 - `GET /api/v1/admin/users`、`GET /api/v1/admin/users/:id`：`users:read`，只返回账户摘要，不包含健康资料；列表 `limit` 最大为 100。
 - `GET /api/v1/admin/users/:id/related`：`users:read`，聚合该用户在所有 user-owned 表的记录，按域分组（account/health/medication/records/events/suggestions/assistant/notifications/privacy/telemetry），每组返回各资源的预览 `items` 与 `total`；`limit`（≤50，默认 10）逐段生效，完整列表翻 `/admin/data/:resource?userId=…`；一行表（`user-profiles`/`user-notification`）按 `userId` 直取；敏感列同样剔除；未知用户 → 404。
 - `PATCH /api/v1/admin/users/:id/status`、`DELETE /api/v1/admin/users/:id`：`users:write`，停用/启用与软删；委托 `user` 模块 `UserAdminService`（状态/软删）与 `auth` 模块 `AuthSessionAdminService`（停用/删除后强制下线），审计记 actor/target 与前后态。自身账号与 `SUPER_ADMIN` 目标一律 403。
@@ -62,7 +62,7 @@ x-lucent-owner: backend
 - `GET /api/v1/admin/audit-logs`：`audit:read`，只返回操作者与资源摘要（含 `actorEmail`，按 `actorUserId` 联表；账号已删则为 `null`），不返回 metadata、IP 或 user-agent；列表支持 `from`/`to`（ISO）与 `limit`（最大 100）。
 - `GET/PUT /api/v1/admin/content/legal`：读写权限分别为 `content:read` / `content:write`；写路径调用 legal owner service、失效公开缓存并记录 actor 与变更摘要。
 - `GET/POST/PUT/DELETE /api/v1/admin/content/safety-tips`：读写权限分别为 `content:read` / `content:write`；写路径调用 medicines owner service、失效缓存并审计 actor 与前后摘要。
-- `GET/PUT /api/v1/admin/content/qa-chunks[/:id]`：读写权限分别为 `content:read` / `content:write`；列表支持 `page`/`limit`(≤100)/`q`(跨 `qaId`/`question`/`answer`，大小写不敏感)/`safetyLabel` 过滤（取值 `safe`/`caution`/`blocked`，对齐导入脚本的 `safety_label` CHECK 约束），写路径调用 medicines owner service 并审计 actor 与前后摘要。`qaId` 不可改（语料身份，检索索引文档名为 `qa:<qaId>:0`）；编辑只落库，assistant 检索走 LightRAG `qa` workspace，重建索引后才生效；重新导入会覆盖整表。
+- `GET/PUT /api/v1/admin/corpus/qa-chunks[/:id]`：读写权限分别为 `content:read` / `content:write`；列表支持 `page`/`limit`(≤100)/`q`(跨 `qaId`/`question`/`answer`，大小写不敏感)/`safetyLabel` 过滤（取值 `safe`/`caution`/`blocked`，对齐导入脚本的 `safety_label` CHECK 约束），写路径调用 corpus owner service 并审计 actor 与前后摘要。`qaId` 不可改（语料身份，检索索引文档名为 `qa:<qaId>:0`）；编辑只落库，assistant 检索走 LightRAG `qa` workspace，重建索引后才生效；重新导入会覆盖整表。
 - `GET/POST/PUT/DELETE /api/v1/admin/data/:resource[/:id]`：通用数据层。读需 `data:read`，写需 `data:write`（仅 `SUPER_ADMIN`）。`:resource` 是 `constants/resource-registry.ts` 的 kebab-case 键，未知键 → 404。列表支持 `page`/`limit`(≤100)/`q`/`userId`/`sort`/`order`；行按 `omitFields` 剔除敏感列。写入按 `writableFields` 白名单（未声明字段 → 400），`readOnly` 资源 → 403，软删表 `DELETE` 走 `deletedAt` 软删，唯一冲突 409、缺行 404。审计 `admin.data.{create,update,delete}` 只记字段名不记值。`admin-users`、`user-sessions`、`user-clinic-summary-shares`、`users`、`legal`、`medicine-safety-tips` 为只读，分别由 `/admin/admins`、auth 会话撤销、clinic-share 端点、`PATCH /admin/users/:id/status` 与软删、`/admin/content/legal`、`/admin/content/safety-tips` 承担写入（后两者负责缓存失效）；Tickets/Agent 六表、DrugBank 扩展表、Onsides、Layout、DomainEvent、UserMedicineNotifyMark 以只读方式接入浏览器。
 
 ## 队列面板（/admin/queues）
@@ -81,7 +81,7 @@ bull-board 面板，直接挂在 Fastify 上（不经 Nest 控制器），与 `/
 
 - `services/console.service.ts`：只读聚合、用户摘要和审计列表编排；由模块 barrel 导出供 API provider 调用。
 - `services/admins.service.ts`：`admin_users` 写所有者——列出/改派/撤销管理员角色，强制「不得改自己」「不得撤销最后一个 SUPER_ADMIN」两条自锁不变量。
-- `services/shares.service.ts`：撤销他人 clinic-summary 分享（直写 `user_clinic_summary_share`，绕开与 `reports` 的模块环）。
+- `services/shares.service.ts`：撤销他人 clinic-summary 分享（直写 `user_clinic_summary_share`，绕开与 `clinic` 的模块环）。
 - `constants/resource-registry.ts`：全表矩阵单一来源——75 个资源各自的 kebab-case 键、Prisma 模型名、`idField`、软删/只读标志与 `searchFields`/`filterFields`/`omitFields`/`writableFields`。新增表只需在此定义。
 - `services/data.service.ts` / `controllers/data.controller.ts`：按注册表驱动通用 CRUD，经受控 `unknown` 转型访问 Prisma delegate，写路径先过白名单再落审计。
 - `services/user-related.service.ts`：`GET /admin/users/:id/related` 的聚合扇出——遍历 `ADMIN_USER_RELATED_GROUPS`，复用 `AdminDataService` 的过滤与脱敏，逐段返回预览。

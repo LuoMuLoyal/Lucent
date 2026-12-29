@@ -43,19 +43,19 @@ import type {
   ToolName,
 } from '../../domain/policies/tool-permission.js';
 import { AI_MODEL_TIMEOUT_MS } from '../../../../config/app-defaults.constants.js';
-import type { LightragAvailability } from '../../application/ports/retrieval.js';
+import type { LightragAvailability } from '../../../corpus/index.js';
 import {
   ASSISTANT_LIGHTRAG,
   ASSISTANT_SEMANTICA,
-} from '../../application/ports/retrieval.js';
-import { ASSISTANT_HYPERGRAPH } from '../../application/ports/hypergraph.js';
-import type { HypergraphAvailability } from '../../application/ports/hypergraph.js';
+} from '../../../corpus/index.js';
+import { ASSISTANT_HYPERGRAPH } from '../../../corpus/index.js';
+import type { HypergraphAvailability } from '../../../corpus/index.js';
 import {
   ASSISTANT_MEMORY_SIDECAR,
   type MemorySidecarPort,
 } from '../../application/ports/memory.js';
 import { ASSISTANT_CHECKPOINTER } from '../../application/ports/agent-runtime.js';
-import type { SemanticaAvailability } from '../../application/ports/retrieval.js';
+import type { SemanticaAvailability } from '../../../corpus/index.js';
 import { toDomainFailure } from '../../application/services/provider-failures.js';
 import {
   assistantSystemPromptVariables,
@@ -102,7 +102,7 @@ import {
   LOAD_SKILL_TOOL_NAME,
   narrowToolsByLoadedSkills,
 } from '../../domain/mcp/skill-tools.js';
-import { SkillsService } from '../../../connectors/index.js';
+import { SkillsService } from '../../../skills/index.js';
 import { ResolveEnabledPluginTools } from '../../../plugins/index.js';
 import type { ExternalMcpPort } from '../../application/ports/external-mcp.js';
 import { ASSISTANT_EXTERNAL_MCP } from '../../application/ports/external-mcp.js';

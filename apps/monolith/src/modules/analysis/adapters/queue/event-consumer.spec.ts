@@ -1,4 +1,4 @@
-import { HealthEventKind, RecordKind } from '#generated/prisma/client.js';
+import { EventKind, RecordKind } from '#generated/prisma/client.js';
 import { AnalysisEventConsumerService } from './event-consumer.js';
 import type { DomainEventJobData } from '../../../../common/index.js';
 import type { AnalysisMaterialization } from '../../application/ports/materialization.js';
@@ -158,9 +158,9 @@ describe('AnalysisEventConsumerService', () => {
 
   it('invalidates but does not recompute for a non-symptom check-in', async () => {
     await service.handle(
-      event('health-event.changed', {
+      event('event.changed', {
         change: 'check-in',
-        kind: HealthEventKind.other,
+        kind: EventKind.other,
       }),
     );
     expect(contextService.invalidateContext).toHaveBeenCalled();
@@ -169,13 +169,13 @@ describe('AnalysisEventConsumerService', () => {
 
   it('recomputes for a symptom check-in', async () => {
     await service.handle(
-      event('health-event.changed', {
+      event('event.changed', {
         change: 'check-in',
-        kind: HealthEventKind.symptom,
+        kind: EventKind.symptom,
       }),
     );
     expect(store.markPending).toHaveBeenCalledWith(
-      expect.objectContaining({ reasonCode: 'health_event_changed' }),
+      expect.objectContaining({ reasonCode: 'event_changed' }),
     );
   });
 

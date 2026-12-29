@@ -7,7 +7,7 @@ info:
 
 http:
   method: PUT
-  url: "{{baseUrl}}/api/v1/admin/content/qa-chunks/:id"
+  url: "{{baseUrl}}/api/v1/admin/corpus/qa-chunks/:id"
   params:
     - name: id
       value: ""
@@ -32,7 +32,7 @@ examples:
   - name: 200 Response
     description: Updated QA corpus chunk.
     request:
-      url: "{{baseUrl}}/api/v1/admin/content/qa-chunks/:id"
+      url: "{{baseUrl}}/api/v1/admin/corpus/qa-chunks/:id"
       method: PUT
       params:
         - name: id

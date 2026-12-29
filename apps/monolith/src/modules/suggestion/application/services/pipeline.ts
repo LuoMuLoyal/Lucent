@@ -50,7 +50,7 @@ export class SuggestionPipelineService {
     @Inject(PROFILE_COLLECTOR_PORT)
     private readonly profileCollector: SuggestionSignalCollectorPort,
     @Inject(HEALTH_EVENT_COLLECTOR_PORT)
-    private readonly healthEventCollector: SuggestionSignalCollectorPort,
+    private readonly eventCollector: SuggestionSignalCollectorPort,
     private readonly registry: RegistryService,
     private readonly feedbackRead: FeedbackReadModel,
     @Inject(BASELINE_PORT) private readonly baseline: BaselinePort,
@@ -78,23 +78,19 @@ export class SuggestionPipelineService {
     // 1. Collect signals (use signal cache if available)
     let allSignals = cachedSignals;
     if (allSignals == null) {
-      const [
-        medicationSignals,
-        recordSignals,
-        profileSignals,
-        healthEventSignals,
-      ] = await Promise.all([
-        this.medicationCollector.collect(userId, targetDate),
-        this.recordCollector.collect(userId, targetDate),
-        this.profileCollector.collect(userId, targetDate),
-        this.healthEventCollector.collect(userId, targetDate),
-      ]);
+      const [medicationSignals, recordSignals, profileSignals, eventSignals] =
+        await Promise.all([
+          this.medicationCollector.collect(userId, targetDate),
+          this.recordCollector.collect(userId, targetDate),
+          this.profileCollector.collect(userId, targetDate),
+          this.eventCollector.collect(userId, targetDate),
+        ]);
 
       allSignals = [
         ...medicationSignals,
         ...recordSignals,
         ...profileSignals,
-        ...healthEventSignals,
+        ...eventSignals,
       ];
 
       await this.cache.setSignals(userId, targetDate, allSignals);

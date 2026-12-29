@@ -1,0 +1,21 @@
+info:
+  name: Get meal analysis for a daily record
+  type: http
+  seq: 1
+  tags:
+    - Meal
+
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/user/meal/:recordId'
+  params:
+    - name: recordId
+      value: ''
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

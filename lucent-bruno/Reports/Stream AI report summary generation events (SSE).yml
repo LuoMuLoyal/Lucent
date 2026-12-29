@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/v1/user/reports/summary/generate/stream'
+  url: '{{baseUrl}}/api/v1/user/summary/generate/stream'
   body:
     type: json
     data: |-
@@ -28,7 +28,7 @@ examples:
   - name: 200 Response
     description: SSE stream of summary events.
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/summary/generate/stream'
+      url: '{{baseUrl}}/api/v1/user/summary/generate/stream'
       method: POST
       body:
         type: json

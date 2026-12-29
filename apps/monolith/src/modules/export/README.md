@@ -5,7 +5,7 @@ description: 报告 PDF 导出请求生命周期管理。注意命名边界：�
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-04T00:00:00Z'
+  at: '2026-12-25T00:00:00Z'
 x-lucent-id: mod-export
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -15,7 +15,7 @@ x-lucent-owner: backend
 
 报告 PDF 导出请求生命周期管理。注意命名边界：尽管叫 export，本模块
 **不导出原始用户数据**，而是创建 `DataExportRequest` 记录并生成报告 PDF
-（架构评审 #14 已固化该边界）。clinic-summary/review 相关端点属 `reports` 模块。
+（架构评审 #14 已固化该边界）。门诊摘要端点属 `clinic` 模块，事件回顾属 `reports` 模块。
 
 ## Endpoints（挂 `/user` 前缀，事实源 = openapi.json）
 

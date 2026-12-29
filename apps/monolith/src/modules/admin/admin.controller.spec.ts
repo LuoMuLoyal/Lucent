@@ -6,7 +6,7 @@ import { responseSchemaRegistrations } from '../../common/api/response-schema.re
 import type { UserPayload } from '../auth/index.js';
 import type { AuthSessionAdminService } from '../auth/index.js';
 import type { UserAdminService } from '../user/index.js';
-import type { QaChunksAdminService } from '../assistant/index.js';
+import type { QaChunksAdminService } from '../corpus/index.js';
 import type { AdminAccessService } from './infrastructure/persistence/access.service.js';
 import type { AdminAdminsService } from './infrastructure/persistence/admins.service.js';
 import type { AdminConsoleService } from './infrastructure/console/console.service.js';

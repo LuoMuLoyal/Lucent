@@ -4,12 +4,12 @@ import type { AssistantToolExecutionContext } from '../../../../application/port
 import type { OntologyCypherGeneratorService } from './cypher-generator.service.js';
 import type { OntologyCypherContext } from './cypher.schema.js';
 import { AssistantToolOntologyReasoningService } from './ontology-reasoning.service.js';
-import type { SemanticaAvailability } from '../../../../application/ports/retrieval.js';
+import type { SemanticaAvailability } from '../../../../../corpus/index.js';
 import type {
   SemanticaCallFailure,
   SemanticaGraphSchema,
   SemanticaQueryOutcome,
-} from '../../../../application/ports/semantica.types.js';
+} from '../../../../../corpus/index.js';
 
 const SCHEMA: SemanticaGraphSchema = {
   graph: 'neo4j',

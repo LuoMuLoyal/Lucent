@@ -1,0 +1,33 @@
+/**
+ * Outbound port: prove a health event exists, belongs to the user, and is active.
+ *
+ * ## Why a port and not a direct import of `EventsOwnershipService`
+ *
+ * The events module is a different context. Depending on its service class
+ * couples this context's application layer to another module's implementation —
+ * exactly what ADR-0024's cross-context rules forbid outside the barrel. A port
+ * lets the adapter call whatever the owning context exposes and keeps the failure
+ * contract explicit here.
+ *
+ * ## Failure shape
+ *
+ * The owning context returns its `DomainFailure` in the Result channel. The
+ * adapter preserves that failure verbatim, so the 404/403 the events context
+ * decided is not rewritten here.
+ */
+
+import type {
+  DomainFailure,
+  ResultAsync,
+} from '../../../../common/result/index.js';
+
+export abstract class EventGuard {
+  /**
+   * Resolves when the event exists, is owned by `userId`, and is active;
+   * otherwise fails with the events context's own failure.
+   */
+  abstract ensureActiveOwnedByUser(
+    userId: string,
+    eventId: string,
+  ): ResultAsync<void, DomainFailure>;
+}

@@ -16,7 +16,7 @@ import {
   parseMealRecordPayload,
   toMealAnalysisColumns,
   type MealAnalysisColumns,
-} from '../../domain/meal/meal-analysis.js';
+} from '../../../meal/index.js';
 
 /**
  * 准备要写入的餐食 payload。

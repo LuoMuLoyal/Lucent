@@ -7,7 +7,7 @@ import {
   type ResultAsync,
 } from '../../../../common/result/index.js';
 import type { DoseLogExportReaderPort } from '../../../dose/index.js';
-import type { HealthEventsOwnershipService } from '../../../health-events/index.js';
+import type { EventsOwnershipService } from '../../../events/index.js';
 import type { DailyRecordExportReaderPort } from '../../../record/index.js';
 import type { RemindersService } from '../../../reminder/index.js';
 import type { IUserSettingsPort } from '../../../settings/index.js';
@@ -96,7 +96,7 @@ function buildService(overrides?: {
       {
         id: 'rec-1',
         kind: 'note',
-        healthEventId: null,
+        eventId: null,
         occurredAt: '2026-12-01',
         occurredTime: null,
         title: 'Note',
@@ -123,7 +123,7 @@ function buildService(overrides?: {
       {
         id: 'dose-1',
         userId: 'u1',
-        healthEventId: null,
+        eventId: null,
         currentMedicineId: 'med-1',
         reminderId: 'rem-1',
         status: 'taken',
@@ -159,7 +159,7 @@ function buildService(overrides?: {
       ],
     }),
   } as unknown as RemindersService;
-  const healthEvents = {
+  const events = {
     findManyByUser: vi.fn().mockResolvedValue([
       {
         id: 'ev-1',
@@ -185,7 +185,7 @@ function buildService(overrides?: {
         updatedAt: new Date('2026-12-02T08:00:00.000Z'),
       },
     ]),
-  } as unknown as HealthEventsOwnershipService;
+  } as unknown as EventsOwnershipService;
   const settings = {
     getSettings: vi.fn().mockResolvedValue({
       digestEnabled: true,
@@ -211,7 +211,7 @@ function buildService(overrides?: {
     records,
     doseLogs,
     reminders,
-    healthEvents,
+    events,
     settings,
   );
 }
@@ -234,7 +234,7 @@ describe('PortabilityService', () => {
         takenAt: '2026-12-18T10:00:00.000Z',
       }),
     ]);
-    expect(result.healthEvents).toEqual([
+    expect(result.events).toEqual([
       expect.objectContaining({
         id: 'ev-1',
         title: 'Headache',

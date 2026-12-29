@@ -20,7 +20,7 @@ import type {
 
 export const doseLogItemSchema = z.object({
   id: z.string().describe('Dose log id.'),
-  healthEventId: z.string().nullable().describe('Linked health event id.'),
+  eventId: z.string().nullable().describe('Linked health event id.'),
   currentMedicineId: z
     .string()
     .nullable()

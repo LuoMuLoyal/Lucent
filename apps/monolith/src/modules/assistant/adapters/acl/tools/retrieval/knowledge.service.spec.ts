@@ -4,8 +4,8 @@ import type { I18nService } from 'nestjs-i18n';
 import { EnvKey } from '../../../../../../config/env/env-keys.enum.js';
 import type { RuntimeConfigPort } from '../../../../../../config/runtime/runtime-config.types.js';
 import type { AssistantToolExecutionContext } from '../../../../application/ports/assistant.js';
-import { LightragClientService } from '../../../../infrastructure/retrieval/lightrag-client.js';
-import type { LightragAvailability } from '../../../../application/ports/retrieval.js';
+import { LightragClientService } from '../../../../../corpus/index.js';
+import type { LightragAvailability } from '../../../../../corpus/index.js';
 import { AssistantToolKnowledgeRetrievalService } from './knowledge.service.js';
 
 describe('AssistantToolKnowledgeRetrievalService', () => {

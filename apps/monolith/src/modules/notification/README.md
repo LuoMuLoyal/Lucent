@@ -43,7 +43,7 @@ fail closed，不影响建议/报告等主流程。
 ## Weekly Insight 调度（`WeeklyInsightSchedulerService`）
 
 共享 BullMQ cron 队列（`JOB_WEEKLY_INSIGHT`，每分钟一次）驱动 `runTick`：
-按用户 profile 时区命中周一 09:00 → 检查 `weeklyInsightEnabled` → 用 reports 的
+按用户 profile 时区命中周一 09:00 → 检查 `weeklyInsightEnabled` → 用 summary 的
 `IReportSummaryReader` 生成上一个完整自然周摘要 → 无任何 tracked series 则跳过 →
 `createOrReplaceScoped` 写幂等站内通知（scope = user/week）→ JPush 仅 best-effort
 补充。时区换算失败回落 `DEFAULT_USER_TIMEZONE`，单个用户任何一步抛错只 warn 并
@@ -51,7 +51,7 @@ fail closed，不影响建议/报告等主流程。
 
 ## Dependencies
 
-- 引用：`reports`（`IReportSummaryReader` port）、`notifications`
+- 引用：`summary`（`IReportSummaryReader` port）、`notifications`
   （`INotificationSender` / `PushDeliveryService`）、Prisma。
 - 被引用：`suggestion`（escalation 调 `isRuleEnabled`；该模块直接 import
   本模块 `.module.ts`）、`common/queue`（cron-jobs 调

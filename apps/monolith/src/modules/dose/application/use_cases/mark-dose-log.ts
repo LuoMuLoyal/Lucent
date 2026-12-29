@@ -22,7 +22,7 @@ import { Injectable } from '@nestjs/common';
  *
  * ## Health event on update
  *
- * `healthEventId` is only written when the caller supplied the key at all:
+ * `eventId` is only written when the caller supplied the key at all:
  * omitting it leaves the existing link intact, sending `null` clears it, sending
  * an id replaces it. A full-row overwrite would clear it by accident.
  */
@@ -78,7 +78,7 @@ export class MarkDoseLog {
         scheduledFor: parseDateOnly(command.scheduledFor),
         scheduledTime: command.scheduledTime,
       },
-      command.healthEventId,
+      command.eventId,
     );
 
     const at = now();
@@ -132,8 +132,8 @@ export class MarkDoseLog {
       doseText: command.doseText ?? null,
       note: command.note ?? null,
     };
-    if (command.healthEventId !== undefined) {
-      patch.healthEventId = command.healthEventId;
+    if (command.eventId !== undefined) {
+      patch.eventId = command.eventId;
     }
 
     // Fast path for the retried-mark case (the row is already there). A miss
@@ -147,7 +147,7 @@ export class MarkDoseLog {
     return await this.repository.createOrUpdateOnSlot(
       {
         userId,
-        healthEventId: command.healthEventId ?? null,
+        eventId: command.eventId ?? null,
         currentMedicineId: target.currentMedicineId,
         reminderId: target.reminderId,
         status: command.status,

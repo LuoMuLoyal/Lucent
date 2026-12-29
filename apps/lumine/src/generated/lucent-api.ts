@@ -305,40 +305,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/qa-chunks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the assistant's open medical Q&A corpus chunks */
-        get: operations["listAdminQaChunks"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/content/qa-chunks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update a QA corpus chunk */
-        put: operations["updateAdminQaChunk"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/safety-tips": {
         parameters: {
             query?: never;
@@ -370,6 +336,40 @@ export type paths = {
         post?: never;
         /** Delete a medication safety tip */
         delete: operations["deleteAdminSafetyTip"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/corpus/qa-chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the assistant's open medical Q&A corpus chunks */
+        get: operations["listAdminQaChunks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/corpus/qa-chunks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update a QA corpus chunk */
+        put: operations["updateAdminQaChunk"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -619,7 +619,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/shares/clinic-summary": {
+    "/api/v1/admin/shares/clinic": {
         parameters: {
             query?: never;
             header?: never;
@@ -1951,23 +1951,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medicines/medication-overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Describe the caller's current medication combination */
-        get: operations["getMedicationOverview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/medicines/reactions/{meddraId}/drugs": {
         parameters: {
             query?: never;
@@ -2183,24 +2166,6 @@ export type paths = {
         get: operations["listTransportRoutes"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medicines/risk-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get latest medicine risk check records */
-        get: operations["getRiskCheck"];
-        put?: never;
-        /** Run medicine risk check (static or LLM) */
-        post: operations["runRiskCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2497,6 +2462,41 @@ export type paths = {
         put?: never;
         /** Create a short-lived runner pairing code */
         post: operations["createRunnerPairingCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get latest medicine risk check records */
+        get: operations["getRiskCheck"];
+        put?: never;
+        /** Run medicine risk check (static or LLM) */
+        post: operations["runRiskCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Describe the caller's current medication combination */
+        get: operations["getMedicationOverview"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2865,6 +2865,159 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/clinic/export/async": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue async clinic summary PDF export */
+        post: operations["enqueueClinicSummaryPdfExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/export/status/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll async clinic summary PDF export status */
+        get: operations["exportClinicSummaryPdfStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a de-identified clinic summary for sharing with a doctor */
+        post: operations["previewClinicSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/preview/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download a de-identified clinic summary as PDF (auth required) — POST so the request scope (eventId/date range + selectedFields) can be carried in the body, like the preview and export endpoints. */
+        post: operations["downloadClinicSummaryPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a revocable share link for the clinic summary (7-day expiry) */
+        post: operations["shareClinicSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Access a shared clinic summary by token (no auth required) */
+        get: operations["getSharedClinicSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/shared/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a shared clinic summary as PDF (no auth required) */
+        get: operations["downloadSharedClinicSummaryPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the clinic summary shares of the authenticated user */
+        get: operations["listClinicSummaryShares"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/clinic/shares/{shareId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a clinic summary share (current user owns the share) */
+        delete: operations["revokeClinicSummaryShare"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/context": {
         parameters: {
             query?: never;
@@ -3057,6 +3210,109 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/dose/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily due-slot adherence statistics */
+        get: operations["getDoseSlotStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the user health event history */
+        get: operations["listEvents"];
+        put?: never;
+        /** Start a user-confirmed health event */
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one user health event */
+        get: operations["getEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/events/{id}/check-ins/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert a user-confirmed daily event check-in */
+        put: operations["upsertCheckIn"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/events/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a health event with an explicit outcome */
+        post: operations["end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/events/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current active health event */
+        get: operations["active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/export-requests": {
         parameters: {
             query?: never;
@@ -3176,33 +3432,15 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/health-events": {
+    "/api/v1/user/meal/{recordId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the user health event history */
-        get: operations["listHealthEvents"];
-        put?: never;
-        /** Start a user-confirmed health event */
-        post: operations["createHealthEvent"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-events/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one user health event */
-        get: operations["getHealthEvent"];
+        /** Get meal analysis for a daily record */
+        get: operations["getMealAnalysis"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3211,24 +3449,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/health-events/{id}/check-ins/{date}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upsert a user-confirmed daily event check-in */
-        put: operations["upsertCheckIn"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-events/{id}/end": {
+    "/api/v1/user/meal/{recordId}/analyze": {
         parameters: {
             query?: never;
             header?: never;
@@ -3237,25 +3458,8 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** End a health event with an explicit outcome */
-        post: operations["end"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/health-events/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the current active health event */
-        get: operations["active"];
-        put?: never;
-        post?: never;
+        /** Queue meal analysis for a daily record */
+        post: operations["analyzeMeal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3808,6 +4012,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/record/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get daily record trend aggregates for a trailing week/month window */
+        get: operations["getDailyRecordTrends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/reminder": {
         parameters: {
             query?: never;
@@ -3912,159 +4133,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/clinic-summary/export/async": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enqueue async clinic summary PDF export */
-        post: operations["enqueueClinicSummaryPdfExport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/export/status/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Poll async clinic summary PDF export status */
-        get: operations["exportClinicSummaryPdfStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate a de-identified clinic summary for sharing with a doctor */
-        post: operations["previewClinicSummary"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/preview/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Download a de-identified clinic summary as PDF (auth required) — POST so the request scope (eventId/date range + selectedFields) can be carried in the body, like the preview and export endpoints. */
-        post: operations["downloadClinicSummaryPdf"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/share": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a revocable share link for the clinic summary (7-day expiry) */
-        post: operations["shareClinicSummary"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/shared/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Access a shared clinic summary by token (no auth required) */
-        get: operations["getSharedClinicSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/shared/{token}/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download a shared clinic summary as PDF (no auth required) */
-        get: operations["downloadSharedClinicSummaryPdf"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/shares": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the clinic summary shares of the authenticated user */
-        get: operations["listClinicSummaryShares"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/clinic-summary/shares/{shareId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke a clinic summary share (current user owns the share) */
-        delete: operations["revokeClinicSummaryShare"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/user/reports/dashboard": {
         parameters: {
             query?: never;
@@ -4099,7 +4167,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/reviews": {
+    "/api/v1/user/reviews": {
         parameters: {
             query?: never;
             header?: never;
@@ -4116,7 +4184,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/reviews/{eventId}": {
+    "/api/v1/user/reviews/{eventId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4133,7 +4201,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/reports/reviews/current": {
+    "/api/v1/user/reviews/current": {
         parameters: {
             query?: never;
             header?: never;
@@ -4144,77 +4212,6 @@ export type paths = {
         get: operations["getCurrentReview"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate authenticated user AI summary for report */
-        post: operations["generateSummary"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate/async": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enqueue AI report summary generation (async) */
-        post: operations["enqueueSummaryGeneration"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate/status/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Poll AI report summary generation status */
-        get: operations["generateSummaryStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/user/reports/summary/generate/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stream AI report summary generation events (SSE)
-         * @description Progress events (`progress`), LLM partials (`chunk`), a final `result` when ready, and an `error` event on failure.
-         */
-        post: operations["generateSummaryStream"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4335,6 +4332,77 @@ export type paths = {
         get: operations["getHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate authenticated user AI summary for report */
+        post: operations["generateSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate/async": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue AI report summary generation (async) */
+        post: operations["enqueueSummaryGeneration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate/status/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll AI report summary generation status */
+        get: operations["generateSummaryStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/summary/generate/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stream AI report summary generation events (SSE)
+         * @description Progress events (`progress`), LLM partials (`chunk`), a final `result` when ready, and an `error` event on failure.
+         */
+        post: operations["generateSummaryStream"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6924,7 +6992,7 @@ export type components = {
              * @description Optional active health event association.
              * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
              */
-            healthEventId?: string | null;
+            eventId?: string | null;
             /**
              * @example vital
              * @enum {string}
@@ -7041,7 +7109,7 @@ export type components = {
              * Format: uuid
              * @description Linked active health event id.
              */
-            healthEventId?: string | null;
+            eventId?: string | null;
             /** @description Free-text note. */
             note?: string;
             /** @description Linked reminder id for slot-aware logs. */
@@ -7052,6 +7120,19 @@ export type components = {
             scheduledTime?: string;
             /** @enum {string} */
             status: "taken" | "skipped" | "missed" | "planned";
+        };
+        CreateEventRequest: {
+            /** @description Optional current-medicine ids to associate with this event. */
+            currentMedicineIds?: string[];
+            /**
+             * @description Persisted semantic kind used for check-in routing.
+             * @enum {string}
+             */
+            kind?: "symptom" | "other";
+            /** @description Optional daily-record id that prompted this event. */
+            reasonRecordId?: string | null;
+            /** @description Short user-defined event title. */
+            title: string;
         };
         CreateFileUploadResponse: {
             bucket: string;
@@ -7078,19 +7159,6 @@ export type components = {
             active?: boolean;
             name: string;
             targetPerDay?: number;
-        };
-        CreateHealthEventRequest: {
-            /** @description Optional current-medicine ids to associate with this event. */
-            currentMedicineIds?: string[];
-            /**
-             * @description Persisted semantic kind used for check-in routing.
-             * @enum {string}
-             */
-            kind?: "symptom" | "other";
-            /** @description Optional daily-record id that prompted this event. */
-            reasonRecordId?: string | null;
-            /** @description Short user-defined event title. */
-            title: string;
         };
         CreateImageUploadRequest: {
             /**
@@ -7487,7 +7555,7 @@ export type components = {
             /** @description Created at (ISO 8601). */
             createdAt: string;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Record id. */
             id: string;
             /** @enum {string} */
@@ -7515,7 +7583,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7561,7 +7629,7 @@ export type components = {
             /** @description Created at (ISO 8601). */
             createdAt: string;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Record id. */
             id: string;
             /** @enum {string} */
@@ -7589,7 +7657,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7646,7 +7714,7 @@ export type components = {
             /** @description Created at (ISO 8601). */
             createdAt: string;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Record id. */
             id: string;
             /** @enum {string} */
@@ -7674,7 +7742,7 @@ export type components = {
             occurredAt: string;
             /** @description Time in HH:mm 24-hour format when available. */
             occurredTime: string | null;
-            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { mealAnalysis: { version, analysisStatus, analyzedAt, sourceRevision, model, promptVersion, locale, failureReason, calorieRange, macros: { carbsG, proteinG, fatG, fiberG } | null, dishes, items, facets } }. */
+            /** @description Structured payload for kind-specific data. For sleep: { startedAt, endedAt, durationMinutes, sleepType?, quality?, sleepStages?: [{ stage: "awake"|"rem"|"light"|"deep", startAt, endAt }], deepMinutes?, lightMinutes?, remMinutes? }. For symptom: { symptom?: string, severity?: "mild"|"moderate"|"severe"|"unknown", customLabel?: string }. For vital: { vitalType, value, unit, secondaryValue?, secondaryUnit? }. For activity: { activityType, value, unit }. For meal (detail reads only): { dishes: [{ name, source }] }. Full analysis is GET /api/v1/user/meal/:recordId. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -7714,6 +7782,48 @@ export type components = {
             sizeBytes: number | null;
             /** @description Image width in pixels. */
             width: number | null;
+        };
+        DailyRecordTrendsResponse: {
+            /** @description Aggregates for the eight daily record kinds. */
+            aggregates: components["schemas"]["DailyRecordTrendsResponseAggregates"][];
+            /**
+             * @description Trailing window length that was aggregated.
+             * @enum {string}
+             */
+            period: "week" | "month";
+            /** @description Last day of the equal-length previous window (YYYY-MM-DD). */
+            previousWindowEnd: string;
+            /** @description First day of the equal-length previous window (YYYY-MM-DD). */
+            previousWindowStart: string;
+            /** @description Anchor day / last day of the current window (YYYY-MM-DD). */
+            windowEnd: string;
+            /** @description First day of the current window (YYYY-MM-DD). */
+            windowStart: string;
+        };
+        DailyRecordTrendsResponseAggregates: {
+            /** @description mean minus previousMean when both windows have a valued day. */
+            delta: number | null;
+            /**
+             * @description Daily record kind in the canonical trend order.
+             * @enum {string}
+             */
+            kind: "water" | "meal" | "vital" | "mood" | "symptom" | "activity" | "note" | "sleep";
+            /** @description Mean over recorded days with a numeric value. */
+            mean: number | null;
+            /** @description One point for every day of the current window, in order. */
+            points: components["schemas"]["DailyRecordTrendsResponseAggregatesPoints"][];
+            /** @description Mean over the previous window, using the same rule. */
+            previousMean: number | null;
+            /** @description Number of days with at least one record of this kind. */
+            recordedDays: number;
+        };
+        DailyRecordTrendsResponseAggregatesPoints: {
+            /** @description Calendar day in YYYY-MM-DD format. */
+            date: string;
+            /** @description Whether at least one record of this kind exists on the day. */
+            recorded: boolean;
+            /** @description Aggregated numeric value for the day; null for unrecorded days and for recorded days without a comparable value. */
+            value: number | null;
         };
         DecideRunnerApprovalRequest: {
             /**
@@ -7791,7 +7901,7 @@ export type components = {
             /** @description Dose text. */
             doseText: string | null;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Dose log id. */
             id: string;
             /** @description Free-text note. */
@@ -7820,7 +7930,7 @@ export type components = {
             /** @description Dose text. */
             doseText: string | null;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Dose log id. */
             id: string;
             /** @description Free-text note. */
@@ -7840,6 +7950,23 @@ export type components = {
             status: "taken" | "skipped" | "missed" | "planned";
             /** @description Updated at (ISO 8601). */
             updatedAt: string;
+        };
+        DoseSlotStatsResponse: {
+            /** @enum {string} */
+            coverage: "sufficient" | "partial" | "none";
+            expectedCount: number | null;
+            observedCount: number;
+            overdueUnconfirmedCount: number;
+            skippedCount: number;
+            sources: ("manual" | "health_platform" | "reminder_plan" | "derived")[];
+            /** @enum {string} */
+            state: "observed" | "unknown";
+            takenCount: number;
+            unconfirmedCount: number;
+            /** @description Adherence percentage (0-100), or null when no slot is due. */
+            value: number | null;
+            windowEnd: string;
+            windowStart: string;
         };
         /** @default {} */
         DownloadClinicSummaryPdfRequest: {
@@ -7930,6 +8057,124 @@ export type components = {
             index: number;
             /** @enum {string} */
             level: "low" | "moderate" | "high" | "very_high" | "extreme";
+        };
+        EventListResponse: {
+            items: components["schemas"]["EventListResponseItems"][];
+            total: number;
+        };
+        EventListResponseItems: {
+            checkIn: components["schemas"]["EventListResponseItemsCheckIn"];
+            coverage: components["schemas"]["EventListResponseItemsCoverage"];
+            currentMedicineIds: string[];
+            /** @description End time in ISO 8601 format, or null while active. */
+            endedAt: string | null;
+            id: string;
+            /** @enum {string} */
+            kind: "symptom" | "other";
+            /** @enum {string|null} */
+            outcome: "improved" | "unchanged" | "worsened" | null;
+            reasonRecordId: string | null;
+            /** @description Start time in ISO 8601 format. */
+            startedAt: string;
+            /** @enum {string} */
+            status: "active" | "ended";
+            title: string;
+        };
+        EventListResponseItemsCheckIn: {
+            /** @description Creation time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Calendar date in YYYY-MM-DD format. */
+            date: string;
+            eventId: string;
+            id: string;
+            /** @enum {string} */
+            outcome: "improved" | "unchanged" | "worsened";
+            /** @description Last update time in ISO 8601 format. */
+            updatedAt: string;
+        } | null;
+        EventListResponseItemsCoverage: {
+            /** @description Number of user-confirmed daily check-ins. */
+            checkInCount: number;
+            /** @description First check-in calendar date, or null when none exists. */
+            firstCheckInDate: string | null;
+            /** @description Last check-in calendar date, or null when none exists. */
+            lastCheckInDate: string | null;
+        };
+        EventNullableResponse: {
+            checkIn: components["schemas"]["EventNullableResponseCheckIn"];
+            coverage: components["schemas"]["EventNullableResponseCoverage"];
+            currentMedicineIds: string[];
+            /** @description End time in ISO 8601 format, or null while active. */
+            endedAt: string | null;
+            id: string;
+            /** @enum {string} */
+            kind: "symptom" | "other";
+            /** @enum {string|null} */
+            outcome: "improved" | "unchanged" | "worsened" | null;
+            reasonRecordId: string | null;
+            /** @description Start time in ISO 8601 format. */
+            startedAt: string;
+            /** @enum {string} */
+            status: "active" | "ended";
+            title: string;
+        } | null;
+        EventNullableResponseCheckIn: {
+            /** @description Creation time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Calendar date in YYYY-MM-DD format. */
+            date: string;
+            eventId: string;
+            id: string;
+            /** @enum {string} */
+            outcome: "improved" | "unchanged" | "worsened";
+            /** @description Last update time in ISO 8601 format. */
+            updatedAt: string;
+        } | null;
+        EventNullableResponseCoverage: {
+            /** @description Number of user-confirmed daily check-ins. */
+            checkInCount: number;
+            /** @description First check-in calendar date, or null when none exists. */
+            firstCheckInDate: string | null;
+            /** @description Last check-in calendar date, or null when none exists. */
+            lastCheckInDate: string | null;
+        };
+        EventResponse: {
+            checkIn: components["schemas"]["EventResponseCheckIn"];
+            coverage: components["schemas"]["EventResponseCoverage"];
+            currentMedicineIds: string[];
+            /** @description End time in ISO 8601 format, or null while active. */
+            endedAt: string | null;
+            id: string;
+            /** @enum {string} */
+            kind: "symptom" | "other";
+            /** @enum {string|null} */
+            outcome: "improved" | "unchanged" | "worsened" | null;
+            reasonRecordId: string | null;
+            /** @description Start time in ISO 8601 format. */
+            startedAt: string;
+            /** @enum {string} */
+            status: "active" | "ended";
+            title: string;
+        };
+        EventResponseCheckIn: {
+            /** @description Creation time in ISO 8601 format. */
+            createdAt: string;
+            /** @description Calendar date in YYYY-MM-DD format. */
+            date: string;
+            eventId: string;
+            id: string;
+            /** @enum {string} */
+            outcome: "improved" | "unchanged" | "worsened";
+            /** @description Last update time in ISO 8601 format. */
+            updatedAt: string;
+        } | null;
+        EventResponseCoverage: {
+            /** @description Number of user-confirmed daily check-ins. */
+            checkInCount: number;
+            /** @description First check-in calendar date, or null when none exists. */
+            firstCheckInDate: string | null;
+            /** @description Last check-in calendar date, or null when none exists. */
+            lastCheckInDate: string | null;
         };
         EventReviewData: {
             /** @description Actions the user can take from this review, mapped by the client. */
@@ -8553,13 +8798,19 @@ export type components = {
             total: number;
         };
         HabitCheckinListResponseItems: {
+            /** @example 3 */
             count: number;
+            /** @example 2026-12-23 */
             date: string;
+            /** @example habit_123 */
             habitId: string;
         };
         HabitCheckinResponse: {
+            /** @example 3 */
             count: number;
+            /** @example 2026-12-23 */
             date: string;
+            /** @example habit_123 */
             habitId: string;
         };
         HabitListResponse: {
@@ -8567,138 +8818,32 @@ export type components = {
             total: number;
         };
         HabitListResponseItems: {
+            /** @example true */
             active: boolean;
+            /** @example 2026-12-23T00:00:00.000Z */
             createdAt: string;
+            /** @example habit_123 */
             id: string;
+            /** @example Drink water */
             name: string;
+            /** @example 8 */
             targetPerDay: number;
+            /** @example 2026-12-23T00:00:00.000Z */
             updatedAt: string;
         };
         HabitResponse: {
+            /** @example true */
             active: boolean;
+            /** @example 2026-12-23T00:00:00.000Z */
             createdAt: string;
+            /** @example habit_123 */
             id: string;
+            /** @example Drink water */
             name: string;
+            /** @example 8 */
             targetPerDay: number;
+            /** @example 2026-12-23T00:00:00.000Z */
             updatedAt: string;
-        };
-        HealthEventListResponse: {
-            items: components["schemas"]["HealthEventListResponseItems"][];
-            total: number;
-        };
-        HealthEventListResponseItems: {
-            checkIn: components["schemas"]["HealthEventListResponseItemsCheckIn"];
-            coverage: components["schemas"]["HealthEventListResponseItemsCoverage"];
-            currentMedicineIds: string[];
-            /** @description End time in ISO 8601 format, or null while active. */
-            endedAt: string | null;
-            id: string;
-            /** @enum {string} */
-            kind: "symptom" | "other";
-            /** @enum {string|null} */
-            outcome: "improved" | "unchanged" | "worsened" | null;
-            reasonRecordId: string | null;
-            /** @description Start time in ISO 8601 format. */
-            startedAt: string;
-            /** @enum {string} */
-            status: "active" | "ended";
-            title: string;
-        };
-        HealthEventListResponseItemsCheckIn: {
-            /** @description Creation time in ISO 8601 format. */
-            createdAt: string;
-            /** @description Calendar date in YYYY-MM-DD format. */
-            date: string;
-            eventId: string;
-            id: string;
-            /** @enum {string} */
-            outcome: "improved" | "unchanged" | "worsened";
-            /** @description Last update time in ISO 8601 format. */
-            updatedAt: string;
-        } | null;
-        HealthEventListResponseItemsCoverage: {
-            /** @description Number of user-confirmed daily check-ins. */
-            checkInCount: number;
-            /** @description First check-in calendar date, or null when none exists. */
-            firstCheckInDate: string | null;
-            /** @description Last check-in calendar date, or null when none exists. */
-            lastCheckInDate: string | null;
-        };
-        HealthEventNullableResponse: {
-            checkIn: components["schemas"]["HealthEventNullableResponseCheckIn"];
-            coverage: components["schemas"]["HealthEventNullableResponseCoverage"];
-            currentMedicineIds: string[];
-            /** @description End time in ISO 8601 format, or null while active. */
-            endedAt: string | null;
-            id: string;
-            /** @enum {string} */
-            kind: "symptom" | "other";
-            /** @enum {string|null} */
-            outcome: "improved" | "unchanged" | "worsened" | null;
-            reasonRecordId: string | null;
-            /** @description Start time in ISO 8601 format. */
-            startedAt: string;
-            /** @enum {string} */
-            status: "active" | "ended";
-            title: string;
-        } | null;
-        HealthEventNullableResponseCheckIn: {
-            /** @description Creation time in ISO 8601 format. */
-            createdAt: string;
-            /** @description Calendar date in YYYY-MM-DD format. */
-            date: string;
-            eventId: string;
-            id: string;
-            /** @enum {string} */
-            outcome: "improved" | "unchanged" | "worsened";
-            /** @description Last update time in ISO 8601 format. */
-            updatedAt: string;
-        } | null;
-        HealthEventNullableResponseCoverage: {
-            /** @description Number of user-confirmed daily check-ins. */
-            checkInCount: number;
-            /** @description First check-in calendar date, or null when none exists. */
-            firstCheckInDate: string | null;
-            /** @description Last check-in calendar date, or null when none exists. */
-            lastCheckInDate: string | null;
-        };
-        HealthEventResponse: {
-            checkIn: components["schemas"]["HealthEventResponseCheckIn"];
-            coverage: components["schemas"]["HealthEventResponseCoverage"];
-            currentMedicineIds: string[];
-            /** @description End time in ISO 8601 format, or null while active. */
-            endedAt: string | null;
-            id: string;
-            /** @enum {string} */
-            kind: "symptom" | "other";
-            /** @enum {string|null} */
-            outcome: "improved" | "unchanged" | "worsened" | null;
-            reasonRecordId: string | null;
-            /** @description Start time in ISO 8601 format. */
-            startedAt: string;
-            /** @enum {string} */
-            status: "active" | "ended";
-            title: string;
-        };
-        HealthEventResponseCheckIn: {
-            /** @description Creation time in ISO 8601 format. */
-            createdAt: string;
-            /** @description Calendar date in YYYY-MM-DD format. */
-            date: string;
-            eventId: string;
-            id: string;
-            /** @enum {string} */
-            outcome: "improved" | "unchanged" | "worsened";
-            /** @description Last update time in ISO 8601 format. */
-            updatedAt: string;
-        } | null;
-        HealthEventResponseCoverage: {
-            /** @description Number of user-confirmed daily check-ins. */
-            checkInCount: number;
-            /** @description First check-in calendar date, or null when none exists. */
-            firstCheckInDate: string | null;
-            /** @description Last check-in calendar date, or null when none exists. */
-            lastCheckInDate: string | null;
         };
         /**
          * @example {
@@ -9177,7 +9322,7 @@ export type components = {
              * Format: uuid
              * @description Linked active health event id.
              */
-            healthEventId?: string | null;
+            eventId?: string | null;
             /** @description Free-text note. */
             note?: string | null;
             /** @description Linked reminder id for slot-aware marks. */
@@ -9189,6 +9334,81 @@ export type components = {
             /** @enum {string} */
             status: "taken" | "skipped" | "missed" | "planned";
         };
+        MealAnalysisResponse: {
+            analysis: components["schemas"]["MealAnalysisResponseAnalysis"];
+            recordId: string;
+        };
+        MealAnalysisResponseAnalysis: {
+            /** @enum {string} */
+            analysisStatus: "analyzing" | "analyzed" | "analysis_failed";
+            analyzedAt: string | null;
+            calorieRange: components["schemas"]["MealAnalysisResponseAnalysisCalorieRange"];
+            dishes: components["schemas"]["MealAnalysisResponseAnalysisDishes"][];
+            facets: components["schemas"]["MealAnalysisResponseAnalysisFacets"];
+            /** @enum {string|null} */
+            failureReason: "image_count_invalid" | "vision_unavailable" | "model_failed" | "model_timeout" | "job_lost" | "invalid_output" | null;
+            items: components["schemas"]["MealAnalysisResponseAnalysisItems"][];
+            locale: string | null;
+            /** @default null */
+            macros: components["schemas"]["MealAnalysisResponseAnalysisMacros"];
+            model: string | null;
+            promptVersion: string;
+            sourceRevision: number;
+            version: number;
+        } | null;
+        MealAnalysisResponseAnalysisCalorieRange: {
+            /** @enum {string} */
+            bucket: "low" | "medium" | "high";
+            max: number;
+            min: number;
+            /** @enum {string} */
+            unit: "kcal";
+        } | null;
+        MealAnalysisResponseAnalysisDishes: {
+            name: string;
+            /** @enum {string} */
+            source: "model" | "user";
+        };
+        MealAnalysisResponseAnalysisFacets: {
+            /** @enum {string} */
+            balance?: "low" | "ok" | "high";
+            /** @enum {string} */
+            carb?: "low" | "ok" | "high";
+            /** @enum {string} */
+            fat?: "low" | "ok" | "high";
+            /** @enum {string} */
+            fried?: "low" | "ok" | "high";
+            /** @enum {string} */
+            fruit?: "low" | "ok" | "high";
+            /** @enum {string} */
+            other?: "low" | "ok" | "high";
+            /** @enum {string} */
+            portion?: "low" | "ok" | "high";
+            /** @enum {string} */
+            protein?: "low" | "ok" | "high";
+            /** @enum {string} */
+            sodium?: "low" | "ok" | "high";
+            /** @enum {string} */
+            sugar?: "low" | "ok" | "high";
+            /** @enum {string} */
+            vegetable?: "low" | "ok" | "high";
+        };
+        MealAnalysisResponseAnalysisItems: {
+            detail: string;
+            headline: string;
+            /** @enum {string} */
+            kind: "carb" | "fat" | "protein" | "vegetable" | "fruit" | "fried" | "sugar" | "sodium" | "portion" | "balance" | "other";
+            /** @enum {string} */
+            polarity: "good" | "watch" | "neutral";
+            rank: number;
+        };
+        /** @default null */
+        MealAnalysisResponseAnalysisMacros: {
+            carbsG: number | null;
+            fatG: number | null;
+            fiberG: number | null;
+            proteinG: number | null;
+        } | null;
         MedicationOverviewResponse: {
             /** @description One entry per shared ingredient; empty when nothing overlaps. */
             duplicates: components["schemas"]["MedicationOverviewResponseDuplicates"][];
@@ -12615,7 +12835,7 @@ export type components = {
              * @description Active health event association. Use null to clear.
              * @example 3fa85f64-5717-4562-b3fc-2c963f66afa6
              */
-            healthEventId?: string | null;
+            eventId?: string | null;
             /**
              * @example vital
              * @enum {string}
@@ -13006,11 +13226,11 @@ export type components = {
             dailyRecords: components["schemas"]["UserDataExportResponseDailyRecords"][];
             /** @description All non-deleted medication dose logs. */
             doseLogs: components["schemas"]["UserDataExportResponseDoseLogs"][];
+            /** @description All non-deleted health events with check-ins. */
+            events: components["schemas"]["UserDataExportResponseEvents"][];
             /** @description Generation time (ISO 8601). */
             exportedAt: string;
             healthContext: components["schemas"]["UserDataExportResponseHealthContext"];
-            /** @description All non-deleted health events with check-ins. */
-            healthEvents: components["schemas"]["UserDataExportResponseHealthEvents"][];
             /** @description All non-deleted medicine reminders. */
             reminders: components["schemas"]["UserDataExportResponseReminders"][];
             /** @description Version of this portability document shape; currently 1. */
@@ -13044,7 +13264,7 @@ export type components = {
             /** @description Creation time (ISO 8601). */
             createdAt: string;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Record id. */
             id: string;
             /** @description Record kind. */
@@ -13118,7 +13338,7 @@ export type components = {
             /** @description Dose text. */
             doseText: string | null;
             /** @description Linked health event id. */
-            healthEventId: string | null;
+            eventId: string | null;
             /** @description Dose log id. */
             id: string;
             /** @description Free-text note. */
@@ -13135,6 +13355,40 @@ export type components = {
             status: string;
             /** @description Taken time (ISO 8601). */
             takenAt: string | null;
+            /** @description Update time (ISO 8601). */
+            updatedAt: string;
+        };
+        UserDataExportResponseEvents: {
+            /** @description Daily check-in history. */
+            checkIns: components["schemas"]["UserDataExportResponseEventsCheckIns"][];
+            /** @description Linked current medicine ids. */
+            currentMedicineIds: string[];
+            /** @description End time (ISO 8601). */
+            endedAt: string | null;
+            /** @description Health event id. */
+            id: string;
+            /** @description Event kind. */
+            kind: string;
+            /** @description Final outcome. */
+            outcome: string | null;
+            /** @description Reason record id when linked. */
+            reasonRecordId: string | null;
+            /** @description Start time (ISO 8601). */
+            startedAt: string;
+            /** @description Event status. */
+            status: string;
+            /** @description Event title. */
+            title: string;
+        };
+        UserDataExportResponseEventsCheckIns: {
+            /** @description Creation time (ISO 8601). */
+            createdAt: string;
+            /** @description Calendar day (YYYY-MM-DD). */
+            date: string;
+            /** @description Check-in id. */
+            id: string;
+            /** @description Outcome reported that day. */
+            outcome: string;
             /** @description Update time (ISO 8601). */
             updatedAt: string;
         };
@@ -13313,40 +13567,6 @@ export type components = {
             missingCoreProfileFields: string[];
             /** @description Whether the onboarding flow has been completed. */
             onboardingCompleted: boolean;
-        };
-        UserDataExportResponseHealthEvents: {
-            /** @description Daily check-in history. */
-            checkIns: components["schemas"]["UserDataExportResponseHealthEventsCheckIns"][];
-            /** @description Linked current medicine ids. */
-            currentMedicineIds: string[];
-            /** @description End time (ISO 8601). */
-            endedAt: string | null;
-            /** @description Health event id. */
-            id: string;
-            /** @description Event kind. */
-            kind: string;
-            /** @description Final outcome. */
-            outcome: string | null;
-            /** @description Reason record id when linked. */
-            reasonRecordId: string | null;
-            /** @description Start time (ISO 8601). */
-            startedAt: string;
-            /** @description Event status. */
-            status: string;
-            /** @description Event title. */
-            title: string;
-        };
-        UserDataExportResponseHealthEventsCheckIns: {
-            /** @description Creation time (ISO 8601). */
-            createdAt: string;
-            /** @description Calendar day (YYYY-MM-DD). */
-            date: string;
-            /** @description Check-in id. */
-            id: string;
-            /** @description Outcome reported that day. */
-            outcome: string;
-            /** @description Update time (ISO 8601). */
-            updatedAt: string;
         };
         UserDataExportResponseReminders: {
             /** @description Creation time (ISO 8601). */
@@ -14365,57 +14585,6 @@ export interface operations {
             };
         };
     };
-    listAdminQaChunks: {
-        parameters: {
-            query?: {
-                limit?: number;
-                page?: number;
-                q?: string;
-                safetyLabel?: "safe" | "caution" | "blocked";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Paginated QA corpus chunks. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminQaChunkListResponse"];
-                };
-            };
-        };
-    };
-    updateAdminQaChunk: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAdminQaChunkRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated QA corpus chunk. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminQaChunk"];
-                };
-            };
-        };
-    };
     listAdminSafetyTips: {
         parameters: {
             query?: never;
@@ -14500,6 +14669,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listAdminQaChunks: {
+        parameters: {
+            query?: {
+                limit?: number;
+                page?: number;
+                q?: string;
+                safetyLabel?: "safe" | "caution" | "blocked";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated QA corpus chunks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQaChunkListResponse"];
+                };
+            };
+        };
+    };
+    updateAdminQaChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminQaChunkRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated QA corpus chunk. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQaChunk"];
+                };
             };
         };
     };
@@ -18196,33 +18416,6 @@ export interface operations {
             };
         };
     };
-    getMedicationOverview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Duplicate ingredients and source grouping for the current medicines. Empty aggregates when the user has no medicines — that is an answer, not an error. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicationOverviewResponse"];
-                };
-            };
-            /** @description Access token invalid or expired */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     listReactionDrugs: {
         parameters: {
             query?: {
@@ -18531,50 +18724,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicineTransportRoutesResponse"];
-                };
-            };
-        };
-    };
-    getRiskCheck: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Latest static and LLM medicine risk check records. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicineRiskCheckRecordsResponse"];
-                };
-            };
-        };
-    };
-    runRiskCheck: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RunRiskCheckRequest"];
-            };
-        };
-        responses: {
-            /** @description The created medicine risk check record. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MedicineRiskCheckRecordResponse"];
                 };
             };
         };
@@ -19165,6 +19314,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunnerPairingCodeResponse"];
                 };
+            };
+        };
+    };
+    getRiskCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Latest static and LLM medicine risk check records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineRiskCheckRecordsResponse"];
+                };
+            };
+        };
+    };
+    runRiskCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRiskCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The created medicine risk check record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineRiskCheckRecordResponse"];
+                };
+            };
+        };
+    };
+    getMedicationOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Duplicate ingredients and source grouping for the current medicines. Empty aggregates when the user has no medicines — that is an answer, not an error. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationOverviewResponse"];
+                };
+            };
+            /** @description Access token invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -19819,6 +20039,206 @@ export interface operations {
             };
         };
     };
+    enqueueClinicSummaryPdfExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnqueueClinicSummaryPdfExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Unscoped requests use the async queue job (jobId for polling); an explicit scope is exported synchronously with the requested scope honored (pdfBase64) because the queue job only carries the default scope. When no queue is configured, both paths return the base64 PDF synchronously. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicSummaryExportJobResponse"];
+                };
+            };
+        };
+    };
+    exportClinicSummaryPdfStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Job status (pending, completed, or failed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewClinicSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewClinicSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description The de-identified clinic summary preview. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicSummaryResponse"];
+                };
+            };
+        };
+    };
+    downloadClinicSummaryPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadClinicSummaryPdfRequest"];
+            };
+        };
+        responses: {
+            /** @description PDF file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+        };
+    };
+    shareClinicSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareClinicSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description The created share record with its one-time token. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicSummaryShareResponse"];
+                };
+            };
+        };
+    };
+    getSharedClinicSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shared clinic summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicSummaryResponse"];
+                };
+            };
+        };
+    };
+    downloadSharedClinicSummaryPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+        };
+    };
+    listClinicSummaryShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller clinic-summary shares, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicSummaryShareListResponse"];
+                };
+            };
+        };
+    };
+    revokeClinicSummaryShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Share revoked; the shared URL now returns 404. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getUserContext: {
         parameters: {
             query?: never;
@@ -20419,6 +20839,280 @@ export interface operations {
             };
         };
     };
+    getDoseSlotStats: {
+        parameters: {
+            query: {
+                /** @description Calendar date in YYYY-MM-DD format (user-local day). */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ObservedMetric-shaped adherence plus explicit slot counts for the date. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoseSlotStatsResponse"];
+                };
+            };
+        };
+    };
+    listEvents: {
+        parameters: {
+            query?: {
+                /** @description Calendar date in YYYY-MM-DD format. */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user health event history page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventListResponse"];
+                };
+            };
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEventRequest"];
+            };
+        };
+        responses: {
+            /** @description The created health event. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventResponse"];
+                };
+            };
+            /** @description Related medicine or reason record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description An active health event already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: {
+                /** @description Calendar date in YYYY-MM-DD format. */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Health event id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The health event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventResponse"];
+                };
+            };
+            /** @description Health event is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Health event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    upsertCheckIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Calendar date in YYYY-MM-DD format. */
+                date: string;
+                /** @description Health event id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertCheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated health event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventResponse"];
+                };
+            };
+            /** @description Invalid outcome or date, or event is not active */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Health event is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Health event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Duplicate check-in for the same event and date (race) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Health event id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndRequest"];
+            };
+        };
+        responses: {
+            /** @description The ended health event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventResponse"];
+                };
+            };
+            /** @description Invalid outcome or event already ended */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Health event is owned by another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Health event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    active: {
+        parameters: {
+            query?: {
+                /** @description Calendar date in YYYY-MM-DD format. */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The active health event, or null when none is active. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventNullableResponse"];
+                };
+            };
+        };
+    };
     createRequest: {
         parameters: {
             query?: never;
@@ -20672,253 +21366,46 @@ export interface operations {
             };
         };
     };
-    listHealthEvents: {
+    getMealAnalysis: {
         parameters: {
-            query?: {
-                /** @description Calendar date in YYYY-MM-DD format. */
-                date?: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                recordId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The user health event history page. */
+            /** @description Meal analysis resource. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HealthEventListResponse"];
+                    "application/json": components["schemas"]["MealAnalysisResponse"];
                 };
             };
         };
     };
-    createHealthEvent: {
+    analyzeMeal: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                recordId: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateHealthEventRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The created health event. */
+            /** @description Meal analysis queued; resource is analyzing. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HealthEventResponse"];
-                };
-            };
-            /** @description Related medicine or reason record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description An active health event already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    getHealthEvent: {
-        parameters: {
-            query?: {
-                /** @description Calendar date in YYYY-MM-DD format. */
-                date?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Health event id. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The health event. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthEventResponse"];
-                };
-            };
-            /** @description Health event is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Health event not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    upsertCheckIn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Calendar date in YYYY-MM-DD format. */
-                date: string;
-                /** @description Health event id. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertCheckInRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated health event. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthEventResponse"];
-                };
-            };
-            /** @description Invalid outcome or date, or event is not active */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Health event is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Health event not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Duplicate check-in for the same event and date (race) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    end: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Health event id. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EndRequest"];
-            };
-        };
-        responses: {
-            /** @description The ended health event. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthEventResponse"];
-                };
-            };
-            /** @description Invalid outcome or event already ended */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Health event is owned by another user */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Health event not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    active: {
-        parameters: {
-            query?: {
-                /** @description Calendar date in YYYY-MM-DD format. */
-                date?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The active health event, or null when none is active. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthEventNullableResponse"];
+                    "application/json": components["schemas"]["MealAnalysisResponse"];
                 };
             };
         };
@@ -22092,6 +22579,31 @@ export interface operations {
             };
         };
     };
+    getDailyRecordTrends: {
+        parameters: {
+            query: {
+                /** @description Anchor date in YYYY-MM-DD format; the window ends on this date. */
+                date: string;
+                /** @description Trailing window length: week (7 days) or month (30 days). */
+                period?: "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Per-kind daily points, coverage, current/previous-window means and delta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRecordTrendsResponse"];
+                };
+            };
+        };
+    };
     listMedicineReminders: {
         parameters: {
             query?: {
@@ -22390,206 +22902,6 @@ export interface operations {
             };
         };
     };
-    enqueueClinicSummaryPdfExport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnqueueClinicSummaryPdfExportRequest"];
-            };
-        };
-        responses: {
-            /** @description Unscoped requests use the async queue job (jobId for polling); an explicit scope is exported synchronously with the requested scope honored (pdfBase64) because the queue job only carries the default scope. When no queue is configured, both paths return the base64 PDF synchronously. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClinicSummaryExportJobResponse"];
-                };
-            };
-        };
-    };
-    exportClinicSummaryPdfStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Job status (pending, completed, or failed) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    previewClinicSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PreviewClinicSummaryRequest"];
-            };
-        };
-        responses: {
-            /** @description The de-identified clinic summary preview. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClinicSummaryResponse"];
-                };
-            };
-        };
-    };
-    downloadClinicSummaryPdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DownloadClinicSummaryPdfRequest"];
-            };
-        };
-        responses: {
-            /** @description PDF file */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": unknown;
-                };
-            };
-        };
-    };
-    shareClinicSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ShareClinicSummaryRequest"];
-            };
-        };
-        responses: {
-            /** @description The created share record with its one-time token. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClinicSummaryShareResponse"];
-                };
-            };
-        };
-    };
-    getSharedClinicSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The shared clinic summary. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClinicSummaryResponse"];
-                };
-            };
-        };
-    };
-    downloadSharedClinicSummaryPdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PDF file */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": unknown;
-                };
-            };
-        };
-    };
-    listClinicSummaryShares: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The caller clinic-summary shares, newest first. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClinicSummaryShareListResponse"];
-                };
-            };
-        };
-    };
-    revokeClinicSummaryShare: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shareId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Share revoked; the shared URL now returns 404. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     getDashboard: {
         parameters: {
             query?: {
@@ -22703,97 +23015,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventReviewData"];
-                };
-            };
-        };
-    };
-    generateSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateSummaryRequest"];
-            };
-        };
-        responses: {
-            /** @description AI report summary resource. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummaryResponse"];
-                };
-            };
-        };
-    };
-    enqueueSummaryGeneration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnqueueSummaryGenerationRequest"];
-            };
-        };
-        responses: {
-            /** @description When a queue is configured, accepted with a `jobId` for polling; otherwise the summary is generated synchronously and returned. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummaryAsyncResponseData"];
-                };
-            };
-        };
-    };
-    generateSummaryStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    generateSummaryStream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateSummaryStreamRequest"];
-            };
-        };
-        responses: {
-            /** @description SSE stream of summary events. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummaryStreamResponse"];
                 };
             };
         };
@@ -23009,6 +23230,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionHistoryResponse"];
+                };
+            };
+        };
+    };
+    generateSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description AI report summary resource. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryResponse"];
+                };
+            };
+        };
+    };
+    enqueueSummaryGeneration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnqueueSummaryGenerationRequest"];
+            };
+        };
+        responses: {
+            /** @description When a queue is configured, accepted with a `jobId` for polling; otherwise the summary is generated synchronously and returned. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryAsyncResponseData"];
+                };
+            };
+        };
+    };
+    generateSummaryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    generateSummaryStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateSummaryStreamRequest"];
+            };
+        };
+        responses: {
+            /** @description SSE stream of summary events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryStreamResponse"];
                 };
             };
         };

@@ -32,7 +32,7 @@ suggestion 互补——分析面向解读,建议面向行动。
   (历史 AI 摘要存档)、`NotificationsModule`、`PrismaModule`、
   `DailyRecordsModule`、`MedicineDoseLogsModule`、`MedicineRemindersModule`。
 - 被引用:无(无 `index.ts` 导出面;重算由 common/events 的
-  `DAILY_RECORD_CHANGED` / `DOSE_LOG_CHANGED` / `HEALTH_EVENT_CHANGED` /
+  `DAILY_RECORD_CHANGED` / `DOSE_LOG_CHANGED` / `EVENT_CHANGED` /
   `TODAY_SUGGESTION_MATERIALIZATION_CHANGED` 经
   `adapters/queue/event-consumer.ts` 消费,按 ADR-0025 走
   `analysis` 队列的 `event-trigger` job,无 Redis 时回退进程内直接调用)。

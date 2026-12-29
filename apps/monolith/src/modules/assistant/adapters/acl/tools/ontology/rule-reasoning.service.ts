@@ -9,18 +9,18 @@ import type {
   AssistantToolExecutionContext,
 } from '../../../../application/ports/assistant.js';
 import { buildReadEnvelope } from '../../../http/presenters/proposal.js';
-import type { SemanticaAvailability } from '../../../../application/ports/retrieval.js';
-import { ASSISTANT_SEMANTICA } from '../../../../application/ports/retrieval.js';
+import type { SemanticaAvailability } from '../../../../../corpus/index.js';
+import { ASSISTANT_SEMANTICA } from '../../../../../corpus/index.js';
 import type {
   SemanticaDerivedConclusion,
   SemanticaReasonOutcome,
-} from '../../../../application/ports/semantica.types.js';
+} from '../../../../../corpus/index.js';
 import {
   isAddressableReasonRejection,
   SEMANTICA_REASON_DEFAULT_LIMIT,
   SEMANTICA_REASON_MAX_LIMIT,
   SEMANTICA_SOURCE_TIER,
-} from '../../../../application/ports/semantica.types.js';
+} from '../../../../../corpus/index.js';
 
 /** 该工具在参数边界拒绝非法入参的统一前缀。 */
 const INVALID_ARGUMENT_PREFIX = 'Invalid reason_rules arguments';

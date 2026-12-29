@@ -25,7 +25,7 @@ import {
 import type { ReminderSchedule } from '../../domain/dose-log/dose-logs.js';
 // Constructor token: must be a value import for Nest to resolve it.
 import { DoseLogs } from '../../domain/dose-log/dose-logs.js';
-import { HealthEventGuard } from '../ports/health-event-guard.js';
+import { EventGuard } from '../ports/event-guard.js';
 import { notFound, unresolvedTarget } from './failures.js';
 
 /** What a caller supplies before the target is resolvable. */
@@ -41,7 +41,7 @@ export interface TargetInput {
 export class DoseTargetResolver {
   constructor(
     private readonly repository: DoseLogs,
-    private readonly healthEvents: HealthEventGuard,
+    private readonly events: EventGuard,
   ) {}
 
   /**
@@ -53,12 +53,12 @@ export class DoseTargetResolver {
   async resolve(
     userId: string,
     input: TargetInput,
-    healthEventId: string | null | undefined,
+    eventId: string | null | undefined,
   ): Promise<DoseTarget> {
-    if (healthEventId != null) {
-      const ownership = await this.healthEvents.ensureActiveOwnedByUser(
+    if (eventId != null) {
+      const ownership = await this.events.ensureActiveOwnedByUser(
         userId,
-        healthEventId,
+        eventId,
       );
       if (ownership.isErr()) {
         throw new DomainFailureException(ownership.error);

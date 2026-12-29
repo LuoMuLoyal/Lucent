@@ -7,7 +7,7 @@
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { formatDateOnly } from '../../../../common/index.js';
-import { MealAnalysisJobs } from '../ports/meal-analysis-jobs.js';
+import { MealAnalysisJobs } from '../../../meal/index.js';
 import { RecordChangeEvents } from '../ports/record-change-events.js';
 import type { RecordItem } from '../read_models/record-list.js';
 import {

@@ -57,7 +57,7 @@ examples:
         data: |-
           {
             "id": "",
-            "healthEventId": "",
+            "eventId": "",
             "currentMedicineId": "",
             "reminderId": "",
             "status": "taken",

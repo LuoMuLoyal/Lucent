@@ -27,7 +27,7 @@ export interface RecordAttachmentItem {
 export interface RecordItem {
   id: string;
   kind: string;
-  healthEventId: string | null;
+  eventId: string | null;
   /** `YYYY-MM-DD`。 */
   occurredAt: string;
   occurredTime: string | null;

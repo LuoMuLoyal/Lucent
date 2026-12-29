@@ -82,7 +82,7 @@ model User {
   medicineNotifyMarks            UserMedicineNotifyMark[]
   todayAnalysisMaterializations  UserAnalysisMaterialization[]
   medicineRiskCheckRecords       MedicineRiskCheckRecord[]
-  healthEvents                   HealthEvent[]
+  events                         Event[]
   clinicSummaryShares            UserClinicSummaryShare[]
   productEvents                  UserProductEventLog[]
   layouts                        Layout[]

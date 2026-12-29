@@ -18,7 +18,8 @@ x-lucent-owner: backend
 
 跨模块心智模型见 [architecture.md](architecture.md)；上下文边界见
 [context-map.md](../reference/context-map.md)；实现细节与端点以
-`src/modules/medicines/README.md` 与 `src/modules/assistant/README.md` 为准（与代码同址）。
+`src/modules/medicines/README.md`、`src/modules/corpus/README.md` 与
+`src/modules/assistant/README.md` 为准（与代码同址）。
 
 ## 两类材料，不合并
 

@@ -18,7 +18,7 @@ import type {
 export function toDoseLogResource(record: DoseLogRecord): DoseLogResource {
   return {
     id: record.id,
-    healthEventId: record.healthEventId,
+    eventId: record.eventId,
     currentMedicineId: record.currentMedicineId,
     reminderId: record.reminderId,
     status: record.status,

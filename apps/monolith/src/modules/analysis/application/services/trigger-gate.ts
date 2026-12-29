@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { RecordKind } from '#generated/prisma/client.js';
 import {
   DailyRecordReaderPort,
-  parseMealRecordPayload,
   parseMoodScore,
 } from '../../../record/index.js';
+import { parseMealRecordPayload } from '../../../meal/index.js';
 import type { DailyRecordFact } from '../../../record/index.js';
 import {
   FETCH_WINDOW_DAYS,

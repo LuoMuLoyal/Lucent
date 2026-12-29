@@ -88,17 +88,17 @@ export const DATA_RESOURCES: DataResource[] = [
     group: 'Medication & records',
   },
   {
-    key: 'health-events',
+    key: 'events',
     label: 'Health events',
     group: 'Medication & records',
   },
   {
-    key: 'health-event-check-ins',
+    key: 'event-check-ins',
     label: 'Health event check-ins',
     group: 'Medication & records',
   },
   {
-    key: 'health-event-medicines',
+    key: 'event-medicines',
     label: 'Health event medicines',
     group: 'Medication & records',
   },

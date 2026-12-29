@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/reviews'
+  url: '{{baseUrl}}/api/v1/user/reviews'
   params:
     - name: status
       value: active
@@ -40,7 +40,7 @@ settings:
 examples:
   - name: 200 Response
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/reviews'
+      url: '{{baseUrl}}/api/v1/user/reviews'
       method: GET
       params:
         - name: status

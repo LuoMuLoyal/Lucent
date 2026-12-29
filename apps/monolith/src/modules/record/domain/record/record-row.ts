@@ -33,7 +33,7 @@ export interface RecordAttachmentRow {
 export interface RecordRow {
   id: string;
   userId: string;
-  healthEventId: string | null;
+  eventId: string | null;
   kind: RecordKind;
   occurredAt: Date;
   occurredTime: string | null;

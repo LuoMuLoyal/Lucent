@@ -16,7 +16,7 @@ import {
   DAILY_RECORD_CHANGED,
   DOSE_LOG_CHANGED,
   HEALTH_CONTEXT_CHANGED,
-  HEALTH_EVENT_CHANGED,
+  EVENT_CHANGED,
   REMINDER_CHANGED,
   RISK_ASSESSMENT_COMPLETED,
   SETTINGS_CHANGED,
@@ -57,13 +57,13 @@ export const EVENT_ORIGINS: Readonly<Record<string, EventOrigin>> = {
     aggregateType: 'settings',
     aggregateIdField: 'userId',
   },
-  [HEALTH_EVENT_CHANGED]: {
-    context: 'health-events',
-    aggregateType: 'health-event',
+  [EVENT_CHANGED]: {
+    context: 'events',
+    aggregateType: 'event',
     aggregateIdField: 'eventId',
   },
   [RISK_ASSESSMENT_COMPLETED]: {
-    context: 'medicines',
+    context: 'safety',
     aggregateType: 'risk-assessment',
     aggregateIdField: 'assessmentId',
   },

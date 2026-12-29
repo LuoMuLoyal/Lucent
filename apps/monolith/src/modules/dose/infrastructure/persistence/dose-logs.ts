@@ -211,7 +211,7 @@ export class PrismaDoseLogs
         takenAt: input.takenAt,
         doseText: input.doseText,
         note: input.note,
-        healthEventId: input.healthEventId,
+        eventId: input.eventId,
       },
     });
     return toRecord(row);
@@ -288,8 +288,8 @@ export class PrismaDoseLogs
     if (patch.takenAt !== undefined) data.takenAt = patch.takenAt;
     if (patch.doseText !== undefined) data.doseText = patch.doseText;
     if (patch.note !== undefined) data.note = patch.note;
-    if (patch.healthEventId !== undefined) {
-      data.healthEventId = patch.healthEventId;
+    if (patch.eventId !== undefined) {
+      data.eventId = patch.eventId;
     }
     if (patch.currentMedicineId !== undefined) {
       data.currentMedicineId = patch.currentMedicineId;
@@ -402,7 +402,7 @@ function toRecord(row: Prisma.UserDoseLogGetPayload<object>): DoseLogRecord {
   return {
     id: row.id,
     userId: row.userId,
-    healthEventId: row.healthEventId,
+    eventId: row.eventId,
     currentMedicineId: row.currentMedicineId,
     reminderId: row.reminderId,
     status: row.status,

@@ -32,10 +32,7 @@ export const createDoseLogSchema = z
       .min(1)
       .describe('Linked reminder id for slot-aware logs.')
       .optional(),
-    healthEventId: z
-      .uuid()
-      .describe('Linked active health event id.')
-      .nullish(),
+    eventId: z.uuid().describe('Linked active health event id.').nullish(),
     status: z.enum(DoseLogStatus),
     scheduledFor: dateOnlySchema().describe('Scheduled date YYYY-MM-DD.'),
     scheduledTime: z
@@ -64,10 +61,7 @@ export const markDoseLogSchema = z
       .min(1)
       .describe('Linked reminder id for slot-aware marks.')
       .optional(),
-    healthEventId: z
-      .uuid()
-      .describe('Linked active health event id.')
-      .nullish(),
+    eventId: z.uuid().describe('Linked active health event id.').nullish(),
     status: z.enum(DoseLogStatus),
     scheduledFor: dateOnlySchema().describe('Scheduled date YYYY-MM-DD.'),
     scheduledTime: z

@@ -21,7 +21,7 @@ JSON，不经过对象存储或异步队列。
 
 - `GET /api/v1/user/portability` — 返回 `UserDataExportResponse`：
   `schemaVersion: 1`、`exportedAt`、`account`、`healthContext`、`dailyRecords`、
-  `reminders`、`doseLogs`、`healthEvents`、`settings`。响应带
+  `reminders`、`doseLogs`、`events`、`settings`。响应带
   `Cache-Control: no-store`，写一条 `data_portability.export` 审计日志。
   用户不存在返回 404 `RESOURCE_NOT_FOUND`。
 
@@ -31,18 +31,18 @@ JSON，不经过对象存储或异步队列。
 - `healthContext`：profile、过敏、病史、当前用药与已停用药（含 summary）。
 - `dailyRecords`：所有未软删除记录（含餐食完整 payload 与附件元数据）。
 - `reminders`：所有未删除用药提醒；`doseLogs`：所有未删除用药打卡。
-- `healthEvents`：所有未删除事件及其 check-in 历史。
+- `events`：所有未删除事件及其 check-in 历史。
 - `settings`：通知/助手/隐私等用户设置。
 
 各段经所属上下文的已发布读端口或门面读取（`IUserContextReader`、
 `DailyRecordExportReaderPort`、`DoseLogExportReaderPort`、`RemindersService`、
-`HealthEventsOwnershipService`、`IUserSettingsPort`），不直查其他模块的表。
+`EventsOwnershipService`、`IUserSettingsPort`），不直查其他模块的表。
 `DailyRecordExportReaderPort` / `DoseLogExportReaderPort` 是专供完整导出使用
 的无上限读端口，与面向推理的 500 行上限 reader port 分开。
 
 ## Dependencies
 
-- 引用：`user`、`context`、`record`、`dose`、`health-events`、`reminder`、
+- 引用：`user`、`context`、`record`、`dose`、`events`、`reminder`、
   `settings`（只读端口/门面）；`audit-log`（全局）。
 - 被引用：`app.module` 注册（`/user` 路由树）；无其他模块消费其导出。
 

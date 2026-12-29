@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/v1/user/reports/reviews/:eventId'
+  url: '{{baseUrl}}/api/v1/user/reviews/:eventId'
   params:
     - name: eventId
       value: ''
@@ -23,7 +23,7 @@ settings:
 examples:
   - name: 200 Response
     request:
-      url: '{{baseUrl}}/api/v1/user/reports/reviews/:eventId'
+      url: '{{baseUrl}}/api/v1/user/reviews/:eventId'
       method: GET
       params:
         - name: eventId

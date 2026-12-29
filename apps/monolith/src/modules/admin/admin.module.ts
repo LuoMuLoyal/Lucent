@@ -11,8 +11,9 @@ import { AuthModule } from './../auth/auth.module.js';
 import { UserModule } from '../user/user.module.js';
 import { LegalModule } from '../legal/legal.module.js';
 import { MedicinesModule } from './../medicines/medicines.module.js';
-import { AssistantContentModule } from './../assistant/assistant-content.module.js';
+import { CorpusModule } from '../corpus/corpus.module.js';
 import { ConnectorsModule } from '../connectors/connectors.module.js';
+import { SkillsModule } from '../skills/skills.module.js';
 import { AdminController } from './admin.controller.js';
 import { AdminDataController } from './data.controller.js';
 import { AdminAccessService } from './infrastructure/persistence/access.service.js';
@@ -40,8 +41,9 @@ import { AdminNotificationsService } from './infrastructure/persistence/notifica
     UserModule,
     LegalModule,
     MedicinesModule,
-    AssistantContentModule,
+    CorpusModule,
     ConnectorsModule,
+    SkillsModule,
     RetentionModule,
     NotificationsModule,
     TerminusModule,
