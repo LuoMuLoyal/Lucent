@@ -4,7 +4,7 @@ import { PrismaService, toJsonValueOrNull } from '../../../../prisma/index.js';
 import {
   UserNotificationType,
   type UserNotification,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { now } from '../../../../common/index.js';
 import {
   createDomainFailure,

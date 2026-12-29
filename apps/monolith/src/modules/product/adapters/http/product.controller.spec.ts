@@ -4,7 +4,7 @@ import {
   ProductEventLogResult,
   ProductEventLogSurface,
   UserDevicePlatform,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { errAsync, okAsync } from '../../../../common/result/index.js';
 import type { DomainFailure } from '../../../../common/result/index.js';
 import type { UserPayload } from '../../../auth/index.js';

@@ -12,7 +12,7 @@ import {
   ProductEventLogResult,
   ProductEventLogSurface,
   UserDevicePlatform,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import {
   ProductEventLog,
   type FunnelAggregateRow,

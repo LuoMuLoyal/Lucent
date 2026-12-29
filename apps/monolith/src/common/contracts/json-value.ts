@@ -1,4 +1,4 @@
-import type { JsonValue } from './contract-types.js';
+import type { JsonValue } from './prisma.js';
 
 /**
  * Convert an unknown runtime value into a Json column document.

@@ -4,7 +4,7 @@ import {
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { AssistantModelSelection } from '../../../../prisma/contract-types.js';
+import type { AssistantModelSelection } from '../../../../common/contracts/prisma.js';
 import {
   isThinkingEffort,
   type ThinkingEffort,

@@ -4,7 +4,7 @@ import {
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { AssistantModelOAuthState } from '../../../../prisma/contract-types.js';
+import type { AssistantModelOAuthState } from '../../../../common/contracts/prisma.js';
 import {
   OAUTH_ATTEMPT_STATUSES,
   OAUTH_FLOW_TYPES,

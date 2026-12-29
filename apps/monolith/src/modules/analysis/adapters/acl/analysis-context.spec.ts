@@ -1,6 +1,6 @@
 import { AnalysisContextService } from './analysis-context.js';
 import { TriggerEvaluatorService } from '../../application/services/trigger-evaluator.js';
-import { RecordKind } from '../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../common/contracts/prisma.js';
 
 function createMockCache() {
   return {

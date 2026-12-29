@@ -12,7 +12,7 @@ import {
   UserAllergySeverity,
   UserConditionStatus,
   UserStatus,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import {
   okAsync,
   type DomainFailure,

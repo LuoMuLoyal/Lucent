@@ -21,7 +21,7 @@ import {
 import {
   DigestHistoryKind,
   type AssistantSummaryHistory,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { formatDateOnly, parseDateOnly } from '../../../../common/index.js';
 import { mayReplaceSummary, scopeKeyOf } from '../../domain/summary/summary.js';
 import type { SummaryScope } from '../../domain/summary/summary.js';

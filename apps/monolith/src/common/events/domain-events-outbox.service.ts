@@ -45,7 +45,7 @@ import {
   OUTBOX_POLL_INTERVAL_MS,
 } from './outbox-tunings.js';
 import { PrismaService, toJsonValue } from '../../prisma/index.js';
-import type { DomainEvent } from '../../prisma/contract-types.js';
+import type { DomainEvent } from '../contracts/prisma.js';
 
 /** How many unpublished rows a single publish cycle handles. */
 export const OUTBOX_BATCH_SIZE = 50;

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { MedicineSafetyTip } from '../../../../prisma/contract-types.js';
+import type { MedicineSafetyTip } from '../../../../common/contracts/prisma.js';
 import { MedicinesCacheService } from '../cache/store.js';
 import {
   type MedicineSafetyTipAdminInput,

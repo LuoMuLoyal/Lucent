@@ -5,7 +5,7 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type { DomainEventPublisher } from '../../../../common/index.js';
 import type { EventRepositoryPort, EventRecord } from '../ports/events.js';
 import type { ProductEventLogService } from '../../../product/index.js';

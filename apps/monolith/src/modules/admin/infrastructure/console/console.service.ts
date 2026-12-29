@@ -1,5 +1,5 @@
 import { or } from '@prisma/orm-postgres/orm-client';
-import { UserStatus } from '../../../../prisma/contract-types.js';
+import { UserStatus } from '../../../../common/contracts/prisma.js';
 import {
   Inject,
   Injectable,

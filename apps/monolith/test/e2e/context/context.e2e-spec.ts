@@ -19,7 +19,7 @@ import {
   UserAllergySeverity,
   UserConditionStatus,
   UserStatus,
-} from '../../../src/prisma/contract-types.js';
+} from '../../../src/common/contracts/prisma.js';
 
 interface ContextData {
   summary: {

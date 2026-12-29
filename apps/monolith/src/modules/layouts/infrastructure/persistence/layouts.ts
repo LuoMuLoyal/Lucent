@@ -27,7 +27,7 @@ import { mapPrismaKnownRequestError } from '../../../../common/helpers/prisma/pr
 import { createDomainFailure } from '../../../../common/result/index.js';
 import { DomainFailureException } from '../../../../common/result/index.js';
 import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
-import type { Layout } from '../../../../prisma/contract-types.js';
+import type { Layout } from '../../../../common/contracts/prisma.js';
 import type { LayoutPayload, LayoutState } from '../../domain/layout/layout.js';
 import { LayoutRepository } from '../../domain/layout/layouts.js';
 import type { LayoutWrite } from '../../domain/layout/layouts.js';

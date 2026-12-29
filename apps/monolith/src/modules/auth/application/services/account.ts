@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { User } from '../../../../prisma/contract-types.js';
+import type { User } from '../../../../common/contracts/prisma.js';
 import { normalizeEmail, now } from '../../../../common/index.js';
 import {
   createDomainFailure,

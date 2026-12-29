@@ -6,7 +6,7 @@ import {
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { PluginInstall } from '../../../../prisma/contract-types.js';
+import type { PluginInstall } from '../../../../common/contracts/prisma.js';
 import type { PluginInstallState } from '../../domain/install/install.js';
 import {
   InstallRepository,

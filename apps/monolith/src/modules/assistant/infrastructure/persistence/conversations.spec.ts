@@ -6,7 +6,7 @@
  * statement shape of the writes. The rules themselves are covered by
  * `domain/conversation/conversation.spec.ts`.
  */
-import { AssistantConversationStatus } from '../../../../prisma/contract-types.js';
+import { AssistantConversationStatus } from '../../../../common/contracts/prisma.js';
 import { PrismaConversations } from './conversations.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 

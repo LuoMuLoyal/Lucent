@@ -15,7 +15,7 @@ import type {
   E2eApp,
   TestUser,
 } from '../../helpers/e2e-helpers.js';
-import { UserStatus } from '../../../src/prisma/contract-types.js';
+import { UserStatus } from '../../../src/common/contracts/prisma.js';
 
 const ACCOUNT_PATH = '/api/v1/account';
 const SET_PASSWORD_PATH = `${ACCOUNT_PATH}/set-password`;

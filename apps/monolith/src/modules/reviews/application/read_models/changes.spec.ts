@@ -1,4 +1,7 @@
-import { RecordKind, EventOutcome } from '../../../../prisma/contract-types.js';
+import {
+  RecordKind,
+  EventOutcome,
+} from '../../../../common/contracts/prisma.js';
 import {
   EventReviewChangesService,
   type ReviewChangeCheckIn,

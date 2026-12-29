@@ -15,7 +15,7 @@ import {
   describeDeleteRecordSummary,
   describeRecordTargetLabel,
 } from './proposal.js';
-import { RecordKind } from '../../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../../common/contracts/prisma.js';
 import { createTestTranslator } from '../../acl/tools/shared/test-translator.js';
 
 describe('presenters', () => {

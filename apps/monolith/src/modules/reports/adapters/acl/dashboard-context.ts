@@ -20,7 +20,7 @@ import {
   DoseLogStatus,
   MealAnalysisStatus,
   RecordKind,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { DailyRecordReaderPort } from '../../../record/index.js';
 import {
   buildMedicationSlotStats,

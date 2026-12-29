@@ -17,7 +17,7 @@ import type {
   RecordKind,
   UserRecord,
   UserRecordAttachment,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { asDailyRecordKind } from '../../domain/record/record-kind.js';
 import type {
   RecordAttachmentRow,

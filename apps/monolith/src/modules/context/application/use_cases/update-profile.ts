@@ -1,6 +1,6 @@
 import { normalizeNullableText, now } from '../../../../common/index.js';
 import { Injectable } from '@nestjs/common';
-import { toJsonValue } from '../../../../prisma/index.js';
+import { toJsonValue } from '../../../../common/contracts/json-value.js';
 import {
   fromPromise,
   okAsync,

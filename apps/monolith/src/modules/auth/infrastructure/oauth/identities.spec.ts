@@ -7,7 +7,7 @@ import {
   UserStatus,
   type Account,
   type User,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type { DomainFailure } from '../../../../common/result/index.js';
 import type { OidcProviderProfile } from '../../application/ports/oidc-provider.js';
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { EventStatus } from '../../../../../prisma/contract-types.js';
+import { EventStatus } from '../../../../../common/contracts/prisma.js';
+
+const EVENT_REVIEW_LIST_MAX_LIMIT = 100;
 
 /**
  * Standard Schema (zod 4) for the `GET /reviews` query parameters.
@@ -38,7 +40,7 @@ export const eventReviewListQuerySchema = z
       .number({ message: 'limit must be a number' })
       .int({ message: 'limit must be an integer' })
       .min(1, 'limit must be between 1 and 100')
-      .max(100, 'limit must be between 1 and 100')
+      .max(EVENT_REVIEW_LIST_MAX_LIMIT, 'limit must be between 1 and 100')
       .describe('Page size (1-100).')
       .optional(),
   })

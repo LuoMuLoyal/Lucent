@@ -1,4 +1,4 @@
-import { AdminRole, UserStatus } from '../../../../prisma/contract-types.js';
+import { AdminRole, UserStatus } from '../../../../common/contracts/prisma.js';
 import { z } from 'zod';
 
 /**

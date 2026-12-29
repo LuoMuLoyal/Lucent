@@ -20,7 +20,7 @@ import { deriveCodeHash } from '../../src/modules/auth/domain/challenge/verifica
 import { setupApp } from '../../src/setup-app.js';
 import { PrismaService } from '../../src/prisma/index.js';
 import { ConfigKey } from '../../src/config/env/config-keys.enum.js';
-import { UserStatus } from '../../src/prisma/contract-types.js';
+import { UserStatus } from '../../src/common/contracts/prisma.js';
 import { all } from '@prisma/orm-postgres/orm-client';
 
 // ── Constants ──────────────────────────────────────────────────

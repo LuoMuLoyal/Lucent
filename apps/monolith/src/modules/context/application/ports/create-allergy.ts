@@ -3,7 +3,7 @@ import { isoDateOrDatetimeSchema } from '../../../../common/validators/iso-datet
 import {
   UserAllergyKind,
   UserAllergySeverity,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 
 /**
  * Standard Schema (zod 4) for `POST /context/allergies` body.

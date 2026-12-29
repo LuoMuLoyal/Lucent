@@ -6,7 +6,7 @@ import {
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import type { LucentDb } from '../../../../prisma/index.js';
-import type { Account } from '../../../../prisma/contract-types.js';
+import type { Account } from '../../../../common/contracts/prisma.js';
 import { CREDENTIAL_PROVIDER_ID } from '../../../auth/index.js';
 import {
   IdentityUnlinkRejected,

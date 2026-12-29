@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UserConditionStatus } from '../../../../prisma/contract-types.js';
+import { UserConditionStatus } from '../../../../common/contracts/prisma.js';
 
 /**
  * Standard Schema (zod 4) for `PATCH /context/conditions/:id` body.

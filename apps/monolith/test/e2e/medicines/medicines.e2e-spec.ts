@@ -12,7 +12,7 @@ import { AppModule } from '../../../src/app.module.js';
 import { setupApp } from '../../../src/setup-app.js';
 import { PrismaService } from '../../../src/prisma/index.js';
 import { ConfigKey } from '../../../src/config/env/config-keys.enum.js';
-import { UserStatus } from '../../../src/prisma/contract-types.js';
+import { UserStatus } from '../../../src/common/contracts/prisma.js';
 
 interface MedicineSearchItem {
   id: string;

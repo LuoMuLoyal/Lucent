@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RecordKind } from '../../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../../common/contracts/prisma.js';
 
 /**
  * Standard Schema (zod 4) for `GET /record/trends` (200).

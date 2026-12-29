@@ -1,4 +1,4 @@
-vi.mock('otplib', () => ({
+void vi.mock('otplib', () => ({
   generateSecret: vi.fn(() => 'MOCK_SECRET'),
   generateURI: vi.fn(() => 'otpauth://'),
   verify: vi.fn(() => Promise.resolve({ valid: true })),
@@ -18,7 +18,7 @@ import { CredentialsSelfService, DeleteAccount } from '../../../auth/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import type { UpdateAccountDto } from './dto/update.js';
 import type { AccountDto } from './dto/response.js';
-import type { User } from '../../../../prisma/contract-types.js';
+import type { User } from '../../../../common/contracts/prisma.js';
 
 const mockUser: UserPayload = {
   sub: 'user-uuid-1',

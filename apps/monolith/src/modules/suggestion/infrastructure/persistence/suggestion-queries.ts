@@ -3,7 +3,7 @@ import { PrismaService } from '../../../../prisma/index.js';
 import {
   SuggestionLifecycleState as ContractLifecycleState,
   SuggestionType as ContractSuggestionType,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import {
   ACTIVE_LIFECYCLE_STATE,
   type ActiveSuggestionRow,

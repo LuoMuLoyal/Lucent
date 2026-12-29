@@ -10,7 +10,7 @@ import type {
   DomainFailure,
   ResultAsync,
 } from '../../../../common/result/index.js';
-import type { User } from '../../../../prisma/contract-types.js';
+import type { User } from '../../../../common/contracts/prisma.js';
 import type { OidcProviderId, OidcProviderProfile } from './oidc-provider.js';
 import type { OAuthStateEntry } from '../../types/oauth.types.js';
 

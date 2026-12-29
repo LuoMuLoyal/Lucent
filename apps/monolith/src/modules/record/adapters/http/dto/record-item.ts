@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { RecordKind } from '../../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../../common/contracts/prisma.js';
 import { dailyRecordAttachmentSchema } from './record-attachment.js';
 
 /**

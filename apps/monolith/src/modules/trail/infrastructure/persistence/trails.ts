@@ -6,7 +6,7 @@ import {
   PrismaService,
   type JsonValue,
 } from '../../../../prisma/index.js';
-import type { Trail } from '../../../../prisma/contract-types.js';
+import type { Trail } from '../../../../common/contracts/prisma.js';
 import {
   normalizeTrailPoints,
   type TrailPoint,

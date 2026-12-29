@@ -13,8 +13,11 @@ export {
   dateOnlyToDb,
   dateOnlyToDbOrNull,
 } from './date-only.js';
-export type { JsonValue } from './contract-types.js';
-export { toJsonValue, toJsonValueOrNull } from './json-value.js';
+export type { JsonValue } from '../common/contracts/prisma.js';
+export {
+  toJsonValue,
+  toJsonValueOrNull,
+} from '../common/contracts/json-value.js';
 export {
   PostgresExtensionProbeService,
   POSTGRES_EXTENSION_NAMES,

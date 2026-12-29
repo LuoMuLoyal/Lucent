@@ -7,7 +7,10 @@ import {
   PrismaService,
   toJsonValue,
 } from '../../../../prisma/index.js';
-import type { MedStock, MedTaper } from '../../../../prisma/contract-types.js';
+import type {
+  MedStock,
+  MedTaper,
+} from '../../../../common/contracts/prisma.js';
 import { parseTaperPhases } from '../../domain/meds/meds.js';
 import {
   Meds,

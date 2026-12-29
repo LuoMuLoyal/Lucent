@@ -7,7 +7,7 @@ import {
   UserAllergyKind,
   UserAllergySeverity,
   UserConditionStatus,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 
 /**
  * Standard Schema (zod 4) for the summary block of the context

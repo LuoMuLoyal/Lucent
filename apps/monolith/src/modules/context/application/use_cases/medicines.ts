@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { MedicineSource } from '../../../../prisma/contract-types.js';
+import { MedicineSource } from '../../../../common/contracts/prisma.js';
 import {
   UserContextRepositoryPort,
   type UserCurrentMedicineUpdate,

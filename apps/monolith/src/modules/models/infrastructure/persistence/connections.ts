@@ -9,7 +9,7 @@ import {
   toJsonValue,
   toJsonValueOrNull,
 } from '../../../../prisma/index.js';
-import type { AssistantModelConnection } from '../../../../prisma/contract-types.js';
+import type { AssistantModelConnection } from '../../../../common/contracts/prisma.js';
 import {
   isConnectionStatus,
   isModelAuthMethod,

@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { CLASS_SERIALIZER_OPTIONS } from '@nestjs/common/serializer/class-serializer.constants.js';
 import { z } from 'zod';
-import { AdminRole } from '../../prisma/contract-types.js';
+import { AdminRole } from '../../common/contracts/prisma.js';
 import { responseSchemaRegistrations } from '../../common/api/response-schema.registry.js';
 import type { UserPayload } from '../auth/index.js';
 import type { AuthSessionAdminService } from '../auth/index.js';

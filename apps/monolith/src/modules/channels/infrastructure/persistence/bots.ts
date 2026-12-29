@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
-import type { ChannelBotCredential } from '../../../../prisma/contract-types.js';
+import type { ChannelBotCredential } from '../../../../common/contracts/prisma.js';
 import type {
   ChannelBotSecretParts,
   ChannelBotState,

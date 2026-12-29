@@ -4,7 +4,7 @@ import {
   ProductEventLogResult,
   ProductEventLogSurface,
   UserDevicePlatform,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type { ProductEventLog } from '../ports/product-event.js';
 // The drift guard reads the rule ids through suggestion's **barrel**
 // (`buildSuggestionRules`) rather than deep-importing each rule class.

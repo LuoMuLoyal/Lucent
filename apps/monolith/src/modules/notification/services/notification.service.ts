@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/index.js';
-import type { UserNotificationSettings } from '../../../prisma/contract-types.js';
+import type { UserNotificationSettings } from '../../../common/contracts/prisma.js';
 import {
   createDomainFailure,
   errAsync,

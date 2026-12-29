@@ -8,7 +8,7 @@ import { PrismaService } from '../../../../prisma/index.js';
 import type {
   ChannelBinding,
   ChannelPairingCode,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type {
   ChannelBindingState,
   ChannelPairingCodeState,

@@ -1,4 +1,4 @@
-import { DoseLogStatus } from '../../../../prisma/contract-types.js';
+import type { DoseLogStatus } from '../../../../common/contracts/prisma.js';
 
 import {
   contradictsReminderMedicine,
@@ -125,10 +125,7 @@ describe('dose-log slot rules', () => {
   it('only reasons about the two statuses a user can assert', () => {
     // `planned` rows can only arrive from another writer; the aggregate never
     // creates one. Guard against someone widening the union by accident.
-    const outcomes: Array<'taken' | 'skipped'> = [
-      DoseLogStatus.taken,
-      DoseLogStatus.skipped,
-    ];
+    const outcomes: ReadonlyArray<DoseLogStatus> = ['taken', 'skipped'];
     expect(outcomes).toEqual(['taken', 'skipped']);
   });
 });

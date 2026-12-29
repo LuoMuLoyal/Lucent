@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 import contractJson from '../../generated/prisma8/contract.json' with { type: 'json' };
-import { AdminRole, UserStatus } from '../../src/prisma/contract-types.js';
+import { AdminRole, UserStatus } from '../../src/common/contracts/prisma.js';
 import { loadEnvironment } from '../shared/env.ts';
 
 loadEnvironment();

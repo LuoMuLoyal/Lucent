@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EventStatus } from '../../../../prisma/contract-types.js';
+import { EventStatus } from '../../../../common/contracts/prisma.js';
 import type { EventReviewEvent, EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
 

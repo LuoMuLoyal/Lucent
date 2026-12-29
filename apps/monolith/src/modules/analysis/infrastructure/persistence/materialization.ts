@@ -6,7 +6,7 @@ import {
   dateOnlyToDb,
   PrismaService,
 } from '../../../../prisma/index.js';
-import type { UserAnalysisMaterialization } from '../../../../prisma/contract-types.js';
+import type { UserAnalysisMaterialization } from '../../../../common/contracts/prisma.js';
 import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
 import type { AnalysisMaterialization } from '../../application/ports/materialization.js';
 import type { AnalysisGenerationClaim } from '../../application/ports/materialization.js';

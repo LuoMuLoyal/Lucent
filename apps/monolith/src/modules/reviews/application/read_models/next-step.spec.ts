@@ -2,7 +2,7 @@ import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type { EventReviewEvent } from '../ports/review.js';
 import {
   EventReviewNextStepService,

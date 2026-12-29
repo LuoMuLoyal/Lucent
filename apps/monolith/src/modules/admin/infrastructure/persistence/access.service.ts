@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminRole } from '../../../../prisma/contract-types.js';
+import type { AdminRole } from '../../../../common/contracts/prisma.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import {
   ADMIN_ROLE_PERMISSIONS,

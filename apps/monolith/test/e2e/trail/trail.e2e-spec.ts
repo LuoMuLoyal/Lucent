@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { RecordKind } from '../../../src/prisma/contract-types.js';
+import { RecordKind } from '../../../src/common/contracts/prisma.js';
 import {
   bearer,
   cleanupDatabase,

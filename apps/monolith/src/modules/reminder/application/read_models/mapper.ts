@@ -17,7 +17,7 @@ import type {
   ReminderGroupShared,
   ReminderUpdate,
 } from '../../application/ports/reminder-records.js';
-import type { JsonValue } from '../../../../prisma/contract-types.js';
+import type { JsonValue } from '../../../../common/contracts/prisma.js';
 
 @Injectable()
 export class RemindersMapper {

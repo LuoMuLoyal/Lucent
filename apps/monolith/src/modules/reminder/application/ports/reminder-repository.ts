@@ -1,4 +1,4 @@
-import type { UserReminder } from '../../../../prisma/contract-types.js';
+import type { UserReminder } from '../../../../common/contracts/prisma.js';
 import type {
   DomainFailure,
   ResultAsync,

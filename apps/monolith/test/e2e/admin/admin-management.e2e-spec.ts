@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { AdminRole, UserStatus } from '../../../src/prisma/contract-types.js';
+import { AdminRole, UserStatus } from '../../../src/common/contracts/prisma.js';
 import {
   bearer,
   cleanupDatabase,

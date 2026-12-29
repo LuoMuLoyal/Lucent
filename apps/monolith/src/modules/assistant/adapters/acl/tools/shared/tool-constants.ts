@@ -1,4 +1,4 @@
-import type { RecordKind } from '../../../../../../prisma/contract-types.js';
+import type { RecordKind } from '../../../../../../common/contracts/prisma.js';
 import type { AssistantReadConfidence } from '../../../../application/ports/assistant.js';
 
 // ---------------------------------------------------------------------------

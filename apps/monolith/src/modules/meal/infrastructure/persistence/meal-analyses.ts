@@ -5,7 +5,7 @@
  */
 import { Injectable } from '@nestjs/common';
 import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
-import { RecordKind } from '../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../common/contracts/prisma.js';
 import {
   markMealAnalysisQueued,
   parseMealRecordPayload,

@@ -3,7 +3,7 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Cache } from 'cache-manager';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { UserReminderDelivery } from '../../../../prisma/contract-types.js';
+import type { UserReminderDelivery } from '../../../../common/contracts/prisma.js';
 import { GraphqlEvents, now } from '../../../../common/index.js';
 import {
   createDomainFailure,

@@ -5,7 +5,7 @@ import {
   formatDateOnlyInTimezone,
 } from '../../../common/index.js';
 import { PrismaService } from '../../../prisma/index.js';
-import { UserStatus } from '../../../prisma/contract-types.js';
+import { UserStatus } from '../../../common/contracts/prisma.js';
 import { INotificationSender } from '../../notifications/index.js';
 import { PushDeliveryService } from '../../notifications/index.js';
 import { IReportSummaryReader } from '../../summary/index.js';

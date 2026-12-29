@@ -15,7 +15,7 @@ import type { Cache } from 'cache-manager';
 import {
   DoseLogStatus,
   RecordKind,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import { DailyRecordReaderPort } from '../../../record/index.js';
 import type { DailyRecordFact } from '../../../record/index.js';

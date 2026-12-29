@@ -11,7 +11,7 @@ import type { E2eTestContext, E2eApp } from '../../helpers/e2e-helpers.js';
 import {
   MedicineSource,
   UserStatus,
-} from '../../../src/prisma/contract-types.js';
+} from '../../../src/common/contracts/prisma.js';
 
 const BASE_PATH = '/api/v1/user/reminder';
 const DELIVERIES_PATH = '/api/v1/user/reminder-deliveries';

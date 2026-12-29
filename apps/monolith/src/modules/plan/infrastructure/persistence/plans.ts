@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { optionalFilters } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { Plan } from '../../../../prisma/contract-types.js';
+import type { Plan } from '../../../../common/contracts/prisma.js';
 import { parsePlanTags } from '../../domain/plan/plan.js';
 import {
   Plans,

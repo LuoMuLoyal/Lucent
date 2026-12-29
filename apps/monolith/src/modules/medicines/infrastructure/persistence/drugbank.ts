@@ -6,7 +6,7 @@ import type {
   DrugbankDrugTarget,
   DrugbankStructure,
   DrugbankTarget,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import {
   composeSubtitle,
   detectMatchedBy,

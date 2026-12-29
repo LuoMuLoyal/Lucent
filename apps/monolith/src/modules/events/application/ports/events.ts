@@ -2,7 +2,7 @@ import type {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type {
   DomainFailure,
   ResultAsync,

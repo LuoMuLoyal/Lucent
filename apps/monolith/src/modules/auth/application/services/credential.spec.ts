@@ -8,7 +8,7 @@ import { SessionTokens } from './session-tokens.js';
 import { AuthRateLimitService } from './rate-limit.js';
 import { HumanVerification } from '../../application/ports/human-verification.js';
 import { AuthIdentityService } from './identity.js';
-import { UserStatus, type User } from '../../../../prisma/contract-types.js';
+import { UserStatus, type User } from '../../../../common/contracts/prisma.js';
 import {
   createDomainFailure,
   errAsync,

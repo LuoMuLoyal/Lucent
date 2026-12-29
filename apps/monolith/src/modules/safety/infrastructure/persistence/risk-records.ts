@@ -3,7 +3,7 @@ import {
   dateOnlyFromDbOrNull,
   PrismaService,
 } from '../../../../prisma/index.js';
-import type { MedicineRiskCheckRecord } from '../../../../prisma/contract-types.js';
+import type { MedicineRiskCheckRecord } from '../../../../common/contracts/prisma.js';
 import {
   type MedicineRiskCheckRecordRow,
   type MedicineRiskCheckType,

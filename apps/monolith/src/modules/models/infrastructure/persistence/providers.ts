@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
-import type { AssistantModelProvider } from '../../../../prisma/contract-types.js';
+import type { AssistantModelProvider } from '../../../../common/contracts/prisma.js';
 import {
   isModelProtocol,
   type ModelProtocol,

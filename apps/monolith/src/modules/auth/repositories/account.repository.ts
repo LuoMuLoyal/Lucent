@@ -4,7 +4,7 @@
  * Decouples AuthAccountService from direct PrismaService usage.
  */
 import { Injectable } from '@nestjs/common';
-import { UserStatus } from '../../../prisma/contract-types.js';
+import { UserStatus } from '../../../common/contracts/prisma.js';
 import { fromPrismaResult } from '../../../common/index.js';
 import { PrismaService } from '../../../prisma/index.js';
 import type {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { CnMedicineProduct } from '../../../../prisma/contract-types.js';
+import type { CnMedicineProduct } from '../../../../common/contracts/prisma.js';
 import {
   composeSubtitle,
   detectMatchedBy,

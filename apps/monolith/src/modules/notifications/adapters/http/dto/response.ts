@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type UserNotificationType } from '../../../../../prisma/contract-types.js';
+import { type UserNotificationType } from '../../../../../common/contracts/prisma.js';
 
 export const USER_NOTIFICATION_TYPES = [
   'ai_today_summary',

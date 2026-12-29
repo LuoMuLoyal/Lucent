@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EventOutcome } from '../../../../../prisma/contract-types.js';
+import { EventOutcome } from '../../../../../common/contracts/prisma.js';
 
 /**
  * Request schema for `PUT /events/:id/check-ins/:date`.

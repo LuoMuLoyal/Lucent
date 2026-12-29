@@ -2,10 +2,13 @@ import { Injectable } from '@nestjs/common';
 import {
   DoseLogStatus,
   EventOutcome,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { formatDateOnly } from '../../../../common/index.js';
 import type { EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
+
+const DOSE_STATUS_PRIORITY_TAKEN = 4;
+const DOSE_STATUS_PRIORITY_SKIPPED = 3;
 
 /** Check-in rows ordered by date ascending within the event window. */
 export interface ReviewActionCheckIn {
@@ -112,10 +115,10 @@ export class EventReviewActionsService {
 
   private statusPriority(status: DoseLogStatus): number {
     if (status === DoseLogStatus.taken) {
-      return 4;
+      return DOSE_STATUS_PRIORITY_TAKEN;
     }
     if (status === DoseLogStatus.skipped) {
-      return 3;
+      return DOSE_STATUS_PRIORITY_SKIPPED;
     }
     if (status === DoseLogStatus.missed) {
       return 2;

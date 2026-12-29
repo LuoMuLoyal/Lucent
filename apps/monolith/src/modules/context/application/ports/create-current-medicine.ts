@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MedicineSource } from '../../../../prisma/contract-types.js';
+import { MedicineSource } from '../../../../common/contracts/prisma.js';
 
 /**
  * Standard Schema (zod 4) for `POST /context/current-medicines` body.

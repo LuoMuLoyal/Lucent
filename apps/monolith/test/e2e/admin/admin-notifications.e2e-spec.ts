@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { AdminRole } from '../../../src/prisma/contract-types.js';
+import { AdminRole } from '../../../src/common/contracts/prisma.js';
 import {
   bearer,
   cleanupDatabase,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { RecordAttachmentKind } from '../../../../../prisma/contract-types.js';
+import { RecordAttachmentKind } from '../../../../../common/contracts/prisma.js';
 
 const DAILY_RECORD_ATTACHMENT_KIND_VALUES = Object.values(
   RecordAttachmentKind,

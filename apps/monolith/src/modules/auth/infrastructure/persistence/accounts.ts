@@ -7,7 +7,7 @@ import {
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import type { LucentDb } from '../../../../prisma/index.js';
-import { UserStatus } from '../../../../prisma/contract-types.js';
+import { UserStatus } from '../../../../common/contracts/prisma.js';
 import {
   Accounts,
   type CreateLocalAccountResult,

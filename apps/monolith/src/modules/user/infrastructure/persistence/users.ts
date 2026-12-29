@@ -9,7 +9,7 @@
 
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/index.js';
-import { UserStatus, type User } from '../../../../prisma/contract-types.js';
+import { UserStatus, type User } from '../../../../common/contracts/prisma.js';
 import { fromPrismaResult } from '../../../../common/index.js';
 import type {
   DomainFailure,

@@ -11,7 +11,7 @@ import { PrismaService } from '../../../src/prisma/index.js';
 import {
   EventKind,
   MedicineSource,
-} from '../../../src/prisma/contract-types.js';
+} from '../../../src/common/contracts/prisma.js';
 import { ConfigKey } from '../../../src/config/env/config-keys.enum.js';
 import {
   bearer,

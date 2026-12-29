@@ -6,7 +6,7 @@
  * unique-key race is re-checked, and rows map to the read shapes the reports
  * context consumes.
  */
-import { DigestHistoryKind } from '../../../../prisma/contract-types.js';
+import { DigestHistoryKind } from '../../../../common/contracts/prisma.js';
 import { PrismaSummaries } from './summaries.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 

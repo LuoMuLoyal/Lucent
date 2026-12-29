@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dateOnlySchema } from '../../../../../common/validators/iso-datetime.schema.js';
 
-import { RecordKind } from '../../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../../common/contracts/prisma.js';
 
 const DAILY_RECORD_KIND_VALUES = Object.values(RecordKind) as [
   RecordKind,

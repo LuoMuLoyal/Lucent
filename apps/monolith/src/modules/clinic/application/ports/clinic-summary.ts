@@ -17,7 +17,7 @@
  * spelling out the condition.
  */
 
-import type { ClinicSummaryShareField } from '../../../../prisma/contract-types.js';
+import type { ClinicSummaryShareField } from '../../../../common/contracts/prisma.js';
 
 /** Persistence row for one clinic-summary share. Date-only columns stay `Date`. */
 export interface ClinicSummaryShareRecord {

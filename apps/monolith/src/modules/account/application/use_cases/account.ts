@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import type { User } from '../../../../prisma/contract-types.js';
+import type { User } from '../../../../common/contracts/prisma.js';
 import {
   createDomainFailure,
   DomainFailureException,

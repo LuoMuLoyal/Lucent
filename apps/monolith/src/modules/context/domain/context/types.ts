@@ -4,7 +4,7 @@ import type {
   UserCondition,
   UserCurrentMedicine,
   UserProfile,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 
 export const CORE_PROFILE_FIELDS = [
   'birthDate',

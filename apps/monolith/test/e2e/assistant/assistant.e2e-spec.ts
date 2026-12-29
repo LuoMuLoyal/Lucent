@@ -16,7 +16,7 @@ import type {
 import {
   AssistantConversationStatus,
   AssistantMessageRole,
-} from '../../../src/prisma/contract-types.js';
+} from '../../../src/common/contracts/prisma.js';
 
 const BASE_PATH = '/api/v1/user/assistant';
 

@@ -32,7 +32,7 @@ import {
 import {
   DoseLogStatus,
   type UserDoseLog,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { mapPrismaKnownRequestError } from '../../../../common/helpers/prisma/prisma-result.utils.js';
 import {
   createDomainFailure,

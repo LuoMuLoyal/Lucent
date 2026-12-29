@@ -4,7 +4,7 @@ import {
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
-import type { AssistantModel } from '../../../../prisma/contract-types.js';
+import type { AssistantModel } from '../../../../common/contracts/prisma.js';
 import {
   DEFAULT_CAPABILITIES,
   DEFAULT_THINKING,

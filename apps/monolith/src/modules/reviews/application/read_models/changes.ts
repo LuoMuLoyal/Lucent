@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { RecordKind, EventOutcome } from '../../../../prisma/contract-types.js';
+import {
+  RecordKind,
+  EventOutcome,
+} from '../../../../common/contracts/prisma.js';
 import {
   formatDateOnly,
   summarizeWaterMetrics,
@@ -7,6 +10,8 @@ import {
 import type { WaterMetricInput } from '../../../../common/index.js';
 import type { EventReviewSection } from '../ports/review.js';
 import { compactFactArguments } from './fact-arguments.js';
+
+const MINUTES_PER_HOUR = 60;
 
 /** Check-in rows ordered by date ascending within the event window. */
 export interface ReviewChangeCheckIn {
@@ -207,7 +212,7 @@ export class EventReviewChangesService {
       ) {
         continue;
       }
-      const hours = Number((durationMinutes / 60).toFixed(1));
+      const hours = Number((durationMinutes / MINUTES_PER_HOUR).toFixed(1));
       hoursByDay.set(formatDateOnly(record.occurredAt), hours);
     }
 

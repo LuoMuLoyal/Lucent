@@ -10,7 +10,7 @@ import {
 import {
   RecordKind,
   MealAnalysisStatus,
-} from '../../../../../prisma/contract-types.js';
+} from '../../../../../common/contracts/prisma.js';
 import {
   DailyRecordReaderPort,
   parseMoodScore,

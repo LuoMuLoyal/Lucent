@@ -20,7 +20,7 @@ import type {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 
 /** Source kinds an observation can come from. */
 export type EventReviewObservedSourceKind =

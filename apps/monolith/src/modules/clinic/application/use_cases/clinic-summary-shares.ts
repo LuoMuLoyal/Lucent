@@ -5,7 +5,7 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import type { ClinicSummaryShareRecord } from '../ports/clinic-summary.js';
 import { now } from '../../../../common/index.js';
 import { createDomainFailure } from '../../../../common/result/index.js';

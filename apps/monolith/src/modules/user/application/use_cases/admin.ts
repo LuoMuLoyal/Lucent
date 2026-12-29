@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { UserStatus } from '../../../../prisma/contract-types.js';
+import { UserStatus } from '../../../../common/contracts/prisma.js';
 import { now } from '../../../../common/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';

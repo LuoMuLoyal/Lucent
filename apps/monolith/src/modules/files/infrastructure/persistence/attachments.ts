@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { UserFileAttachment } from '../../../../prisma/contract-types.js';
+import type { UserFileAttachment } from '../../../../common/contracts/prisma.js';
 import type {
   AttachmentRecord,
   AttachmentStatus,

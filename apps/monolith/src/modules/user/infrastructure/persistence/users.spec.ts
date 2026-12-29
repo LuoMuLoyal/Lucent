@@ -12,7 +12,7 @@
  *   filter with its original shape;
  * - `softDelete` always writes the `status`/`deletedAt` pair together.
  */
-import { UserStatus } from '../../../../prisma/contract-types.js';
+import { UserStatus } from '../../../../common/contracts/prisma.js';
 import { PrismaUsers } from './users.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 

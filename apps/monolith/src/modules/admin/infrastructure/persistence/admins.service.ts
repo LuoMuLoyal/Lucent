@@ -4,7 +4,7 @@ import {
   UserStatus,
   type AdminUser,
   type User,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import {
   createDomainFailure,

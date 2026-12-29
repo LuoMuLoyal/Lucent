@@ -6,7 +6,7 @@
  * domain still uses `Date`.
  */
 import type { Scalars } from '@prisma/orm-postgres/components/runtime';
-import type { Models } from '../../generated/prisma8/contract.d.ts';
+import type { Models } from '../../../generated/prisma8/contract.d.ts';
 
 /** JSON document stored in Json/JsonB columns, including nested null. */
 export type JsonValue =

@@ -4,7 +4,7 @@ import {
   now,
   parseDateOnly,
 } from '../../../../../common/index.js';
-import { DoseLogStatus } from '../../../../../prisma/contract-types.js';
+import { DoseLogStatus } from '../../../../../common/contracts/prisma.js';
 import {
   buildMedicationSlotStats,
   DoseLogEntryReaderPort,

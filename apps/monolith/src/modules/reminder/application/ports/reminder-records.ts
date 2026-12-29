@@ -2,7 +2,7 @@ import type {
   JsonValue,
   UserReminder,
   UserReminderDelivery,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 
 export type ReminderEntryRecord = Omit<
   Pick<

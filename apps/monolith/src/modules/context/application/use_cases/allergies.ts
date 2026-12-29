@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserAllergySeverity } from '../../../../prisma/contract-types.js';
+import { UserAllergySeverity } from '../../../../common/contracts/prisma.js';
 import {
   UserContextRepositoryPort,
   type UserAllergyUpdate,

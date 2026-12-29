@@ -11,7 +11,7 @@ import {
   dateOnlyToDb,
   PrismaService,
 } from '../../../../prisma/index.js';
-import type { UserSuggestionMaterialization } from '../../../../prisma/contract-types.js';
+import type { UserSuggestionMaterialization } from '../../../../common/contracts/prisma.js';
 import {
   TODAY_SUGGESTION_MATERIALIZATION_CHANGED,
   type TodaySuggestionMaterializationChangedPayload,

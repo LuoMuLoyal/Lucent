@@ -9,7 +9,7 @@ import {
   type DomainFailure,
   type ResultAsync,
 } from '../../../../common/result/index.js';
-import { UserStatus, type User } from '../../../../prisma/contract-types.js';
+import { UserStatus, type User } from '../../../../common/contracts/prisma.js';
 import { UserService } from '../../../user/index.js';
 import { AuthIdentityService, type LocalPasswordCheck } from './identity.js';
 import {

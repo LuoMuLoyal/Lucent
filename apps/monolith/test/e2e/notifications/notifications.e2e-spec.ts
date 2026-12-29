@@ -13,7 +13,7 @@ import type {
   E2eApp,
   TestUser,
 } from '../../helpers/e2e-helpers.js';
-import { UserStatus } from '../../../src/prisma/contract-types.js';
+import { UserStatus } from '../../../src/common/contracts/prisma.js';
 
 const NOTIFICATIONS_PATH = '/api/v1/user/notifications';
 

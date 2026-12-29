@@ -1,5 +1,5 @@
 import { AuthOAuthFacadeService } from './oauth-facade.js';
-import { UserStatus } from '../../../../prisma/contract-types.js';
+import { UserStatus } from '../../../../common/contracts/prisma.js';
 import {
   createDomainFailure,
   errAsync,

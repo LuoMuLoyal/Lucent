@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { UserSkill } from '../../../../prisma/contract-types.js';
+import type { UserSkill } from '../../../../common/contracts/prisma.js';
 import {
   SkillRepository,
   SkillSlugConflict,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AdminRole } from '../../../../../prisma/contract-types.js';
+import { AdminRole } from '../../../../../common/contracts/prisma.js';
 import { ADMIN_PERMISSIONS } from '../../../constants/permissions.js';
 
 export const adminIdentityResponseSchema = z

@@ -4,7 +4,7 @@ import {
   dateOnlyToDb,
   PrismaService,
 } from '../../../../prisma/index.js';
-import type { HabitCheckin } from '../../../../prisma/contract-types.js';
+import type { HabitCheckin } from '../../../../common/contracts/prisma.js';
 import {
   Habits,
   type HabitCheckinData,

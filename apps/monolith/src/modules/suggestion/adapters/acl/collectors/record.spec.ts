@@ -1,5 +1,5 @@
 import type { DeepMocked } from '../../../../../common/types/deep-mocked.js';
-import { RecordKind } from '../../../../../prisma/contract-types.js';
+import { RecordKind } from '../../../../../common/contracts/prisma.js';
 import type { DailyRecordReaderPort } from '../../../../record/index.js';
 import { RecordCollectorService } from './record.js';
 import { SleepTrendBuilderService } from './sleep-trend-builder.js';

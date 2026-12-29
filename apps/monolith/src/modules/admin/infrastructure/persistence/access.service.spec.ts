@@ -1,4 +1,4 @@
-import { AdminRole } from '../../../../prisma/contract-types.js';
+import { AdminRole } from '../../../../common/contracts/prisma.js';
 import type { PrismaService } from '../../../../prisma/index.js';
 import { AdminAccessService } from './access.service.js';
 

@@ -12,7 +12,7 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
-import { UserStatus, type User } from '../../../../prisma/contract-types.js';
+import { UserStatus, type User } from '../../../../common/contracts/prisma.js';
 import type { OidcProviderProfile } from '../../application/ports/oidc-provider.js';
 import { toOAuthIdentity } from './profile-mapping.js';
 import {

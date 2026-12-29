@@ -5,7 +5,7 @@ import {
   ProductEventLogResult,
   ProductEventLogSurface,
   UserDevicePlatform,
-} from '../../../src/prisma/contract-types.js';
+} from '../../../src/common/contracts/prisma.js';
 import {
   bearer,
   cleanupDatabase,

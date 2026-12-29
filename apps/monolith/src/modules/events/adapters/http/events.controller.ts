@@ -16,7 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { z } from 'zod';
-import { EventKind } from '../../../../prisma/contract-types.js';
+import { EventKind } from '../../../../common/contracts/prisma.js';
 import { ProblemDetailsDto, formatDateOnly } from '../../../../common/index.js';
 import { registerResponseSchema } from '../../../../common/api/response-schema.registry.js';
 import { unwrapResult } from '../../../../common/result/index.js';

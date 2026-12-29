@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { or, optionalFilters } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { MedicalQaChunk } from '../../../../prisma/contract-types.js';
+import type { MedicalQaChunk } from '../../../../common/contracts/prisma.js';
 import {
   type QaChunkAdminListQuery,
   type QaChunkAdminPatch,

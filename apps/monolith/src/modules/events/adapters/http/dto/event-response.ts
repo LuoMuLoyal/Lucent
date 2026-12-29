@@ -4,7 +4,7 @@ import {
   EventKind,
   EventOutcome,
   EventStatus,
-} from '../../../../../prisma/contract-types.js';
+} from '../../../../../common/contracts/prisma.js';
 
 /**
  * Standard Schema (zod 4) for one user-confirmed daily check-in of a health

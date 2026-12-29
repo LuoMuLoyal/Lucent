@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/index.js';
-import type { LegalDocument } from '../../../prisma/contract-types.js';
+import type { LegalDocument } from '../../../common/contracts/prisma.js';
 import { AuditLogService } from '../../audit-log/index.js';
 import type { AuditLogEntry } from '../../audit-log/services/audit-log.service.js';
 import { unwrapResult } from '../../../common/result/index.js';

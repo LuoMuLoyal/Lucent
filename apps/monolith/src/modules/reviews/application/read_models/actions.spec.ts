@@ -1,7 +1,7 @@
 import {
   DoseLogStatus,
   EventOutcome,
-} from '../../../../prisma/contract-types.js';
+} from '../../../../common/contracts/prisma.js';
 import {
   EventReviewActionsService,
   type ReviewActionCheckIn,

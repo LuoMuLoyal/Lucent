@@ -10,7 +10,7 @@ import {
   uniqueEmail,
 } from '../../helpers/e2e-helpers.js';
 import type { E2eTestContext, E2eApp } from '../../helpers/e2e-helpers.js';
-import type { AuditLog } from '../../../src/prisma/contract-types.js';
+import type { AuditLog } from '../../../src/common/contracts/prisma.js';
 
 const SESSIONS_PATH = '/api/v1/auth/sessions';
 const LOGIN_PATH = '/api/v1/auth/login';

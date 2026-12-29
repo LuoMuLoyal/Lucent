@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { I18nService } from 'nestjs-i18n';
 import { PrismaService } from '../../../../../prisma/index.js';
-import type { UserSuggestion } from '../../../../../prisma/contract-types.js';
+import type { UserSuggestion } from '../../../../../common/contracts/prisma.js';
 import { LlmSafetyPolicyService } from '../../../../../common/llm/safety/llm-safety-policy.service.js';
 import { extractErrorInfo } from '../../../../../common/index.js';
 import { resolveLocale } from '../../../../../common/index.js';

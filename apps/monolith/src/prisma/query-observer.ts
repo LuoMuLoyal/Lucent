@@ -11,6 +11,8 @@ import { getActiveTraceId } from '../common/logger/trace-context.utils.js';
 import type { MetricsService } from '../common/metrics/metrics.service.js';
 import { prismaQueryLabels } from './query-labels.js';
 
+const MS_PER_SECOND = 1000;
+
 const statementSql = Symbol('lucent.query-observer.sql');
 
 export type QueryObserverOptions = {
@@ -43,7 +45,7 @@ export function createQueryObserver(
       options.metrics?.recordPrismaQuery(
         labels.model,
         labels.operation,
-        durationMs / 1000,
+        durationMs / MS_PER_SECOND,
       );
 
       if (durationMs >= options.getThresholdMs()) {

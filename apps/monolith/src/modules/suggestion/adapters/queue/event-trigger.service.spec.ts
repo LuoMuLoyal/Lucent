@@ -1,4 +1,4 @@
-import { EventKind } from '../../../../prisma/contract-types.js';
+import { EventKind } from '../../../../common/contracts/prisma.js';
 import { formatDateOnlyInTimezone } from '../../../../common/index.js';
 import type { DomainEventJobData } from '../../../../common/index.js';
 import { RecomputeEventTriggerService } from './event-trigger.service.js';

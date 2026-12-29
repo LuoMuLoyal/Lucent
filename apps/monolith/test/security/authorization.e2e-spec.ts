@@ -15,7 +15,7 @@ import type {
   TestUser,
 } from '../helpers/e2e-helpers.js';
 import { randomUUID } from 'node:crypto';
-import { UserStatus } from '../../src/prisma/contract-types.js';
+import { UserStatus } from '../../src/common/contracts/prisma.js';
 
 /**
  * Security tests: cross-user authorization.

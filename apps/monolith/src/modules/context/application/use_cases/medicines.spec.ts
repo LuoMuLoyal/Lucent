@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { MedicineSource } from '../../../../prisma/contract-types.js';
+import { MedicineSource } from '../../../../common/contracts/prisma.js';
 import { type Mocked } from 'vitest';
 import { okAsync, errAsync } from '../../../../common/result/index.js';
 import type {

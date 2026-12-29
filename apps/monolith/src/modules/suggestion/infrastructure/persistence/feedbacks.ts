@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
-import { SuggestionType } from '../../../../prisma/contract-types.js';
+import { SuggestionType } from '../../../../common/contracts/prisma.js';
 import type {
   ActiveFeedbackRow,
   DecidableSuggestion,

@@ -16,7 +16,7 @@ import {
   RecordKind,
   EventOutcome,
   MedicineSource,
-} from '../../../src/prisma/contract-types.js';
+} from '../../../src/common/contracts/prisma.js';
 
 const HEALTH_EVENTS_PATH = '/api/v1/user/events';
 const DAILY_RECORDS_PATH = '/api/v1/user/record';

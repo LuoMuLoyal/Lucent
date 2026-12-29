@@ -1,4 +1,4 @@
-import type { ClinicSummaryShareField } from '../../../../prisma/contract-types.js';
+import type { ClinicSummaryShareField } from '../../../../common/contracts/prisma.js';
 import type {
   ClinicSummaryDto,
   ClinicSummaryNoteEntryDto,

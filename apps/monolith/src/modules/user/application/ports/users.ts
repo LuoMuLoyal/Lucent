@@ -18,7 +18,7 @@
  * layering benefit (one interface, swappable implementation) that matters.
  */
 
-import type { User, UserStatus } from '../../../../prisma/contract-types.js';
+import type { User, UserStatus } from '../../../../common/contracts/prisma.js';
 import type {
   DomainFailure,
   ResultAsync,

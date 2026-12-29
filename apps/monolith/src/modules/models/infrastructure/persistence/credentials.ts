@@ -5,7 +5,7 @@ import {
   DomainFailureException,
 } from '../../../../common/result/index.js';
 import { PrismaService } from '../../../../prisma/index.js';
-import type { AssistantModelCredential } from '../../../../prisma/contract-types.js';
+import type { AssistantModelCredential } from '../../../../common/contracts/prisma.js';
 import {
   CredentialRepository,
   type CredentialPayloadKind,

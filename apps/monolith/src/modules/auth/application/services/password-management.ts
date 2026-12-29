@@ -11,7 +11,7 @@ import {
   type DomainFailure,
   type ResultAsync,
 } from '../../../../common/result/index.js';
-import type { User } from '../../../../prisma/contract-types.js';
+import type { User } from '../../../../common/contracts/prisma.js';
 import { UserService } from '../../../user/index.js';
 import { INotificationSender } from '../../../notifications/index.js';
 import { AuthIdentityService } from './identity.js';
