@@ -5,7 +5,7 @@ description: 认证与安全基础设施:注册/登录/会话/OAuth/密码重置
 status: stable
 generated:
   by: 'team:backend'
-  at: '2026-12-04T00:00:00Z'
+  at: '2026-12-29T00:00:00Z'
 x-lucent-id: mod-auth
 x-lucent-parent: /explanation/architecture.md
 x-lucent-owner: backend
@@ -15,15 +15,16 @@ x-lucent-owner: backend
 
 ## 模块意图
 
-认证与安全基础设施:注册/登录/会话/OAuth/密码重置/邮箱验证全流程。
-Lucent 自持身份层(accounts 表存本地凭据与 OAuth 身份,argon2 密码哈希);
-JWT(access/refresh 双 token)双层架构,支持 5 种 OAuth 提供商与本地凭据
-登录,并向全应用供给守卫与认证装饰器。
+认证与安全基础设施:注册/登录/会话/OIDC 登录/密码重置/邮箱验证全流程。
+Lucent 自持身份层(accounts 表存本地凭据与 OIDC 身份,argon2 密码哈希);
+JWT(access/refresh 双 token)双层架构,支持两个 OIDC 上游——Logto 聚合社交
+OAuth（连接器在 Logto 控制台配置）与 Pocket ID passkey——以及本地凭据登录,
+并向全应用供给守卫与认证装饰器。
 
 身份层的两条分流必须分清:本地凭据身份是单行 `providerId = 'credential'`
 (`CREDENTIAL_PROVIDER_ID`,`issuer = 'local:credential'`,`accountId` 即
-userId,一个用户至多一条);每个 OAuth 链接各是一条独立身份行
-(`issuer = providerId = 提供商标识`,`accountId = 提供商侧用户 id`)。
+userId,一个用户至多一条);每个 OIDC 身份各是一条独立身份行
+(`providerId = 'logto' | 'pocket-id'`,`accountId = OIDC sub`)。
 
 ## 限界上下文(ADR-0024)
 
@@ -31,8 +32,8 @@ userId,一个用户至多一条);每个 OAuth 链接各是一条独立身份行
 
 - 聚合根:`Account`(含 OAuth identity 集)、`Session`(refresh 轮换)、
   `VerificationChallenge`(一次性消费)。
-- 关键不变量:凭据校验反枚举、受信提供商自动关联(here 定义并保持唯一来源)、
-  session 停用即时失效。
+- 关键不变量:凭据校验反枚举、OIDC 登录不按邮箱自动合并（邮箱占用返回
+  `AUTH_EMAIL_IN_USE`）、session 停用即时失效。
 - 领域事件(计划):`account_registered`、`identity_linked`、
   `session_revoked`、`password_reset` 等,经 outbox 发布给下游上下文。
 
@@ -127,7 +128,7 @@ operationId 在 `@ApiOperation` 上显式声明(`loginInBrowser` /
 
 ## 边界
 
-- 管:凭据认证、JWT 会话、OAuth 链接、邮箱验证码、登录限流、敏感操作密码
+- 管:凭据认证、JWT 会话、OIDC 登录、邮箱验证码、登录限流、敏感操作密码
   重验;全局 `JwtAuthGuard`、`@Public()`、`@CurrentUser()`、`UserPayload`。
 - 不管:User 表 CRUD(user 模块,直接注入的协作者);登录后的账号自助管理
   (account 模块);通知实际投递(notifications 模块)。
@@ -152,9 +153,11 @@ operationId 在 `@ApiOperation` 上显式声明(`loginInBrowser` /
   （`account` 在自己的事务里调它的 `hasPassword(userId, tx)`）。
   实现细节已下沉：Prisma 在 `infrastructure/persistence/accounts.ts`，
   Argon2 在 `infrastructure/crypto/argon2.ts`。
-- `domain/account/identity-providers.ts` — `TRUSTED_IDENTITY_PROVIDERS`
-  (=`apple`/`google`)在此定义,是"受信提供商可自动关联账号"的唯一来源;
-  `AuthOAuthService` 也引用它来拒绝这些提供商的显式链接。
+- `domain/account/identity-providers.ts` — 只保留本地凭据身份常量
+  `CREDENTIAL_PROVIDER_ID` / `LOCAL_CREDENTIAL_ISSUER`。
+- `domain/account/oauth-identity.ts` — OIDC 账号归属规则：已有 `(provider, sub)`
+  登录原用户；邮箱已被占用返回 `AUTH_EMAIL_IN_USE`；否则新建用户。不做旧账号迁移
+  或按邮箱自动合并。
 - `services/identity/password-reauth.service.ts` — 敏感操作前密码重验(非 token)。
   与登录路径不同：调用方**已知用户是谁**，没有枚举风险，所以不做折叠
   ——无密码是 `AUTH_PASSWORD_NOT_SET`（提示去设密码），密码错是
@@ -200,10 +203,14 @@ operationId 在 `@ApiOperation` 上显式声明(`loginInBrowser` /
 - `services/session-admin.service.ts` — 管理面会话撤销(`AuthSessionAdminService`),
   包装 `AuthTokenService.revokeAll`/`revokeById`,供 admin 强制下线并审计。
 - `services/account.service.ts` — auth 账号生命周期(改邮箱/密码等)。
-- `services/oauth/facade.service.ts` — OAuth 流程编排(state→authorize→callback)。
-- `services/oauth/oauth.service.ts` — OAuth profile → 用户链接/创建。
-- `services/oauth/state.service.ts` — OAuth state 生成与 CSRF 校验。
-- `services/notification.service.ts` — 安全通知(登录提醒、身份绑定)。
+- `application/services/oauth-facade.ts` — OIDC 登录编排（providers 列表 →
+  authorize → callback）；`application/ports/oidc-provider.ts` 定义 OIDC 端口与
+  provider 注册表。
+- `infrastructure/oauth/oidc/` — 通用 OIDC 客户端（discovery、JWKS、PKCE、nonce、
+  ID token 校验）与按环境变量启用的 provider 注册表（`logto` / `pocket-id`）。
+- `infrastructure/oauth/identities.ts` — OIDC profile → 用户创建/登录。
+- `infrastructure/oauth/state.ts` — OIDC state（PKCE verifier + nonce）生成与消费。
+- `infrastructure/oauth/notifications.ts` — 安全通知(登录提醒)。
 - `services/identity/email-verification.service.ts` — 邮箱验证 **token** 的签发与消费。
   **注意：`issue()` 目前无调用方，`POST /auth/verify-email` 因此不可达**（注册流程
   已用验证码自动验证邮箱）。是否补上「发送验证链接」的调用方还是删除端点，待产品
@@ -212,8 +219,10 @@ operationId 在 `@ApiOperation` 上显式声明(`loginInBrowser` /
   `(scene, email)`（键是身份、值是凭据），token 的标识是自己生成的随机串
   （键是凭据、值是身份）——**聚合根没有统一标识**，合并会得到一个标识语义在
   两种形态间摇摆的聚合。
-- `providers/` — 5 个 OAuth 提供商(`wechat_web`/`wechat_mobile`/`apple`/
-  `google`/`qq`,见 `types/oauth.types.ts`);Apple/Google 为受信提供商(自动关联账号)。
+- OIDC 上游只有两个实例：`logto`（kind `oauth`，聚合社交登录）与 `pocket-id`
+  （kind `passkey`）。环境变量成组配置才启用；`GET /auth/providers` 只返回已启用项。
+  OAuth 授权/回调端点为 `POST /auth/oauth/:provider/authorize|callback`。旧的
+  按厂商实现（微信/QQ/Apple/Google）与账号身份绑定端点已删除。
 - `repositories/` — account 仓储(port + Prisma 实现);session 仓储已迁入
   `domain/session/sessions.ts`（端口）+ `infrastructure/persistence/sessions.ts`（实现）。
 - `guards/jwt-auth.guard.ts`、`strategies/jwt-access.strategy.ts`、`decorators/`。

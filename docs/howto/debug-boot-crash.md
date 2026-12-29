@@ -86,8 +86,8 @@ Nest can't resolve dependencies of the AuthOAuthFacadeService
 
 **现象**：`pnpm export:openapi` 零输出 exit 1。
 
-**根因**：把 `AuthOAuthFacadeService` 的 5 个提供商依赖从**具体类**改成
-**端口 interface**（`OAuthProvider`）后，整个应用无法启动。
+**根因**：把 `AuthOAuthFacadeService` 的多个依赖从**具体类**改成
+**端口 interface**（如 `OAuthStatePort`）后，整个应用无法启动。
 
 **为什么三种检查都漏了**：
 
@@ -100,29 +100,25 @@ Nest can't resolve dependencies of the AuthOAuthFacadeService
 **只有「完整实例化应用」能抓到它**，而 `export:openapi` 恰好是唯一不需要
 Postgres/Redis 就能做到这件事的入口——结果它又静默退出了。
 
-**修复**：interface 在运行时不存在，不能当 DI token。给每个提供商绑显式
-token：
+**修复**：interface 在运行时不存在，不能当 DI token。用显式字符串 token
+（或抽象类 token）绑定实现：
 
 ```ts
-export const OAUTH_PROVIDER_TOKENS = {
-  wechatWeb: 'OAUTH_PROVIDER_WECHAT_WEB',
-  // ...
-} as const;
+export const OAUTH_STATE_PORT = 'OAUTH_STATE_PORT';
 
 // 注入侧
 constructor(
-  @Inject(OAUTH_PROVIDER_TOKENS.wechatWeb)
-  private readonly wechatWebOAuthProvider: OAuthProvider,
+  @Inject(OAUTH_STATE_PORT)
+  private readonly state: OAuthStatePort,
 ) {}
 
 // 模块侧
-{ provide: OAUTH_PROVIDER_TOKENS.wechatWeb, useExisting: WechatWebOAuthProvider },
+{ provide: OAUTH_STATE_PORT, useExisting: AuthOAuthStateService },
 ```
 
-**护栏**：`src/modules/auth/application/services/oauth-facade.di.spec.ts`
-断言「5 个提供商参数全部带显式 token」，并有一条**反例锚点**断言
-「`design:paramtypes` 在第 1–5 位就是 `Object`」——把「为什么必须 `@Inject`」
-钉进测试而不只是写在注释里。
+**护栏**：改成端口时同步在模块里用 `useExisting` 绑定抽象 token，
+并让完整装配入口（`createTestApp()` / `pnpm export:openapi`）覆盖到它——
+把「为什么必须显式 token」钉进代码与测试里，而不只是写在注释里。
 
 ## 通用教训
 

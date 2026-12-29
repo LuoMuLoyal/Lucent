@@ -176,8 +176,6 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `AMAP_WEATHER_ENABLED`                    | 否   | `false`                     | 环境快照是否使用高德天气 API 的实况温度与湿度                                                                                           |
 | `AMAP_WEATHER_KEY`                        | 否   | —                           | 高德 Web 服务 Key（天气查询与逆地理编码）；开启实况天气时必填                                                                           |
 | `AMAP_WEATHER_TIMEOUT_MS`                 | 否   | `4000`                      | 高德天气 API 单次请求超时（毫秒）                                                                                                       |
-| `APPLE_APP_ID`                            | 否   | —                           | Sign in with Apple 的 Service ID                                                                                                        |
-| `APPLE_CLIENT_SECRET`                     | 否   | —                           | Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）                                                                                 |
 | `ASSISTANT_MODEL_ALLOW_PRIVATE_ENDPOINTS` | 否   | —                           | 是否允许用户模型端点指向私网/回环地址（true/false）                                                                                     |
 | `ASSISTANT_MODEL_ENCRYPTION_KEY`          | 否   | —                           | 助手模型凭据加密密钥（base64，32 字节）                                                                                                 |
 | `ASSISTANT_MODEL_OAUTH_APPS`              | 否   | —                           | 助手模型 OAuth 应用 client id/secret 的 JSON 配置                                                                                       |
@@ -195,9 +193,6 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `DATABASE_STATEMENT_TIMEOUT_MS`           | 否   | `15000`                     | PostgreSQL 侧语句超时（毫秒），由服务端中断真正慢的查询                                                                                 |
 | `DATABASE_URL`                            | 否   | —                           | PostgreSQL 连接串，必须带 schema 参数                                                                                                   |
 | `DOWNLOAD_URL`                            | 否   | —                           | 客户端下载地址，供关于页展示                                                                                                            |
-| `GOOGLE_CLIENT_ID`                        | 否   | —                           | Google OAuth 客户端 ID                                                                                                                  |
-| `GOOGLE_CLIENT_SECRET`                    | 否   | —                           | Google OAuth 客户端密钥                                                                                                                 |
-| `GOOGLE_REDIRECT_URI`                     | 否   | —                           | Google 登录回调地址                                                                                                                     |
 | `GRAPHQL_ENABLED`                         | 否   | `true`                      | 是否装载 GraphQL 用户面 API（/api/v1/graphql）                                                                                          |
 | `HOST`                                    | 否   | `0.0.0.0`                   | 应用监听地址；容器内默认 0.0.0.0                                                                                                        |
 | `HYPERGRAPH_API_TOKEN`                    | 否   | —                           | 超图服务接入令牌                                                                                                                        |
@@ -232,6 +227,10 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `LIGHTRAG_WORKSPACE_QA`                   | 否   | `qa`                        | 医学问答语料所在 workspace 名；仅助手对话可用                                                                                           |
 | `LOG_FORMAT`                              | 否   | —                           | 日志输出格式：pretty 彩色（开发）或 json 单行（生产/测试）                                                                              |
 | `LOG_LEVEL`                               | 否   | —                           | 日志级别：error / warn / info / debug / verbose                                                                                         |
+| `LOGTO_CLIENT_ID`                         | 否   | —                           | Logto OIDC client ID                                                                                                                    |
+| `LOGTO_CLIENT_SECRET`                     | 否   | —                           | Logto OIDC client secret；只从环境注入                                                                                                  |
+| `LOGTO_ISSUER`                            | 否   | —                           | Logto OIDC issuer URL                                                                                                                   |
+| `LOGTO_REDIRECT_URI`                      | 否   | —                           | Logto 默认回调地址（客户端未传 callbackUri 时使用）                                                                                     |
 | `MAIL_DRIVER`                             | 否   | `log`                       | 邮件发送通道：smtp 或 log（只打日志不真发）                                                                                             |
 | `MAIL_FROM`                               | 否   | `noreply@example.com`       | 发件人地址                                                                                                                              |
 | `MAIL_HOST`                               | 否   | `smtp.example.com`          | SMTP 主机                                                                                                                               |
@@ -274,6 +273,10 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `OTEL_SERVICE_NAME`                       | 否   | `lucent-monolith`           | OTLP 资源里上报的服务名                                                                                                                 |
 | `OTEL_TRACES_SAMPLER`                     | 否   | —                           | 链路采样器：always_on / always_off / traceidratio / parentbased 系列                                                                    |
 | `OTEL_TRACES_SAMPLER_ARG`                 | 否   | —                           | 采样器的参数（traceidratio 时为 0–1 之间的比例）                                                                                        |
+| `POCKET_ID_CLIENT_ID`                     | 否   | —                           | Pocket ID OIDC client ID                                                                                                                |
+| `POCKET_ID_CLIENT_SECRET`                 | 否   | —                           | Pocket ID OIDC client secret；只从环境注入                                                                                              |
+| `POCKET_ID_ISSUER`                        | 否   | —                           | Pocket ID OIDC issuer URL                                                                                                               |
+| `POCKET_ID_REDIRECT_URI`                  | 否   | —                           | Pocket ID 默认回调地址（客户端未传 callbackUri 时使用）                                                                                 |
 | `PORT`                                    | 否   | `3000`                      | 应用监听端口                                                                                                                            |
 | `PROXY_ACME_EMAIL`                        | 否   | —                           | Let's Encrypt 联系邮箱；caddy/traefik 建议填写，nginx 用挂载证书时可空                                                                  |
 | `PROXY_DOMAIN`                            | 否   | —                           | 反代对外域名（ACME 与 Host）；REVERSE_PROXY≠none 时必填                                                                                 |
@@ -281,9 +284,6 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `PUSH_PROVIDER`                           | 否   | `none`                      | 推送实现：none 关闭 / log 仅记日志 / jpush 极光；选 jpush 时才要求密钥                                                                  |
 | `QDRANT_API_KEY`                          | 否   | —                           | Qdrant API key（可选）                                                                                                                  |
 | `QDRANT_URL`                              | 否   | —                           | Qdrant HTTP 基址（VECTOR_PROVIDER=qdrant），如 http://localhost:6333                                                                    |
-| `QQ_APP_ID`                               | 否   | —                           | QQ 互联 AppID                                                                                                                           |
-| `QQ_APP_SECRET`                           | 否   | —                           | QQ 互联 AppKey                                                                                                                          |
-| `QQ_REDIRECT_URI`                         | 否   | —                           | QQ 登录回调地址                                                                                                                         |
 | `RABBITMQ_CONFIRM_TIMEOUT_SECONDS`        | 否   | `10`                        | 发布确认超时（秒）；超时即视为投递失败                                                                                                  |
 | `RABBITMQ_EXCHANGE`                       | 否   | `lucent.events`             | RabbitMQ 交换机名                                                                                                                       |
 | `RABBITMQ_URL`                            | 否   | —                           | RabbitMQ 连接串；未配置时跨服务投递退回进程内事件                                                                                       |
@@ -349,11 +349,6 @@ Env 文件仅本地使用、不入库(`.env.development|production|test` 及对�
 | `VERIFICATION_RATE_LIMIT_MAX`             | 否   | `20`                        | 验证码发送限流窗口内的最大次数                                                                                                          |
 | `VERIFICATION_RATE_LIMIT_WINDOW_MS`       | 否   | `600000`                    | 验证码发送限流的窗口长度（毫秒）                                                                                                        |
 | `VICTORIALOGS_URL`                        | 否   | —                           | VictoriaLogs 摄取地址；配置后日志除进程内输出外再发一份                                                                                 |
-| `WECHAT_MOBILE_APP_ID`                    | 否   | —                           | 微信移动端登录的 AppID                                                                                                                  |
-| `WECHAT_MOBILE_APP_SECRET`                | 否   | —                           | 微信移动端登录的 AppSecret                                                                                                              |
-| `WECHAT_WEB_APP_ID`                       | 否   | —                           | 微信网页登录的 AppID                                                                                                                    |
-| `WECHAT_WEB_APP_SECRET`                   | 否   | —                           | 微信网页登录的 AppSecret；只从环境注入                                                                                                  |
-| `WECHAT_WEB_REDIRECT_URI`                 | 否   | —                           | 微信网页登录回调地址，必须与控制台配置一致                                                                                              |
 | `WORKER_MODE`                             | 是   | —                           | 本进程角色：full 同进程、api 只入队不消费、worker 只消费不监听业务 HTTP                                                                 |
 | `WORKER_PROBE_PORT`                       | 否   | `3001`                      | worker 模式下的内部探针与指标端口，仅容器网络可达                                                                                       |
 

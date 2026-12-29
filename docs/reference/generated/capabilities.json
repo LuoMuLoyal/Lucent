@@ -76,7 +76,7 @@
       "label": "LightRAG retrieval",
       "defaultDeclared": false,
       "composeProfile": "lightrag",
-      "nestModule": "AssistantModule (LightragClient)",
+      "nestModule": "CorpusModule (LightragClient)",
       "backendOwnership": "sidecar",
       "requires": [
         "ai"
@@ -166,7 +166,7 @@
       "label": "Semantica ontology",
       "defaultDeclared": false,
       "composeProfile": "semantica",
-      "nestModule": "AssistantModule (SemanticaClient)",
+      "nestModule": "CorpusModule (SemanticaClient)",
       "backendOwnership": "sidecar",
       "sidecarBackends": [
         {
@@ -234,7 +234,7 @@
       "label": "Hypergraph Bolt",
       "defaultDeclared": false,
       "composeProfile": "hypergraph",
-      "nestModule": "AssistantModule (HypergraphClient)",
+      "nestModule": "CorpusModule (HypergraphClient)",
       "backendOwnership": "sidecar",
       "sidecarBackends": [
         {
@@ -1222,16 +1222,8 @@
         "minimum": 1,
         "maximum": 9007199254740991
       },
-      "WECHAT_WEB_APP_ID": {
-        "description": "微信网页登录的 AppID",
-        "type": "string"
-      },
-      "WECHAT_WEB_APP_SECRET": {
-        "description": "微信网页登录的 AppSecret；只从环境注入",
-        "type": "string"
-      },
-      "WECHAT_WEB_REDIRECT_URI": {
-        "description": "微信网页登录回调地址，必须与控制台配置一致",
+      "LOGTO_ISSUER": {
+        "description": "Logto OIDC issuer URL",
         "anyOf": [
           {
             "type": "string",
@@ -1243,32 +1235,16 @@
           }
         ]
       },
-      "WECHAT_MOBILE_APP_ID": {
-        "description": "微信移动端登录的 AppID",
+      "LOGTO_CLIENT_ID": {
+        "description": "Logto OIDC client ID",
         "type": "string"
       },
-      "WECHAT_MOBILE_APP_SECRET": {
-        "description": "微信移动端登录的 AppSecret",
+      "LOGTO_CLIENT_SECRET": {
+        "description": "Logto OIDC client secret；只从环境注入",
         "type": "string"
       },
-      "APPLE_APP_ID": {
-        "description": "Sign in with Apple 的 Service ID",
-        "type": "string"
-      },
-      "APPLE_CLIENT_SECRET": {
-        "description": "Sign in with Apple 的客户端密钥（JWT 形式，需定期轮换）",
-        "type": "string"
-      },
-      "QQ_APP_ID": {
-        "description": "QQ 互联 AppID",
-        "type": "string"
-      },
-      "QQ_APP_SECRET": {
-        "description": "QQ 互联 AppKey",
-        "type": "string"
-      },
-      "QQ_REDIRECT_URI": {
-        "description": "QQ 登录回调地址",
+      "LOGTO_REDIRECT_URI": {
+        "description": "Logto 默认回调地址（客户端未传 callbackUri 时使用）",
         "anyOf": [
           {
             "type": "string",
@@ -1280,18 +1256,39 @@
           }
         ]
       },
-      "GOOGLE_CLIENT_ID": {
-        "description": "Google OAuth 客户端 ID",
+      "POCKET_ID_ISSUER": {
+        "description": "Pocket ID OIDC issuer URL",
+        "anyOf": [
+          {
+            "type": "string",
+            "const": ""
+          },
+          {
+            "type": "string",
+            "format": "uri"
+          }
+        ]
+      },
+      "POCKET_ID_CLIENT_ID": {
+        "description": "Pocket ID OIDC client ID",
         "type": "string"
       },
-      "GOOGLE_CLIENT_SECRET": {
-        "description": "Google OAuth 客户端密钥",
+      "POCKET_ID_CLIENT_SECRET": {
+        "description": "Pocket ID OIDC client secret；只从环境注入",
         "type": "string"
       },
-      "GOOGLE_REDIRECT_URI": {
-        "description": "Google 登录回调地址",
-        "type": "string",
-        "format": "uri"
+      "POCKET_ID_REDIRECT_URI": {
+        "description": "Pocket ID 默认回调地址（客户端未传 callbackUri 时使用）",
+        "anyOf": [
+          {
+            "type": "string",
+            "const": ""
+          },
+          {
+            "type": "string",
+            "format": "uri"
+          }
+        ]
       },
       "TURNSTILE_SECRET_KEY": {
         "description": "Cloudflare Turnstile 服务端校验密钥；留空则不启用",
