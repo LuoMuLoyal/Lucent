@@ -45,14 +45,24 @@ function buildCopy(
   };
 }
 
+function suggestionClaim(updateAndCount: vi.Mock) {
+  const suggestions = {
+    where: vi.fn(),
+    updateAndCount,
+  };
+  suggestions.where.mockReturnValue(suggestions);
+  return { orm: { UserSuggestion: suggestions } };
+}
+
 describe('EscalationService', () => {
   let service: EscalationService;
   let createOrReplaceScopedMock: vi.Mock;
-  let updateManyMock: vi.Mock;
+  let updateAndCountMock: vi.Mock;
+  let suggestionWhereMock: vi.Mock;
 
   beforeEach(() => {
     createOrReplaceScopedMock = vi.fn().mockReturnValue(okAsync({} as never));
-    updateManyMock = vi.fn().mockResolvedValue({ count: 1 });
+    updateAndCountMock = vi.fn().mockResolvedValue(1);
 
     const notificationsMock = {
       createOrReplaceScoped: createOrReplaceScopedMock,
@@ -62,11 +72,8 @@ describe('EscalationService', () => {
       sendToUser: vi.fn().mockResolvedValue(undefined),
     };
 
-    const prismaMock = {
-      userSuggestion: {
-        updateMany: updateManyMock,
-      },
-    };
+    const prismaMock = suggestionClaim(updateAndCountMock);
+    suggestionWhereMock = prismaMock.orm.UserSuggestion.where;
 
     const notificationSettingsMock = {
       isRuleEnabled: vi.fn().mockResolvedValue(true),
@@ -101,9 +108,12 @@ describe('EscalationService', () => {
     expect(callArgs[2].source).toBe('today_suggestion_compliance');
     expect(callArgs[2].date).toBe('2026-07-09');
 
-    expect(updateManyMock).toHaveBeenCalledWith({
-      where: { id: 'sug-1', notificationSentAt: null },
-      data: expect.objectContaining({ notificationSentAt: expect.any(Date) }),
+    expect(suggestionWhereMock).toHaveBeenCalledWith({
+      id: 'sug-1',
+      notificationSentAt: null,
+    });
+    expect(updateAndCountMock).toHaveBeenCalledWith({
+      notificationSentAt: expect.any(Date),
     });
   });
 
@@ -185,8 +195,8 @@ describe('EscalationService', () => {
     expect(createOrReplaceScopedMock).toHaveBeenCalledTimes(1);
   });
 
-  it('should not escalate if suggestion does not exist in DB (updateMany returns 0)', async () => {
-    updateManyMock.mockResolvedValue({ count: 0 });
+  it('should not escalate if suggestion does not exist in DB (updateAndCount returns 0)', async () => {
+    updateAndCountMock.mockResolvedValue(0);
 
     const candidate = buildCandidate();
     const result = await service.escalateIfNeeded(
@@ -201,8 +211,8 @@ describe('EscalationService', () => {
     expect(createOrReplaceScopedMock).not.toHaveBeenCalled();
   });
 
-  it('should not escalate if notification was already sent (updateMany returns 0)', async () => {
-    updateManyMock.mockResolvedValue({ count: 0 });
+  it('should not escalate if notification was already sent (updateAndCount returns 0)', async () => {
+    updateAndCountMock.mockResolvedValue(0);
 
     const candidate = buildCandidate();
     const result = await service.escalateIfNeeded(
@@ -247,13 +257,13 @@ describe('EscalationService', () => {
     );
 
     expect(result).toBe(false);
-    // Suggestion IS marked as notified (updateMany succeeded with count=1)
+    // Suggestion IS marked as notified (updateAndCount succeeded with 1)
     // to prevent duplicate notifications on the next generation cycle.
-    expect(updateManyMock).toHaveBeenCalledTimes(1);
+    expect(updateAndCountMock).toHaveBeenCalledTimes(1);
   });
 
-  it('should return false when updateMany itself fails', async () => {
-    updateManyMock.mockRejectedValue(new Error('Update failed'));
+  it('should return false when updateAndCount itself fails', async () => {
+    updateAndCountMock.mockRejectedValue(new Error('Update failed'));
 
     const candidate = buildCandidate();
     const result = await service.escalateIfNeeded(

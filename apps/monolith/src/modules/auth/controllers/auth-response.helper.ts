@@ -3,7 +3,7 @@ import {
   formatDateTime,
   toEmailVerified,
 } from '../../../common/index.js';
-import type { User } from '#generated/prisma/client.js';
+import type { User } from '../../../prisma/contract-types.js';
 import type { TokenPair } from '../application/services/session-tokens.js';
 
 /**

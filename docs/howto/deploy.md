@@ -81,7 +81,7 @@ x-lucent-owner: backend
    docker compose up -d
    # 例：docker compose --profile rustfs --profile lightrag --profile observability up -d
    docker compose ps                      # 等 postgres/redis healthy
-   docker logs lucent-app-1 | tail -30    # entrypoint 会跑 prisma migrate deploy
+   docker logs lucent-app-1 | tail -30    # entrypoint 会跑 prisma db migrate
    ```
 
    > 默认 `WORKER_MODE=full` 单进程即可；独立 worker 用 `--profile worker` 并把 app 改为 `api`。

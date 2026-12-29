@@ -1,11 +1,10 @@
 import {
   EventStatus,
-  Prisma,
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
   UserDevicePlatform,
-} from '#generated/prisma/client.js';
+} from '../../../../prisma/contract-types.js';
 import type { ProductEventLog } from '../ports/product-event.js';
 // The drift guard reads the rule ids through suggestion's **barrel**
 // (`buildSuggestionRules`) rather than deep-importing each rule class.
@@ -86,7 +85,20 @@ function buildEvents() {
       .mockImplementation((rows: unknown[]) => Promise.resolve(rows.length)),
     aggregateByDay: vi.fn(),
     describeFailure: (failure: unknown): string => {
-      if (failure instanceof Prisma.PrismaClientKnownRequestError) {
+      if (
+        typeof failure === 'object' &&
+        failure !== null &&
+        'sqlState' in failure &&
+        typeof failure.sqlState === 'string'
+      ) {
+        return `prisma ${failure.sqlState}`;
+      }
+      if (
+        typeof failure === 'object' &&
+        failure !== null &&
+        'code' in failure &&
+        typeof failure.code === 'string'
+      ) {
         return `prisma ${failure.code}`;
       }
       if (failure instanceof Error) return failure.constructor.name;
@@ -422,22 +434,21 @@ describe('ProductEventLogService', () => {
       loggerSpy.mockRestore();
     });
 
-    it('logs the stable Prisma error code for known request errors', async () => {
+    it('logs the stable SQLSTATE for known database errors', async () => {
       const loggerSpy = vi
         .spyOn(service['logger'], 'error')
         .mockImplementation(() => undefined);
-      const prismaError = Object.assign(
-        Object.create(Prisma.PrismaClientKnownRequestError.prototype),
-        { code: 'P2002' },
-      ) as Error;
-      events.insertBatch.mockRejectedValue(prismaError);
+      const dbError = Object.assign(new Error('unique'), {
+        sqlState: '23505',
+      });
+      events.insertBatch.mockRejectedValue(dbError);
 
       await expect(
         service.emitServerEvent(USER_ID, serverEvent()),
       ).resolves.toBeUndefined();
 
       expect(loggerSpy).toHaveBeenCalledWith(
-        'Product event emission failed (health_event_started): prisma P2002',
+        'Product event emission failed (health_event_started): prisma 23505',
       );
       loggerSpy.mockRestore();
     });

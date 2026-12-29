@@ -12,8 +12,16 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { DigestHistoryKind, type Prisma } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDbOrNull,
+  dateOnlyToDbOrNull,
+  PrismaService,
+  toJsonValue,
+} from '../../../../prisma/index.js';
+import {
+  DigestHistoryKind,
+  type AssistantSummaryHistory,
+} from '../../../../prisma/contract-types.js';
 import { formatDateOnly, parseDateOnly } from '../../../../common/index.js';
 import { mayReplaceSummary, scopeKeyOf } from '../../domain/summary/summary.js';
 import type { SummaryScope } from '../../domain/summary/summary.js';
@@ -58,13 +66,34 @@ function readBullets(raw: unknown): SummaryBullet[] {
 }
 
 function isUniqueConflict(error: unknown): boolean {
-  return (
-    error != null &&
-    typeof error === 'object' &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2002'
-  );
+  if (error == null || typeof error !== 'object') {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return code === '23505' || sqlState === '23505';
 }
+
+type SummaryHistoryWrite = Pick<
+  AssistantSummaryHistory,
+  | 'userId'
+  | 'kind'
+  | 'scopeKey'
+  | 'date'
+  | 'rangeKey'
+  | 'startDate'
+  | 'endDate'
+  | 'generatedAt'
+  | 'summary'
+  | 'bullets'
+  | 'actionLabel'
+  | 'action'
+  | 'confidenceNote'
+  | 'briefingGenerated'
+  | 'sourceVersion'
+> & {
+  payload?: AssistantSummaryHistory['payload'];
+};
 
 @Injectable()
 export class PrismaSummaries implements SummaryRepositoryPort {
@@ -80,10 +109,12 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     }
 
     const data = this.toUpsertData(write, scope, scopeKey);
-    const existing = await this.prisma.assistantSummaryHistory.findUnique({
-      where: { userId_scopeKey: { userId: write.userId, scopeKey } },
-      select: { sourceVersion: true },
-    });
+    const existing = await this.prisma.orm.AssistantSummaryHistory.where({
+      userId: write.userId,
+      scopeKey,
+    })
+      .select('sourceVersion')
+      .first();
 
     const allowed = mayReplaceSummary({
       storedSourceVersion: existing?.sourceVersion ?? null,
@@ -95,7 +126,7 @@ export class PrismaSummaries implements SummaryRepositoryPort {
 
     if (existing == null) {
       try {
-        await this.prisma.assistantSummaryHistory.create({ data });
+        await this.prisma.orm.AssistantSummaryHistory.create(data);
         return { written: true };
       } catch (error) {
         if (!isUniqueConflict(error)) {
@@ -103,10 +134,12 @@ export class PrismaSummaries implements SummaryRepositoryPort {
         }
         // Another writer created the row first: re-apply the fence so an older
         // version cannot replace a newer one.
-        const raced = await this.prisma.assistantSummaryHistory.findUnique({
-          where: { userId_scopeKey: { userId: write.userId, scopeKey } },
-          select: { sourceVersion: true },
-        });
+        const raced = await this.prisma.orm.AssistantSummaryHistory.where({
+          userId: write.userId,
+          scopeKey,
+        })
+          .select('sourceVersion')
+          .first();
         if (
           !mayReplaceSummary({
             storedSourceVersion: raced?.sourceVersion ?? null,
@@ -118,10 +151,10 @@ export class PrismaSummaries implements SummaryRepositoryPort {
       }
     }
 
-    await this.prisma.assistantSummaryHistory.updateMany({
-      where: { userId: write.userId, scopeKey },
-      data,
-    });
+    await this.prisma.orm.AssistantSummaryHistory.where({
+      userId: write.userId,
+      scopeKey,
+    }).updateAndCount(data);
     return { written: true };
   }
 
@@ -129,11 +162,13 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     userId: string,
     limit: number,
   ): Promise<TodaySummaryRecord[]> {
-    const rows = await this.prisma.assistantSummaryHistory.findMany({
-      where: { userId, kind: DigestHistoryKind.today },
-      orderBy: [{ generatedAt: 'desc' }],
-      take: limit,
-    });
+    const rows = await this.prisma.orm.AssistantSummaryHistory.where({
+      userId,
+      kind: DigestHistoryKind.today,
+    })
+      .orderBy((row) => row.generatedAt.desc())
+      .limit(limit)
+      .all();
     return rows.map((row) => this.toTodayRecord(row));
   }
 
@@ -141,11 +176,13 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     userId: string,
     limit: number,
   ): Promise<ReportSummaryRecord[]> {
-    const rows = await this.prisma.assistantSummaryHistory.findMany({
-      where: { userId, kind: DigestHistoryKind.report },
-      orderBy: [{ generatedAt: 'desc' }],
-      take: limit,
-    });
+    const rows = await this.prisma.orm.AssistantSummaryHistory.where({
+      userId,
+      kind: DigestHistoryKind.report,
+    })
+      .orderBy((row) => row.generatedAt.desc())
+      .limit(limit)
+      .all();
     return rows.map((row) => this.toReportRecord(row));
   }
 
@@ -153,14 +190,13 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     userId: string,
     date: string,
   ): Promise<TodaySummaryRecord | null> {
-    const row = await this.prisma.assistantSummaryHistory.findFirst({
-      where: {
-        userId,
-        kind: DigestHistoryKind.today,
-        date: parseDate(date),
-      },
-      orderBy: [{ generatedAt: 'desc' }],
-    });
+    const row = await this.prisma.orm.AssistantSummaryHistory.where({
+      userId,
+      kind: DigestHistoryKind.today,
+      date: dateOnlyToDbOrNull(parseDate(date)),
+    })
+      .orderBy((summary) => summary.generatedAt.desc())
+      .first();
     return row == null ? null : this.toTodayRecord(row);
   }
 
@@ -168,18 +204,30 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     userId: string,
     query: ReportRangeQuery,
   ): Promise<ReportSummaryRecord | null> {
-    const row = await this.prisma.assistantSummaryHistory.findFirst({
-      where: {
-        userId,
-        kind: DigestHistoryKind.report,
-        ...(query.rangeKey != null ? { rangeKey: query.rangeKey } : {}),
-        ...(query.startDate != null
-          ? { startDate: parseDate(query.startDate) }
-          : {}),
-        ...(query.endDate != null ? { endDate: parseDate(query.endDate) } : {}),
-      },
-      orderBy: [{ generatedAt: 'desc' }],
-    });
+    const row = await this.prisma.orm.AssistantSummaryHistory.where({
+      userId,
+      kind: DigestHistoryKind.report,
+    })
+      .with(
+        (summary) =>
+          query.rangeKey != null && summary.where({ rangeKey: query.rangeKey }),
+      )
+      .with(
+        (summary) =>
+          query.startDate != null &&
+          summary.where({
+            startDate: dateOnlyToDbOrNull(parseDate(query.startDate)),
+          }),
+      )
+      .with(
+        (summary) =>
+          query.endDate != null &&
+          summary.where({
+            endDate: dateOnlyToDbOrNull(parseDate(query.endDate)),
+          }),
+      )
+      .orderBy((summary) => summary.generatedAt.desc())
+      .first();
     return row == null ? null : this.toReportRecord(row);
   }
 
@@ -187,20 +235,20 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     write: SummaryWrite,
     scope: SummaryScope,
     scopeKey: string,
-  ): Prisma.AssistantSummaryHistoryUncheckedCreateInput {
+  ): SummaryHistoryWrite {
     const isToday = scope.kind === 'today';
 
-    const data: Prisma.AssistantSummaryHistoryUncheckedCreateInput = {
+    const data: SummaryHistoryWrite = {
       userId: write.userId,
       kind: isToday ? DigestHistoryKind.today : DigestHistoryKind.report,
       scopeKey,
-      date: parseDate(scope.date),
+      date: dateOnlyToDbOrNull(parseDate(scope.date)),
       rangeKey: scope.rangeKey ?? null,
-      startDate: parseDate(scope.startDate),
-      endDate: parseDate(scope.endDate),
+      startDate: dateOnlyToDbOrNull(parseDate(scope.startDate)),
+      endDate: dateOnlyToDbOrNull(parseDate(scope.endDate)),
       generatedAt: new Date(write.generatedAt),
       summary: write.summary,
-      bullets: (isToday ? (write.bullets ?? []) : []) as never,
+      bullets: toJsonValue(isToday ? (write.bullets ?? []) : []),
       actionLabel: isToday ? (write.actionLabel ?? '') : '',
       action: isToday ? (write.action ?? '') : '',
       confidenceNote: isToday ? (write.confidenceNote ?? '') : '',
@@ -223,25 +271,15 @@ export class PrismaSummaries implements SummaryRepositoryPort {
         payload['disclaimer'] = write.disclaimer;
       }
       if (Object.keys(payload).length > 0) {
-        data.payload = payload as never;
+        data.payload = toJsonValue(payload);
       }
     }
     return data;
   }
 
-  private toTodayRecord(row: {
-    date: Date | null;
-    generatedAt: Date;
-    summary: string;
-    bullets: unknown;
-    actionLabel: string;
-    action: string;
-    confidenceNote: string;
-    briefingGenerated: boolean;
-    sourceVersion: number | null;
-  }): TodaySummaryRecord {
+  private toTodayRecord(row: AssistantSummaryHistory): TodaySummaryRecord {
     return {
-      date: formatDateOnly(row.date),
+      date: formatDateOnly(dateOnlyFromDbOrNull(row.date)),
       generatedAt: row.generatedAt.toISOString(),
       summary: row.summary,
       bullets: readBullets(row.bullets),
@@ -253,23 +291,12 @@ export class PrismaSummaries implements SummaryRepositoryPort {
     };
   }
 
-  private toReportRecord(row: {
-    rangeKey: string | null;
-    startDate: Date | null;
-    endDate: Date | null;
-    generatedAt: Date;
-    summary: string;
-    bullets: unknown;
-    actionLabel: string;
-    action: string;
-    confidenceNote: string;
-    payload: unknown;
-  }): ReportSummaryRecord {
+  private toReportRecord(row: AssistantSummaryHistory): ReportSummaryRecord {
     const payload = this.readReportPayload(row.payload);
     return {
       rangeKey: row.rangeKey,
-      startDate: formatDateOnly(row.startDate),
-      endDate: formatDateOnly(row.endDate),
+      startDate: formatDateOnly(dateOnlyFromDbOrNull(row.startDate)),
+      endDate: formatDateOnly(dateOnlyFromDbOrNull(row.endDate)),
       generatedAt: row.generatedAt.toISOString(),
       summary: row.summary,
       coverage: payload?.coverage ?? null,

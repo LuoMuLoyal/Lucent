@@ -58,17 +58,24 @@ describe('LegalService', () => {
     const sortedActive = rows
       .filter((r) => r.isActive)
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+    let currentWhere: { docType?: string } = {};
+    const collection = {
+      where: vi.fn((where: { docType?: string }) => {
+        currentWhere = where;
+        return collection;
+      }),
+      orderBy: vi.fn(),
+      first: vi.fn(() =>
+        Promise.resolve(
+          rows.find((r) => r.docType === currentWhere.docType) ?? null,
+        ),
+      ),
+      all: vi.fn(),
+    };
+    collection.orderBy.mockReturnValue(collection);
+    collection.all.mockResolvedValue(sortedActive);
     return {
-      legalDocument: {
-        findMany: vi.fn().mockResolvedValue(sortedActive),
-        findUnique: vi
-          .fn()
-          .mockImplementation(({ where }: { where: { docType: string } }) =>
-            Promise.resolve(
-              rows.find((r) => r.docType === where.docType) ?? null,
-            ),
-          ),
-      },
+      orm: { LegalDocument: collection },
     } as unknown as PrismaService;
   }
 

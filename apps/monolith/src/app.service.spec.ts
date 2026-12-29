@@ -13,7 +13,12 @@ import {
 } from './common/index.js';
 
 describe('AppService', () => {
-  let prisma: { $queryRaw: vi.Mock };
+  let prisma: {
+    db: {
+      raw: { sql: ReturnType<typeof vi.fn> };
+      query: ReturnType<typeof vi.fn>;
+    };
+  };
   let cache: {
     set: vi.Mock;
     get: vi.Mock;
@@ -55,8 +60,15 @@ describe('AppService', () => {
   }
 
   beforeEach(() => {
+    const chain = {
+      returnsRow: () => chain,
+      build: () => ({}),
+    };
     prisma = {
-      $queryRaw: vi.fn(),
+      db: {
+        raw: { sql: vi.fn(() => chain) },
+        query: vi.fn(),
+      },
     };
     cache = {
       set: vi.fn(),
@@ -77,11 +89,11 @@ describe('AppService', () => {
       env: 'test',
     });
     expect(result.details['database']).toBeUndefined();
-    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.db.query).not.toHaveBeenCalled();
   });
 
   it('returns an ok readiness probe when database and memory cache are available', async () => {
-    prisma.$queryRaw.mockResolvedValue([{}]);
+    prisma.db.query.mockResolvedValue([{}]);
     const service = (await buildModule()).get(AppService);
 
     const result = await service.getReadyHealth();
@@ -99,7 +111,7 @@ describe('AppService', () => {
   });
 
   it('reports deeper diagnostics for the deep probe', async () => {
-    prisma.$queryRaw.mockResolvedValue([{}]);
+    prisma.db.query.mockResolvedValue([{}]);
     const service = (await buildModule()).get(AppService);
 
     const result = await service.getDeepHealth();
@@ -117,7 +129,7 @@ describe('AppService', () => {
   });
 
   it('returns an error readiness probe when configured redis round-trip fails', async () => {
-    prisma.$queryRaw.mockResolvedValue([{}]);
+    prisma.db.query.mockResolvedValue([{}]);
     cache.set.mockRejectedValue(new Error('redis unavailable'));
     const service = (await buildModule('redis://127.0.0.1:6379/0')).get(
       AppService,

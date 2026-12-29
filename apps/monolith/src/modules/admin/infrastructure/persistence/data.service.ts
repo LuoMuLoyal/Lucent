@@ -5,8 +5,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { or, type Condition } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { Contract } from '../../../../../generated/prisma8/contract.d.js';
 import { now } from '../../../../common/index.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
@@ -19,24 +20,36 @@ import type { AdminResourceListQueryDto } from '../../application/ports/admin-da
 /** A Prisma result row — columns vary per resource, values are untyped. */
 type ResourceRow = Record<string, unknown>;
 
+type DynamicCondition = Condition<Contract>;
+
+type DynamicColumn = {
+  asc(): unknown;
+  desc(): unknown;
+  ilike(pattern: string): DynamicCondition;
+};
+
+type DynamicRow = Record<string, DynamicColumn>;
+
 /**
- * Structural view of a Prisma model delegate, narrowed to the operations the
- * generic data layer needs. Prisma's generated delegates have ~60 methods each
- * with model-specific argument types, so the service reaches them through a
- * single controlled cast rather than widening to `any`.
+ * Structural view of a Prisma 8 ORM collection, narrowed to the operations the
+ * generic data layer needs. The runtime collection delegate is reached through
+ * one controlled cast rather than widening to `any`.
  */
-interface ResourceDelegate {
-  findMany(args: {
-    where?: ResourceRow;
-    orderBy?: unknown;
-    skip?: number;
-    take?: number;
-  }): Promise<ResourceRow[]>;
-  count(args?: { where?: ResourceRow }): Promise<number>;
-  findFirst(args: { where: ResourceRow }): Promise<ResourceRow | null>;
-  create(args: { data: ResourceRow }): Promise<ResourceRow>;
-  update(args: { where: ResourceRow; data: ResourceRow }): Promise<ResourceRow>;
-  delete(args: { where: ResourceRow }): Promise<ResourceRow>;
+interface ResourceCollection {
+  where(
+    filter: ResourceRow | ((row: DynamicRow) => unknown),
+  ): ResourceCollection;
+  orderBy(selection: (row: DynamicRow) => unknown): ResourceCollection;
+  offset(count: number): ResourceCollection;
+  limit(count: number): ResourceCollection;
+  first(): Promise<ResourceRow | null>;
+  all(): Promise<ResourceRow[]>;
+  create(data: ResourceRow): Promise<ResourceRow>;
+  updateFirst(data: ResourceRow): Promise<ResourceRow | null>;
+  deleteAndCount(): Promise<number>;
+  aggregate(
+    spec: (agg: { count(): unknown }) => { n: unknown },
+  ): Promise<{ n: number }>;
 }
 
 export interface AdminResourcePage {
@@ -67,29 +80,37 @@ export class AdminDataService {
     resource: AdminResource,
     query: AdminResourceListQueryDto,
   ): Promise<AdminResourcePage> {
-    const delegate = this.delegateFor(resource);
-    const where = this.buildWhere(resource, query);
-    const orderBy = this.buildOrderBy(resource, query);
-    const [rows, total] = await Promise.all([
-      delegate.findMany({
-        where,
-        orderBy,
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-      }),
-      delegate.count({ where }),
+    const collection = this.collectionFor(resource);
+    const filtered = this.applyWhere(collection, resource, query);
+    const sortField = this.sortFieldFor(resource, query);
+    const ordered = filtered.orderBy((row) => {
+      const column = row[sortField];
+      if (column == null) {
+        throw new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: `Cannot sort resource '${resource.key}' by '${sortField}'`,
+        });
+      }
+      return query.order === 'asc' ? column.asc() : column.desc();
+    });
+    const [rows, counted] = await Promise.all([
+      ordered
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      filtered.aggregate((agg) => ({ n: agg.count() })),
     ]);
     return {
       items: rows.map((row) => this.sanitize(resource, row)),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
   }
 
   async getOne(resource: AdminResource, id: string): Promise<ResourceRow | null> {
-    const delegate = this.delegateFor(resource);
-    const row = await delegate.findFirst({ where: this.rowWhere(resource, id) });
+    const collection = this.collectionFor(resource);
+    const row = await this.applyRowWhere(collection, resource, id).first();
     return row === null ? null : this.sanitize(resource, row);
   }
 
@@ -100,8 +121,8 @@ export class AdminDataService {
   ): Promise<ResourceRow> {
     this.assertWritable(resource);
     const data = this.pickWritable(resource, input);
-    const delegate = this.delegateFor(resource);
-    const row = await this.runWrite(() => delegate.create({ data }));
+    const collection = this.collectionFor(resource);
+    const row = await this.runWrite(() => collection.create(data));
     await this.record(actorUserId, resource, 'admin.data.create', row);
     return this.sanitize(resource, row);
   }
@@ -114,18 +135,18 @@ export class AdminDataService {
   ): Promise<ResourceRow | null> {
     this.assertWritable(resource);
     const data = this.pickWritable(resource, input);
-    const delegate = this.delegateFor(resource);
-    const existing = await delegate.findFirst({
-      where: this.rowWhere(resource, id),
-    });
+    const collection = this.collectionFor(resource);
+    const existing = await this.applyRowWhere(
+      collection,
+      resource,
+      id,
+    ).first();
     if (existing === null) return null;
 
     const row = await this.runWrite(() =>
-      delegate.update({
-        where: { [resource.idField]: id },
-        data,
-      }),
+      collection.where({ [resource.idField]: id }).updateFirst(data),
     );
+    if (row === null) return null;
     await this.record(actorUserId, resource, 'admin.data.update', row);
     return this.sanitize(resource, row);
   }
@@ -136,36 +157,43 @@ export class AdminDataService {
     id: string,
   ): Promise<boolean> {
     this.assertWritable(resource);
-    const delegate = this.delegateFor(resource);
-    const existing = await delegate.findFirst({
-      where: this.rowWhere(resource, id),
-    });
+    const collection = this.collectionFor(resource);
+    const existing = await this.applyRowWhere(
+      collection,
+      resource,
+      id,
+    ).first();
     if (existing === null) return false;
 
-    // Soft-delete tables keep the row and stamp `deletedAt` (mirrors the
-    // `prisma.nonDeleted` extension the rest of the codebase reads through);
-    // every other table is removed outright.
-    await this.runWrite(() =>
-      resource.softDelete
-        ? delegate.update({
-            where: { [resource.idField]: id },
-            data: { deletedAt: now() },
-          })
-        : delegate.delete({ where: { [resource.idField]: id } }),
-    );
+    // Soft-delete tables keep the row and stamp `deletedAt`; every other table
+    // is removed outright.
+    const removed = await this.runWrite(async () => {
+      if (resource.softDelete) {
+        const updated = await collection
+          .where({ [resource.idField]: id })
+          .updateFirst({ deletedAt: now() });
+        return updated !== null;
+      }
+      const deleted = await collection
+        .where({ [resource.idField]: id })
+        .deleteAndCount();
+      return deleted > 0;
+    });
+    if (!removed) return false;
     await this.record(actorUserId, resource, 'admin.data.delete', {
       [resource.idField]: id,
     });
     return true;
   }
 
-  private delegateFor(resource: AdminResource): ResourceDelegate {
-    const delegates = this.prisma as unknown as Record<
+  private collectionFor(resource: AdminResource): ResourceCollection {
+    const orm = this.prisma.orm as unknown as Record<
       string,
-      ResourceDelegate | undefined
+      ResourceCollection | undefined
     >;
-    const delegate = delegates[resource.model];
-    if (delegate === undefined) {
+    const collectionName = `${resource.model.charAt(0).toUpperCase()}${resource.model.slice(1)}`;
+    const collection = orm[collectionName];
+    if (collection === undefined) {
       // Unreachable while the registry and Prisma schema agree; guards against
       // a registry entry that names a model Prisma no longer exposes.
       throw new BadRequestException({
@@ -173,37 +201,54 @@ export class AdminDataService {
         message: `Unknown resource model: ${resource.model}`,
       });
     }
-    return delegate;
+    return collection;
   }
 
-  private rowWhere(resource: AdminResource, id: string): ResourceRow {
-    const where: ResourceRow = { [resource.idField]: id };
-    if (resource.softDelete) where['deletedAt'] = null;
-    return where;
+  private applyRowWhere(
+    collection: ResourceCollection,
+    resource: AdminResource,
+    id: string,
+  ): ResourceCollection {
+    const filtered = collection.where({ [resource.idField]: id });
+    return resource.softDelete
+      ? filtered.where({ deletedAt: null })
+      : filtered;
   }
 
-  private buildWhere(
+  private applyWhere(
+    collection: ResourceCollection,
     resource: AdminResource,
     query: AdminResourceListQueryDto,
-  ): ResourceRow {
-    const where: ResourceRow = {};
-    if (resource.softDelete) where['deletedAt'] = null;
-    if (query.userId !== undefined && resource.filterFields.includes('userId')) {
-      where['userId'] = query.userId;
+  ): ResourceCollection {
+    let filtered = collection;
+    if (resource.softDelete) {
+      filtered = filtered.where({ deletedAt: null });
+    }
+    if (
+      query.userId !== undefined &&
+      resource.filterFields.includes('userId')
+    ) {
+      filtered = filtered.where({ userId: query.userId });
     }
     const search = query.q;
     if (search !== undefined && resource.searchFields.length > 0) {
-      where['OR'] = resource.searchFields.map((field) => ({
-        [field]: { contains: search, mode: 'insensitive' },
-      }));
+      const pattern = `%${search}%`;
+      filtered = filtered.where((row) =>
+        or(
+          ...resource.searchFields.flatMap((field) => {
+            const column = row[field];
+            return column == null ? [] : [column.ilike(pattern)];
+          }),
+        ),
+      );
     }
-    return where;
+    return filtered;
   }
 
-  private buildOrderBy(
+  private sortFieldFor(
     resource: AdminResource,
     query: AdminResourceListQueryDto,
-  ): ResourceRow {
+  ): string {
     const sortable = adminResourceSortFields(resource);
     const field = query.sort ?? resource.defaultSortField;
     if (!sortable.includes(field)) {
@@ -212,7 +257,7 @@ export class AdminDataService {
         message: `Cannot sort resource '${resource.key}' by '${field}'`,
       });
     }
-    return { [field]: query.order };
+    return field;
   }
 
   /** Drops sensitive columns from an outbound row. */
@@ -290,31 +335,45 @@ export class AdminDataService {
   }
 
   private translateWriteError(error: unknown): Error {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+    if (typeof error === 'object' && error !== null) {
+      const code = 'code' in error ? error.code : undefined;
+      const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+      if (code === '23505' || sqlState === '23505') {
         return new ConflictException({
           code: 'RESOURCE_CONFLICT',
           message: 'A row with these values already exists',
         });
       }
-      if (error.code === 'P2025') {
+      if (code === 'ORM.MUTATION_ROW_MISSING') {
         return new NotFoundException({
           code: 'RESOURCE_NOT_FOUND',
           message: 'Row not found',
         });
       }
-      if (error.code === 'P2003') {
+      if (code === '23503' || sqlState === '23503') {
         return new BadRequestException({
           code: 'VALIDATION_FAILED',
           message: 'Related row does not exist',
         });
       }
-    }
-    if (error instanceof Prisma.PrismaClientValidationError) {
-      return new BadRequestException({
-        code: 'VALIDATION_FAILED',
-        message: 'Invalid field value for this resource',
-      });
+      const validationCodes = new Set([
+        'ORM.ARGUMENT_INVALID',
+        'ORM.FIELD_REQUIRED',
+        'ORM.FIELD_UNKNOWN',
+        'ORM.FIELD_IMMUTABLE',
+        'ORM.COLUMN_UNKNOWN',
+        'ORM.MUTATION_DATA_MISSING',
+        'ORM.WHERE_MISSING',
+      ]);
+      if (
+        (typeof code === 'string' && validationCodes.has(code)) ||
+        (typeof sqlState === 'string' && sqlState.startsWith('22'))
+      ) {
+        return new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: 'Invalid field value for this resource',
+        });
+      }
     }
     return error instanceof Error
       ? error

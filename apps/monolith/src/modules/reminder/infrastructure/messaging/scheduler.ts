@@ -3,7 +3,10 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Cache } from 'cache-manager';
 import { I18nService } from 'nestjs-i18n';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDbOrNull,
+  PrismaService,
+} from '../../../../prisma/index.js';
 import { INotificationSender } from '../../../notifications/index.js';
 import { PushDeliveryService } from '../../../notifications/index.js';
 import { ReminderDueIngress } from '../../../tickets/index.js';
@@ -155,33 +158,37 @@ export class ReminderSchedulerService extends ReminderDispatcher {
     let cursor: string | undefined;
 
     for (;;) {
-      const rows = await this.prisma.userReminder.findMany({
-        where: { isActive: true, deletedAt: null },
-        take: REMINDER_QUERY_BATCH_SIZE,
-        ...(cursor !== undefined ? { cursor: { id: cursor }, skip: 1 } : {}),
-        select: {
-          id: true,
-          userId: true,
-          label: true,
-          scheduledHour: true,
-          scheduledMinute: true,
-          daysOfWeek: true,
-          startDate: true,
-          endDate: true,
-          user: {
-            select: {
-              profile: { select: { timezone: true, locale: true } },
-            },
-          },
-        },
-      });
+      const pageCursor = cursor;
+      const rows = await this.prisma.orm.UserReminder.where({
+        isActive: true,
+        deletedAt: null,
+      })
+        .orderBy((row) => row.id.asc())
+        .with((query) => pageCursor != null && query.cursor({ id: pageCursor }))
+        .include('user', (user) =>
+          user.include('profile', (profile) =>
+            profile.select('timezone', 'locale'),
+          ),
+        )
+        .limit(REMINDER_QUERY_BATCH_SIZE)
+        .all();
 
       for (const row of rows) {
-        const timezone = row.user.profile?.timezone ?? null;
-        const locale = row.user.profile?.locale ?? null;
+        const timezone = row.user?.profile?.timezone ?? null;
+        const locale = row.user?.profile?.locale ?? null;
         const local = this.getLocalTime(currentTime, timezone);
 
-        if (!this.isReminderDue(row, local)) {
+        if (
+          !this.isReminderDue(
+            {
+              ...row,
+              startDate: dateOnlyFromDbOrNull(row.startDate),
+              endDate: dateOnlyFromDbOrNull(row.endDate),
+              user: row.user,
+            },
+            local,
+          )
+        ) {
           continue;
         }
 
@@ -245,14 +252,13 @@ export class ReminderSchedulerService extends ReminderDispatcher {
     try {
       // a. 站内通知去重（快速路径）：同一事件已有 in_app 行则整体跳过
       //    （含 local/push 回退），避免重复打扰。
-      const already = await this.prisma.userReminderDelivery.findFirst({
-        where: {
-          reminderId: reminder.id,
-          scheduledFor,
-          channel: DELIVERY_CHANNEL_IN_APP,
-        },
-        select: { id: true },
-      });
+      const already = await this.prisma.orm.UserReminderDelivery.where({
+        reminderId: reminder.id,
+        scheduledFor,
+        channel: DELIVERY_CHANNEL_IN_APP,
+      })
+        .select('id')
+        .first();
 
       if (already != null) {
         return;
@@ -306,16 +312,13 @@ export class ReminderSchedulerService extends ReminderDispatcher {
       // c. 站内通知成功——写入 in_app 审计行（通知中心记录）。唯一约束
       //    (userId, reminderId, scheduledFor, channel) 保证重叠 tick 的
       //    重复 insert 被原子跳过（skipDuplicates），不会抛 P2002。
-      await this.prisma.userReminderDelivery.createMany({
-        data: {
-          userId: reminder.userId,
-          reminderId: reminder.id,
-          channel: DELIVERY_CHANNEL_IN_APP,
-          status: DELIVERY_STATUS_DELIVERED,
-          scheduledFor,
-          deliveredAt: now(),
-        },
-        skipDuplicates: true,
+      await this.writeDeliverySkipDuplicate({
+        userId: reminder.userId,
+        reminderId: reminder.id,
+        channel: DELIVERY_CHANNEL_IN_APP,
+        status: DELIVERY_STATUS_DELIVERED,
+        scheduledFor,
+        deliveredAt: now(),
       });
 
       this.logger.debug(
@@ -328,14 +331,13 @@ export class ReminderSchedulerService extends ReminderDispatcher {
 
       // d. 本地已送达（客户端幂等回写 local 行）→ 跳过 push，保证
       //    「一个事件最多一次打扰」。
-      const localDelivery = await this.prisma.userReminderDelivery.findFirst({
-        where: {
-          reminderId: reminder.id,
-          scheduledFor,
-          channel: DELIVERY_CHANNEL_LOCAL,
-        },
-        select: { id: true },
-      });
+      const localDelivery = await this.prisma.orm.UserReminderDelivery.where({
+        reminderId: reminder.id,
+        scheduledFor,
+        channel: DELIVERY_CHANNEL_LOCAL,
+      })
+        .select('id')
+        .first();
 
       if (localDelivery != null) {
         return;
@@ -361,28 +363,22 @@ export class ReminderSchedulerService extends ReminderDispatcher {
       );
 
       if (result.sent) {
-        await this.prisma.userReminderDelivery.createMany({
-          data: {
-            userId: reminder.userId,
-            reminderId: reminder.id,
-            channel: DELIVERY_CHANNEL_PUSH,
-            status: DELIVERY_STATUS_DELIVERED,
-            scheduledFor,
-            deliveredAt: now(),
-          },
-          skipDuplicates: true,
+        await this.writeDeliverySkipDuplicate({
+          userId: reminder.userId,
+          reminderId: reminder.id,
+          channel: DELIVERY_CHANNEL_PUSH,
+          status: DELIVERY_STATUS_DELIVERED,
+          scheduledFor,
+          deliveredAt: now(),
         });
       } else {
-        await this.prisma.userReminderDelivery.createMany({
-          data: {
-            userId: reminder.userId,
-            reminderId: reminder.id,
-            channel: DELIVERY_CHANNEL_PUSH,
-            status: DELIVERY_STATUS_FAILED,
-            scheduledFor,
-            errorMessage: result.errorMessage ?? null,
-          },
-          skipDuplicates: true,
+        await this.writeDeliverySkipDuplicate({
+          userId: reminder.userId,
+          reminderId: reminder.id,
+          channel: DELIVERY_CHANNEL_PUSH,
+          status: DELIVERY_STATUS_FAILED,
+          scheduledFor,
+          errorMessage: result.errorMessage ?? null,
         });
       }
     } catch (error) {
@@ -451,6 +447,21 @@ export class ReminderSchedulerService extends ReminderDispatcher {
   }
 
   // ─── Timezone helpers ────────────────────────────────────────────────
+
+  private async writeDeliverySkipDuplicate(data: {
+    userId: string;
+    reminderId: string;
+    channel: string;
+    status: string;
+    scheduledFor: Date;
+    deliveredAt?: Date;
+    errorMessage?: string | null;
+  }): Promise<void> {
+    await this.prisma.orm.UserReminderDelivery.createAndCount([data], {
+      onConflict: 'skip',
+      conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
+    });
+  }
 
   /**
    * Returns the local hour, minute, weekday (0=Sun..6=Sat), and

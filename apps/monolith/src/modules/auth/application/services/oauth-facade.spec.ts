@@ -6,7 +6,7 @@ import type { OAuthIdentitiesPort } from '../ports/oauth-services.js';
 import type { OAuthNotificationsPort } from '../ports/oauth-services.js';
 import type { OAuthProviderProfile } from '../../application/ports/oauth-provider.js';
 import { AuthOAuthFacadeService } from './oauth-facade.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 import {
   createDomainFailure,
   errAsync,

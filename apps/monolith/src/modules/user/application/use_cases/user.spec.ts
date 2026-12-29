@@ -12,7 +12,7 @@
  */
 import { Test } from '@nestjs/testing';
 import { okAsync } from '../../../../common/result/index.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 import { UserService } from './user.js';
 import { USER_REPOSITORY, type UserRepositoryPort } from '../ports/users.js';
 

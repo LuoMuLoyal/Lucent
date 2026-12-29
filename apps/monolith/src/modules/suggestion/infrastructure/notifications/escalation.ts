@@ -72,12 +72,12 @@ export class EscalationService {
       // 1. Atomically claim the notification slot.
       //    If another concurrent request already set notificationSentAt,
       //    this updateMany returns count=0 and we bail out — no duplicate.
-      const claimed = await this.prisma.userSuggestion.updateMany({
-        where: { id: suggestionId, notificationSentAt: null },
-        data: { notificationSentAt: now() },
-      });
+      const claimed = await this.prisma.orm.UserSuggestion.where({
+        id: suggestionId,
+        notificationSentAt: null,
+      }).updateAndCount({ notificationSentAt: now() });
 
-      if (claimed.count === 0) {
+      if (claimed === 0) {
         return false;
       }
 

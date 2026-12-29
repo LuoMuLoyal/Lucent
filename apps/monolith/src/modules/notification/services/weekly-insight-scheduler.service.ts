@@ -5,6 +5,7 @@ import {
   formatDateOnlyInTimezone,
 } from '../../../common/index.js';
 import { PrismaService } from '../../../prisma/index.js';
+import { UserStatus } from '../../../prisma/contract-types.js';
 import { INotificationSender } from '../../notifications/index.js';
 import { PushDeliveryService } from '../../notifications/index.js';
 import { IReportSummaryReader } from '../../summary/index.js';
@@ -27,13 +28,12 @@ export class WeeklyInsightSchedulerService {
   ) {}
 
   async runTick(at: Date = new Date()): Promise<void> {
-    const users = await this.prisma.user.findMany({
-      where: { status: 'active' },
-      select: {
-        id: true,
-        profile: { select: { timezone: true, locale: true } },
-      },
-    });
+    const users = await this.prisma.orm.User.where({
+      status: UserStatus.active,
+    })
+      .select('id')
+      .include('profile', (profile) => profile.select('timezone', 'locale'))
+      .all();
 
     for (const user of users) {
       try {

@@ -4,8 +4,8 @@ import {
   ProductEventLogName,
   ProductEventLogResult,
   ProductEventLogSurface,
-  type Prisma,
-} from '#generated/prisma/client.js';
+  UserDevicePlatform,
+} from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -40,7 +40,7 @@ function seedEvents(
   targetUser: TestUser,
   events: SeedEvent[],
 ): Promise<unknown> {
-  const data: Prisma.UserProductEventLogCreateManyInput[] = events.map(
+  const data = events.map(
     (event) => ({
       userId: targetUser.id,
       clientEventId: event.clientEventId,
@@ -50,11 +50,11 @@ function seedEvents(
       eventStatus: null,
       suggestionRuleCode: null,
       appVersion: '1.2.0',
-      platform: 'ios',
+      platform: UserDevicePlatform.ios,
       occurredAt: new Date(event.occurredAt),
     }),
   );
-  return ctx.prisma.userProductEventLog.createMany({ data });
+  return ctx.prisma.orm.UserProductEventLog.createAndCount(data);
 }
 
 async function adminTokenFor(
@@ -86,15 +86,11 @@ describe('Admin metrics API (e2e)', () => {
     await cleanupDatabase(ctx.prisma);
 
     opsAdmin = await createTestUser(ctx.prisma, uniqueEmail('metrics'), 'Ops');
-    await ctx.prisma.adminUser.create({
-      data: { userId: opsAdmin.id, role: AdminRole.ADMIN },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: opsAdmin.id, role: AdminRole.ADMIN });
     opsToken = await adminTokenFor(ctx, opsAdmin);
 
     editor = await createTestUser(ctx.prisma, uniqueEmail('editor'), 'Editor');
-    await ctx.prisma.adminUser.create({
-      data: { userId: editor.id, role: AdminRole.EDITOR },
-    });
+    await ctx.prisma.orm.AdminUser.create({ userId: editor.id, role: AdminRole.EDITOR });
     editorToken = await adminTokenFor(ctx, editor);
 
     outsider = await createTestUser(

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DoseLogStatus } from '#generated/prisma/client.js';
+import { DoseLogStatus } from '../../../../../prisma/contract-types.js';
 import type {
   DoseLogListResource,
   DoseLogResource,

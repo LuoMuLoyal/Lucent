@@ -1,0 +1,50 @@
+// Domain: Lab Reports & Results (biomarker values, reference ranges, timeline)
+// Owning module: labs
+
+model LabReport {
+  id         String      @id @onCreate(uuid())
+  userId     String      @map("user_id")
+  title      String
+  type       String?
+  lab        String?
+  occurredAt Date        @map("occurred_at")
+  note       String?
+  source     String?     @default("manual")
+  createdAt  DateTime    @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt  DateTime    @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  results    LabResult[]
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "lab_reports_user_id_occurred_at_idx")
+
+  @@index([userId, occurredAt], map: "lab_reports_user_id_occurred_at_idx")
+  @@map("lab_reports")
+}
+
+model LabResult {
+  id        String           @id @onCreate(uuid())
+  userId    String           @map("user_id")
+  reportId  String           @map("report_id")
+  name      String
+  value     Float?
+  text      String?
+  unit      String?
+  low       Float?
+  high      Float?
+  rangeText String?          @map("range_text")
+  flag      pg.enum(LabFlag) @default("unknown")
+  position  Int              @default(0)
+  createdAt DateTime         @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime         @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "lab_results_user_id_report_id_idx")
+  report    LabReport        @relation(fields: [reportId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@index([userId, reportId], map: "lab_results_user_id_report_id_idx")
+  @@index([userId, name], map: "lab_results_user_id_name_idx")
+  @@map("lab_results")
+}
+
+native_enum LabFlag {
+  low = "low"
+  normal = "normal"
+  high = "high"
+  unknown = "unknown"
+}

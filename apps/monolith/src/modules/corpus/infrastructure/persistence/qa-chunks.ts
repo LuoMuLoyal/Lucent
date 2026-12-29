@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { or, optionalFilters } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { MedicalQaChunk } from '../../../../prisma/contract-types.js';
 import {
   type QaChunkAdminListQuery,
   type QaChunkAdminPatch,
@@ -8,40 +9,26 @@ import {
   type QaChunkRepositoryPort,
 } from '../../application/ports/qa-chunks.js';
 
-/** Editorial fields of one QA corpus row that the admin surface may change. */
-type QaChunkRawRow = {
-  id: string;
-  qaId: string;
-  question: string;
-  answer: string;
-  safetyLabel: string;
-  updatedAt: Date;
-};
+const QA_CHUNK_ADMIN_SELECT = [
+  'id',
+  'qaId',
+  'question',
+  'answer',
+  'safetyLabel',
+  'updatedAt',
+] as const;
 
-/**
- * `qaId` is the corpus identity (`qa:<qaId>:0` in the retrieval index) and is
- * assigned by the import script, so it is neither listed as editable here nor
- * part of `QaChunkAdminPatch`; the generic `data:write` layer still allows a
- * super administrator to change it.
- */
-const QA_CHUNK_ADMIN_SELECT = {
-  id: true,
-  qaId: true,
-  question: true,
-  answer: true,
-  safetyLabel: true,
-  updatedAt: true,
-} satisfies Prisma.MedicalQaChunkSelect;
+const QA_CHUNK_ADMIN_BEFORE_SELECT = [
+  'id',
+  'qaId',
+  'question',
+  'answer',
+  'safetyLabel',
+] as const;
 
-const QA_CHUNK_ADMIN_BEFORE_SELECT = {
-  id: true,
-  qaId: true,
-  question: true,
-  answer: true,
-  safetyLabel: true,
-} satisfies Prisma.MedicalQaChunkSelect;
-
-function toAdminQaChunk(row: QaChunkRawRow): QaChunkAdminRow {
+function toAdminQaChunk(
+  row: Pick<MedicalQaChunk, (typeof QA_CHUNK_ADMIN_SELECT)[number]>,
+): QaChunkAdminRow {
   return { ...row, updatedAt: row.updatedAt.toISOString() };
 }
 
@@ -61,51 +48,54 @@ export class AssistantQaChunksRepository implements QaChunkRepositoryPort {
     items: QaChunkAdminRow[];
     total: number;
   }> {
-    const where: Prisma.MedicalQaChunkWhereInput = {};
-    if (query.safetyLabel !== undefined) {
-      where.safetyLabel = query.safetyLabel;
-    }
-    if (query.q !== undefined) {
-      where.OR = [
-        { qaId: { contains: query.q, mode: 'insensitive' } },
-        { question: { contains: query.q, mode: 'insensitive' } },
-        { answer: { contains: query.q, mode: 'insensitive' } },
-      ];
-    }
-    const [rows, total] = await Promise.all([
-      this.prisma.medicalQaChunk.findMany({
-        where,
-        select: QA_CHUNK_ADMIN_SELECT,
-        orderBy: [{ qaId: 'asc' }],
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-      }),
-      this.prisma.medicalQaChunk.count({ where }),
+    const { safetyLabel, q } = query;
+    const filtered = this.prisma.orm.MedicalQaChunk.with(
+      optionalFilters({ safetyLabel }),
+    ).with(
+      (chunks) =>
+        q !== undefined &&
+        chunks.where((chunk) =>
+          or(
+            chunk.qaId.ilike(`%${q}%`),
+            chunk.question.ilike(`%${q}%`),
+            chunk.answer.ilike(`%${q}%`),
+          ),
+        ),
+    );
+    const [rows, counted] = await Promise.all([
+      filtered
+        .select(...QA_CHUNK_ADMIN_SELECT)
+        .orderBy((chunk) => chunk.qaId.asc())
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      filtered.aggregate((agg) => ({ n: agg.count() })),
     ]);
     return {
       items: rows.map(toAdminQaChunk),
-      total,
+      total: counted.n,
     };
   }
 
   async findEditable(id: string) {
-    return this.prisma.medicalQaChunk.findUnique({
-      where: { id },
-      select: QA_CHUNK_ADMIN_BEFORE_SELECT,
-    });
+    return this.prisma.orm.MedicalQaChunk.where({ id })
+      .select(...QA_CHUNK_ADMIN_BEFORE_SELECT)
+      .first();
   }
 
   async update(
     id: string,
     patch: QaChunkAdminPatch,
   ): Promise<QaChunkAdminRow | null> {
-    const updated = await this.prisma.medicalQaChunk.update({
-      where: { id },
-      data: Object.fromEntries(
-        Object.entries(patch).filter(([, value]) => value !== undefined),
-      ),
-      select: QA_CHUNK_ADMIN_SELECT,
-    });
-    return toAdminQaChunk(updated);
+    const updated = await this.prisma.orm.MedicalQaChunk.where({ id })
+      .select(...QA_CHUNK_ADMIN_SELECT)
+      .updateFirst({
+        ...(patch.question !== undefined ? { question: patch.question } : {}),
+        ...(patch.answer !== undefined ? { answer: patch.answer } : {}),
+        ...(patch.safetyLabel !== undefined
+          ? { safetyLabel: patch.safetyLabel }
+          : {}),
+      });
+    return updated == null ? null : toAdminQaChunk(updated);
   }
 }

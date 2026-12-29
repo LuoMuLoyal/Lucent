@@ -20,13 +20,13 @@ describe('RemindersOwnership', () => {
   let service: RemindersOwnership;
   let repository: {
     findCurrentMedicine: vi.Mock;
-    findReminderById: vi.Mock;
+    findOwnedReminder: vi.Mock;
   };
 
   beforeEach(async () => {
     repository = {
       findCurrentMedicine: vi.fn(),
-      findReminderById: vi.fn(),
+      findOwnedReminder: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -129,22 +129,18 @@ describe('RemindersOwnership', () => {
         startDate: null,
         endDate: null,
       };
-      repository.findReminderById.mockResolvedValue(existing);
+      repository.findOwnedReminder.mockResolvedValue(existing);
 
       const result = await collectResult(
         service.ensureOwnedByUser('user-1', 'reminder-1'),
       );
 
       expect(result).toMatchObject({ ok: true, value: existing });
-      expect(repository.findReminderById).toHaveBeenCalledWith('reminder-1', {
-        userId: true,
-        startDate: true,
-        endDate: true,
-      });
+      expect(repository.findOwnedReminder).toHaveBeenCalledWith('reminder-1');
     });
 
     it('maps a missing reminder to RESOURCE_NOT_FOUND', async () => {
-      repository.findReminderById.mockResolvedValue(null);
+      repository.findOwnedReminder.mockResolvedValue(null);
 
       const result = await collectResult(
         service.ensureOwnedByUser('user-1', 'missing-reminder'),
@@ -157,7 +153,7 @@ describe('RemindersOwnership', () => {
     });
 
     it('maps a foreign reminder to FORBIDDEN', async () => {
-      repository.findReminderById.mockResolvedValue({
+      repository.findOwnedReminder.mockResolvedValue({
         userId: 'other-user',
         startDate: null,
         endDate: null,
@@ -174,7 +170,7 @@ describe('RemindersOwnership', () => {
     });
 
     it('rethrows unknown database errors', async () => {
-      repository.findReminderById.mockRejectedValue(
+      repository.findOwnedReminder.mockRejectedValue(
         new Error('connection lost'),
       );
 

@@ -4,9 +4,8 @@
  * 读写的仍是 `userRecord` 行：记录本体归 `record`，分析状态与 payload 由本模块落库。
  */
 import { Injectable } from '@nestjs/common';
-import { RecordKind } from '#generated/prisma/client.js';
-import { nonDeleted, toInputJsonValue } from '../../../../common/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
+import { RecordKind } from '../../../../prisma/contract-types.js';
 import {
   markMealAnalysisQueued,
   parseMealRecordPayload,
@@ -46,28 +45,32 @@ export class PrismaMealAnalyses extends MealAnalyses {
     sourceRevision: number,
     analysis: MealAnalysisPayload,
   ): Promise<boolean> {
-    const { count } = await this.prisma.userRecord.updateMany({
-      where: {
-        id: recordId,
-        ...nonDeleted,
-        mealSourceRevision: sourceRevision,
-      },
-      data: {
-        payload: toInputJsonValue({ mealAnalysis: analysis }),
-        ...toMealAnalysisColumns(analysis),
-      },
+    const updated = await this.prisma.orm.UserRecord.where({
+      id: recordId,
+      deletedAt: null,
+      mealSourceRevision: sourceRevision,
+    }).updateAndCount({
+      payload: toJsonValue({ mealAnalysis: analysis }),
+      ...toMealAnalysisColumns(analysis),
     });
-    return count > 0;
+    return updated > 0;
   }
 
   async findCandidate(recordId: string): Promise<MealAnalysisCandidate | null> {
-    const row = await this.prisma.userRecord.findFirst({
-      where: { id: recordId, kind: RecordKind.meal, ...nonDeleted },
-      include: {
-        attachments: { orderBy: { createdAt: 'asc' } },
-        user: { select: { profile: { select: { locale: true } } } },
-      },
-    });
+    const row = await this.prisma.orm.UserRecord.where({
+      id: recordId,
+      kind: RecordKind.meal,
+      deletedAt: null,
+    })
+      .include('attachments', (attachments) =>
+        attachments
+          .select('objectKey')
+          .orderBy((attachment) => attachment.createdAt.asc()),
+      )
+      .include('user', (user) =>
+        user.include('profile', (profile) => profile.select('locale')),
+      )
+      .first();
     if (row == null) {
       return null;
     }
@@ -80,7 +83,7 @@ export class PrismaMealAnalyses extends MealAnalyses {
         (attachment) => attachment.objectKey,
       ),
       sourceRevision: row.mealSourceRevision,
-      locale: row.user.profile?.locale ?? null,
+      locale: row.user?.profile?.locale ?? null,
       analysis,
     };
   }
@@ -89,16 +92,15 @@ export class PrismaMealAnalyses extends MealAnalyses {
     staleBefore: Date,
     batchSize: number,
   ): Promise<StaleMealAnalysisCandidate[]> {
-    const rows = await this.prisma.userRecord.findMany({
-      where: {
-        kind: RecordKind.meal,
-        ...nonDeleted,
-        mealAnalysisStatus: 'analyzing',
-        updatedAt: { lt: staleBefore },
-      },
-      select: { id: true, userId: true, payload: true },
-      take: batchSize,
-    });
+    const rows = await this.prisma.orm.UserRecord.where({
+      kind: RecordKind.meal,
+      deletedAt: null,
+      mealAnalysisStatus: 'analyzing',
+    })
+      .where((record) => record.updatedAt.lt(staleBefore))
+      .select('id', 'userId', 'payload')
+      .limit(batchSize)
+      .all();
 
     return rows.map((row) => {
       const analysis = parseMealRecordPayload(row.payload).mealAnalysis ?? null;
@@ -132,12 +134,9 @@ export class PrismaMealAnalyses extends MealAnalyses {
       return null;
     }
 
-    await this.prisma.userRecord.update({
-      where: { id: recordId },
-      data: {
-        payload: toInputJsonValue(queued),
-        ...toMealAnalysisColumns(analysis),
-      },
+    await this.prisma.orm.UserRecord.where({ id: recordId }).updateFirst({
+      payload: toJsonValue(queued),
+      ...toMealAnalysisColumns(analysis),
     });
 
     return {

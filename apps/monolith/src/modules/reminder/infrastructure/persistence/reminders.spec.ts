@@ -1,5 +1,4 @@
 import type { DeepMocked } from '../../../../common/types/deep-mocked.js';
-import { Prisma } from '#generated/prisma/client.js';
 import type {
   DomainFailure,
   ResultAsync,
@@ -8,14 +7,6 @@ import type {
 import { PrismaReminders } from './reminders.js';
 import { PrismaTransactionRunner } from '../../../../common/index.js';
 import type { PrismaService } from '../../../../prisma/index.js';
-
-function prismaError(code: string): Prisma.PrismaClientKnownRequestError {
-  const error = Object.create(
-    Prisma.PrismaClientKnownRequestError.prototype,
-  ) as Prisma.PrismaClientKnownRequestError;
-  error.code = code;
-  return error;
-}
 
 async function collectResult<T>(
   result: ResultAsync<T, DomainFailure>,
@@ -26,35 +17,68 @@ async function collectResult<T>(
   );
 }
 
+function buildCollection() {
+  const collection = {
+    where: vi.fn(),
+    orderBy: vi.fn(),
+    select: vi.fn(),
+    limit: vi.fn(),
+    first: vi.fn(),
+    all: vi.fn(),
+    create: vi.fn(),
+    updateFirst: vi.fn(),
+    updateAndCount: vi.fn(),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  return collection;
+}
+
+function reminderRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'rem-1',
+    userId: 'user-1',
+    currentMedicineId: null,
+    label: 'Morning',
+    scheduledHour: 8,
+    scheduledMinute: 0,
+    daysOfWeek: null,
+    startDate: null,
+    endDate: null,
+    isActive: true,
+    note: null,
+    deletedAt: null,
+    createdAt: new Date('2026-06-08T12:00:00.000Z'),
+    updatedAt: new Date('2026-06-08T12:00:00.000Z'),
+    ...overrides,
+  };
+}
+
 describe('PrismaReminders', () => {
   let repository: PrismaReminders;
+  let reminders: ReturnType<typeof buildCollection>;
+  let deliveries: ReturnType<typeof buildCollection>;
+  let medicines: ReturnType<typeof buildCollection>;
+  let drugs: ReturnType<typeof buildCollection>;
   let prisma: DeepMocked<PrismaService>;
 
   beforeEach(() => {
+    reminders = buildCollection();
+    deliveries = buildCollection();
+    medicines = buildCollection();
+    drugs = buildCollection();
     prisma = {
-      userReminder: {
-        findMany: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        findFirst: vi.fn(),
+      orm: {
+        UserReminder: reminders,
+        UserReminderDelivery: deliveries,
+        UserCurrentMedicine: medicines,
+        DrugbankDrug: drugs,
       },
-      nonDeleted: {
-        userReminder: {
-          findFirst: vi.fn(),
-        },
+      db: {
+        transaction: vi.fn(),
       },
-      userReminderDelivery: {
-        findMany: vi.fn(),
-      },
-      userCurrentMedicine: {
-        findFirst: vi.fn(),
-        findMany: vi.fn(),
-      },
-      // Read for the half-life join on `listCurrentMedicines`.
-      drugbankDrug: {
-        findMany: vi.fn(),
-      },
-      $transaction: vi.fn(),
     } as unknown as DeepMocked<PrismaService>;
 
     repository = new PrismaReminders(
@@ -65,46 +89,44 @@ describe('PrismaReminders', () => {
 
   describe('listActiveFacts (reader port)', () => {
     it('selects the reminder id, which consumers use as the slot key', async () => {
-      // Regression guard: `suggestion` keys medication slots by
-      // `reminder.id`. Dropping it from the select makes the facts unusable
-      // there, and the failure surfaces only at the consumer, not here.
-      prisma.userReminder.findMany.mockResolvedValue([] as never);
+      reminders.all.mockResolvedValue([]);
 
       await repository.listActiveFacts('user-1');
 
-      expect(prisma.userReminder.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          select: expect.objectContaining({ id: true }),
-        }),
+      expect(reminders.select).toHaveBeenCalledWith(
+        'id',
+        'currentMedicineId',
+        'scheduledHour',
+        'scheduledMinute',
+        'daysOfWeek',
+        'startDate',
+        'endDate',
+        'createdAt',
       );
     });
   });
 
   describe('listCurrentMedicines (reader port)', () => {
     it('reads only current medicines, oldest-first, capped', async () => {
-      prisma.userCurrentMedicine.findMany.mockResolvedValue([] as never);
+      medicines.all.mockResolvedValue([]);
 
       await repository.listCurrentMedicines('user-1');
 
-      expect(prisma.userCurrentMedicine.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1', isCurrent: true },
-        // `source`/`sourceRefId` are selected because the half-life join needs
-        // them: only a `drugbank` row's `sourceRefId` is a DrugBank ID.
-        select: {
-          id: true,
-          displayName: true,
-          source: true,
-          sourceRefId: true,
-        },
-        orderBy: [{ createdAt: 'asc' }],
-        take: 500,
+      expect(medicines.where).toHaveBeenCalledWith({
+        userId: 'user-1',
+        isCurrent: true,
       });
+      expect(medicines.select).toHaveBeenCalledWith(
+        'id',
+        'displayName',
+        'source',
+        'sourceRefId',
+      );
+      expect(medicines.limit).toHaveBeenCalledWith(500);
     });
 
     it('resolves half_life for drugbank entries only', async () => {
-      // `sourceRefId` is only a DrugBank ID when `source = 'drugbank'`; a `cn`
-      // product id that happens to collide must not inherit its half-life.
-      prisma.userCurrentMedicine.findMany.mockResolvedValue([
+      medicines.all.mockResolvedValue([
         {
           id: 'med-1',
           displayName: 'Aspirin',
@@ -123,10 +145,10 @@ describe('PrismaReminders', () => {
           source: 'manual',
           sourceRefId: null,
         },
-      ] as never);
-      prisma.drugbankDrug.findMany.mockResolvedValue([
+      ]);
+      drugs.all.mockResolvedValue([
         { drugbankId: 'DB00945', halfLife: '3 hours' },
-      ] as never);
+      ]);
 
       const result = await repository.listCurrentMedicines('user-1');
 
@@ -138,92 +160,115 @@ describe('PrismaReminders', () => {
     });
 
     it('skips the knowledge query when nothing is drugbank-sourced', async () => {
-      prisma.userCurrentMedicine.findMany.mockResolvedValue([
+      medicines.all.mockResolvedValue([
         {
           id: 'med-1',
           displayName: 'Manual',
           source: 'manual',
           sourceRefId: null,
         },
-      ] as never);
+      ]);
 
       const result = await repository.listCurrentMedicines('user-1');
 
-      expect(prisma.drugbankDrug.findMany).not.toHaveBeenCalled();
+      expect(drugs.where).not.toHaveBeenCalled();
       expect(result).toEqual([
         { id: 'med-1', displayName: 'Manual', halfLife: null },
       ]);
     });
 
     it('reports null when the catalogued drug records no half-life', async () => {
-      prisma.userCurrentMedicine.findMany.mockResolvedValue([
+      medicines.all.mockResolvedValue([
         {
           id: 'med-1',
           displayName: 'Aspirin',
           source: 'drugbank',
           sourceRefId: 'DB00945',
         },
-      ] as never);
-      prisma.drugbankDrug.findMany.mockResolvedValue([
-        { drugbankId: 'DB00945', halfLife: null },
-      ] as never);
+      ]);
+      drugs.all.mockResolvedValue([{ drugbankId: 'DB00945', halfLife: null }]);
 
       const result = await repository.listCurrentMedicines('user-1');
 
       expect(result[0]?.halfLife).toBeNull();
     });
   });
-  describe('findManyReminders', () => {
-    it('queries with where clause', async () => {
-      prisma.userReminder.findMany.mockResolvedValue([] as never);
 
-      await repository.findManyReminders({ userId: 'user-1' } as never);
+  describe('listReminders', () => {
+    it('queries live rows for the user', async () => {
+      reminders.all.mockResolvedValue([]);
 
-      expect(prisma.userReminder.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1' },
+      await repository.listReminders('user-1', false);
+
+      expect(reminders.where).toHaveBeenCalledWith({
+        userId: 'user-1',
+        deletedAt: null,
       });
     });
 
-    it('includes orderBy when provided', async () => {
-      prisma.userReminder.findMany.mockResolvedValue([] as never);
+    it('adds isActive when requested', async () => {
+      reminders.all.mockResolvedValue([]);
 
-      const orderBy = [{ scheduledHour: 'asc' as const }];
-      await repository.findManyReminders(
-        { userId: 'user-1' } as never,
-        orderBy,
-      );
+      await repository.listReminders('user-1', true);
 
-      expect(prisma.userReminder.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1' },
-        orderBy,
+      expect(reminders.where).toHaveBeenCalledWith({
+        userId: 'user-1',
+        deletedAt: null,
+        isActive: true,
       });
     });
   });
 
   describe('createReminder', () => {
     it('creates with provided data', async () => {
-      const data = { userId: 'user-1', label: 'Morning', scheduledHour: 8 };
-      prisma.userReminder.create.mockResolvedValue({
-        id: 'rem-1',
-        ...data,
-      } as never);
+      reminders.create.mockResolvedValue(reminderRow());
 
       const result = await collectResult(
-        repository.createReminder(data as never),
+        repository.createReminder({
+          userId: 'user-1',
+          currentMedicineId: null,
+          label: 'Morning',
+          scheduledHour: 8,
+          scheduledMinute: 0,
+          daysOfWeek: null,
+          startDate: null,
+          endDate: null,
+          isActive: true,
+          note: null,
+        }),
       );
 
       expect(result).toMatchObject({
         ok: true,
         value: { id: 'rem-1', label: 'Morning' },
       });
-      expect(prisma.userReminder.create).toHaveBeenCalledWith({ data });
+      expect(reminders.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          label: 'Morning',
+          scheduledHour: 8,
+        }),
+      );
     });
 
     it('maps a unique constraint violation to RESOURCE_CONFLICT', async () => {
-      prisma.userReminder.create.mockRejectedValue(prismaError('P2002'));
+      reminders.create.mockRejectedValue(
+        Object.assign(new Error('unique'), { sqlState: '23505' }),
+      );
 
       const result = await collectResult(
-        repository.createReminder({ userId: 'user-1' } as never),
+        repository.createReminder({
+          userId: 'user-1',
+          currentMedicineId: null,
+          label: null,
+          scheduledHour: 8,
+          scheduledMinute: 0,
+          daysOfWeek: null,
+          startDate: null,
+          endDate: null,
+          isActive: true,
+          note: null,
+        }),
       );
 
       expect(result).toMatchObject({
@@ -233,44 +278,48 @@ describe('PrismaReminders', () => {
     });
 
     it('rethrows unknown database errors', async () => {
-      prisma.userReminder.create.mockRejectedValue(
-        new Error('connection lost'),
-      );
+      reminders.create.mockRejectedValue(new Error('connection lost'));
 
       await expect(
-        repository.createReminder({ userId: 'user-1' } as never),
+        repository.createReminder({
+          userId: 'user-1',
+          currentMedicineId: null,
+          label: null,
+          scheduledHour: 8,
+          scheduledMinute: 0,
+          daysOfWeek: null,
+          startDate: null,
+          endDate: null,
+          isActive: true,
+          note: null,
+        }),
       ).rejects.toThrow('connection lost');
     });
   });
 
   describe('updateReminder', () => {
-    it('updates with where and data', async () => {
-      const where = { id: 'rem-1' };
-      const data = { label: 'Updated' };
-      prisma.userReminder.update.mockResolvedValue({
-        id: 'rem-1',
-        label: 'Updated',
-      } as never);
+    it('updates with id and data', async () => {
+      reminders.updateFirst.mockResolvedValue(
+        reminderRow({ label: 'Updated' }),
+      );
 
       const result = await collectResult(
-        repository.updateReminder(where as never, data as never),
+        repository.updateReminder('rem-1', { label: 'Updated' }),
       );
 
       expect(result).toMatchObject({
         ok: true,
         value: { id: 'rem-1', label: 'Updated' },
       });
-      expect(prisma.userReminder.update).toHaveBeenCalledWith({
-        where,
-        data,
-      });
+      expect(reminders.where).toHaveBeenCalledWith({ id: 'rem-1' });
+      expect(reminders.updateFirst).toHaveBeenCalledWith({ label: 'Updated' });
     });
 
     it('maps a missing record to RESOURCE_NOT_FOUND', async () => {
-      prisma.userReminder.update.mockRejectedValue(prismaError('P2025'));
+      reminders.updateFirst.mockResolvedValue(null);
 
       const result = await collectResult(
-        repository.updateReminder({ id: 'missing' } as never, {} as never),
+        repository.updateReminder('missing', { label: 'x' }),
       );
 
       expect(result).toMatchObject({
@@ -280,92 +329,81 @@ describe('PrismaReminders', () => {
     });
 
     it('rethrows unknown database errors', async () => {
-      prisma.userReminder.update.mockRejectedValue(
-        new Error('connection lost'),
-      );
+      reminders.updateFirst.mockRejectedValue(new Error('connection lost'));
 
       await expect(
-        repository.updateReminder({ id: 'rem-1' } as never, {} as never),
+        repository.updateReminder('rem-1', { label: 'x' }),
       ).rejects.toThrow('connection lost');
     });
   });
 
-  describe('findManyDeliveries', () => {
-    it('queries with where clause', async () => {
-      prisma.userReminderDelivery.findMany.mockResolvedValue([] as never);
+  describe('listDeliveries', () => {
+    it('queries with user filter', async () => {
+      deliveries.all.mockResolvedValue([]);
 
-      await repository.findManyDeliveries({ reminderId: 'rem-1' } as never);
+      await repository.listDeliveries({ userId: 'user-1' }, 20);
 
-      expect(prisma.userReminderDelivery.findMany).toHaveBeenCalledWith({
-        where: { reminderId: 'rem-1' },
-      });
+      expect(deliveries.where).toHaveBeenCalledWith({ userId: 'user-1' });
     });
 
-    it('includes orderBy and take when provided', async () => {
-      prisma.userReminderDelivery.findMany.mockResolvedValue([] as never);
+    it('applies the date window and limit', async () => {
+      deliveries.all.mockResolvedValue([]);
 
-      await repository.findManyDeliveries(
-        { reminderId: 'rem-1' } as never,
-        [{ deliveredAt: 'desc' as const }],
+      await repository.listDeliveries(
+        {
+          userId: 'user-1',
+          scheduledFrom: new Date('2026-06-10T00:00:00.000Z'),
+          scheduledTo: new Date('2026-06-11T00:00:00.000Z'),
+        },
         10,
       );
 
-      expect(prisma.userReminderDelivery.findMany).toHaveBeenCalledWith({
-        where: { reminderId: 'rem-1' },
-        orderBy: [{ deliveredAt: 'desc' }],
-        take: 10,
-      });
+      expect(deliveries.where).toHaveBeenCalledWith({ userId: 'user-1' });
+      expect(deliveries.limit).toHaveBeenCalledWith(10);
     });
   });
 
-  describe('findReminderById', () => {
-    it('queries with id and nonDeleted filter', async () => {
-      prisma.nonDeleted.userReminder.findFirst.mockResolvedValue(null);
+  describe('findOwnedReminder', () => {
+    it('queries with id and deletedAt filter', async () => {
+      reminders.first.mockResolvedValue(null);
 
-      await repository.findReminderById('rem-1', { id: true } as never);
+      await repository.findOwnedReminder('rem-1');
 
-      expect(prisma.nonDeleted.userReminder.findFirst).toHaveBeenCalledWith({
-        where: { id: 'rem-1' },
-        select: { id: true },
+      expect(reminders.where).toHaveBeenCalledWith({
+        id: 'rem-1',
+        deletedAt: null,
       });
+      expect(reminders.select).toHaveBeenCalledWith(
+        'userId',
+        'startDate',
+        'endDate',
+      );
     });
   });
 
   describe('findCurrentMedicine', () => {
     it('queries by id, userId, and isCurrent', async () => {
-      prisma.userCurrentMedicine.findFirst.mockResolvedValue({
+      medicines.first.mockResolvedValue({
         id: 'med-1',
         userId: 'user-1',
-      } as never);
+      });
 
       const result = await repository.findCurrentMedicine('med-1', 'user-1');
 
       expect(result).toMatchObject({ id: 'med-1', userId: 'user-1' });
-      expect(prisma.userCurrentMedicine.findFirst).toHaveBeenCalledWith({
-        where: { id: 'med-1', userId: 'user-1', isCurrent: true },
-        select: { id: true, userId: true },
+      expect(medicines.where).toHaveBeenCalledWith({
+        id: 'med-1',
+        userId: 'user-1',
+        isCurrent: true,
       });
+      expect(medicines.select).toHaveBeenCalledWith('id', 'userId');
     });
 
     it('returns null when not found', async () => {
-      prisma.userCurrentMedicine.findFirst.mockResolvedValue(null);
+      medicines.first.mockResolvedValue(null);
       expect(
         await repository.findCurrentMedicine('missing', 'user-1'),
       ).toBeNull();
-    });
-  });
-
-  describe('transaction', () => {
-    it('delegates to prisma.$transaction', async () => {
-      const txFn = vi.fn().mockResolvedValue('result');
-      prisma.$transaction.mockImplementation(
-        (_fn: never) => txFn() as Promise<string>,
-      );
-
-      const result = await repository.transaction(txFn as never);
-
-      expect(result).toBe('result');
-      expect(prisma.$transaction).toHaveBeenCalled();
     });
   });
 });

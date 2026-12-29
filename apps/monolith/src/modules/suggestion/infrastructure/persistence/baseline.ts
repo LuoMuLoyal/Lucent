@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+} from '../../../../prisma/index.js';
 import { parseDateOnly } from '../../../../common/index.js';
+import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
 import {
   BaselineDimension,
   BASELINE_MIN_DAYS,
@@ -40,11 +44,10 @@ export class BaselineService implements BaselinePort {
     userId: string,
     dimension: BaselineDimension,
   ): Promise<BaselineRecord | null> {
-    const record = await this.prisma.userSuggestionBaseline.findUnique({
-      where: {
-        userId_dimension: { userId, dimension },
-      },
-    });
+    const record = await this.prisma.orm.UserSuggestionBaseline.where({
+      userId,
+      dimension,
+    }).first();
 
     if (record == null) return null;
 
@@ -64,14 +67,18 @@ export class BaselineService implements BaselinePort {
   async getBaselineStatus(
     userId: string,
   ): Promise<Map<BaselineDimension, boolean>> {
-    const records = await this.prisma.userSuggestionBaseline.findMany({
-      where: { userId },
-    });
+    const records = await this.prisma.orm.UserSuggestionBaseline.where({
+      userId,
+    }).all();
+
+    const established = new Map<string, boolean>();
+    for (const record of records) {
+      established.set(record.dimension, record.establishedAt != null);
+    }
 
     const status = new Map<BaselineDimension, boolean>();
     for (const dim of Object.values(BaselineDimension)) {
-      const record = records.find((r) => r.dimension === (dim as string));
-      status.set(dim, record?.establishedAt != null);
+      status.set(dim, established.get(dim) ?? false);
     }
     return status;
   }
@@ -91,16 +98,21 @@ export class BaselineService implements BaselinePort {
     const day = this.parseObservationDate(date);
     if (day == null) return;
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.userSuggestionBaselineObservation.createMany({
-        data: {
-          userId,
-          dimension,
-          localDate: day,
-          value,
+    await this.prisma.db.transaction(async (tx) => {
+      await tx.orm.public.UserSuggestionBaselineObservation.createAndCount(
+        [
+          {
+            userId,
+            dimension,
+            localDate: dateOnlyToDb(day),
+            value,
+          },
+        ],
+        {
+          onConflict: 'skip',
+          conflictOn: ['userId', 'dimension', 'localDate'],
         },
-        skipDuplicates: true,
-      });
+      );
 
       // Count consecutive days of covered observations from the observation
       // table. This runs in the same transaction as the idempotent write so a
@@ -115,8 +127,8 @@ export class BaselineService implements BaselinePort {
 
       // The no-op update makes concurrent callers converge on one row without
       // allowing an older recompute to replace a newer aggregate.
-      await tx.userSuggestionBaseline.upsert({
-        where: { userId_dimension: { userId, dimension } },
+      await tx.orm.public.UserSuggestionBaseline.upsert({
+        conflictOn: ['userId', 'dimension'],
         create: {
           userId,
           dimension,
@@ -124,23 +136,22 @@ export class BaselineService implements BaselinePort {
           baselineValue: isEstablished ? value : null,
           establishedAt: isEstablished ? day : null,
         },
-        update: { daysCollected: { increment: 0 } },
+        update: {},
       });
 
-      await tx.userSuggestionBaseline.updateMany({
-        where: {
-          userId,
-          dimension,
-          daysCollected: { lt: consecutiveDays },
-        },
-        data: { daysCollected: consecutiveDays },
-      });
+      await tx.orm.public.UserSuggestionBaseline.where({
+        userId,
+        dimension,
+      })
+        .where((row) => row.daysCollected.lt(consecutiveDays))
+        .updateAndCount({ daysCollected: consecutiveDays });
 
       if (isEstablished) {
-        await tx.userSuggestionBaseline.updateMany({
-          where: { userId, dimension, establishedAt: null },
-          data: { baselineValue: value, establishedAt: day },
-        });
+        await tx.orm.public.UserSuggestionBaseline.where({
+          userId,
+          dimension,
+          establishedAt: null,
+        }).updateAndCount({ baselineValue: value, establishedAt: day });
       }
     });
   }
@@ -182,23 +193,25 @@ export class BaselineService implements BaselinePort {
     userId: string,
     dimension: BaselineDimension,
     endDate: Date,
-    client: Prisma.TransactionClient,
+    client: LucentTransaction,
   ): Promise<number> {
     const lookbackStart = new Date(endDate);
     lookbackStart.setUTCDate(lookbackStart.getUTCDate() - 30); // look back up to 30 days
 
     const observations =
-      await client.userSuggestionBaselineObservation.findMany({
-        where: {
-          userId,
-          dimension,
-          localDate: { gte: lookbackStart, lte: endDate },
-        },
-        select: { localDate: true },
-      });
+      await client.orm.public.UserSuggestionBaselineObservation.where({
+        userId,
+        dimension,
+      })
+        .where((row) => row.localDate.gte(dateOnlyToDb(lookbackStart)))
+        .where((row) => row.localDate.lte(dateOnlyToDb(endDate)))
+        .select('localDate')
+        .all();
 
     const uniqueDates = new Set(
-      observations.map((record) => record.localDate.toISOString().slice(0, 10)),
+      observations.map((record) =>
+        dateOnlyFromDb(record.localDate).toISOString().slice(0, 10),
+      ),
     );
 
     // Count consecutive days from endDate backwards

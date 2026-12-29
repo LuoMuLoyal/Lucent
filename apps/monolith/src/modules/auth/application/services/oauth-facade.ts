@@ -6,7 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 
-import { User } from '#generated/prisma/client.js';
+import type { User } from '../../../../prisma/contract-types.js';
 import { UserService } from '../../../user/index.js';
 import {
   fromPromise,

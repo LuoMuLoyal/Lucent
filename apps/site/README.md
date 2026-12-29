@@ -86,6 +86,26 @@ added inside the app against the Lucent API, so there is no public catalog to
 list and no build step: the page links to `/docs/build-an-extension/` and
 `/docs/extension-reference/`, which carry the actual contract.
 
+## Landing reveal
+
+`/` sets `swarm` on `IdeShell`; no other route does. On the client, and only
+when `prefers-reduced-motion` is not set, `src/lib/client/swarmCursors.ts`
+mounts a pointer-events-none, `aria-hidden` layer over the editor's scroll
+content. As each section enters view, fake collaborators type the heading
+character by character, drag ruler guides, draw a selection frame with live
+dimensions, and trace a pen underline and callout. A section's boxed block and
+remaining copy stay hidden until the frame drag finishes, so nothing shows up
+before its cursor has finished drawing it. Sections not reached yet keep their
+layout space but stay transparent until their build begins. After a build
+finishes, a small swarm orbits the mouse pointer for a few seconds when it
+rests over the editor.
+
+The layer is anchored to scroll content, so shapes move with their sections.
+It is progressive enhancement only: the markup hides nothing before the module
+runs, every reveal uses Web Animations with a natural final state, cleanup
+cancels motion and restores wrapped text nodes, and `prefers-reduced-motion`
+skips the mount entirely. Styles live in `src/styles/swarm.css`.
+
 ## Deployment prefix
 
 The site is served from the root. That value appears in three places that must

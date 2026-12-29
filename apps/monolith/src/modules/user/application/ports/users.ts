@@ -7,7 +7,7 @@
  * is what lets those three callers depend on "user writes" instead of on this
  * module's implementation classes.
  *
- * ## Why the row type is the Prisma model
+ * ## Why the row type is the contract row
  *
  * Unlike a rich aggregate, \`User\` here is a **supporting-context record**: it has
  * no invariants of its own (status transitions are validated by the callers/
@@ -16,12 +16,9 @@
  * entity would mean translating every auth/account/admin consumer for no rule
  * gain. The port therefore names the persistence row honestly and keeps the
  * layering benefit (one interface, swappable implementation) that matters.
- *
- * The \`Prisma\` input/where types below are type-only imports: \`application/\`
- * may name types from anywhere, only runtime edges are forbidden.
  */
 
-import type { Prisma, User, UserStatus } from '#generated/prisma/client.js';
+import type { User, UserStatus } from '../../../../prisma/contract-types.js';
 import type {
   DomainFailure,
   ResultAsync,
@@ -38,6 +35,32 @@ export interface UserStatusSnapshot {
   status: UserStatus;
 }
 
+export interface UserProfileCreate {
+  locale?: string | null;
+}
+
+export interface UserCreateInput {
+  email?: string | null;
+  nickname?: string | null;
+  avatar?: string | null;
+  isEmailVerified?: boolean;
+  status?: UserStatus;
+  emailVerifiedAt?: Date | null;
+  lastLoginAt?: Date | null;
+  profile?: UserProfileCreate;
+}
+
+export interface UserUpdateInput {
+  email?: string | null;
+  nickname?: string | null;
+  avatar?: string | null;
+  isEmailVerified?: boolean;
+  status?: UserStatus;
+  emailVerifiedAt?: Date | null;
+  lastLoginAt?: Date | null;
+  deletedAt?: Date | null;
+}
+
 export interface UserRepositoryPort {
   /** Loads a non-deleted user by id, or \`null\`. */
   findById(id: string): Promise<UserRecord | null>;
@@ -46,21 +69,21 @@ export interface UserRepositoryPort {
   findByEmail(email: string): Promise<UserRecord | null>;
 
   /**
-   * Creates a user, mapping P2002 unique-constraint violations to
+   * Creates a user, mapping unique-constraint violations to
    * \`RESOURCE_CONFLICT\` so concurrent same-email registrations receive a domain
    * failure instead of an unhandled 500.
    */
-  create(data: Prisma.UserCreateInput): ResultAsync<UserRecord, DomainFailure>;
+  create(data: UserCreateInput): ResultAsync<UserRecord, DomainFailure>;
 
   update(
     id: string,
-    data: Prisma.UserUpdateInput,
+    data: UserUpdateInput,
   ): ResultAsync<UserRecord, DomainFailure>;
 
   /** Updates by email; \`null\` when no such user exists. */
   updateByEmail(
     email: string,
-    data: Prisma.UserUpdateInput,
+    data: UserUpdateInput,
   ): Promise<UserRecord | null>;
 
   /** The status of a non-deleted user, or \`null\` when it does not exist. */

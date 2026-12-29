@@ -1,4 +1,3 @@
-import { Prisma } from '#generated/prisma/client.js';
 import { createDomainFailure, fromPromise } from '../../result/index.js';
 import type { DomainFailure, ResultAsync } from '../../result/index.js';
 
@@ -6,8 +5,8 @@ import type { DomainFailure, ResultAsync } from '../../result/index.js';
  * Maps a known Prisma Client request error to a domain failure.
  *
  * Currently recognised codes:
- * - `P2002` unique constraint violation -> `RESOURCE_CONFLICT`
- * - `P2025` record required but not found -> `RESOURCE_NOT_FOUND`
+ * - SQLSTATE `23505` unique constraint -> `RESOURCE_CONFLICT`
+ * - `ORM.MUTATION_ROW_MISSING` -> `RESOURCE_NOT_FOUND`
  *
  * The original Prisma error is attached as `cause` so logs/OTel keep the
  * root cause; `cause` never enters Problem Details.
@@ -18,23 +17,38 @@ import type { DomainFailure, ResultAsync } from '../../result/index.js';
 export function mapPrismaKnownRequestError(
   error: unknown,
 ): DomainFailure | undefined {
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2002') {
-      return createDomainFailure({
-        kind: 'conflict',
-        code: 'RESOURCE_CONFLICT',
-        cause: error,
-      });
-    }
-    if (error.code === 'P2025') {
-      return createDomainFailure({
-        kind: 'not_found',
-        code: 'RESOURCE_NOT_FOUND',
-        cause: error,
-      });
-    }
+  const sqlState = readSqlState(error);
+  if (sqlState === '23505') {
+    return createDomainFailure({
+      kind: 'conflict',
+      code: 'RESOURCE_CONFLICT',
+      cause: error,
+    });
+  }
+  if (readErrorCode(error) === 'ORM.MUTATION_ROW_MISSING') {
+    return createDomainFailure({
+      kind: 'not_found',
+      code: 'RESOURCE_NOT_FOUND',
+      cause: error,
+    });
   }
   return undefined;
+}
+
+function readSqlState(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('sqlState' in error)) {
+    return undefined;
+  }
+  const sqlState = error.sqlState;
+  return typeof sqlState === 'string' ? sqlState : undefined;
+}
+
+function readErrorCode(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error)) {
+    return undefined;
+  }
+  const code = error.code;
+  return typeof code === 'string' ? code : undefined;
 }
 
 /**

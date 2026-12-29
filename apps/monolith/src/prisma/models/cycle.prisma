@@ -1,0 +1,26 @@
+// Domain: Menstrual Cycle Events
+// Owning module: cycle
+
+model CycleEvent {
+  id        String                @id @onCreate(uuid())
+  userId    String                @map("user_id")
+  date      Date
+  type      pg.enum(CycleType)
+  flow      String?
+  symptoms  Json(storage: jsonb)?
+  predicted Boolean               @default(false)
+  uncertain Boolean               @default(false)
+  createdAt DateTime              @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "cycle_events_user_id_date_idx")
+
+  @@index([userId, date], map: "cycle_events_user_id_date_idx")
+  @@map("cycle_events")
+}
+
+native_enum CycleType {
+  period = "period"
+  symptoms = "symptoms"
+  intimacy = "intimacy"
+  fertile = "fertile"
+}

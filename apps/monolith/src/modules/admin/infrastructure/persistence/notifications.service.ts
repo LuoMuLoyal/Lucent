@@ -4,7 +4,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/index.js';
+import { PrismaService, toJsonValueOrNull } from '../../../../prisma/index.js';
+import type {
+  AdminNotificationBatch,
+  AdminPushDelivery,
+  User,
+} from '../../../../prisma/contract-types.js';
 import { unwrapResult } from '../../../../common/result/index.js';
 import { AuditLogService } from '../../../audit-log/index.js';
 import {
@@ -45,10 +50,10 @@ export class AdminNotificationsService {
     actorUserId: string,
     dto: AdminNotificationSendDto,
   ): Promise<AdminNotificationSendResponseDto> {
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: dto.userIds }, deletedAt: null },
-      select: { id: true },
-    });
+    const users = await this.prisma.orm.User.where({ deletedAt: null })
+      .where((user) => user.id.in(dto.userIds))
+      .select('id')
+      .all();
     if (users.length !== dto.userIds.length) {
       throw new NotFoundException({
         code: 'RESOURCE_NOT_FOUND',
@@ -56,16 +61,15 @@ export class AdminNotificationsService {
       });
     }
 
-    const batch = await this.prisma.adminNotificationBatch.create({
-      data: {
-        actorUserId: actorUserId,
-        title: dto.title,
-        content: dto.content,
-        action: dto.action ?? null,
-        actionPayload: (dto.actionPayload ?? null) as never,
-        recipientCount: dto.userIds.length,
-      },
-      select: { id: true },
+    const batch = await this.prisma.orm.AdminNotificationBatch.select(
+      'id',
+    ).create({
+      actorUserId,
+      title: dto.title,
+      content: dto.content,
+      action: dto.action ?? null,
+      actionPayload: toJsonValueOrNull(dto.actionPayload ?? null),
+      recipientCount: dto.userIds.length,
     });
 
     const results: AdminNotificationSendResultDto[] = [];
@@ -114,20 +118,18 @@ export class AdminNotificationsService {
           result.error ??= push.errorMessage ?? 'Push delivery failed';
         }
       }
-      await this.prisma.adminPushDelivery.create({
-        data: {
-          batchId: batch.id,
-          userId,
-          notificationId: result.notificationId,
-          status: dto.push
-            ? result.push === 'sent'
-              ? 'sent'
-              : result.push === 'not_configured'
-                ? 'not_configured'
-                : 'failed'
-            : 'skipped',
-          errorMessage: result.error,
-        },
+      await this.prisma.orm.AdminPushDelivery.create({
+        batchId: batch.id,
+        userId,
+        notificationId: result.notificationId,
+        status: dto.push
+          ? result.push === 'sent'
+            ? 'sent'
+            : result.push === 'not_configured'
+              ? 'not_configured'
+              : 'failed'
+          : 'skipped',
+        errorMessage: result.error,
       });
       results.push(result);
     }
@@ -153,27 +155,29 @@ export class AdminNotificationsService {
   async listDeliveries(
     query: AdminPushDeliveryListQueryDto,
   ): Promise<AdminPushDeliveryListResponseDto> {
-    const where = {
-      ...(query.status === undefined ? {} : { status: query.status }),
-      ...(query.batchId === undefined ? {} : { batchId: query.batchId }),
-      ...(query.userId === undefined ? {} : { userId: query.userId }),
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.adminPushDelivery.findMany({
-        where,
-        orderBy: { lastAttemptAt: 'desc' },
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-        include: {
-          user: { select: { email: true } },
-          batch: { select: { title: true } },
-        },
-      }),
-      this.prisma.adminPushDelivery.count({ where }),
+    let deliveries = this.prisma.orm.AdminPushDelivery;
+    if (query.status !== undefined) {
+      deliveries = deliveries.where({ status: query.status });
+    }
+    if (query.batchId !== undefined) {
+      deliveries = deliveries.where({ batchId: query.batchId });
+    }
+    if (query.userId !== undefined) {
+      deliveries = deliveries.where({ userId: query.userId });
+    }
+    const [rows, counted] = await Promise.all([
+      deliveries
+        .include('user', (user) => user.select('email'))
+        .include('batch', (batch) => batch.select('title'))
+        .orderBy((row) => row.lastAttemptAt.desc())
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      deliveries.aggregate((agg) => ({ n: agg.count() })),
     ]);
     return {
       items: rows.map((row) => this.toDeliveryDto(row)),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
@@ -189,10 +193,9 @@ export class AdminNotificationsService {
     actorUserId: string,
     id: string,
   ): Promise<AdminPushRetryResponseDto> {
-    const delivery = await this.prisma.adminPushDelivery.findUnique({
-      where: { id },
-      include: { batch: true },
-    });
+    const delivery = await this.prisma.orm.AdminPushDelivery.where({ id })
+      .include('batch')
+      .first();
     if (delivery == null) {
       throw new NotFoundException({
         code: 'RESOURCE_NOT_FOUND',
@@ -205,14 +208,13 @@ export class AdminNotificationsService {
         message: 'Only failed push deliveries can be retried',
       });
     }
+    const batch = delivery.batch;
     const push = await this.pushDelivery.sendToUser(delivery.userId, {
-      title: delivery.batch.title,
-      body: delivery.batch.content,
+      title: batch.title,
+      body: batch.content,
       data: {
         action: 'system_announcement',
-        ...(delivery.batch.action == null
-          ? {}
-          : { target: delivery.batch.action }),
+        ...(batch.action == null ? {} : { target: batch.action }),
       },
     });
     const status = push.sent
@@ -220,17 +222,20 @@ export class AdminNotificationsService {
       : push.errorCode === 'push_not_configured'
         ? 'not_configured'
         : 'failed';
-    const updated = await this.prisma.adminPushDelivery.update({
-      where: { id },
-      data: {
-        status,
-        attempts: { increment: 1 },
-        lastAttemptAt: new Date(),
-        errorMessage: push.sent
-          ? null
-          : (push.errorMessage ?? 'Push delivery failed'),
-      },
-    });
+    const updated = await this.prisma.orm.AdminPushDelivery.where({
+      id,
+    }).updateFirst((row, { fns }) => ({
+      status,
+      attempts: fns.raw`${row.attempts} + 1`.returns('pg/int4@1'),
+      lastAttemptAt: new Date(),
+      errorMessage: push.sent ? null : (push.errorMessage ?? 'Push delivery failed'),
+    }));
+    if (updated == null) {
+      throw new NotFoundException({
+        code: 'RESOURCE_NOT_FOUND',
+        message: 'Push delivery not found',
+      });
+    }
     await unwrapResult(
       this.auditLog.log({
         userId: actorUserId,
@@ -253,25 +258,18 @@ export class AdminNotificationsService {
     };
   }
 
-  private toDeliveryDto(row: {
-    id: string;
-    batchId: string;
-    userId: string;
-    notificationId: string | null;
-    status: string;
-    errorMessage: string | null;
-    attempts: number;
-    lastAttemptAt: Date;
-    createdAt: Date;
-    user: { email: string | null } | null;
-    batch: { title: string };
-  }): AdminPushDeliveryDto {
+  private toDeliveryDto(
+    row: AdminPushDelivery & {
+      user: Pick<User, 'email'> | null;
+      batch: Pick<AdminNotificationBatch, 'title'> | null;
+    },
+  ): AdminPushDeliveryDto {
     return {
       id: row.id,
       batchId: row.batchId,
       userId: row.userId,
       userEmail: row.user?.email ?? null,
-      title: row.batch.title,
+      title: row.batch?.title ?? '',
       notificationId: row.notificationId,
       status: row.status as AdminPushDeliveryDto['status'],
       errorMessage: row.errorMessage,

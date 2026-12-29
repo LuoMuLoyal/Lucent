@@ -2,8 +2,8 @@ import { ReminderDeliveries } from '../../application/ports/delivery-services.js
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Cache } from 'cache-manager';
-import { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import type { UserReminderDelivery } from '../../../../prisma/contract-types.js';
 import { GraphqlEvents, now } from '../../../../common/index.js';
 import {
   createDomainFailure,
@@ -27,21 +27,22 @@ import { RemindersMapper } from '../../application/read_models/mapper.js';
 import { RemindersOwnership } from '../../application/use_cases/ownership.js';
 import { wallClockToScheduledFor } from '../../domain/reminder/delivery-moment.js';
 
-const deliveryItemSelect = {
-  id: true,
-  reminderId: true,
-  deviceId: true,
-  channel: true,
-  status: true,
-  scheduledFor: true,
-  deliveredAt: true,
-  errorMessage: true,
-  createdAt: true,
-} satisfies Prisma.UserReminderDeliverySelect;
+const DELIVERY_ITEM_SELECT = [
+  'id',
+  'reminderId',
+  'deviceId',
+  'channel',
+  'status',
+  'scheduledFor',
+  'deliveredAt',
+  'errorMessage',
+  'createdAt',
+] as const;
 
-type DeliveryItemRow = Prisma.UserReminderDeliveryGetPayload<{
-  select: typeof deliveryItemSelect;
-}>;
+type DeliveryItemRow = Pick<
+  UserReminderDelivery,
+  (typeof DELIVERY_ITEM_SELECT)[number]
+>;
 
 /**
  * 投递写入接口：本地通知回执（幂等落 local 审计行）与本地调度能力上报。
@@ -100,17 +101,22 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
           }
 
           return fromPrismaResult(
-            this.prisma.userReminderDelivery.createMany({
-              data: {
-                userId,
-                reminderId: dto.reminderId,
-                channel: DELIVERY_CHANNEL_LOCAL,
-                status: DELIVERY_STATUS_DELIVERED,
-                scheduledFor,
-                deliveredAt: now(),
+            this.prisma.orm.UserReminderDelivery.createAndCount(
+              [
+                {
+                  userId,
+                  reminderId: dto.reminderId,
+                  channel: DELIVERY_CHANNEL_LOCAL,
+                  status: DELIVERY_STATUS_DELIVERED,
+                  scheduledFor,
+                  deliveredAt: now(),
+                },
+              ],
+              {
+                onConflict: 'skip',
+                conflictOn: ['userId', 'reminderId', 'scheduledFor', 'channel'],
               },
-              skipDuplicates: true,
-            }),
+            ),
           )
             .andThen(() =>
               fromPromise(
@@ -157,10 +163,9 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
   }
 
   private async readProfileTimezone(userId: string): Promise<string | null> {
-    const profile = await this.prisma.userProfile.findUnique({
-      where: { userId },
-      select: { timezone: true },
-    });
+    const profile = await this.prisma.orm.UserProfile.where({ userId })
+      .select('timezone')
+      .first();
     return profile?.timezone ?? null;
   }
 
@@ -169,15 +174,14 @@ export class DeliveryReceiptsService extends ReminderDeliveries {
     reminderId: string,
     scheduledFor: Date,
   ): Promise<DeliveryItemRow | null> {
-    return this.prisma.userReminderDelivery.findFirst({
-      where: {
-        userId,
-        reminderId,
-        scheduledFor,
-        channel: DELIVERY_CHANNEL_LOCAL,
-      },
-      select: deliveryItemSelect,
-    });
+    return this.prisma.orm.UserReminderDelivery.where({
+      userId,
+      reminderId,
+      scheduledFor,
+      channel: DELIVERY_CHANNEL_LOCAL,
+    })
+      .select(...DELIVERY_ITEM_SELECT)
+      .first();
   }
 
   private publishReceipt(

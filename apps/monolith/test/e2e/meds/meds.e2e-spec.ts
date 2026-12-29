@@ -1,5 +1,8 @@
 import request from 'supertest';
-import { DoseLogStatus, MedicineSource } from '#generated/prisma/client.js';
+import {
+  DoseLogStatus,
+  MedicineSource,
+} from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -37,14 +40,12 @@ describe('Meds API (e2e)', () => {
       user.id,
       user.email,
     );
-    const med = await ctx.prisma.userCurrentMedicine.create({
-      data: {
-        userId: user.id,
-        source: MedicineSource.manual,
-        displayName: '氨氯地平',
-        strengthText: '5 mg',
-        isCurrent: true,
-      },
+    const med = await ctx.prisma.orm.UserCurrentMedicine.create({
+      userId: user.id,
+      source: MedicineSource.manual,
+      displayName: '氨氯地平',
+      strengthText: '5 mg',
+      isCurrent: true,
     });
     return { user, token, med };
   }
@@ -159,34 +160,32 @@ describe('Meds API (e2e)', () => {
       })
       .expect(400);
 
-    await ctx.prisma.userDoseLog.createMany({
-      data: [
-        {
-          userId: user.id,
-          currentMedicineId: med.id,
-          status: DoseLogStatus.taken,
-          scheduledFor: new Date('2026-06-01'),
-        },
-        {
-          userId: user.id,
-          currentMedicineId: med.id,
-          status: DoseLogStatus.skipped,
-          scheduledFor: new Date('2026-06-01'),
-        },
-        {
-          userId: user.id,
-          currentMedicineId: med.id,
-          status: DoseLogStatus.missed,
-          scheduledFor: new Date('2026-06-02'),
-        },
-        {
-          userId: user.id,
-          currentMedicineId: med.id,
-          status: DoseLogStatus.planned,
-          scheduledFor: new Date('2026-06-03'),
-        },
-      ],
-    });
+    await ctx.prisma.orm.UserDoseLog.createAndCount([
+      {
+        userId: user.id,
+        currentMedicineId: med.id,
+        status: DoseLogStatus.taken,
+        scheduledFor: '2026-06-01',
+      },
+      {
+        userId: user.id,
+        currentMedicineId: med.id,
+        status: DoseLogStatus.skipped,
+        scheduledFor: '2026-06-01',
+      },
+      {
+        userId: user.id,
+        currentMedicineId: med.id,
+        status: DoseLogStatus.missed,
+        scheduledFor: '2026-06-02',
+      },
+      {
+        userId: user.id,
+        currentMedicineId: med.id,
+        status: DoseLogStatus.planned,
+        scheduledFor: '2026-06-03',
+      },
+    ]);
     const history = await request(app.getHttpServer())
       .get(`${BASE}/history?month=2026-06`)
       .set(AUTH, bearer(token))

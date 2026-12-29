@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ClinicSummaryShareField } from '#generated/prisma/client.js';
+import { ClinicSummaryShareField } from '../../../../prisma/contract-types.js';
 
 /**
  * Maximum span of a date-range clinic-summary scope, in INCLUSIVE calendar

@@ -1,5 +1,5 @@
 import { Test, type TestingModule } from '@nestjs/testing';
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../../prisma/contract-types.js';
 import { RecordController } from './record.controller.js';
 import { DailyRecordCandidatesService } from '../../application/use_cases/generate-candidates.js';
 import { DailyRecordImageUploadService } from './image-upload.service.js';

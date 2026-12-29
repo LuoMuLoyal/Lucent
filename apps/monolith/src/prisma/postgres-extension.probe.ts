@@ -8,6 +8,7 @@
  * - `zhparser` — optional; Chinese FTS config only (app hot path uses ILIKE)
  */
 import { Injectable, Logger } from '@nestjs/common';
+import { queryInstalledExtensions } from './db.js';
 import { PrismaService } from './prisma.service.js';
 
 export const POSTGRES_EXTENSION_NAMES = [
@@ -63,11 +64,7 @@ export class PostgresExtensionProbeService {
 
   private async runProbe(): Promise<PostgresExtensionProbeResult> {
     try {
-      const rows = await this.prisma.$queryRaw<{ extname: string }[]>`
-        SELECT extname
-          FROM pg_extension
-         WHERE extname IN ('vector', 'pg_trgm', 'zhparser')
-      `;
+      const rows = await queryInstalledExtensions(this.prisma.db);
       const present = new Set(rows.map((row) => row.extname));
       const extensions: PostgresExtensionPresence = {
         vector: present.has('vector'),

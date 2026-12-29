@@ -4,6 +4,15 @@ import type { PrismaService } from '../../../../../prisma/index.js';
 import type { ExplanationGeneratorLike } from './explainer.js';
 import { ExplanationService } from './explainer.js';
 
+function suggestionOrm(suggestion: unknown) {
+  const suggestions = {
+    where: vi.fn(),
+    first: vi.fn().mockResolvedValue(suggestion),
+  };
+  suggestions.where.mockReturnValue(suggestions);
+  return { orm: { UserSuggestion: suggestions } };
+}
+
 describe('ExplanationService', () => {
   const mockSuggestion = {
     id: 'sug-123',
@@ -38,11 +47,7 @@ describe('ExplanationService', () => {
     const suggestion =
       opts.suggestion === undefined ? mockSuggestion : opts.suggestion;
 
-    const prismaMock = {
-      userSuggestion: {
-        findFirst: vi.fn().mockResolvedValue(suggestion),
-      },
-    };
+    const prismaMock = suggestionOrm(suggestion);
 
     const generatorMock = {
       hasAnalysisModel: vi.fn().mockReturnValue(hasModel),
@@ -120,11 +125,9 @@ describe('ExplanationService', () => {
       const safetyMock = {
         isSafe: vi.fn().mockReturnValue(true),
       } as unknown as LlmSafetyPolicyService;
-      const prismaMock = {
-        userSuggestion: {
-          findFirst: vi.fn().mockResolvedValue(mockSuggestion),
-        },
-      } as unknown as PrismaService;
+      const prismaMock = suggestionOrm(
+        mockSuggestion,
+      ) as unknown as PrismaService;
       const i18nMock = {
         t: vi.fn((key: string, opts?: { lang?: string }) =>
           opts?.lang ? `${key} [${opts.lang}]` : key,

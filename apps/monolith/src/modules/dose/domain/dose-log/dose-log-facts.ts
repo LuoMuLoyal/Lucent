@@ -20,7 +20,7 @@
  * use `findLatestScheduledForInRange` — both are cheap and unbounded-safe.
  */
 
-import type { DoseLogStatus } from '#generated/prisma/client.js';
+import type { DoseLogStatus } from '../../../../prisma/contract-types.js';
 
 /** Lean dose-log shape for cross-context readers. */
 export interface DoseLogFact {

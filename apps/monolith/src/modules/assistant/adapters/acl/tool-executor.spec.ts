@@ -1,4 +1,4 @@
-import { RecordKind } from '#generated/prisma/client.js';
+import { RecordKind } from '../../../../prisma/contract-types.js';
 import type {
   AssistantToolCall,
   AssistantToolExecutionContext,
@@ -17,6 +17,21 @@ import { AssistantToolReadService } from './tools/read/read.service.js';
 import { AssistantToolRecordQueryService } from './tools/records/query.service.js';
 import { makeTestI18n } from '../../../../common/tests/test-i18n.js';
 import { AssistantToolService } from './tool-executor.js';
+
+function prismaWithDrugbank(rows: unknown[]) {
+  const collection = {
+    where: vi.fn(),
+    orderBy: vi.fn(),
+    limit: vi.fn(),
+    select: vi.fn(),
+    all: vi.fn().mockResolvedValue(rows),
+  };
+  collection.where.mockReturnValue(collection);
+  collection.orderBy.mockReturnValue(collection);
+  collection.limit.mockReturnValue(collection);
+  collection.select.mockReturnValue(collection);
+  return { prisma: { orm: { DrugbankDrug: collection } } as never };
+}
 
 describe('AssistantToolService', () => {
   beforeEach(() => {
@@ -117,11 +132,9 @@ describe('AssistantToolService', () => {
       settingsProposalService,
     );
     const drugbankEntityResolveService =
-      new AssistantToolDrugbankEntityResolveService({
-        drugbankDrug: {
-          findMany: vi.fn().mockResolvedValue([]),
-        },
-      } as never);
+      new AssistantToolDrugbankEntityResolveService(
+        prismaWithDrugbank([]).prisma,
+      );
     const drugbankSearchService = new AssistantToolDrugbankSearchService(
       { getStore: vi.fn() } as never,
       drugbankEntityResolveService,

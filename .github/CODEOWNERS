@@ -17,7 +17,8 @@
 /apps/monolith/src/modules/assistant/   @LuoMuLoyal
 /apps/monolith/src/llm-runtime/         @LuoMuLoyal
 /apps/monolith/src/common/api/          @LuoMuLoyal
-/apps/monolith/prisma/                  @LuoMuLoyal
+/apps/monolith/src/prisma/               @LuoMuLoyal
+/apps/monolith/migrations/               @LuoMuLoyal
 
 # Reasoning sidecar and its data boundary
 /apps/ontology/                         @LuoMuLoyal

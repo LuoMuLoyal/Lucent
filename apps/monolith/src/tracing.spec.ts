@@ -47,12 +47,6 @@ async function importTracing(
       }
     },
   }));
-  vi.doMock('@prisma/instrumentation', () => ({
-    PrismaInstrumentation: class {
-      readonly name = 'PrismaInstrumentation';
-    },
-  }));
-
   await import('./tracing.js');
 
   return { dotenvConfig, sdkStart, sdkConfigs };
@@ -67,7 +61,6 @@ describe('tracing bootstrap', () => {
     vi.doUnmock('@opentelemetry/exporter-trace-otlp-http');
     vi.doUnmock('@opentelemetry/resources');
     vi.doUnmock('@opentelemetry/sdk-node');
-    vi.doUnmock('@prisma/instrumentation');
   });
 
   it('starts by default when OTEL_ENABLED is unset', async () => {
@@ -80,8 +73,8 @@ describe('tracing bootstrap', () => {
     );
 
     expect(sdkStart).toHaveBeenCalledTimes(1);
-    // Auto-instrumentations + PrismaInstrumentation.
-    expect(sdkConfigs[0]?.instrumentations).toHaveLength(2);
+    // Auto-instrumentations only; Prisma 8 has no PrismaInstrumentation.
+    expect(sdkConfigs[0]?.instrumentations).toHaveLength(1);
   });
 
   it('does not start when OTEL_ENABLED=false', async () => {

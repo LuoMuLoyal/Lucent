@@ -10,6 +10,7 @@ import {
   uniqueEmail,
 } from '../../helpers/e2e-helpers.js';
 import type { E2eTestContext, E2eApp } from '../../helpers/e2e-helpers.js';
+import type { AuditLog } from '../../../src/prisma/contract-types.js';
 
 const SESSIONS_PATH = '/api/v1/auth/sessions';
 const LOGIN_PATH = '/api/v1/auth/login';
@@ -160,9 +161,9 @@ describe('Session Management API (e2e)', () => {
 
       // The logged-out session should not appear in the list
       const oldSessionHash = hashRefreshToken(tokens.refreshToken);
-      const oldSession = await ctx.prisma.userSession.findUnique({
-        where: { refreshTokenHash: oldSessionHash },
-      });
+      const oldSession = await ctx.prisma.orm.UserSession.where({
+        refreshTokenHash: oldSessionHash,
+      }).first();
       expect(oldSession?.revokedAt).not.toBeNull();
     });
   });
@@ -201,9 +202,9 @@ describe('Session Management API (e2e)', () => {
 
       // Find the second session (the one with secondTokens.refreshToken)
       const secondSessionHash = hashRefreshToken(secondTokens.refreshToken);
-      const secondSessionRecord = await ctx.prisma.userSession.findUnique({
-        where: { refreshTokenHash: secondSessionHash },
-      });
+      const secondSessionRecord = await ctx.prisma.orm.UserSession.where({
+        refreshTokenHash: secondSessionHash,
+      }).first();
       expect(secondSessionRecord).toBeDefined();
       const targetSessionId = secondSessionRecord!.id;
 
@@ -217,18 +218,14 @@ describe('Session Management API (e2e)', () => {
       // fire-and-forget by contract (AuditLogService.logFireAndForget is not
       // awaited by the controller), so the row may land a moment after the
       // 204 response — poll briefly instead of asserting immediate visibility.
-      let auditLog: Awaited<
-        ReturnType<E2eTestContext['prisma']['auditLog']['findFirst']>
-      > = null;
+      let auditLog: AuditLog | null = null;
       const deadline = Date.now() + 3_000;
       while (auditLog == null && Date.now() < deadline) {
-        auditLog = await ctx.prisma.auditLog.findFirst({
-          where: {
-            userId: user.id,
-            action: 'session.revoke',
-            resourceId: targetSessionId,
-          },
-        });
+        auditLog = await ctx.prisma.orm.AuditLog.where({
+          userId: user.id,
+          action: 'session.revoke',
+          resourceId: targetSessionId,
+        }).first();
         if (auditLog == null) {
           await new Promise((resolve) => setTimeout(resolve, 25));
         }

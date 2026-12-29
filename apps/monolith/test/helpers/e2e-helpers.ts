@@ -20,7 +20,8 @@ import { deriveCodeHash } from '../../src/modules/auth/domain/challenge/verifica
 import { setupApp } from '../../src/setup-app.js';
 import { PrismaService } from '../../src/prisma/index.js';
 import { ConfigKey } from '../../src/config/env/config-keys.enum.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../src/prisma/contract-types.js';
+import { all } from '@prisma/orm-postgres/orm-client';
 
 // ── Constants ──────────────────────────────────────────────────
 
@@ -97,41 +98,41 @@ export async function createTestApp(
  */
 export async function cleanupDatabase(prisma: PrismaService): Promise<void> {
   // 1. Leaf tables with FK to parent user-tables
-  await prisma.userSuggestionFeedback.deleteMany();
-  await prisma.userReportInsightFeedback.deleteMany();
-  await prisma.userSuggestion.deleteMany();
-  await prisma.userSuggestionBaseline.deleteMany();
-  await prisma.userRecordAttachment.deleteMany();
-  await prisma.trail.deleteMany();
-  await prisma.assistantMessage.deleteMany();
-  await prisma.userReminderDelivery.deleteMany();
+  await prisma.orm.UserSuggestionFeedback.where(all()).deleteAndCount();
+  await prisma.orm.UserReportInsightFeedback.where(all()).deleteAndCount();
+  await prisma.orm.UserSuggestion.where(all()).deleteAndCount();
+  await prisma.orm.UserSuggestionBaseline.where(all()).deleteAndCount();
+  await prisma.orm.UserRecordAttachment.where(all()).deleteAndCount();
+  await prisma.orm.Trail.where(all()).deleteAndCount();
+  await prisma.orm.AssistantMessage.where(all()).deleteAndCount();
+  await prisma.orm.UserReminderDelivery.where(all()).deleteAndCount();
 
   // 2. Tables that depend on other user-tables
-  await prisma.medStock.deleteMany();
-  await prisma.medTaper.deleteMany();
-  await prisma.labResult.deleteMany();
-  await prisma.labReport.deleteMany();
-  await prisma.plan.deleteMany();
-  await prisma.cycleEvent.deleteMany();
-  await prisma.userReminder.deleteMany();
-  await prisma.userDoseLog.deleteMany();
+  await prisma.orm.MedStock.where(all()).deleteAndCount();
+  await prisma.orm.MedTaper.where(all()).deleteAndCount();
+  await prisma.orm.LabResult.where(all()).deleteAndCount();
+  await prisma.orm.LabReport.where(all()).deleteAndCount();
+  await prisma.orm.Plan.where(all()).deleteAndCount();
+  await prisma.orm.CycleEvent.where(all()).deleteAndCount();
+  await prisma.orm.UserReminder.where(all()).deleteAndCount();
+  await prisma.orm.UserDoseLog.where(all()).deleteAndCount();
 
   // 3. Direct user-child tables
-  await prisma.userNotification.deleteMany();
-  await prisma.exportRequest.deleteMany();
-  await prisma.userSetting.deleteMany();
-  await prisma.userAllergy.deleteMany();
-  await prisma.userCondition.deleteMany();
-  await prisma.userCurrentMedicine.deleteMany();
-  await prisma.userRecord.deleteMany();
-  await prisma.assistantSummaryHistory.deleteMany();
-  await prisma.assistantConversation.deleteMany();
-  await prisma.userSession.deleteMany();
-  await prisma.userProfile.deleteMany();
-  await prisma.account.deleteMany();
+  await prisma.orm.UserNotification.where(all()).deleteAndCount();
+  await prisma.orm.ExportRequest.where(all()).deleteAndCount();
+  await prisma.orm.UserSetting.where(all()).deleteAndCount();
+  await prisma.orm.UserAllergy.where(all()).deleteAndCount();
+  await prisma.orm.UserCondition.where(all()).deleteAndCount();
+  await prisma.orm.UserCurrentMedicine.where(all()).deleteAndCount();
+  await prisma.orm.UserRecord.where(all()).deleteAndCount();
+  await prisma.orm.AssistantSummaryHistory.where(all()).deleteAndCount();
+  await prisma.orm.AssistantConversation.where(all()).deleteAndCount();
+  await prisma.orm.UserSession.where(all()).deleteAndCount();
+  await prisma.orm.UserProfile.where(all()).deleteAndCount();
+  await prisma.orm.Account.where(all()).deleteAndCount();
 
   // 4. Root table
-  await prisma.user.deleteMany();
+  await prisma.orm.User.where(all()).deleteAndCount();
 }
 
 // ── Test User Factory ──────────────────────────────────────────
@@ -168,22 +169,18 @@ export async function createTestUser(
   password = 'LucentE2e!2345',
 ): Promise<TestUser> {
   const userEmail = email ?? uniqueEmail();
-  const user = await prisma.user.create({
-    data: {
-      email: userEmail,
-      nickname: nickname ?? 'E2eUser',
-      status: UserStatus.active,
-    },
+  const user = await prisma.orm.User.create({
+    email: userEmail,
+    nickname: nickname ?? 'E2eUser',
+    status: UserStatus.active,
   });
-  await prisma.account.create({
-    data: {
-      id: randomUUID(),
-      userId: user.id,
-      providerId: 'credential',
-      issuer: 'local:credential',
-      accountId: user.id,
-      password: await argon2.hash(password, ARGON2_OPTIONS),
-    },
+  await prisma.orm.Account.create({
+    id: randomUUID(),
+    userId: user.id,
+    providerId: 'credential',
+    issuer: 'local:credential',
+    accountId: user.id,
+    password: await argon2.hash(password, ARGON2_OPTIONS),
   });
   return {
     id: user.id,

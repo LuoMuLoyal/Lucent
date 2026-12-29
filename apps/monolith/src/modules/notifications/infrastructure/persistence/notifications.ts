@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Prisma } from '#generated/prisma/client.js';
-import { UserNotificationType } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/index.js';
-import { now, toInputJsonValue } from '../../../../common/index.js';
+import { PrismaService, toJsonValueOrNull } from '../../../../prisma/index.js';
+import {
+  UserNotificationType,
+  type UserNotification,
+} from '../../../../prisma/contract-types.js';
+import { now } from '../../../../common/index.js';
 import {
   createDomainFailure,
   DomainFailureException,
@@ -17,17 +19,17 @@ import type {
 import { Notifications } from '../../application/ports/notifications.js';
 
 /** 读侧固定选取的列。 */
-const ROW_SELECT = {
-  id: true,
-  type: true,
-  title: true,
-  content: true,
-  action: true,
-  actionPayload: true,
-  isRead: true,
-  readAt: true,
-  createdAt: true,
-} satisfies Prisma.UserNotificationSelect;
+const ROW_SELECT = [
+  'id',
+  'type',
+  'title',
+  'content',
+  'action',
+  'actionPayload',
+  'isRead',
+  'readAt',
+  'createdAt',
+] as const;
 
 /**
  * `Notifications` 端口的 Prisma 实现。
@@ -54,10 +56,10 @@ export class PrismaNotifications extends Notifications {
     input: NewNotification,
   ): Promise<NotificationRow> {
     try {
-      return await this.prisma.userNotification.create({
-        data: this.toCreateInput(userId, input),
-        select: ROW_SELECT,
-      });
+      const row = await this.prisma.orm.UserNotification.select(
+        ...ROW_SELECT,
+      ).create(this.toCreateInput(userId, input));
+      return toNotificationRow(row);
     } catch (error) {
       throw infraFailure(error, 'Failed to create notification');
     }
@@ -69,31 +71,29 @@ export class PrismaNotifications extends Notifications {
     scope: NotificationScope,
   ): Promise<NotificationRow> {
     try {
-      return await this.prisma.$transaction<NotificationRow>(async (tx) => {
+      return await this.prisma.db.transaction(async (tx) => {
         if (scope.scopeKey != null) {
-          return await tx.userNotification.upsert({
-            where: {
-              userId_type_scopeKey: {
-                userId,
-                type: input.type as UserNotificationType,
-                scopeKey: scope.scopeKey,
-              },
-            },
+          const row = await tx.orm.public.UserNotification.select(
+            ...ROW_SELECT,
+          ).upsert({
+            conflictOn: ['userId', 'type', 'scopeKey'],
             update: this.toUpdateInput(input),
             create: {
               ...this.toCreateInput(userId, input),
               scopeKey: scope.scopeKey,
             },
-            select: ROW_SELECT,
           });
+          return toNotificationRow(row);
         }
 
-        const existing = await tx.userNotification.findMany({
-          where: { userId, type: input.type as never },
-          select: ROW_SELECT,
-          orderBy: { createdAt: 'desc' },
-          take: SCOPE_SCAN_LIMIT,
-        });
+        const existing = await tx.orm.public.UserNotification.where({
+          userId,
+          type: toNotificationType(input.type),
+        })
+          .select(...ROW_SELECT)
+          .orderBy((row) => row.createdAt.desc())
+          .limit(SCOPE_SCAN_LIMIT)
+          .all();
 
         const duplicateIds = existing
           .filter((row) => matchesScope(row.actionPayload, scope))
@@ -101,15 +101,15 @@ export class PrismaNotifications extends Notifications {
           .slice(0, SCOPE_SCAN_LIMIT);
 
         if (duplicateIds.length > 0) {
-          await tx.userNotification.deleteMany({
-            where: { userId, id: { in: duplicateIds } },
-          });
+          await tx.orm.public.UserNotification.where({ userId })
+            .where((row) => row.id.in(duplicateIds))
+            .deleteAndCount();
         }
 
-        return await tx.userNotification.create({
-          data: this.toCreateInput(userId, input),
-          select: ROW_SELECT,
-        });
+        const created = await tx.orm.public.UserNotification.select(
+          ...ROW_SELECT,
+        ).create(this.toCreateInput(userId, input));
+        return toNotificationRow(created);
       });
     } catch (error) {
       throw infraFailure(error, 'Failed to create scoped notification');
@@ -121,17 +121,17 @@ export class PrismaNotifications extends Notifications {
     page: { page: number; pageSize: number },
   ): Promise<{ items: NotificationRow[]; total: number }> {
     try {
-      const [items, total] = await Promise.all([
-        this.prisma.userNotification.findMany({
-          where: { userId },
-          select: ROW_SELECT,
-          orderBy: { createdAt: 'desc' },
-          skip: (page.page - 1) * page.pageSize,
-          take: page.pageSize,
-        }),
-        this.prisma.userNotification.count({ where: { userId } }),
+      const notifications = this.prisma.orm.UserNotification.where({ userId });
+      const [items, counted] = await Promise.all([
+        notifications
+          .select(...ROW_SELECT)
+          .orderBy((row) => row.createdAt.desc())
+          .offset((page.page - 1) * page.pageSize)
+          .limit(page.pageSize)
+          .all(),
+        notifications.aggregate((agg) => ({ n: agg.count() })),
       ]);
-      return { items, total };
+      return { items: items.map(toNotificationRow), total: counted.n };
     } catch (error) {
       throw infraFailure(error, 'Failed to list notifications');
     }
@@ -139,10 +139,10 @@ export class PrismaNotifications extends Notifications {
 
   async findById(userId: string, id: string): Promise<NotificationRow | null> {
     try {
-      return await this.prisma.userNotification.findFirst({
-        where: { id, userId },
-        select: ROW_SELECT,
-      });
+      const row = await this.prisma.orm.UserNotification.where({ id, userId })
+        .select(...ROW_SELECT)
+        .first();
+      return row == null ? null : toNotificationRow(row);
     } catch (error) {
       throw infraFailure(error, 'Failed to load notification');
     }
@@ -150,10 +150,11 @@ export class PrismaNotifications extends Notifications {
 
   async markRead(userId: string, id: string): Promise<void> {
     try {
-      await this.prisma.userNotification.updateMany({
-        where: { id, userId, isRead: false },
-        data: { isRead: true, readAt: now() },
-      });
+      await this.prisma.orm.UserNotification.where({
+        id,
+        userId,
+        isRead: false,
+      }).updateAndCount({ isRead: true, readAt: now() });
     } catch (error) {
       throw infraFailure(error, 'Failed to mark notification as read');
     }
@@ -161,10 +162,10 @@ export class PrismaNotifications extends Notifications {
 
   async markUnread(userId: string, id: string): Promise<void> {
     try {
-      await this.prisma.userNotification.updateMany({
-        where: { id, userId },
-        data: { isRead: false, readAt: null },
-      });
+      await this.prisma.orm.UserNotification.where({
+        id,
+        userId,
+      }).updateAndCount({ isRead: false, readAt: null });
     } catch (error) {
       throw infraFailure(error, 'Failed to mark notification as unread');
     }
@@ -172,11 +173,10 @@ export class PrismaNotifications extends Notifications {
 
   async markAllRead(userId: string): Promise<number> {
     try {
-      const result = await this.prisma.userNotification.updateMany({
-        where: { userId, isRead: false },
-        data: { isRead: true, readAt: now() },
-      });
-      return result.count;
+      return await this.prisma.orm.UserNotification.where({
+        userId,
+        isRead: false,
+      }).updateAndCount({ isRead: true, readAt: now() });
     } catch (error) {
       throw infraFailure(error, 'Failed to mark all notifications as read');
     }
@@ -184,10 +184,11 @@ export class PrismaNotifications extends Notifications {
 
   async remove(userId: string, id: string): Promise<boolean> {
     try {
-      const result = await this.prisma.userNotification.deleteMany({
-        where: { id, userId },
-      });
-      return result.count > 0;
+      const deleted = await this.prisma.orm.UserNotification.where({
+        id,
+        userId,
+      }).deleteAndCount();
+      return deleted > 0;
     } catch (error) {
       throw infraFailure(error, 'Failed to delete notification');
     }
@@ -195,42 +196,72 @@ export class PrismaNotifications extends Notifications {
 
   async unreadCount(userId: string): Promise<number> {
     try {
-      return await this.prisma.userNotification.count({
-        where: { userId, isRead: false },
-      });
+      const counted = await this.prisma.orm.UserNotification.where({
+        userId,
+        isRead: false,
+      }).aggregate((agg) => ({ n: agg.count() }));
+      return counted.n;
     } catch (error) {
       throw infraFailure(error, 'Failed to count unread notifications');
     }
   }
 
-  private toCreateInput(
-    userId: string,
-    input: NewNotification,
-  ): Prisma.UserNotificationCreateInput {
+  private toCreateInput(userId: string, input: NewNotification) {
     return {
-      user: { connect: { id: userId } },
-      type: input.type as UserNotificationType,
+      userId,
+      type: toNotificationType(input.type),
       title: input.title,
       content: input.content,
       action: input.action ?? null,
-      actionPayload: toInputJsonValue(input.actionPayload ?? null),
+      actionPayload: toJsonValueOrNull(input.actionPayload),
     };
   }
 
-  private toUpdateInput(
-    input: NewNotification,
-  ): Prisma.UserNotificationUpdateInput {
+  private toUpdateInput(input: NewNotification) {
     return {
       title: input.title,
       content: input.content,
       action: input.action ?? null,
-      actionPayload: toInputJsonValue(input.actionPayload ?? null),
+      actionPayload: toJsonValueOrNull(input.actionPayload),
     };
   }
 }
 
 /** 无 `scopeKey` 路径下扫描的已有通知条数上限。 */
 const SCOPE_SCAN_LIMIT = 50;
+
+type NotificationSelectRow = Pick<
+  UserNotification,
+  (typeof ROW_SELECT)[number]
+>;
+
+function toNotificationRow(row: NotificationSelectRow): NotificationRow {
+  return {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    content: row.content,
+    action: row.action,
+    actionPayload: row.actionPayload,
+    isRead: row.isRead,
+    readAt: row.readAt,
+    createdAt: row.createdAt,
+  };
+}
+
+function toNotificationType(value: string): UserNotificationType {
+  if (isUserNotificationType(value)) return value;
+  throw infraFailure(
+    { type: value },
+    'Failed to persist notification with unknown type',
+  );
+}
+
+function isUserNotificationType(value: string): value is UserNotificationType {
+  return (Object.values(UserNotificationType) as readonly string[]).includes(
+    value,
+  );
+}
 
 function infraFailure(error: unknown, context: string): Error {
   return new DomainFailureException(

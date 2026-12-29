@@ -16,7 +16,7 @@ import type {
 import {
   AssistantConversationStatus,
   AssistantMessageRole,
-} from '#generated/prisma/client.js';
+} from '../../../src/prisma/contract-types.js';
 
 const BASE_PATH = '/api/v1/user/assistant';
 
@@ -105,30 +105,24 @@ describe('Assistant API (e2e)', () => {
 
     it('should activate an archived conversation and return its history', async () => {
       // Seed an archived conversation with messages
-      const conversation = await ctx.prisma.assistantConversation.create({
-        data: {
-          userId: user.id,
-          title: 'Test Conversation',
-          status: AssistantConversationStatus.archived,
-        },
+      const conversation = await ctx.prisma.orm.AssistantConversation.create({
+        userId: user.id,
+        title: 'Test Conversation',
+        status: AssistantConversationStatus.archived,
       });
 
-      await ctx.prisma.assistantMessage.create({
-        data: {
-          conversationId: conversation.id,
-          userId: user.id,
-          role: AssistantMessageRole.user,
-          content: 'Hello assistant',
-        },
+      await ctx.prisma.orm.AssistantMessage.create({
+        conversationId: conversation.id,
+        userId: user.id,
+        role: AssistantMessageRole.user,
+        content: 'Hello assistant',
       });
 
-      await ctx.prisma.assistantMessage.create({
-        data: {
-          conversationId: conversation.id,
-          userId: user.id,
-          role: AssistantMessageRole.assistant,
-          content: 'Hi! How can I help you?',
-        },
+      await ctx.prisma.orm.AssistantMessage.create({
+        conversationId: conversation.id,
+        userId: user.id,
+        role: AssistantMessageRole.assistant,
+        content: 'Hi! How can I help you?',
       });
 
       const res = await request(app.getHttpServer())
@@ -192,12 +186,10 @@ describe('Assistant API (e2e)', () => {
 
     it('should archive the active conversation and return cleared=true', async () => {
       // Seed an active conversation
-      const conversation = await ctx.prisma.assistantConversation.create({
-        data: {
-          userId: user.id,
-          title: 'To Be Cleared',
-          status: AssistantConversationStatus.active,
-        },
+      const conversation = await ctx.prisma.orm.AssistantConversation.create({
+        userId: user.id,
+        title: 'To Be Cleared',
+        status: AssistantConversationStatus.active,
       });
 
       const res = await request(app.getHttpServer())
@@ -214,9 +206,9 @@ describe('Assistant API (e2e)', () => {
       expect(body!.archivedConversationId).toBe(conversation.id);
 
       // Verify the conversation is now archived in the database
-      const stored = await ctx.prisma.assistantConversation.findUniqueOrThrow({
-        where: { id: conversation.id },
-      });
+      const stored = await ctx.prisma.orm.AssistantConversation.where({
+        id: conversation.id,
+      }).firstOrThrow();
       expect(stored.status).toBe(AssistantConversationStatus.archived);
     });
   });
@@ -265,12 +257,10 @@ describe('Assistant API (e2e)', () => {
     });
 
     it('should rename an existing conversation and return the updated resource', async () => {
-      const conversation = await ctx.prisma.assistantConversation.create({
-        data: {
-          userId: user.id,
-          title: 'Old Title',
-          status: AssistantConversationStatus.archived,
-        },
+      const conversation = await ctx.prisma.orm.AssistantConversation.create({
+        userId: user.id,
+        title: 'Old Title',
+        status: AssistantConversationStatus.archived,
       });
 
       const res = await request(app.getHttpServer())
@@ -283,9 +273,9 @@ describe('Assistant API (e2e)', () => {
       expect(data.id).toBe(conversation.id);
       expect(data.title).toBe('New Title');
 
-      const stored = await ctx.prisma.assistantConversation.findUniqueOrThrow({
-        where: { id: conversation.id },
-      });
+      const stored = await ctx.prisma.orm.AssistantConversation.where({
+        id: conversation.id,
+      }).firstOrThrow();
       expect(stored.title).toBe('New Title');
     });
   });

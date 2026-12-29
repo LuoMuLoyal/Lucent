@@ -21,11 +21,18 @@ function createIndicatorDouble() {
   };
 }
 
-function createHarness(queryRaw: () => Promise<unknown>) {
+function createHarness(query: () => Promise<unknown>) {
   const indicatorDouble = createIndicatorDouble();
-  // Prisma 的 `$queryRaw` 是标签模板：探针以 ``this.prisma.$queryRaw`SELECT 1` ``
-  // 调用，所以 double 也必须是函数，而不是 vestigial 属性。
-  const prisma = { $queryRaw: vi.fn(queryRaw) };
+  const chain = {
+    returnsRow: () => chain,
+    build: () => ({}),
+  };
+  const prisma = {
+    db: {
+      raw: { sql: vi.fn(() => chain) },
+      query: vi.fn(query),
+    },
+  };
   const indicator = new DatabaseHealthIndicator(
     indicatorDouble as unknown as HealthIndicatorService,
     prisma as unknown as PrismaService,
@@ -45,7 +52,7 @@ describe('DatabaseHealthIndicator', () => {
 
   it('reports up after a successful SELECT 1', async () => {
     const { indicator, indicatorDouble } = createHarness(() =>
-      Promise.resolve([{ '?column?': 1 }]),
+      Promise.resolve([{ ok: 1 }]),
     );
 
     const result = await indicator.ping({ verbose: false });

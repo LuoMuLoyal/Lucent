@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/index.js';
+import {
+  SuggestionLifecycleState as ContractLifecycleState,
+  SuggestionType as ContractSuggestionType,
+} from '../../../../prisma/contract-types.js';
 import {
   ACTIVE_LIFECYCLE_STATE,
   type ActiveSuggestionRow,
@@ -9,6 +12,17 @@ import {
   type SuggestionQueryPort,
 } from '../../application/ports/suggestion-queries.js';
 import type { SuggestionLifecycleState } from '../../domain/suggestion/daily-suggestion.js';
+
+const LIFECYCLE_STATES = new Set<string>(Object.values(ContractLifecycleState));
+const SUGGESTION_TYPES = new Set<string>(Object.values(ContractSuggestionType));
+
+function isLifecycleState(value: string): value is SuggestionLifecycleState {
+  return LIFECYCLE_STATES.has(value);
+}
+
+function isSuggestionType(value: string): value is ContractSuggestionType {
+  return SUGGESTION_TYPES.has(value);
+}
 
 /**
  * Prisma implementation of the suggestion query port.
@@ -28,15 +42,17 @@ export class PrismaSuggestionQueries implements SuggestionQueryPort {
     date: string,
     sourceVersion?: number,
   ): Promise<ActiveSuggestionRow[]> {
-    const rows = await this.prisma.userSuggestion.findMany({
-      where: {
-        userId,
-        date,
-        lifecycleState: ACTIVE_LIFECYCLE_STATE,
-        ...(sourceVersion != null ? { sourceVersion } : {}),
-      },
-      orderBy: { priorityScore: 'desc' },
-    });
+    const rows = await this.prisma.orm.UserSuggestion.where({
+      userId,
+      date,
+      lifecycleState: ACTIVE_LIFECYCLE_STATE,
+    })
+      .with(
+        (query) =>
+          sourceVersion !== undefined && query.where({ sourceVersion }),
+      )
+      .orderBy((row) => row.priorityScore.desc())
+      .all();
 
     return rows.map((row) => ({
       id: row.id,
@@ -63,54 +79,63 @@ export class PrismaSuggestionQueries implements SuggestionQueryPort {
   async findHistory(
     query: SuggestionHistoryQuery,
   ): Promise<{ rows: SuggestionHistoryRow[]; total: number }> {
-    const where: Prisma.UserSuggestionWhereInput = {
+    let suggestions = this.prisma.orm.UserSuggestion.where({
       userId: query.userId,
-      date: { gte: query.startDate, lte: query.endDate },
       locale: query.locale,
-    };
+    })
+      .where((row) => row.date.gte(query.startDate))
+      .where((row) => row.date.lte(query.endDate));
     if (query.lifecycleState != null) {
-      where.lifecycleState = query.lifecycleState;
+      suggestions = suggestions.where({
+        lifecycleState: query.lifecycleState,
+      });
     }
-    if (query.type != null) {
-      where.type = query.type as never;
+    if (query.type != null && isSuggestionType(query.type)) {
+      suggestions = suggestions.where({ type: query.type });
     }
 
-    const [records, total] = await Promise.all([
-      this.prisma.userSuggestion.findMany({
-        where,
-        orderBy: { generatedAt: 'desc' },
-        take: query.limit,
-      }),
-      this.prisma.userSuggestion.count({ where }),
+    const [records, counted] = await Promise.all([
+      suggestions
+        .orderBy((row) => row.generatedAt.desc())
+        .limit(query.limit)
+        .all(),
+      suggestions.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
     return {
-      rows: records.map((row) => ({
-        id: row.id,
-        date: row.date,
-        type: row.type,
-        triggerType: row.triggerType,
-        ruleId: row.ruleId,
-        ruleVersion: row.ruleVersion,
-        subtype: row.subtype,
-        lifecycleState: row.lifecycleState as SuggestionLifecycleState,
-        title: row.title,
-        reason: row.reason,
-        boundary: row.boundary,
-        evidence: row.evidence,
-        primaryAction: row.primaryAction,
-        secondaryActions: row.secondaryActions,
-        priorityScore: row.priorityScore,
-        confidence: row.confidence,
-        generatedAt: row.generatedAt,
-        activatedAt: row.activatedAt,
-        fadingAt: row.fadingAt,
-        expiredAt: row.expiredAt,
-        feedback: row.feedback,
-        feedbackAt: row.feedbackAt,
-        locale: row.locale,
-      })),
-      total,
+      rows: records.flatMap((row) => {
+        if (!isLifecycleState(row.lifecycleState)) {
+          return [];
+        }
+        return [
+          {
+            id: row.id,
+            date: row.date,
+            type: row.type,
+            triggerType: row.triggerType,
+            ruleId: row.ruleId,
+            ruleVersion: row.ruleVersion,
+            subtype: row.subtype,
+            lifecycleState: row.lifecycleState,
+            title: row.title,
+            reason: row.reason,
+            boundary: row.boundary,
+            evidence: row.evidence,
+            primaryAction: row.primaryAction,
+            secondaryActions: row.secondaryActions,
+            priorityScore: row.priorityScore,
+            confidence: row.confidence,
+            generatedAt: row.generatedAt,
+            activatedAt: row.activatedAt,
+            fadingAt: row.fadingAt,
+            expiredAt: row.expiredAt,
+            feedback: row.feedback,
+            feedbackAt: row.feedbackAt,
+            locale: row.locale,
+          },
+        ];
+      }),
+      total: counted.n,
     };
   }
 }

@@ -16,7 +16,7 @@ import {
   RecordKind,
   EventOutcome,
   MedicineSource,
-} from '#generated/prisma/client.js';
+} from '../../../src/prisma/contract-types.js';
 
 const HEALTH_EVENTS_PATH = '/api/v1/user/events';
 const DAILY_RECORDS_PATH = '/api/v1/user/record';
@@ -52,8 +52,8 @@ describe('Health Event Contract API (e2e)', () => {
 
   afterAll(async () => {
     for (const userId of userIds) {
-      await ctx.prisma.user
-        .delete({ where: { id: userId } })
+      await ctx.prisma.orm.User.where({ id: userId })
+        .deleteAndCount()
         .catch(() => undefined);
     }
     await app.close();
@@ -87,13 +87,11 @@ describe('Health Event Contract API (e2e)', () => {
       .expect(201);
     const reasonBody = reasonResponse.body as { id: string };
     const reasonRecord = expectData(reasonBody);
-    const currentMedicine = await ctx.prisma.userCurrentMedicine.create({
-      data: {
-        userId: userA.id,
-        source: MedicineSource.manual,
-        displayName: '验收用短期药物',
-        doseText: '1 tablet',
-      },
+    const currentMedicine = await ctx.prisma.orm.UserCurrentMedicine.create({
+      userId: userA.id,
+      source: MedicineSource.manual,
+      displayName: '验收用短期药物',
+      doseText: '1 tablet',
     });
 
     const createResponse = await request(app.getHttpServer())
@@ -233,10 +231,11 @@ describe('Health Event Contract API (e2e)', () => {
       .send({ outcome: EventOutcome.unchanged })
       .expect(201);
 
-    const events = await ctx.prisma.userProductEventLog.findMany({
-      where: { userId: user.id },
-      orderBy: { occurredAt: 'asc' },
-    });
+    const events = await ctx.prisma.orm.UserProductEventLog.where({
+      userId: user.id,
+    })
+      .orderBy((row) => row.occurredAt.asc())
+      .all();
 
     expect(events).toHaveLength(3);
     expect(events.map((e) => e.name)).toEqual([

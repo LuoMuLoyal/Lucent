@@ -1,4 +1,5 @@
-import { Prisma, UserStatus } from '#generated/prisma/client.js';
+import { or } from '@prisma/orm-postgres/orm-client';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 import {
   Inject,
   Injectable,
@@ -64,27 +65,36 @@ export class AdminConsoleService {
 
     const [active, suspended, newLast30Days, productEventLogLast24Hours] =
       await Promise.all([
-        this.prisma.nonDeleted.user.count({
-          where: { status: UserStatus.active },
-        }),
-        this.prisma.nonDeleted.user.count({
-          where: { status: UserStatus.suspended },
-        }),
-        this.prisma.nonDeleted.user.count({
-          where: {
-            status: { not: UserStatus.deleted },
-            createdAt: { gte: newUserSince },
-          },
-        }),
-        this.prisma.userProductEventLog.count({
-          where: { occurredAt: { gte: productEventLogSince } },
-        }),
+        this.prisma.orm.User.where({
+          deletedAt: null,
+          status: UserStatus.active,
+        }).aggregate((agg) => ({ n: agg.count() })),
+        this.prisma.orm.User.where({
+          deletedAt: null,
+          status: UserStatus.suspended,
+        }).aggregate((agg) => ({ n: agg.count() })),
+        this.prisma.orm.User.where({ deletedAt: null })
+          .where((user) => user.status.neq(UserStatus.deleted))
+          .where((user) => user.createdAt.gte(newUserSince))
+          .aggregate((agg) => ({ n: agg.count() })),
+        this.prisma.orm.UserProductEventLog.where((row) =>
+          row.occurredAt.gte(productEventLogSince),
+        ).aggregate((agg) => ({ n: agg.count() })),
       ]);
+    const activeCount = active.n;
+    const suspendedCount = suspended.n;
+    const newLast30DaysCount = newLast30Days.n;
+    const productEventCount = productEventLogLast24Hours.n;
 
     return {
       generatedAt: now.toISOString(),
-      users: { total: active + suspended, active, suspended, newLast30Days },
-      productEventLogLast24Hours,
+      users: {
+        total: activeCount + suspendedCount,
+        active: activeCount,
+        suspended: suspendedCount,
+        newLast30Days: newLast30DaysCount,
+      },
+      productEventLogLast24Hours: productEventCount,
     };
   }
 
@@ -219,43 +229,44 @@ export class AdminConsoleService {
   }
 
   async listUsers(query: AdminUserListQueryDto) {
-    const where: Prisma.UserWhereInput = {
-      status: query.status ?? { not: UserStatus.deleted },
-      ...(query.q === undefined
-        ? {}
-        : {
-            OR: [
-              { email: { contains: query.q, mode: 'insensitive' } },
-              { nickname: { contains: query.q, mode: 'insensitive' } },
-            ],
-          }),
-    };
-    const [users, total] = await Promise.all([
-      this.prisma.nonDeleted.user.findMany({
-        where,
-        select: {
-          id: true,
-          email: true,
-          nickname: true,
-          status: true,
-          isEmailVerified: true,
-          createdAt: true,
-          lastLoginAt: true,
-        },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-      }),
-      this.prisma.nonDeleted.user.count({ where }),
+    let filtered = this.prisma.orm.User.where({ deletedAt: null });
+    if (query.status === undefined) {
+      filtered = filtered.where((user) => user.status.neq(UserStatus.deleted));
+    } else {
+      filtered = filtered.where({ status: query.status });
+    }
+    if (query.q !== undefined) {
+      const pattern = `%${query.q}%`;
+      filtered = filtered.where((user) =>
+        or(user.email.ilike(pattern), user.nickname.ilike(pattern)),
+      );
+    }
+    const [users, counted] = await Promise.all([
+      filtered
+        .select(
+          'id',
+          'email',
+          'nickname',
+          'status',
+          'isEmailVerified',
+          'createdAt',
+          'lastLoginAt',
+        )
+        .orderBy([(user) => user.createdAt.desc(), (user) => user.id.desc()])
+        .offset((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .all(),
+      filtered.aggregate((agg) => ({ n: agg.count() })),
     ]);
 
     const adminGrants =
       users.length === 0
         ? []
-        : await this.prisma.adminUser.findMany({
-            where: { userId: { in: users.map((user) => user.id) } },
-            select: { userId: true, role: true },
-          });
+        : await this.prisma.orm.AdminUser.where((grant) =>
+            grant.userId.in(users.map((user) => user.id)),
+          )
+            .select('userId', 'role')
+            .all();
     const rolesByUserId = new Map(
       adminGrants.map((grant) => [grant.userId, grant.role]),
     );
@@ -271,32 +282,36 @@ export class AdminConsoleService {
         lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
         adminRole: rolesByUserId.get(user.id) ?? null,
       })),
-      total,
+      total: counted.n,
       page: query.page,
       limit: query.limit,
     };
   }
 
   async getUser(id: string) {
-    const user = await this.prisma.nonDeleted.user.findFirst({
-      where: { id, status: { not: UserStatus.deleted } },
-      select: {
-        id: true,
-        email: true,
-        nickname: true,
-        status: true,
-        isEmailVerified: true,
-        createdAt: true,
-        lastLoginAt: true,
-      },
-    });
+    const user = await this.prisma.orm.User.where({
+      id,
+      deletedAt: null,
+    })
+      .where((row) => row.status.neq(UserStatus.deleted))
+      .select(
+        'id',
+        'email',
+        'nickname',
+        'status',
+        'isEmailVerified',
+        'createdAt',
+        'lastLoginAt',
+      )
+      .first();
     if (user === null) {
       return null;
     }
-    const adminGrant = await this.prisma.adminUser.findUnique({
-      where: { userId: id },
-      select: { role: true },
-    });
+    const adminGrant = await this.prisma.orm.AdminUser.where({
+      userId: id,
+    })
+      .select('role')
+      .first();
 
     return {
       id: user.id,
@@ -329,10 +344,9 @@ export class AdminConsoleService {
     const actors =
       actorIds.length === 0
         ? []
-        : await this.prisma.user.findMany({
-            where: { id: { in: actorIds } },
-            select: { id: true, email: true },
-          });
+        : await this.prisma.orm.User.where((user) => user.id.in(actorIds))
+            .select('id', 'email')
+            .all();
     const emailById = new Map(actors.map((actor) => [actor.id, actor.email]));
     return {
       ...result,

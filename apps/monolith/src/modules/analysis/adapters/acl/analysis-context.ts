@@ -12,7 +12,10 @@ import {
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
-import { DoseLogStatus, RecordKind } from '#generated/prisma/client.js';
+import {
+  DoseLogStatus,
+  RecordKind,
+} from '../../../../prisma/contract-types.js';
 import { PrismaService } from '../../../../prisma/index.js';
 import { DailyRecordReaderPort } from '../../../record/index.js';
 import type { DailyRecordFact } from '../../../record/index.js';
@@ -168,18 +171,13 @@ export class AnalysisContextService {
       activeAllergyCount,
       waterTargetCount,
     ] = await Promise.all([
-      this.prisma.userCurrentMedicine.findMany({
-        where: {
-          userId,
-          isCurrent: true,
-        },
-        select: {
-          id: true,
-          displayName: true,
-          createdAt: true,
-        },
-        orderBy: [{ createdAt: 'asc' }],
-      }),
+      this.prisma.orm.UserCurrentMedicine.where({
+        userId,
+        isCurrent: true,
+      })
+        .select('id', 'displayName', 'createdAt')
+        .orderBy((medicine) => medicine.createdAt.asc())
+        .all(),
       this.reminderReader.listActiveFacts(userId),
       this.doseLogReader.listFactsInRange(userId, day, day),
       this.dailyRecordReader
@@ -189,21 +187,18 @@ export class AnalysisContextService {
         .then((facts) =>
           facts.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
         ),
-      this.prisma.userAllergy.count({
-        where: {
-          userId,
-          isActive: true,
-        },
-      }),
-      this.prisma.userSetting.findUnique({
-        where: {
-          userId_key: {
-            userId,
-            key: USER_SETTING_KEYS.waterTargetCount,
-          },
-        },
-        select: { value: true },
-      }),
+      this.prisma.orm.UserAllergy.where({
+        userId,
+        isActive: true,
+      })
+        .aggregate((agg) => ({ n: agg.count() }))
+        .then((counted) => counted.n),
+      this.prisma.orm.UserSetting.where({
+        userId,
+        key: USER_SETTING_KEYS.waterTargetCount,
+      })
+        .select('value')
+        .first(),
     ]);
 
     const completedMedicineIds = new Set(

@@ -13,7 +13,7 @@ import type {
   E2eApp,
   TestUser,
 } from '../../helpers/e2e-helpers.js';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../src/prisma/contract-types.js';
 
 const NOTIFICATIONS_PATH = '/api/v1/user/notifications';
 
@@ -207,11 +207,9 @@ describe('Notifications API (e2e)', () => {
 
       // Create a second user + token
       const otherEmail = uniqueEmail('notif-other');
-      const otherUser = await ctx.prisma.user.create({
-        data: {
-          email: otherEmail,
-          status: UserStatus.active,
-        },
+      const otherUser = await ctx.prisma.orm.User.create({
+        email: otherEmail,
+        status: UserStatus.active,
       });
       const otherToken = await createAccessToken(
         ctx.jwtService,
@@ -396,11 +394,9 @@ describe('Notifications API (e2e)', () => {
 
       // Create a second user + token
       const otherEmail = uniqueEmail('notif-del');
-      const otherUser = await ctx.prisma.user.create({
-        data: {
-          email: otherEmail,
-          status: UserStatus.active,
-        },
+      const otherUser = await ctx.prisma.orm.User.create({
+        email: otherEmail,
+        status: UserStatus.active,
       });
       const otherToken = await createAccessToken(
         ctx.jwtService,

@@ -26,7 +26,7 @@ async function waitForAuditLog(
 ) {
   const deadline = Date.now() + AUDIT_POLL_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const row = await ctx.prisma.auditLog.findFirst({ where });
+    const row = await ctx.prisma.orm.AuditLog.where(where).first();
     if (row !== null) return row;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }

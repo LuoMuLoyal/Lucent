@@ -1,9 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  normalizeEmail,
-  fromPrismaResult,
-  toInputJsonValue,
-} from '../../../../common/index.js';
+import { normalizeEmail, fromPrismaResult } from '../../../../common/index.js';
 import {
   createDomainFailure,
   errAsync,
@@ -15,8 +11,8 @@ import {
 } from '../../../../common/result/index.js';
 import { Injectable } from '@nestjs/common';
 
-import { Prisma, User, UserStatus } from '#generated/prisma/client.js';
-import { PrismaService } from '../../../../prisma/prisma.service.js';
+import { PrismaService, toJsonValue } from '../../../../prisma/index.js';
+import { UserStatus, type User } from '../../../../prisma/contract-types.js';
 import type { OAuthProviderProfile } from '../../application/ports/oauth-provider.js';
 import { toOAuthIdentity } from './profile-mapping.js';
 import {
@@ -92,17 +88,7 @@ export class AuthOAuthService {
     user: User,
     profile: OAuthProviderProfile,
   ): ResultAsync<User, DomainFailure> {
-    return fromPrismaResult(
-      this.prisma.user.update({
-        where: { id: user.id },
-        data: {
-          lastLoginAt: new Date(),
-          status: UserStatus.active,
-          ...(profile.nickname !== undefined && { nickname: profile.nickname }),
-          ...(profile.avatar !== undefined && { avatar: profile.avatar }),
-        },
-      }),
-    );
+    return fromPrismaResult(this.writeOAuthLoginUser(user.id, profile));
   }
 
   /**
@@ -148,8 +134,8 @@ export class AuthOAuthService {
    * 把它们做成条件查询会让「查了没查」取决于 profile 形状，
    * 反而难测。代价是每次登录至多三次主键/唯一索引查询。
    *
-   * 邮箱查询用 `nonDeleted` 语义（`deletedAt: null`）——**已注销账号的邮箱
-   * 因此查不到**，于是不会自动关联回旧账号（见 `decideOAuthAccount` 注释）。
+   * 邮箱查询用 `deletedAt: null`——**已注销账号的邮箱因此查不到**，
+   * 于是不会自动关联回旧账号（见 `decideOAuthAccount` 注释）。
    */
   private loadAccountFacts(
     identity: OAuthIdentity,
@@ -178,17 +164,14 @@ export class AuthOAuthService {
     accountId: string,
   ): ResultAsync<User | null, DomainFailure> {
     return fromPromise(
-      this.prisma.account.findFirst({
-        where: {
-          providerId,
-          accountId,
-          user: { deletedAt: null },
-        },
-        include: { user: true },
-      }),
+      this.prisma.orm.Account.where({ providerId, accountId })
+        .where((account) => account.user.some({ deletedAt: null }))
+        .include('user')
+        .first()
+        .then((account) => account?.user ?? null),
       (error) =>
         mapUnknownToDependencyFailure(error, 'Failed to load OAuth account'),
-    ).map((account) => account?.user ?? null);
+    );
   }
 
   /** 按 `unionId` 找**同一自然人**的另一条身份行对应的用户。 */
@@ -198,20 +181,18 @@ export class AuthOAuthService {
     if (unionId === undefined) return okAsync(null);
 
     return fromPromise(
-      this.prisma.account.findFirst({
-        where: {
-          providerUnionId: unionId,
-          user: { deletedAt: null },
-        },
-        include: { user: true },
-        orderBy: { createdAt: 'asc' },
-      }),
+      this.prisma.orm.Account.where({ providerUnionId: unionId })
+        .where((account) => account.user.some({ deletedAt: null }))
+        .include('user')
+        .orderBy((account) => account.createdAt.asc())
+        .first()
+        .then((account) => account?.user ?? null),
       (error) =>
         mapUnknownToDependencyFailure(
           error,
           'Failed to load OAuth account by union id',
         ),
-    ).map((account) => account?.user ?? null);
+    );
   }
 
   /**
@@ -226,9 +207,7 @@ export class AuthOAuthService {
     if (email === null) return okAsync(null);
 
     return fromPromise(
-      this.prisma.user.findFirst({
-        where: { email, deletedAt: null },
-      }),
+      this.prisma.orm.User.where({ email, deletedAt: null }).first(),
       (error) =>
         mapUnknownToDependencyFailure(error, 'Failed to load user by email'),
     );
@@ -246,9 +225,7 @@ export class AuthOAuthService {
       );
     }
     return fromPromise(
-      this.prisma.user.findFirst({
-        where: { id: userId, deletedAt: null },
-      }),
+      this.prisma.orm.User.where({ id: userId, deletedAt: null }).first(),
       (error) =>
         mapUnknownToDependencyFailure(error, 'Failed to load OAuth user'),
     ).andThen((user) =>
@@ -273,25 +250,23 @@ export class AuthOAuthService {
     // and `users.email` is nullable for exactly this case. The account can set
     // an email later through `POST /account/email`.
     return fromPrismaResult(
-      this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: {
-            ...(profile.email != null && {
-              email: normalizeEmail(profile.email),
-            }),
-            ...(profile.nickname !== undefined && {
-              nickname: profile.nickname,
-            }),
-            ...(profile.avatar !== undefined && { avatar: profile.avatar }),
-            ...(profile.emailVerifiedAt !== undefined && {
-              emailVerifiedAt: profile.emailVerifiedAt,
-            }),
-            profile: { create: {} },
-          },
+      this.prisma.db.transaction(async (tx) => {
+        const user = await tx.orm.public.User.create({
+          ...(profile.email != null
+            ? { email: normalizeEmail(profile.email) }
+            : {}),
+          ...(profile.nickname !== undefined
+            ? { nickname: profile.nickname }
+            : {}),
+          ...(profile.avatar !== undefined ? { avatar: profile.avatar } : {}),
+          ...(profile.emailVerifiedAt !== undefined
+            ? { emailVerifiedAt: profile.emailVerifiedAt }
+            : {}),
         });
-        await tx.account.create({
-          data: this.toAccountCreateData(user.id, profile),
-        });
+        await tx.orm.public.UserProfile.create({ userId: user.id });
+        await tx.orm.public.Account.create(
+          this.toAccountCreateData(user.id, profile),
+        );
         return user;
       }),
     );
@@ -302,40 +277,50 @@ export class AuthOAuthService {
     profile: OAuthProviderProfile,
   ): ResultAsync<void, DomainFailure> {
     return fromPrismaResult(
-      this.prisma.account
-        .create({
-          data: this.toAccountCreateData(userId, profile),
-        })
-        .then(() => undefined),
+      this.prisma.orm.Account.create(
+        this.toAccountCreateData(userId, profile),
+      ).then(() => undefined),
     );
   }
 
-  private toAccountCreateData(
+  private async writeOAuthLoginUser(
     userId: string,
     profile: OAuthProviderProfile,
-  ): Prisma.AccountCreateInput {
+  ): Promise<User> {
+    const row = await this.prisma.orm.User.where({ id: userId }).updateFirst({
+      lastLoginAt: new Date(),
+      status: UserStatus.active,
+      ...(profile.nickname !== undefined ? { nickname: profile.nickname } : {}),
+      ...(profile.avatar !== undefined ? { avatar: profile.avatar } : {}),
+    });
+    if (row == null) {
+      throw Object.assign(new Error('User row is missing'), {
+        code: 'ORM.MUTATION_ROW_MISSING' as const,
+      });
+    }
+    return row;
+  }
+
+  private toAccountCreateData(userId: string, profile: OAuthProviderProfile) {
     const email = profile.email;
     return {
       id: randomUUID(),
-      user: { connect: { id: userId } },
+      userId,
       issuer: profile.provider,
       providerId: profile.provider,
       accountId: profile.providerUserId,
-      ...(profile.unionId !== undefined && {
-        providerUnionId: profile.unionId,
-      }),
-      ...(email !== undefined && {
-        providerEmail: email === null ? null : normalizeEmail(email),
-      }),
-      ...(profile.emailVerifiedAt !== undefined && {
-        providerEmailVerifiedAt: profile.emailVerifiedAt,
-      }),
-      ...(profile.rawProfile !== undefined && {
-        // **持久化关切在此处收口**：`OAuthProfile.rawProfile` 是可 JSON 序列化的
-        // 普通对象（不带 ORM 类型），要不要落库、落成什么形状由这里决定。
-        // 领域/应用层因此不必认识 `Prisma.InputJsonValue`。
-        rawProfile: toInputJsonValue(profile.rawProfile),
-      }),
+      ...(profile.unionId !== undefined
+        ? { providerUnionId: profile.unionId }
+        : {}),
+      ...(email !== undefined
+        ? { providerEmail: email === null ? null : normalizeEmail(email) }
+        : {}),
+      ...(profile.emailVerifiedAt !== undefined
+        ? { providerEmailVerifiedAt: profile.emailVerifiedAt }
+        : {}),
+      ...(profile.rawProfile !== undefined
+        ? { rawProfile: toJsonValue(profile.rawProfile) }
+        : {}),
     };
   }
 

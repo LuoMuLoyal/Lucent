@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/index.js';
-import { nonDeleted } from '../../../../common/index.js';
+import {
+  dateOnlyFromDbOrNull,
+  PrismaService,
+} from '../../../../prisma/index.js';
+import type { MedicineRiskCheckRecord } from '../../../../prisma/contract-types.js';
 import {
   type MedicineRiskCheckRecordRow,
   type MedicineRiskCheckType,
@@ -14,17 +17,7 @@ function asCheckType(value: string): MedicineRiskCheckType {
   return value === 'llm' ? 'llm' : 'static';
 }
 
-type PrismaRiskCheckRecord = {
-  checkType: string;
-  result: unknown;
-  riskScore: number;
-  riskLevel: string;
-  isStale: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-function toRecordRow(row: PrismaRiskCheckRecord): MedicineRiskCheckRecordRow {
+function toRecordRow(row: MedicineRiskCheckRecord): MedicineRiskCheckRecordRow {
   return {
     checkType: asCheckType(row.checkType),
     result: row.result,
@@ -46,84 +39,91 @@ export class MedicineRiskRecordsStore implements MedicineRiskRecordsPort {
   constructor(private readonly prisma: PrismaService) {}
 
   async listRecords(userId: string): Promise<MedicineRiskCheckRecordRow[]> {
-    const rows = await this.prisma.medicineRiskCheckRecord.findMany({
-      where: { userId },
-    });
+    const rows = await this.prisma.orm.MedicineRiskCheckRecord.where({
+      userId,
+    }).all();
     return rows.map(toRecordRow);
   }
 
   async markAllStale(userId: string): Promise<void> {
-    await this.prisma.medicineRiskCheckRecord.updateMany({
-      where: { userId },
-      data: { isStale: true },
-    });
+    await this.prisma.orm.MedicineRiskCheckRecord.where({
+      userId,
+    }).updateAndCount({ isStale: true });
   }
 
   async loadContext(
     userId: string,
     limit: number,
   ): Promise<UserContext | null> {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, ...nonDeleted },
-      include: {
-        allergies: {
-          where: { isActive: true },
-          orderBy: { updatedAt: 'desc' },
-          take: limit,
-        },
-        conditions: {
-          where: { status: 'active' },
-          orderBy: { updatedAt: 'desc' },
-          take: limit,
-        },
-        currentMedicines: {
-          where: { isCurrent: true },
-          orderBy: { updatedAt: 'desc' },
-          take: limit,
-          // 用药全景需要健康事件关联（多对多）。一次查出来，避免第二次往返。
-          include: { eventMedicines: { select: { eventId: true } } },
-        },
-      },
-    });
+    const user = await this.prisma.orm.User.where({
+      id: userId,
+      deletedAt: null,
+    })
+      .include('allergies', (allergies) =>
+        allergies
+          .where({ isActive: true })
+          .orderBy((allergy) => allergy.updatedAt.desc())
+          .limit(limit),
+      )
+      .include('conditions', (conditions) =>
+        conditions
+          .where({ status: 'active' })
+          .orderBy((condition) => condition.updatedAt.desc())
+          .limit(limit),
+      )
+      .include('currentMedicines', (medicines) =>
+        medicines
+          .where({ isCurrent: true })
+          .orderBy((medicine) => medicine.updatedAt.desc())
+          .limit(limit)
+          .include('eventMedicines', (links) => links.select('eventId')),
+      )
+      .first();
 
     if (user == null) {
       return null;
     }
 
     return {
-      allergies: user.allergies.map((a) => ({
-        label: a.label,
-        reaction: a.reaction,
-        severity: a.severity,
-        isActive: a.isActive,
+      allergies: user.allergies.map((allergy) => ({
+        label: allergy.label,
+        reaction: allergy.reaction,
+        severity: allergy.severity,
+        isActive: allergy.isActive,
       })),
-      conditions: user.conditions.map((c) => ({
-        label: c.label,
-        status: c.status,
+      conditions: user.conditions.map((condition) => ({
+        label: condition.label,
+        status: condition.status,
       })),
-      currentMedicines: user.currentMedicines.map((m) => ({
-        id: m.id,
-        source: m.source,
-        sourceRefId: m.sourceRefId,
-        displayName: m.displayName,
-        startedAt: m.startedAt,
-        eventIds: m.eventMedicines.map((link) => link.eventId),
+      currentMedicines: user.currentMedicines.map((medicine) => ({
+        id: medicine.id,
+        source: medicine.source,
+        sourceRefId: medicine.sourceRefId,
+        displayName: medicine.displayName,
+        startedAt: dateOnlyFromDbOrNull(medicine.startedAt),
+        eventIds: medicine.eventMedicines.map((link) => link.eventId),
       })),
     };
   }
 
   async listReminders(userId: string): Promise<ReminderEntryRow[]> {
-    const reminders = await this.prisma.userReminder.findMany({
-      where: { userId, isActive: true, ...nonDeleted },
-      orderBy: [{ scheduledHour: 'asc' }, { scheduledMinute: 'asc' }],
-    });
-    return reminders.map((r) => ({
-      currentMedicineId: r.currentMedicineId,
-      scheduledHour: r.scheduledHour,
-      scheduledMinute: r.scheduledMinute,
-      daysOfWeek: r.daysOfWeek,
-      startDate: r.startDate,
-      endDate: r.endDate,
+    const reminders = await this.prisma.orm.UserReminder.where({
+      userId,
+      isActive: true,
+      deletedAt: null,
+    })
+      .orderBy([
+        (row) => row.scheduledHour.asc(),
+        (row) => row.scheduledMinute.asc(),
+      ])
+      .all();
+    return reminders.map((reminder) => ({
+      currentMedicineId: reminder.currentMedicineId,
+      scheduledHour: reminder.scheduledHour,
+      scheduledMinute: reminder.scheduledMinute,
+      daysOfWeek: reminder.daysOfWeek,
+      startDate: dateOnlyFromDbOrNull(reminder.startDate),
+      endDate: dateOnlyFromDbOrNull(reminder.endDate),
     }));
   }
 }

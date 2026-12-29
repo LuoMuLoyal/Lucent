@@ -61,10 +61,9 @@ export class LegalService {
       }
 
       return fromPromise(
-        this.prisma.legalDocument.findMany({
-          where: { isActive: true },
-          orderBy: { updatedAt: 'desc' },
-        }),
+        this.prisma.orm.LegalDocument.where({ isActive: true })
+          .orderBy((row) => row.updatedAt.desc())
+          .all(),
         (error) => {
           throw error;
         },
@@ -117,7 +116,7 @@ export class LegalService {
       }
 
       return fromPromise(
-        this.prisma.legalDocument.findUnique({ where: { docType } }),
+        this.prisma.orm.LegalDocument.where({ docType }).first(),
         (error) => {
           throw error;
         },

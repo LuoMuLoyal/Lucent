@@ -138,7 +138,7 @@ jobs:
         uses: ./.github/actions/setup-monolith
 
       - name: Apply test migrations
-        run: pnpm --filter monolith exec prisma migrate deploy
+        run: pnpm --filter monolith exec prisma db migrate
 
       - name: Build
         run: pnpm --filter monolith build

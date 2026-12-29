@@ -51,13 +51,17 @@ export class PrismaOnsidesReactions implements OnsidesReactionsReader {
   async getByIngredient(
     rxnormCui: string,
   ): Promise<IngredientReactionsView | null> {
-    const rows = await this.prisma.onsidesIngredientAdverseEffect.findMany({
-      where: { rxnormCui },
-      include: { reaction: true },
+    const rows = await this.prisma.orm.OnsidesIngredientAdverseEffect.where({
+      rxnormCui,
+    })
+      .include('reaction')
       // Highest confidence first: the whole point of carrying a score is so the
       // client can show the strongest evidence without fetching everything.
-      orderBy: [{ confidenceMax: 'desc' }, { labelCount: 'desc' }],
-    });
+      .orderBy([
+        (row) => row.confidenceMax.desc(),
+        (row) => row.labelCount.desc(),
+      ])
+      .all();
 
     if (rows.length === 0) {
       return null;
@@ -85,25 +89,26 @@ export class PrismaOnsidesReactions implements OnsidesReactionsReader {
     meddraId: string,
     limit: number,
   ): Promise<ReactionDrugsView | null> {
-    const reaction = await this.prisma.onsidesAdverseReaction.findUnique({
-      where: { meddraId },
-      select: { meddraId: true, meddraName: true, id: true },
-    });
+    const reaction = await this.prisma.orm.OnsidesAdverseReaction.where({
+      meddraId,
+    })
+      .select('meddraId', 'meddraName', 'id')
+      .first();
 
     if (!reaction) {
       return null;
     }
 
-    const pairs = await this.prisma.onsidesIngredientAdverseEffect.findMany({
-      where: { reactionId: reaction.id },
-      orderBy: [{ confidenceMax: 'desc' }, { labelCount: 'desc' }],
-      take: limit,
-      select: {
-        rxnormCui: true,
-        labelCount: true,
-        confidenceMax: true,
-      },
-    });
+    const pairs = await this.prisma.orm.OnsidesIngredientAdverseEffect.where({
+      reactionId: reaction.id,
+    })
+      .select('rxnormCui', 'labelCount', 'confidenceMax')
+      .orderBy([
+        (row) => row.confidenceMax.desc(),
+        (row) => row.labelCount.desc(),
+      ])
+      .limit(limit)
+      .all();
 
     if (pairs.length === 0) {
       return {
@@ -114,17 +119,13 @@ export class PrismaOnsidesReactions implements OnsidesReactionsReader {
       };
     }
 
-    const bridges = await this.prisma.drugbankExternalIdentifier.findMany({
-      where: {
-        resource: 'RxCUI',
-        identifier: { in: pairs.map((pair) => pair.rxnormCui) },
-      },
-      select: {
-        identifier: true,
-        drugbankId: true,
-        drug: { select: { name: true } },
-      },
-    });
+    const bridges = await this.prisma.orm.DrugbankExternalIdentifier.where({
+      resource: 'RxCUI',
+    })
+      .where((row) => row.identifier.in(pairs.map((pair) => pair.rxnormCui)))
+      .select('identifier', 'drugbankId')
+      .include('drug', (drug) => drug.select('name'))
+      .all();
 
     // One ingredient CUI can bridge to several DrugBank rows (salt forms,
     // combination products), and one drug can appear through several CUIs. Keyed
@@ -133,7 +134,7 @@ export class PrismaOnsidesReactions implements OnsidesReactionsReader {
     const byDrug = new Map<string, ReactionDrugsView['drugs'][number]>();
     for (const bridge of bridges) {
       const pair = pairs.find((item) => item.rxnormCui === bridge.identifier);
-      if (!pair) {
+      if (!pair || bridge.drug == null) {
         continue;
       }
       const existing = byDrug.get(bridge.drugbankId);
@@ -169,11 +170,13 @@ export class PrismaOnsidesReactions implements OnsidesReactionsReader {
   private async resolveIngredientCui(
     drugbankId: string,
   ): Promise<string | null> {
-    const bridge = await this.prisma.drugbankExternalIdentifier.findFirst({
-      where: { drugbankId, resource: 'RxCUI' },
-      orderBy: { identifier: 'asc' },
-      select: { identifier: true },
-    });
+    const bridge = await this.prisma.orm.DrugbankExternalIdentifier.where({
+      drugbankId,
+      resource: 'RxCUI',
+    })
+      .select('identifier')
+      .orderBy((row) => row.identifier.asc())
+      .first();
 
     return bridge?.identifier ?? null;
   }

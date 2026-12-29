@@ -1,0 +1,15 @@
+// Domain: Medicine catalog safety tips
+// Owning module: medicines
+
+model MedicineSafetyTip {
+  id        String   @id @onCreate(uuid())
+  contentZh String   @map("content_zh")
+  contentEn String   @map("content_en")
+  category  String
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  @@map("medicine_safety_tips")
+}

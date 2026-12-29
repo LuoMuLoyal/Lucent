@@ -12,7 +12,7 @@ import type {
 import type { TestingModule } from '@nestjs/testing';
 import { Test } from '@nestjs/testing';
 import { I18nService } from 'nestjs-i18n';
-import { UserStatus } from '#generated/prisma/client.js';
+import { UserStatus } from '../../../../prisma/contract-types.js';
 
 import { Account } from './account.js';
 import { AccountIdentity } from '../ports/account-identity.js';

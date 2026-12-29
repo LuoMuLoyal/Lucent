@@ -1,7 +1,13 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { Prisma } from '#generated/prisma/client.js';
+import { IsolationLevel } from '@prisma/orm-postgres/runtime';
 import { parseDateOnly } from '../../../../common/index.js';
-import { PrismaService } from '../../../../prisma/index.js';
+import {
+  dateOnlyFromDb,
+  dateOnlyToDb,
+  PrismaService,
+} from '../../../../prisma/index.js';
+import type { UserAnalysisMaterialization } from '../../../../prisma/contract-types.js';
+import type { LucentTransaction } from '../../../../common/events/transaction-scope.js';
 import type { AnalysisMaterialization } from '../../application/ports/materialization.js';
 import type { AnalysisGenerationClaim } from '../../application/ports/materialization.js';
 export type { AnalysisGenerationClaim };
@@ -20,22 +26,73 @@ export interface AnalysisPendingResult extends AnalysisMaterializationView {
   shouldQueue: boolean;
 }
 
+type AnalysisOrm = PrismaService['orm'];
+
+function reasonCodesFromDb(
+  codes: UserAnalysisMaterialization['reasonCodes'],
+): string[] {
+  return [...codes];
+}
+
+function toMaterializationRow(
+  row: UserAnalysisMaterialization,
+): AnalysisMaterializationRow {
+  return {
+    id: row.id,
+    userId: row.userId,
+    localDate: dateOnlyFromDb(row.localDate),
+    sourceVersion: row.sourceVersion,
+    computedVersion: row.computedVersion,
+    status: row.status,
+    reasonCodes: reasonCodesFromDb(row.reasonCodes),
+    generationCount: row.generationCount,
+    activeVersion: row.activeVersion,
+    activeAt: row.activeAt,
+    lastManualAt: row.lastManualAt,
+    lastTriggerKey: row.lastTriggerKey,
+    lastErrorCode: row.lastErrorCode,
+    queuedAt: row.queuedAt,
+    computedAt: row.computedAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function isRetryableConflict(error: unknown): boolean {
+  if (error == null || typeof error !== 'object') {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const sqlState = 'sqlState' in error ? error.sqlState : undefined;
+  return (
+    code === 'P2002' ||
+    code === 'P2034' ||
+    code === '23505' ||
+    code === '40001' ||
+    code === '40P01' ||
+    sqlState === '23505' ||
+    sqlState === '40001' ||
+    sqlState === '40P01'
+  );
+}
+
 @Injectable()
 export class AnalysisMaterializationStore implements AnalysisMaterialization {
   constructor(private readonly prisma: PrismaService) {}
+
+  private rows(orm: AnalysisOrm = this.prisma.orm) {
+    return orm.UserAnalysisMaterialization;
+  }
 
   async readStatus(
     userId: string,
     localDate: string,
   ): Promise<AnalysisMaterializationView> {
-    const row = (await this.prisma.userAnalysisMaterialization.findUnique({
-      where: {
-        userId_localDate: { userId, localDate: parseDateOnly(localDate) },
-      },
-    })) as AnalysisMaterializationRow | null;
+    const date = parseDateOnly(localDate);
+    const found = await this.rows()
+      .where({ userId, localDate: dateOnlyToDb(date) })
+      .first();
 
-    if (row == null) {
-      const date = parseDateOnly(localDate);
+    if (found == null) {
       return {
         id: '',
         userId,
@@ -56,6 +113,7 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
       };
     }
 
+    const row = toMaterializationRow(found);
     return { ...row, status: this.toPublicStatus(row) };
   }
 
@@ -63,10 +121,14 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
     input: MarkTodayAnalysisPendingInput,
   ): Promise<AnalysisPendingResult> {
     const localDate = parseDateOnly(input.localDate);
+    const localDateDb = dateOnlyToDb(localDate);
     const result = await this.runSerializableTransaction(async (tx) => {
-      const current = (await tx.userAnalysisMaterialization.findUnique({
-        where: { userId_localDate: { userId: input.userId, localDate } },
-      })) as AnalysisMaterializationRow | null;
+      const currentRow = await tx.orm.public.UserAnalysisMaterialization.where({
+        userId: input.userId,
+        localDate: localDateDb,
+      }).first();
+      const current =
+        currentRow == null ? null : toMaterializationRow(currentRow);
       const queuedAt = new Date();
 
       if (
@@ -103,30 +165,34 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
         ...(input.manual ? { lastManualAt: queuedAt } : {}),
       };
 
-      const row =
+      const written =
         current == null
-          ? await tx.userAnalysisMaterialization.create({
-              data: {
-                userId: input.userId,
-                localDate,
-                sourceVersion: nextVersion,
-                computedVersion: 0,
-                status: nextStatus,
-                reasonCodes,
-                generationCount: 0,
-                activeVersion: null,
-                activeAt: null,
-                lastManualAt: input.manual ? queuedAt : null,
-                lastTriggerKey: input.triggerKey ?? null,
-                lastErrorCode: null,
-                queuedAt,
-              },
+          ? await tx.orm.public.UserAnalysisMaterialization.create({
+              userId: input.userId,
+              localDate: localDateDb,
+              sourceVersion: nextVersion,
+              computedVersion: 0,
+              status: nextStatus,
+              reasonCodes,
+              generationCount: 0,
+              activeVersion: null,
+              activeAt: null,
+              lastManualAt: input.manual ? queuedAt : null,
+              lastTriggerKey: input.triggerKey ?? null,
+              lastErrorCode: null,
+              queuedAt,
             })
-          : await tx.userAnalysisMaterialization.update({
-              where: { id: current.id },
-              data,
-            });
+          : await tx.orm.public.UserAnalysisMaterialization.where({
+              id: current.id,
+            }).updateFirst(data);
 
+      if (written == null) {
+        throw Object.assign(new Error('missing'), {
+          code: 'ORM.MUTATION_ROW_MISSING',
+        });
+      }
+
+      const row = toMaterializationRow(written);
       return {
         row,
         shouldQueue:
@@ -157,54 +223,59 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
     if (current.sourceVersion !== sourceVersion) {
       return { claimed: false, status: 'stale' };
     }
+    const localDateDb = dateOnlyToDb(parseDateOnly(localDate));
     if (current.generationCount >= TODAY_ANALYSIS_MAX_GENERATIONS_PER_DATE) {
-      await this.prisma.userAnalysisMaterialization.updateMany({
-        where: {
+      await this.rows()
+        .where({
           userId,
-          localDate: parseDateOnly(localDate),
+          localDate: localDateDb,
           sourceVersion,
-        },
-        data: { status: 'capped' },
-      });
+        })
+        .updateAndCount({ status: 'capped' });
       return { claimed: false, status: 'capped' };
     }
     const nextActiveVersion = sourceVersion + current.generationCount;
     if (current.activeVersion != null) {
       const expiredAt = new Date(Date.now() - TODAY_ANALYSIS_CLAIM_TIMEOUT_MS);
-      const reclaimed =
-        await this.prisma.userAnalysisMaterialization.updateMany({
-          where: {
-            userId,
-            localDate: parseDateOnly(localDate),
-            sourceVersion,
-            status: 'pending',
-            activeVersion: current.activeVersion,
-            activeAt: current.activeAt == null ? null : { lte: expiredAt },
-          },
-          data: { activeVersion: null, activeAt: null },
-        });
-      if (reclaimed.count === 0) {
+      const reclaimed = await this.rows()
+        .where({
+          userId,
+          localDate: localDateDb,
+          sourceVersion,
+          status: 'pending',
+          activeVersion: current.activeVersion,
+        })
+        .with((query) =>
+          current.activeAt == null
+            ? query.where({ activeAt: null })
+            : query.where((row) => row.activeAt.lte(expiredAt)),
+        )
+        .updateAndCount({ activeVersion: null, activeAt: null });
+      if (reclaimed === 0) {
         return { claimed: false, status: 'busy' };
       }
     }
 
-    const result = await this.prisma.userAnalysisMaterialization.updateMany({
-      where: {
+    const count = await this.rows()
+      .where({
         userId,
-        localDate: parseDateOnly(localDate),
+        localDate: localDateDb,
         sourceVersion,
         status: 'pending',
         activeVersion: null,
-        generationCount: { lt: TODAY_ANALYSIS_MAX_GENERATIONS_PER_DATE },
-      },
-      data: {
+      })
+      .where((row) =>
+        row.generationCount.lt(TODAY_ANALYSIS_MAX_GENERATIONS_PER_DATE),
+      )
+      .updateAndCount((row, { fns }) => ({
         activeVersion: nextActiveVersion,
         activeAt: new Date(),
-        generationCount: { increment: 1 },
+        generationCount: fns.raw`${row.generationCount} + 1`.returns(
+          'pg/int4@1',
+        ),
         status: 'pending',
-      },
-    });
-    return result.count === 1
+      }));
+    return count === 1
       ? {
           claimed: true,
           status: 'claimed',
@@ -214,19 +285,15 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
   }
 
   private async runSerializableTransaction<T>(
-    callback: (tx: Prisma.TransactionClient) => Promise<T>,
+    callback: (tx: LucentTransaction) => Promise<T>,
   ): Promise<T> {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        return await this.prisma.$transaction(callback, {
-          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        return await this.prisma.db.transaction(callback, {
+          isolationLevel: IsolationLevel.Serializable,
         });
       } catch (error) {
-        const code =
-          error != null && typeof error === 'object' && 'code' in error
-            ? (error as { code?: unknown }).code
-            : undefined;
-        if (attempt === 0 && (code === 'P2002' || code === 'P2034')) {
+        if (attempt === 0 && isRetryableConflict(error)) {
           continue;
         }
         throw error;
@@ -238,43 +305,41 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
   }
 
   async markReady(input: MarkTodayAnalysisReadyInput): Promise<boolean> {
-    const result = await this.prisma.userAnalysisMaterialization.updateMany({
-      where: {
+    const count = await this.rows()
+      .where({
         userId: input.userId,
-        localDate: parseDateOnly(input.localDate),
+        localDate: dateOnlyToDb(parseDateOnly(input.localDate)),
         sourceVersion: input.sourceVersion,
         activeVersion: input.activeVersion,
         status: 'pending',
-      },
-      data: {
+      })
+      .updateAndCount({
         computedVersion: input.sourceVersion,
         status: 'ready',
         computedAt: new Date(),
         activeVersion: null,
         activeAt: null,
         lastErrorCode: null,
-      },
-    });
-    return result.count === 1;
+      });
+    return count === 1;
   }
 
   async markFailed(input: MarkTodayAnalysisFailedInput): Promise<boolean> {
-    const result = await this.prisma.userAnalysisMaterialization.updateMany({
-      where: {
+    const count = await this.rows()
+      .where({
         userId: input.userId,
-        localDate: parseDateOnly(input.localDate),
+        localDate: dateOnlyToDb(parseDateOnly(input.localDate)),
         sourceVersion: input.sourceVersion,
         activeVersion: input.activeVersion,
         status: 'pending',
-      },
-      data: {
+      })
+      .updateAndCount({
         status: 'failed',
         lastErrorCode: input.errorCode,
         activeVersion: null,
         activeAt: null,
-      },
-    });
-    return result.count === 1;
+      });
+    return count === 1;
   }
 
   async releaseClaim(
@@ -283,16 +348,15 @@ export class AnalysisMaterializationStore implements AnalysisMaterialization {
     sourceVersion: number,
     activeVersion: number,
   ): Promise<void> {
-    await this.prisma.userAnalysisMaterialization.updateMany({
-      where: {
+    await this.rows()
+      .where({
         userId,
-        localDate: parseDateOnly(localDate),
+        localDate: dateOnlyToDb(parseDateOnly(localDate)),
         sourceVersion,
         activeVersion,
         status: 'pending',
-      },
-      data: { activeVersion: null, activeAt: null },
-    });
+      })
+      .updateAndCount({ activeVersion: null, activeAt: null });
   }
 
   isRefreshCoolingDown(status: AnalysisMaterializationView): boolean {

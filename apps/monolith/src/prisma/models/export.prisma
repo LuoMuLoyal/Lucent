@@ -1,0 +1,25 @@
+// Domain: Data Export
+// Owning module: export
+
+model ExportRequest {
+  id            String    @id @onCreate(uuid())
+  userId        String    @map("user_id")
+  kind          String
+  format        String
+  range         String
+  status        String    @default("requested")
+  objectKey     String?   @map("object_key")
+  bucket        String?
+  provider      String?
+  fileName      String?   @map("file_name")
+  fileSizeBytes Int?      @map("file_size_bytes")
+  completedAt   DateTime? @map("completed_at")
+  downloadUrl   String?   @map("download_url")
+  errorMessage  String?   @map("error_message")
+  createdAt     DateTime  @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "export_requests_user_id_kind_created_at_idx")
+
+  @@index([userId, kind, createdAt], map: "export_requests_user_id_kind_created_at_idx")
+  @@map("export_requests")
+}

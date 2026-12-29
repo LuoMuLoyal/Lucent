@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { AdminRole } from '#generated/prisma/client.js';
+import { AdminRole } from '../../../src/prisma/contract-types.js';
 import {
   bearer,
   cleanupDatabase,
@@ -45,7 +45,7 @@ describe('Admin data API (e2e)', () => {
   }
 
   async function grant(user: TestUser, role: AdminRole): Promise<string> {
-    await ctx.prisma.adminUser.create({ data: { userId: user.id, role } });
+    await ctx.prisma.orm.AdminUser.create({ userId: user.id, role });
     return adminTokenFor(user);
   }
 
@@ -133,15 +133,13 @@ describe('Admin data API (e2e)', () => {
     });
 
     it('omits sensitive columns from rows', async () => {
-      await ctx.prisma.userSession.create({
-        data: {
+      await ctx.prisma.orm.UserSession.create({
           familyId: randomUUID(),
           userId: settingsUser.id,
           refreshTokenHash: randomUUID(),
           expiresAt: new Date(Date.now() + 7 * DAY_MS),
           lastUsedAt: new Date(),
-        },
-      });
+        });
 
       const response = await request(app.getHttpServer())
         .get(`${DATA_PATH}/user-sessions`)
@@ -213,13 +211,11 @@ describe('Admin data API (e2e)', () => {
       // stable handle in the audit entry (metadata carries field names, never
       // values), and an unscoped `findFirst` would match entries written by
       // earlier runs or by the sibling CRUD test.
-      const audit = await ctx.prisma.auditLog.findFirst({
-        where: {
+      const audit = await ctx.prisma.orm.AuditLog.where({
           action: 'admin.data.create',
           resourceType: 'settings',
           resourceId: created.body.id as string,
-        },
-      });
+        }).first();
       expect(audit?.userId).toBe(superAdmin.id);
     });
 
@@ -280,18 +276,14 @@ describe('Admin data API (e2e)', () => {
     });
 
     it('groups related rows by domain and omits sensitive columns', async () => {
-      await ctx.prisma.userSetting.create({
-        data: { userId: settingsUser.id, key: `related-${randomUUID()}`, value: 1 },
-      });
-      await ctx.prisma.userSession.create({
-        data: {
+      await ctx.prisma.orm.UserSetting.create({ userId: settingsUser.id, key: `related-${randomUUID()}`, value: 1 });
+      await ctx.prisma.orm.UserSession.create({
           familyId: randomUUID(),
           userId: settingsUser.id,
           refreshTokenHash: randomUUID(),
           expiresAt: new Date(Date.now() + 7 * DAY_MS),
           lastUsedAt: new Date(),
-        },
-      });
+        });
 
       const response = await request(app.getHttpServer())
         .get(`/api/v1/admin/users/${settingsUser.id}/related?limit=5`)

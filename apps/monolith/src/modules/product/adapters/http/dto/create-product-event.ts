@@ -4,7 +4,7 @@ import {
   ProductEventLogResult,
   ProductEventLogSurface,
   UserDevicePlatform,
-} from '#generated/prisma/client.js';
+} from '../../../../../prisma/contract-types.js';
 import { isoDateOrDatetimeSchema as isoDateOrOffsetDatetimeSchema } from '../../../../../common/validators/iso-datetime.schema.js';
 import { z } from 'zod';
 

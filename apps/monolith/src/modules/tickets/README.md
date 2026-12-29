@@ -78,7 +78,7 @@ SuperAgent 原型的 **wake 调度** 限界：后台常驻的是 Nest worker 进
 ## 表
 
 `agent_threads` / `agent_triggers` / `agent_evals` / `agent_tickets` /
-`agent_assignments` / `agent_subscriptions`（见 `prisma/models/tickets.prisma`）。
+`agent_assignments` / `agent_subscriptions`（见 `src/prisma/models/tickets.prisma`）。
 
 ## 硬规则
 

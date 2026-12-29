@@ -1,0 +1,149 @@
+// Domain: user-configured assistant models
+// Owning module: models
+//
+// The operator's role-based environment model pool (llm-runtime) is separate
+// from these per-user rows. Secret material lives only in
+// assistant_model_credentials and assistant_model_oauth_states.
+
+model AssistantModelProvider {
+  id                    String                     @id @onCreate(uuid())
+  userId                String                     @map("user_id")
+  templateKey           String?                    @map("template_key")
+  templateVersion       String?                    @map("template_version")
+  displayName           String                     @map("display_name")
+  protocol              String?
+  baseUrl               String?                    @map("base_url")
+  config                Json(storage: jsonb)?
+  credentialHeaderNames String[]                 @default([]) @map("credential_header_names")
+  configVersion         Int                        @default(1) @map("config_version")
+  createdAt             DateTime                   @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt             DateTime                   @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  connections           AssistantModelConnection[]
+  models                AssistantModel[]
+  oauthStates           AssistantModelOAuthState[]
+  user                  User                       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_model_providers_user_id_created_at_idx")
+
+  @@index([userId, createdAt], map: "assistant_model_providers_user_id_created_at_idx")
+  @@index([userId, templateKey], map: "assistant_model_providers_user_id_template_key_idx")
+  @@map("assistant_model_providers")
+}
+
+model AssistantModel {
+  id              String                    @id @onCreate(uuid())
+  providerId      String                    @map("provider_id")
+  userId          String                    @map("user_id")
+  wireModelId     String                    @map("wire_model_id")
+  displayName     String                    @map("display_name")
+  protocol        String
+  capabilities    Json(storage: jsonb)
+  thinking        Json(storage: jsonb)
+  contextWindow   Int?                      @map("context_window")
+  maxOutputTokens Int?                      @map("max_output_tokens")
+  templateModelId String?                   @map("template_model_id")
+  catalogVersion  String?                   @map("catalog_version")
+  templateVersion String?                   @map("template_version")
+  configVersion   Int                       @default(1) @map("config_version")
+  createdAt       DateTime                  @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       DateTime                  @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  selections      AssistantModelSelection[]
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_models_user_id_created_at_idx")
+  provider        AssistantModelProvider    @relation(fields: [providerId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@index([userId, createdAt], map: "assistant_models_user_id_created_at_idx")
+  @@index([userId, providerId], map: "assistant_models_user_id_provider_id_idx")
+  @@map("assistant_models")
+}
+
+model AssistantModelConnection {
+  id                String                     @id @onCreate(uuid())
+  providerId        String                     @map("provider_id")
+  userId            String                     @map("user_id")
+  displayName       String                     @map("display_name")
+  authMethod        String                     @map("auth_method")
+  status            String                     @default("active")
+  modelAllowList    Json(storage: jsonb)?      @map("model_allow_list")
+  cloudConfig       Json(storage: jsonb)?      @map("cloud_config")
+  identitySummary   String?                    @map("identity_summary")
+  credentialVersion Int                        @default(0) @map("credential_version")
+  expiresAt         DateTime?                  @map("expires_at")
+  lastVerifiedAt    DateTime?                  @map("last_verified_at")
+  disconnectedAt    DateTime?                  @map("disconnected_at")
+  createdAt         DateTime                   @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         DateTime                   @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  credential        AssistantModelCredential?
+  oauthStates       AssistantModelOAuthState[]
+  user              User                       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_model_connections_user_id_created_at_idx")
+  provider          AssistantModelProvider     @relation(fields: [providerId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@index([userId, createdAt], map: "assistant_model_connections_user_id_created_at_idx")
+  @@index([userId, providerId], map: "assistant_model_connections_user_id_provider_id_idx")
+  @@map("assistant_model_connections")
+}
+
+model AssistantModelCredential {
+  connectionId   String                   @id @map("connection_id")
+  userId         String                   @map("user_id")
+  cipher         Bytes
+  iv             Bytes
+  tag            Bytes
+  kind           String
+  tokenType      String?                  @map("token_type")
+  scopes         String[]               @default([])
+  keyVersion     Int                      @default(1) @map("key_version")
+  version        Int                      @default(1)
+  expiresAt      DateTime?                @map("expires_at")
+  refreshedAt    DateTime?                @map("refreshed_at")
+  revokedAt      DateTime?                @map("revoked_at")
+  leaseToken     String?                  @map("lease_token")
+  leaseExpiresAt DateTime?                @map("lease_expires_at")
+  updatedAt      DateTime                 @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  connection     AssistantModelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId], map: "assistant_model_credentials_user_id_idx")
+  @@map("assistant_model_credentials")
+}
+
+model AssistantModelOAuthState {
+  id               String                   @id @onCreate(uuid())
+  userId           String                   @map("user_id")
+  providerId       String                   @map("provider_id")
+  connectionId     String                   @map("connection_id")
+  flowType         String                   @map("flow_type")
+  status           String                   @default("pending")
+  stateHash        String?                  @map("state_hash")
+  redirectUri      String?                  @map("redirect_uri")
+  scopes           String[]               @default([])
+  authorizationUrl String?                  @map("authorization_url")
+  verificationUri  String?                  @map("verification_uri")
+  userCode         String?                  @map("user_code")
+  intervalSeconds  Int?                     @map("interval_seconds")
+  secretCipher     Bytes?                   @map("secret_cipher")
+  secretIv         Bytes?                   @map("secret_iv")
+  secretTag        Bytes?                   @map("secret_tag")
+  errorCode        String?                  @map("error_code")
+  expiresAt        DateTime                 @map("expires_at")
+  usedAt           DateTime?                @map("used_at")
+  createdAt        DateTime                 @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt        DateTime                 @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "assistant_model_oauth_states_user_id_connection_id_created_at_i")
+  provider         AssistantModelProvider   @relation(fields: [providerId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+  connection       AssistantModelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+
+  @@index([stateHash], map: "assistant_model_oauth_states_state_hash_key", unique: true)
+  @@index([userId, connectionId, createdAt], map: "assistant_model_oauth_states_user_id_connection_id_created_at_i")
+  @@index([expiresAt], map: "assistant_model_oauth_states_expires_at_idx")
+  @@map("assistant_model_oauth_states")
+}
+
+model AssistantModelSelection {
+  userId          String          @id @map("user_id")
+  modelId         String?         @map("model_id")
+  reasoningEffort String?         @map("reasoning_effort")
+  configVersion   Int             @default(1) @map("config_version")
+  updatedAt       DateTime        @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  model           AssistantModel? @relation(fields: [modelId], references: [id], onDelete: Restrict, onUpdate: Cascade, index: false)
+
+  @@map("assistant_model_selections")
+}
