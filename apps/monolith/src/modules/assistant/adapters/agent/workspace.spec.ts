@@ -14,7 +14,7 @@ describe('scrubEnvironment', () => {
       DATABASE_URL: 'postgres://user:pw@host/db',
       REDIS_PASSWORD: 'hunter2',
       OPENAI_API_KEY: 'sk-live',
-      WECHAT_APPSECRET: 'secret',
+      LOGTO_CLIENT_SECRET: 'secret',
       JWT_TOKEN: 'jwt',
       SOME_CREDENTIAL: 'creds',
     } as NodeJS.ProcessEnv);

@@ -150,7 +150,6 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
       'issuer',
       'providerId',
       'accountId',
-      'providerUnionId',
       'providerEmail',
       'providerEmailVerifiedAt',
       'scope',
