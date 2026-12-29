@@ -1,0 +1,9 @@
+{
+  "name": "@demo/raw-agent-presets",
+  "version": "1.0.0",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.json"
+    }
+  }
+}

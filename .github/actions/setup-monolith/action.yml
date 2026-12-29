@@ -1,0 +1,44 @@
+# Shared monolith setup for CI jobs. Composite actions avoid duplicating the
+# pnpm/Node/Bun/Prisma/SWC steps across the backend workflow jobs; callers must
+# run actions/checkout before invoking this local action.
+name: Setup monolith workspace
+description: Install pnpm/Node/Bun, dependencies, Prisma client and prime the SWC cache
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v6
+      # version is read from package.json#packageManager (pnpm@12.0.0)
+      with:
+        run_install: false
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+
+    # format / lint / typecheck / test scripts invoke Bun 1.5 (`bun fmt`,
+    # `bun lint`, `bun check`, `bun test`). The runner image does not ship it.
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: .bun-version
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Generate Prisma client
+      shell: bash
+      run: pnpm --filter monolith prisma:generate
+
+    - name: Cache SWC
+      uses: actions/cache@v6
+      with:
+        path: apps/monolith/.swc
+        key: swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/monolith/src/**/*.ts') }}
+        restore-keys: |
+          swc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          swc-${{ runner.os }}-

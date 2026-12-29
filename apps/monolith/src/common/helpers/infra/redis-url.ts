@@ -210,7 +210,10 @@ export function resolveRedisConnection(env: {
  * 而「哪个消费方忘了配」在故障前完全看不出来。
  *
  * 例外是 BullMQ 的 **worker** 连接：它需要 `maxRetriesPerRequest: null`
- * 以在 Sentinel 切换期间持续重连，因此由调用方显式覆盖。
+ * 以在 Sentinel 切换期间持续重连，且必须禁用 `commandTimeout`（传
+ * `undefined`）——worker 的 BRPOPLPUSH / BZPOPMIN 等阻塞命令本来就会停在
+ * 服务端等任务，3 秒超时会把每次正常阻塞都报成 `Command timed out`。
+ * 因此由调用方显式覆盖这两项。
  */
 export function toIoredisOptions(
   connection: RedisConnection,

@@ -1,0 +1,50 @@
+[package]
+name = "lucent-cli"
+description = "Lucent terminal CLI — self-hosting installer and terminal client"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/LuoMuLoyal/Lucent"
+rust-version = "1.98"
+publish = false
+
+[[bin]]
+name = "lucent"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+chrono.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+cli-core = { path = "core" }
+codewhale-cli = { path = "third_party/codewhale/crates/cli" }
+crc32fast = "1"
+crossterm = "0.29"
+flate2 = "1"
+futures = "0.3"
+inquire = "0.7"
+progenitor-client = "0.17.1"
+ratatui = "0.30.2"
+regress = "0.12"
+reqwest = { workspace = true, features = ["blocking", "json", "query", "stream"] }
+rpassword = "7"
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+tar = "0.4"
+tokio.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(all(target_os = "linux", not(target_env = "ohos"), not(target_env = "musl")))'.dependencies]
+keyring = { version = "3", features = ["linux-native-sync-persistent", "crypto-rust"] }
+
+[lints]
+workspace = true

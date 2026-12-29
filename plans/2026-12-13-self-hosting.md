@@ -4,7 +4,9 @@ title: 终端用户自托管
 
 # 终端用户自托管
 
-> 状态：**待实施**。2026-12-13 起草。
+> 状态：**待实施**。2026-12-13 起草。2026-12-23 更新第五节：CLI 改判为 Rust + ratatui，
+> 选定 Codewhale 为主底座（整仓 vendor）并列出终端客户端命令面；Grok Build 仅作渲染参考。
+> 同日落地 Rust 工具链基线（根 Cargo 工作区 + `apps/cli` + Turborepo 集成）。
 >
 > **2026-12-13 修订**：仓库里此前没有独立的自托管执行计划。同日已落地的是能力目录
 > `apps/monolith/src/config/capabilities/catalog.ts`、主站 Compose profile，以及
@@ -132,8 +134,10 @@ BYO：不起 profile，只配 `SEMANTICA_BASE_URL` / `NEO4J_URI` / `HYPERGRAPH_G
 
 ### c. Web：`lucent init --web`
 
-同一个二进制在 `127.0.0.1` 上起一个临时表单，写完与 CLI 相同的文件后进程退出。
-表单只绑定回环。不另做安装器容器，不挂载 `docker.sock`。
+同一个二进制起一个临时表单，写完与 CLI 相同的文件后进程退出。
+默认监听 `0.0.0.0`、系统分配临时端口（`--host` / `--port` 可改；纯本机使用可传 `--host 127.0.0.1`）。
+云服务器上从外部访问时，使用打印的端口并在安全组/防火墙放行；表单无鉴权，完成后进程立即退出。
+不另做安装器容器，不挂载 `docker.sock`。
 
 ### 预设（写入目录的 `presets`，第 1 步编码）
 
@@ -158,22 +162,64 @@ lite 对应当今 `docker compose up -d` 的默认行为，差别是存储默认
 - 界面可写的只有非密钥、且不需要重建容器的运行时项。密钥、连接串、provider 装配留在 `.env`（与 ADR-0018、以及 rnacos 只承载非密钥热键的现行边界一致）。
 - 同一项若被环境变量与运行时覆盖同时影响，界面标出覆盖关系。优先级在第九节。
 
-## 五、CLI 技术选型
+## 五、CLI 技术选型与命令面
 
-Go，单个静态二进制。目标机器不需要 Node。交叉编译直接覆盖 amd64 / arm64。
+`lucent` 是单个静态 Rust 二进制（放在 `apps/cli/`，纳入根 Cargo 工作区 `lucent-rust` 与
+Turborepo `experimentalCargoWorkspaces`），目标机器不需要 Node / Go / Docker 客户端 SDK。
+它同时承担三件事：自托管安装器（`init` / `--web`）、平台型命令树（`gh` / 云 CLI 范式）
+和终端 Agent 客户端（`agent` / `graph` / `setting` 的 TUI）。
 
-仓库里已有的 Go 是 `packages/contracts/go` 与 `apps/orchestrator`（队列配额，独立镜像）。
-`lucent` 安装器是第三个模块，建议放在 `apps/cli`，加入 `go.work`。它不与编排器共用二进制，
-也不随 `LUCENT_IMAGE` 发版。
+### 选型（2026-12-23 改判）
 
-| 用途     | 库                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| 命令     | [cobra](https://github.com/spf13/cobra)                                                           |
-| 交互问答 | [charmbracelet/huh](https://github.com/charmbracelet/huh)（bubbletea 仅在问答不够时再引入）       |
-| Web 表单 | `net/http` + `html/template` + [htmx](https://htmx.org/)（或少量原生 JS）+ 无类名 CSS（Pico.css） |
-| 静态资源 | `embed` 进二进制，不引入前端框架、不单独构建 SPA                                                  |
+| 用途               | 采用                                                                                                                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 命令               | clap（derive）                                                                                                                                                                                                         |
+| TUI 底座           | ratatui + crossterm                                                                                                                                                                                                    |
+| 对话 / diff / 渲染 | 以 Codewhale snapshot（MIT，vendored 在 `apps/cli/third_party/codewhale`）为主底座：`crates/tui` / `tui-kit` / `vendor/codewhale-ratatui`；Grok Build（Apache-2.0）的 `xai-grok-*` 只作渲染参考 / 局部补齐，不整仓引入 |
+| 交互问答           | inquire                                                                                                                                                                                                                |
+| Web 表单           | axum + 静态资源嵌入；`lucent init --web [--host 0.0.0.0] [--port N]` 默认监听所有接口，写出后退出                                                                                                                      |
+| API 客户端         | progenitor 从 `docs/reference/generated/openapi.json` 生成；不手写模型（`apps/cli/xtask` 过滤 SSE / PDF operation，非 2xx 归一到 ProblemDetailsDto）                                                                   |
+| 登录 / 凭据        | oauth2 + keyring，access token 过期自动刷新，401 重试一次                                                                                                                                                              |
+| 发布               | cargo-dist：GitHub Releases + 多平台压缩包 + 一行 `install.sh`                                                                                                                                                         |
 
-分发：GitHub Releases + goreleaser + 一行 `install.sh`。
+### 开源 harness 调研（2026-12-23）
+
+**主底座结论**：Codewhale（MIT）整仓 vendor 到 `apps/cli/third_party/codewhale`（upstream
+`4f134c53cc0b5feb6ed6c0f2586fe136c7fa4022`，见 `apps/cli/VENDOR.md`），其 crates 已合并进根
+Cargo 工作区；Grok Build 不整仓引入，只作渲染/TUI 组件参考来源。没有单个开源 harness 同时覆盖
+`init` / `doctor` / `login` / `agent` 与 `record` / `search` / `graph` / `today` / `review`。
+
+- **Codewhale（MIT）**：主底座。已含 `init/setup/doctor/auth/login/config/model/sessions/web/app-server/mcp/plugins`、keyring、ratatui TUI 与 loopback `--web`，Windows 有正式发布；代价是体量大、迭代快，需要把引擎/provider 接到 Lucent 并剥离遥测 / 桌面包。
+- **xai-org/grok-build（Apache-2.0）**：渲染参考来源，不做主底座。CLI 有 `login/logout/doctor/setup/models/sessions/mcp/plugin/memory/completions`，但 2026-09-29 后未同步、不接受外部 PR、根 `Cargo.toml` 生成、Windows 为 best-effort；其 `pager-render` / `pager-diff` / `markdown` 只在 Codewhale 渲染不足时定向 vendor（如 mermaid）。
+- **OpenAI Codex / OpenInterpreter（Apache-2.0）**：成熟但体量大、OpenAI 耦合重；OpenInterpreter 已有多协议与 harness 切换，可作参考或移植来源，不整仓跟。
+- **Goose（Apache-2.0）**：子命令骨架（`configure` / `doctor` / `recipe` / `schedule` / `acp`）与 ACP 分层可参考；新 TUI 是 TypeScript，Rust CLI 非 ratatui 全屏。
+- **排除**：OpenCode（Bun/TS）、DeepSeek Harness（TS）、Forge（termimad/rustyline 非全屏）、Ante（主 TUI 未开源）、Maka / thClaws / jcode（桌面 / 多 Agent daemon 形态）。
+
+命令组织参考 `gh`、Cloud Foundry `cf`、Cloudflare `wrangler`、`aliyun` / `tccli`（`configure` / profile /
+命令组 / `--output`）；Rust 单二进制结构参考 `BiteFoundry/outlook`（CLI + TUI + axum + MCP + doctor）
+与 `volcmen/bb-cli`（gh 风格 + ratatui + cargo-dist）。
+
+### 命令面
+
+| 命令                                                         | 说明                                                                                                                    |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `lucent init`（别名 `--init`）                               | 自托管向导；`--preset lite / standard / full`、`--yes`、`--web`；第三节的交互与幂等规则不变                             |
+| `lucent doctor [--json] [--fix]`                             | 检查配置、登录态、keyring、服务端可达性、版本与 runner；`init` 生成 `.env` 后的最终校验仍走服务端镜像的 `doctor`（zod） |
+| `lucent login` / `logout` / `whoami` / `auth status`         | 浏览器 OAuth / 设备码 / 令牌登录，凭据进 keyring，支持 `LUCENT_TOKEN` 等环境变量与 `--server`                           |
+| `lucent setting` / `lucent tui`                              | 设置 TUI；`setting get/set/list` 非交互                                                                                 |
+| `lucent agent [--resume] [-p PROMPT] [--json]`               | 进入 Agent TUI 与助手对话（SSE、提案确认、模型选择）；`-p` 非交互                                                       |
+| `lucent record ...`                                          | 健康记录 CRUD                                                                                                           |
+| `lucent search <query>`                                      | 知识 / 药品搜索，`--source`、`--limit`、`--json`                                                                        |
+| `lucent graph <query>` / `graph --tui`                       | 知识图谱查询与 TUI 展示                                                                                                 |
+| `lucent today [--date]`                                      | 今日建议 / 分析渲染                                                                                                     |
+| `lucent review [--week / --month]`                           | 回顾数据获取与渲染                                                                                                      |
+| `lucent runner pair / init / run / status / invoke / logout` | 管理 `apps/runner` 的 `lucent-runner`；配对码与设备令牌仍由 runner 网关签发                                             |
+| `lucent completion <shell>` / `update` / `version`           | 补全、自更新、版本                                                                                                      |
+
+全局约定：`--server`、`--profile`、`--json` / `--output table / json / yaml`、`--yes` / `--no-input`、
+`--verbose`、`--config`；TTY 才进入 TUI，非 TTY 自动走非交互输出；`--json` 错误输出结构化对象并返回非零退出码。
+每个域一个 `commands/<domain>` 模块（clap `Args` + `run(ctx)`）；`ctx` 持有配置、keyring、生成的 API 客户端、
+输出渲染器与 `Prompter` seam（可单测替换），TUI 与领域逻辑分离。
 
 ## 六、单一事实源
 
@@ -203,10 +249,10 @@ group: string;
 生成脚本把目录，以及 env zod schema 的 `z.toJSONSchema()`，写到一份提交进库的 `capabilities.json`。
 CI 检查这份 JSON 与代码、compose profile 名、`.env` 模板键一致。profile 有意不进安装器时在目录或豁免列表里写明。
 
-Go CLI 在构建时 `embed` 该 JSON（`go:embed` 不能读模块外的文件，构建前拷入 `apps/cli` 或由生成器写两处中的一处，CI 仍只认同一内容）。
+Rust CLI 在构建时嵌入该 JSON（生成器写一份进 `apps/cli`，或由构建脚本从仓库根生成物复制；CI 仍只认同一内容）。
 JSON 负责问答、必填项和 profile 推导。
 
-最终校验不在 Go 里重做。写完 `.env` 之后执行：
+最终校验不在 Rust 里重做。写完 `.env` 之后执行：
 
 ```bash
 docker run --rm --env-file .env <lucent image> doctor
@@ -242,9 +288,9 @@ docker run --rm --env-file .env <lucent image> doctor
 1. 扩展 catalog（字段、预设、测试）、导出 `capabilities.json`、CI 与 compose profile / `.env` 模板对账，并生成 `.env.lite.example`。
 2. ~~图组件进入主站 compose 的 profile~~（已落地）；内置 Postgres 改为可关闭。
 3. `doctor` 命令（镜像入口，复用 zod）。到这里，直接改文件的路径闭合。
-4. Go CLI `lucent init`（含 `--preset` / `--yes`、密钥幂等、端口与内存检查、可选 `compose up`）。
+4. 在已 vendor 的 Codewhale 底座上改 `lucent`：重命名二进制与品牌、接 Lucent 客户端；`lucent init`（含 `--preset` / `--yes`、密钥幂等、端口与内存检查、可选 `compose up`），同批落 `login` / `doctor` 与 TUI 外壳。
 5. 首次创建管理员。
-6. `lucent init --web`。
+6. `lucent init --web`；补齐终端客户端命令组：`agent`、`record`、`search`、`graph`、`today`、`review`、`setting`、`runner`。
 7. 公开多架构镜像；反代 profile 与自动 HTTPS。这一步之前，端到端路径只在能拉到私有镜像的环境里成立，入口仍是 HTTP。
 8. 更新 `docs/reference/deployment.md`、`docs/howto/deploy.md` 与环境变量说明：单机 lite 成为主路径，三机保留为放大部署。部署决策有变时另写或修订 ADR。
 
@@ -257,7 +303,7 @@ docker run --rm --env-file .env <lucent image> doctor
 | `.env` 与界面各写一份，漂移       | 优先级：基础设施与密钥以 `.env` 为准；界面只改运行时热键。被覆盖的项在「能力」页标出。参照 Immich 配置文件与 Mattermost 的系统控制台：环境给出的值在界面上可见、可辨认，避免两处静默不一致。 |
 | 再次运行安装器把密钥重新生成      | 幂等规则写死：已有值不改。`CONNECTOR_ENCRYPTION_KEY` 一变，已存的连接器凭据就解不开。doctor 不负责轮换密钥。                                                                                 |
 | 依赖开了一半                      | `requires` 在生成时就拒绝（开 LightRAG 却没有 AI provider 写不出文件）。doctor 用 zod 再挡一层。界面上的基础设施变更只给 diff 和命令，不在容器已起、配置未齐时自动重启。                     |
-| doctor 与 catalog / JSON 各说各话 | CI 对账 JSON、profile 与模板。跨字段规则只存在于 zod；Go 不复制 `superRefine`。doctor 失败时以 zod 的报错为最终结论。                                                                        |
+| doctor 与 catalog / JSON 各说各话 | CI 对账 JSON、profile 与模板。跨字段规则只存在于 zod；Rust CLI 不复制 `superRefine`。doctor 失败时以 zod 的报错为最终结论。                                                                  |
 
 ## 十、参考
 
@@ -277,6 +323,13 @@ docker run --rm --env-file .env <lucent image> doctor
 实现：
 
 - [zod JSON Schema](https://zod.dev/json-schema)（`z.toJSONSchema()`）
-- [cobra](https://github.com/spf13/cobra)
-- [huh](https://github.com/charmbracelet/huh)
-- [htmx](https://htmx.org/)
+- [clap](https://github.com/clap-rs/clap) · [ratatui](https://ratatui.rs/) · [crossterm](https://github.com/crossterm-rs/crossterm) · [inquire](https://github.com/mikaelmello/inquire)
+- [axum](https://github.com/tokio-rs/axum) · [progenitor](https://github.com/oxidecomputer/progenitor) · [oauth2](https://github.com/ramosbugs/oauth2-rs) · [keyring](https://github.com/hwchen/keyring-rs) · [cargo-dist](https://opensource.axo.dev/cargo-dist/)
+
+CLI 形态与 harness 调研：
+
+- [gh](https://github.com/cli/cli) · [Cloud Foundry CLI](https://github.com/cloudfoundry/cli) · [wrangler](https://github.com/cloudflare/workers-sdk) · [aliyun-cli](https://github.com/aliyun/aliyun-cli) · [tccli](https://github.com/TencentCloud/tencentcloud-cli)
+- [xai-org/grok-build](https://github.com/xai-org/grok-build)（Apache-2.0，TUI / 渲染 crate）
+- [Codewhale](https://github.com/codewhale-hq/Codewhale)（MIT，整仓 fork 候选）
+- [OpenAI Codex](https://github.com/openai/codex) · [OpenInterpreter](https://github.com/openinterpreter/openinterpreter) · [Goose](https://github.com/aaif-goose/goose)
+- [outlook](https://github.com/BiteFoundry/outlook)（MIT）· [bb-cli](https://github.com/volcmen/bb-cli)（MIT）

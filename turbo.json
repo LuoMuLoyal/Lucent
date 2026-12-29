@@ -3,9 +3,14 @@
   "futureFlags": {
     "experimentalPythonWorkspaces": true,
     "experimentalGoWorkspaces": true,
+    "experimentalCargoWorkspaces": true,
     "experimentalTaskCommand": true
   },
-  "globalDependencies": ["pnpm-workspace.yaml", ".node-version"],
+  "globalDependencies": [
+    "pnpm-workspace.yaml",
+    ".node-version",
+    "rust-toolchain.toml"
+  ],
   "globalEnv": ["NODE_ENV", "CI"],
   "globalPassThroughEnv": [
     "GOPROXY",
@@ -49,6 +54,39 @@
         "src",
         "tests"
       ],
+      "outputs": []
+    },
+    "lucent-rust#lint": {
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "outputs": []
+    },
+    "lucent-rust#lint:check": {
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "outputs": []
+    },
+    "lucent-rust#format:check": {
+      "command": ["cargo", "fmt", "--all", "--check"],
+      "outputs": []
+    },
+    "lucent-rust#test": {
       "outputs": []
     },
     "build": {
