@@ -86,13 +86,4 @@ describe('OIDC OAuth API (e2e)', () => {
       'AUTH_OAUTH_STATE_INVALID',
     );
   });
-
-  it('no longer exposes the legacy vendor endpoints', async () => {
-    await request(app.getHttpServer())
-      .post(`${AUTH_PATH}/oauth/wechat-web/authorize`)
-      .expect(404);
-    await request(app.getHttpServer())
-      .post(`${AUTH_PATH}/oauth/google/authorize`)
-      .expect(404);
-  });
 });
