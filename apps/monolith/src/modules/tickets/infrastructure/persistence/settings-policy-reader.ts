@@ -5,7 +5,10 @@ import {
   DEFAULT_GATE_POLICY,
   type GatePolicy,
 } from '../../domain/policies/gate.js';
-import { DispatchPolicyReader } from '../ports/policy-reader.js';
+import { DispatchPolicyReader } from '../../application/ports/policy-reader.js';
+
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
 
 /**
  * Maps per-user notification preferences → GatePolicy.
@@ -75,10 +78,10 @@ function quietHoursFromDnd(prefs: {
 /** Gate quiet hours are whole hours; start floors, end ceils (exclusive). */
 function minutesToQuietHour(minutes: number, bound: 'start' | 'end'): number {
   if (bound === 'start') {
-    return Math.floor(minutes / 60) % 24;
+    return Math.floor(minutes / MINUTES_PER_HOUR) % HOURS_PER_DAY;
   }
-  if (minutes % 60 === 0) {
-    return (minutes / 60) % 24;
+  if (minutes % MINUTES_PER_HOUR === 0) {
+    return (minutes / MINUTES_PER_HOUR) % HOURS_PER_DAY;
   }
-  return Math.ceil(minutes / 60) % 24;
+  return Math.ceil(minutes / MINUTES_PER_HOUR) % HOURS_PER_DAY;
 }

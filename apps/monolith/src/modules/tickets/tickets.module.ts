@@ -20,7 +20,7 @@ import { LlmWorkerRuntime } from './application/services/llm-worker-runtime.js';
 import { NotificationTicketOutbox } from './application/services/notification-outbox.js';
 import { ObservabilityDispatchTelemetry } from './application/services/observability-telemetry.js';
 import { TicketPasses } from './application/services/passes.js';
-import { SettingsDispatchPolicyReader } from './application/services/settings-policy-reader.js';
+import { SettingsDispatchPolicyReader } from './infrastructure/persistence/settings-policy-reader.js';
 import { AgentDispatchStore } from './domain/store.js';
 import { PrismaAgentDispatchStore } from './infrastructure/persistence/prisma-store.js';
 
