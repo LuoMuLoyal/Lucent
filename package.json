@@ -50,10 +50,10 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "lint-staged": "^17.0.5",
     "oxlint": "^1.80.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "simple-git-hooks": "^2.14.0",
     "turbo": "2.11.11"
   },
