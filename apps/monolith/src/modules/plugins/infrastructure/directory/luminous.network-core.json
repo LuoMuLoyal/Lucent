@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.network-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "网络客户端核心",
+    "en-US": "Network client core"
+  },
+  "description": {
+    "zh-CN": "提供 Lucent HTTP/API 客户端工厂服务，封装鉴权拦截器、会话刷新、重试与追踪。",
+    "en-US": "Provides the Lucent HTTP/API client factory service with auth interception, session refresh, retry and tracing."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "network.http",
+      "resources": ["lucent-api"],
+      "reason": "创建并配置与 Lucent 通信的 HTTP 客户端"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": ["luminous.auth-core"]
+  }
+}

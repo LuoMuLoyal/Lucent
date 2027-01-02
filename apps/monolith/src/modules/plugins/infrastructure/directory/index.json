@@ -856,6 +856,25 @@
           "path": "plugins/luminous.safety-core/"
         }
       ]
+    },
+    {
+      "id": "luminous.network-core",
+      "name": {
+        "zh-CN": "网络客户端核心",
+        "en-US": "Network client core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.network-core/"
+        }
+      ]
     }
   ],
   "blocked": []
