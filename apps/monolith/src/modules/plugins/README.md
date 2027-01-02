@@ -19,7 +19,7 @@ x-lucent-parent: /explanation/architecture.md
 **做什么**
 
 - 按 `appVersion` 过滤官方目录（`semver` + Ajv 校验 bundled `index.json`）
-- 目录项返回类型化 `dependencies.plugins`（清单依赖的插件 id 列表），供客户端启用时解析依赖闭包；`luminous.ocr` 依赖 `luminous.medicine-core`，`luminous.auth-core` 依赖 `luminous.storage-core`
+- 目录项返回类型化 `dependencies.plugins`（清单依赖的插件 id 列表），供客户端启用时解析依赖闭包；`luminous.ocr` 依赖 `luminous.medicine-core`，`luminous.auth-core` 依赖 `luminous.storage-core`，`luminous.sync-core` 依赖 `luminous.storage-core`
 - 从每个 bundled 清单返回完整 `contributions`（components/layoutTemplates/skills/connectors/tools/rules/settings/models/assets/tabs/routes/actions）与 `network.allowedDomains`；清单 schema 提供空数组默认值，Ajv `useDefaults` 在加载时补齐，不手写归一化；`settings`（设置项定义与选项）与 `assets`（id/path/kind/sha256）均为类型化契约; `tabs`（id/path/title/group/icon/order/defaultVisible/special/public）、`routes`（id/path/title/component/public）与 `actions`（id/title/description）同为类型化契约
 - 按用户存取安装/启用状态（乐观并发 `revision`）
 

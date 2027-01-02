@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.sync-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "离线同步核心",
+    "en-US": "Offline sync core"
+  },
+  "description": {
+    "zh-CN": "提供离线待同步队列的重放 worker 服务，负责联网重试与失败退避。",
+    "en-US": "Provides the offline pending-sync replay worker with connectivity retry and backoff."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "sync.local",
+      "resources": ["pending_sync"],
+      "reason": "重放本地待同步队列"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": ["luminous.storage-core"]
+  }
+}

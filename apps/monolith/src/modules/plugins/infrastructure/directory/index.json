@@ -818,6 +818,25 @@
           "path": "plugins/luminous.storage-core/"
         }
       ]
+    },
+    {
+      "id": "luminous.sync-core",
+      "name": {
+        "zh-CN": "离线同步核心",
+        "en-US": "Offline sync core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.sync-core/"
+        }
+      ]
     }
   ],
   "blocked": []
