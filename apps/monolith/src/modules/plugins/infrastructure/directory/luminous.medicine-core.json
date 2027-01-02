@@ -35,12 +35,26 @@
       "scope": "layout.write",
       "resources": ["medicine"],
       "reason": "将 medicine 表面默认布局作为插件贡献提供"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["medicine.workspace_repository"],
+      "reason": "向宿主插件内核提供药品工作区仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
   "contributes": {
+    "services": [
+      {
+        "id": "medicine.workspace_repository",
+        "title": {
+          "zh-CN": "药品工作区仓库服务",
+          "en-US": "Medicine workspace repository service"
+        }
+      }
+    ],
     "components": [
       {
         "id": "drug_box.inventory",
