@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.onboarding-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "引导核心",
+    "en-US": "Onboarding core"
+  },
+  "description": {
+    "zh-CN": "提供首次启动引导页面路由。",
+    "en-US": "Provides the first-launch onboarding route."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["onboarding"],
+      "reason": "提供首次启动引导页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

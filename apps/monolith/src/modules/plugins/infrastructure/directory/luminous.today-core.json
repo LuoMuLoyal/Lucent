@@ -97,6 +97,19 @@
         "path": "layouts/default.json",
         "kind": "layout"
       }
+    ],
+    "tabs": [
+      {
+        "id": "today",
+        "path": "/",
+        "title": {
+          "zh-CN": "今日",
+          "en-US": "Today"
+        },
+        "icon": "house",
+        "order": 0,
+        "public": true
+      }
     ]
   },
   "dependencies": {

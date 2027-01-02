@@ -19,7 +19,7 @@ x-lucent-parent: /explanation/architecture.md
 **做什么**
 
 - 按 `appVersion` 过滤官方目录（`semver` + Ajv 校验 bundled `index.json`）
-- 从每个 bundled 清单返回完整 `contributions`（components/layoutTemplates/skills/connectors/tools/rules/settings/models/assets/routes/actions）与 `network.allowedDomains`；清单 schema 提供空数组默认值，Ajv `useDefaults` 在加载时补齐，不手写归一化；`settings`（设置项定义与选项）与 `assets`（id/path/kind/sha256）均为类型化契约; `routes`（id/path/title/component/public）与 `actions`（id/title/description）同为类型化契约
+- 从每个 bundled 清单返回完整 `contributions`（components/layoutTemplates/skills/connectors/tools/rules/settings/models/assets/tabs/routes/actions）与 `network.allowedDomains`；清单 schema 提供空数组默认值，Ajv `useDefaults` 在加载时补齐，不手写归一化；`settings`（设置项定义与选项）与 `assets`（id/path/kind/sha256）均为类型化契约; `tabs`（id/path/title/icon/order/defaultVisible/special/public）、`routes`（id/path/title/component/public）与 `actions`（id/title/description）同为类型化契约
 - 按用户存取安装/启用状态（乐观并发 `revision`）
 
 **不做什么**
@@ -36,8 +36,9 @@ x-lucent-parent: /explanation/architecture.md
 
 ## 官方插件边界
 
-- **builtin**：宿主编译代码；插件只声明 `components` id，由宿主注册表按开关注册，
-  不能靠包内 JSON 注册新 Widget 或执行代码。
+- **builtin**：宿主编译代码；清单声明 `components`/`tabs`/`routes`/`actions` 等贡献，
+  Luminous 侧 builtin host 模块（tab 页面、路由表、动作处理器、服务提供者）在清单
+  启用时通过插件内核激活、禁用时撤销；客户端不能靠清单 JSON 注入任意 Dart/原生代码。
 - **declarative**：skills / layoutTemplates / rules / connectors 在客户端按开关同步；
   rules 只闸宿主已编译的 `ruleIds`。
 - **server**：`contributes.tools` 由 assistant 按用户启用状态暴露，`plugin_*` 在宿主

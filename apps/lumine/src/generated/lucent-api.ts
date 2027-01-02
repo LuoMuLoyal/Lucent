@@ -10685,6 +10685,7 @@ export type components = {
             rules: components["schemas"]["PluginDirectoryResponseItemsContributionsRules"][];
             settings: components["schemas"]["PluginDirectoryResponseItemsContributionsSettings"][];
             skills: components["schemas"]["PluginDirectoryResponseItemsContributionsSkills"][];
+            tabs: components["schemas"]["PluginDirectoryResponseItemsContributionsTabs"][];
             tools: components["schemas"]["PluginDirectoryResponseItemsContributionsTools"][];
         };
         PluginDirectoryResponseItemsContributionsActions: {
@@ -10776,6 +10777,19 @@ export type components = {
         };
         PluginDirectoryResponseItemsContributionsSkills: {
             path: string;
+        };
+        PluginDirectoryResponseItemsContributionsTabs: {
+            defaultVisible?: boolean;
+            icon?: string;
+            id: string;
+            order?: number;
+            path: string;
+            public?: boolean;
+            special?: boolean;
+            /** @description Locale → display string map. */
+            title: {
+                [key: string]: string;
+            };
         };
         PluginDirectoryResponseItemsContributionsTools: {
             description: string;

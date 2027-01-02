@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.search-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "搜索核心",
+    "en-US": "Search core"
+  },
+  "description": {
+    "zh-CN": "提供全局搜索页面路由。",
+    "en-US": "Provides global search routes."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["search"],
+      "reason": "提供全局搜索页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

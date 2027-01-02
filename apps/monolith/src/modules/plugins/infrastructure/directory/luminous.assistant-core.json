@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.assistant-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "助手核心",
+    "en-US": "Assistant core"
+  },
+  "description": {
+    "zh-CN": "提供助手入口与助手页面路由。",
+    "en-US": "Provides the assistant entry tab and assistant page route."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "assistant.read",
+      "resources": ["assistant"],
+      "reason": "展示助手入口与助手页面"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "id": "assistant",
+        "path": "/assistant",
+        "title": {
+          "zh-CN": "助手",
+          "en-US": "Assistant"
+        },
+        "icon": "sparkles",
+        "order": 5,
+        "defaultVisible": false,
+        "special": true,
+        "public": true
+      }
+    ],
+    "routes": []
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

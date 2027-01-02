@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.customizer-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "编排核心",
+    "en-US": "Customizer core"
+  },
+  "description": {
+    "zh-CN": "提供表面布局编排页面路由。",
+    "en-US": "Provides surface layout customizer routes."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["customizer"],
+      "reason": "提供表面布局编排页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

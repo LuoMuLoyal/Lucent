@@ -120,6 +120,17 @@ export interface PluginAssetContribution {
   readonly sha256?: string;
 }
 
+export interface PluginTabContribution {
+  readonly id: string;
+  readonly path: string;
+  readonly title: LocalizedString;
+  readonly icon?: string;
+  readonly order?: number;
+  readonly defaultVisible?: boolean;
+  readonly special?: boolean;
+  readonly public?: boolean;
+}
+
 export interface PluginRouteContribution {
   readonly id: string;
   readonly path: string;
@@ -145,6 +156,7 @@ export interface PluginManifestContributions {
   readonly settings: readonly PluginSettingContribution[];
   readonly models: readonly Readonly<Record<string, unknown>>[];
   readonly assets: readonly PluginAssetContribution[];
+  readonly tabs: readonly PluginTabContribution[];
   readonly routes: readonly PluginRouteContribution[];
   readonly actions: readonly PluginActionContribution[];
 }
@@ -163,6 +175,7 @@ export const emptyPluginContributions: PluginManifestContributions = {
   settings: [],
   models: [],
   assets: [],
+  tabs: [],
   routes: [],
   actions: [],
 };

@@ -77,6 +77,19 @@
         "path": "layouts/default.json",
         "kind": "layout"
       }
+    ],
+    "tabs": [
+      {
+        "id": "medicine",
+        "path": "/medicine",
+        "title": {
+          "zh-CN": "用药",
+          "en-US": "Medicine"
+        },
+        "icon": "pill",
+        "order": 2,
+        "public": true
+      }
     ]
   },
   "dependencies": {

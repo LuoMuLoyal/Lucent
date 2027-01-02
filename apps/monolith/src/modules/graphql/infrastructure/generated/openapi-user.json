@@ -28846,6 +28846,12 @@
               "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsAssets"
             }
           },
+          "tabs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsTabs"
+            }
+          },
           "routes": {
             "type": "array",
             "items": {
@@ -28869,6 +28875,7 @@
           "settings",
           "models",
           "assets",
+          "tabs",
           "routes",
           "actions"
         ],
@@ -29125,6 +29132,47 @@
         "required": [
           "id",
           "path"
+        ],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsTabs": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Locale → display string map."
+          },
+          "icon": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "defaultVisible": {
+            "type": "boolean"
+          },
+          "special": {
+            "type": "boolean"
+          },
+          "public": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "title"
         ],
         "additionalProperties": false
       },

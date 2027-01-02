@@ -329,6 +329,32 @@
             }
           }
         },
+        "tabs": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "path", "title"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+              "path": {
+                "type": "string",
+                "pattern": "^/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$"
+              },
+              "title": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": { "type": "string", "minLength": 1 }
+              },
+              "icon": { "type": "string", "minLength": 1 },
+              "order": { "type": "integer" },
+              "defaultVisible": { "type": "boolean" },
+              "special": { "type": "boolean" },
+              "public": { "type": "boolean" }
+            }
+          }
+        },
         "routes": {
           "type": "array",
           "default": [],

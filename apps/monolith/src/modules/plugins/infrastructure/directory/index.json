@@ -476,6 +476,329 @@
           "path": "plugins/luminous.mine-core/"
         }
       ]
+    },
+    {
+      "id": "luminous.assistant-core",
+      "name": {
+        "zh-CN": "助手核心",
+        "en-US": "Assistant core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.assistant-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.auth-core",
+      "name": {
+        "zh-CN": "认证核心",
+        "en-US": "Auth core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.auth-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.onboarding-core",
+      "name": {
+        "zh-CN": "引导核心",
+        "en-US": "Onboarding core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.onboarding-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.shell-core",
+      "name": {
+        "zh-CN": "外壳核心",
+        "en-US": "Shell core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.shell-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.customizer-core",
+      "name": {
+        "zh-CN": "编排核心",
+        "en-US": "Customizer core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.customizer-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.settings-core",
+      "name": {
+        "zh-CN": "设置核心",
+        "en-US": "Settings core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.settings-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.plugins-core",
+      "name": {
+        "zh-CN": "插件管理核心",
+        "en-US": "Plugin manager core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.plugins-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.connectors-core",
+      "name": {
+        "zh-CN": "连接器核心",
+        "en-US": "Connectors core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.connectors-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.skills-core",
+      "name": {
+        "zh-CN": "技能核心",
+        "en-US": "Skills core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.skills-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.runners-core",
+      "name": {
+        "zh-CN": "运行器核心",
+        "en-US": "Runners core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.runners-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.channels-core",
+      "name": {
+        "zh-CN": "通道核心",
+        "en-US": "Channels core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.channels-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.models-core",
+      "name": {
+        "zh-CN": "模型核心",
+        "en-US": "Models core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.models-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.notification-core",
+      "name": {
+        "zh-CN": "通知核心",
+        "en-US": "Notifications core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.notification-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.legal-core",
+      "name": {
+        "zh-CN": "法务核心",
+        "en-US": "Legal core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.legal-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.clinic-core",
+      "name": {
+        "zh-CN": "诊所核心",
+        "en-US": "Clinic core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.clinic-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.search-core",
+      "name": {
+        "zh-CN": "搜索核心",
+        "en-US": "Search core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.search-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.health-data-core",
+      "name": {
+        "zh-CN": "健康数据核心",
+        "en-US": "Health data core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.health-data-core/"
+        }
+      ]
     }
   ],
   "blocked": []

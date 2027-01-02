@@ -97,6 +97,19 @@
         "path": "layouts/default.json",
         "kind": "layout"
       }
+    ],
+    "tabs": [
+      {
+        "id": "record",
+        "path": "/record",
+        "title": {
+          "zh-CN": "记录",
+          "en-US": "Record"
+        },
+        "icon": "notebook-pen",
+        "order": 1,
+        "public": true
+      }
     ]
   },
   "dependencies": {

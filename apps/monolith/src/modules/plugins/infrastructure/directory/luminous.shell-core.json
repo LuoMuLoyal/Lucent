@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.shell-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "外壳核心",
+    "en-US": "Shell core"
+  },
+  "description": {
+    "zh-CN": "提供外壳导航编排页面路由。",
+    "en-US": "Provides the shell navigation customizer route."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["shell"],
+      "reason": "提供外壳导航编排页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

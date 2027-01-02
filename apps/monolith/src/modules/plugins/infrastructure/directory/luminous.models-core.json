@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.models-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "模型核心",
+    "en-US": "Models core"
+  },
+  "description": {
+    "zh-CN": "提供模型设置页面路由。",
+    "en-US": "Provides model settings routes."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["models"],
+      "reason": "提供模型设置页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

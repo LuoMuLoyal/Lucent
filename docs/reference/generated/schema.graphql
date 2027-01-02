@@ -6412,6 +6412,7 @@ type PluginDirectoryResponseItemsContributions {
   rules: [PluginDirectoryResponseItemsContributionsRules]!
   settings: [PluginDirectoryResponseItemsContributionsSettings]!
   skills: [PluginDirectoryResponseItemsContributionsSkills]!
+  tabs: [PluginDirectoryResponseItemsContributionsTabs]!
   tools: [PluginDirectoryResponseItemsContributionsTools]!
 }
 
@@ -6520,6 +6521,19 @@ enum Type4 {
 
 type PluginDirectoryResponseItemsContributionsSkills {
   path: String!
+}
+
+type PluginDirectoryResponseItemsContributionsTabs {
+  defaultVisible: Boolean
+  icon: String
+  id: String!
+  order: Int
+  path: String!
+  public: Boolean
+  special: Boolean
+
+  """Locale → display string map."""
+  title: JSON!
 }
 
 type PluginDirectoryResponseItemsContributionsTools {

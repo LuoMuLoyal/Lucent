@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.runners-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "运行器核心",
+    "en-US": "Runners core"
+  },
+  "description": {
+    "zh-CN": "提供运行器设置页面路由。",
+    "en-US": "Provides runner settings routes."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["runners"],
+      "reason": "提供运行器设置页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

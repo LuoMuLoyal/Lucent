@@ -43,6 +43,16 @@ const baseItem = {
         sha256: 'a'.repeat(64),
       },
     ],
+    tabs: [
+      {
+        id: 'today',
+        path: '/',
+        title: { 'zh-CN': '今日', 'en-US': 'Today' },
+        icon: 'house',
+        order: 0,
+        public: true,
+      },
+    ],
     routes: [
       {
         id: 'demo.page',
@@ -70,6 +80,7 @@ describe('plugin directory response schema', () => {
     });
     expect(parsed.items[0]?.contributions.settings[0]?.type).toBe('select');
     expect(parsed.items[0]?.contributions.assets[0]?.kind).toBe('layout');
+    expect(parsed.items[0]?.contributions.tabs[0]?.order).toBe(0);
     expect(parsed.items[0]?.contributions.routes[0]?.public).toBe(true);
     expect(parsed.items[0]?.contributions.actions[0]?.id).toBe('scan.ocr');
   });

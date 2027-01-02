@@ -167,6 +167,19 @@
         "path": "layouts/default.json",
         "kind": "layout"
       }
+    ],
+    "tabs": [
+      {
+        "id": "review",
+        "path": "/review",
+        "title": {
+          "zh-CN": "回顾",
+          "en-US": "Review"
+        },
+        "icon": "chart-column",
+        "order": 3,
+        "public": true
+      }
     ]
   },
   "dependencies": {

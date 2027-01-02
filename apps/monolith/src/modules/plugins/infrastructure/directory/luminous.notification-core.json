@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.notification-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "通知核心",
+    "en-US": "Notifications core"
+  },
+  "description": {
+    "zh-CN": "提供通知列表与详情页面路由。",
+    "en-US": "Provides notification list and detail routes."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "ui.read",
+      "resources": ["notifications"],
+      "reason": "提供通知列表与详情页面路由。"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

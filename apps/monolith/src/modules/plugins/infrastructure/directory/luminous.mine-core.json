@@ -92,6 +92,19 @@
         "path": "layouts/default.json",
         "kind": "layout"
       }
+    ],
+    "tabs": [
+      {
+        "id": "mine",
+        "path": "/mine",
+        "title": {
+          "zh-CN": "我的",
+          "en-US": "Mine"
+        },
+        "icon": "user-round",
+        "order": 4,
+        "public": true
+      }
     ]
   },
   "dependencies": {

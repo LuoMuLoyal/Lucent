@@ -73,6 +73,17 @@ const pluginAssetSchema = z.object({
   sha256: z.string().optional(),
 });
 
+const pluginTabSchema = z.object({
+  id: z.string(),
+  path: z.string(),
+  title: localizedStringSchema,
+  icon: z.string().optional(),
+  order: z.number().int().optional(),
+  defaultVisible: z.boolean().optional(),
+  special: z.boolean().optional(),
+  public: z.boolean().optional(),
+});
+
 const pluginRouteSchema = z.object({
   id: z.string(),
   path: z.string(),
@@ -99,6 +110,7 @@ export const pluginManifestContributionsSchema = z
     settings: z.array(pluginSettingSchema),
     models: z.array(z.record(z.string(), z.unknown())),
     assets: z.array(pluginAssetSchema),
+    tabs: z.array(pluginTabSchema),
     routes: z.array(pluginRouteSchema),
     actions: z.array(pluginActionSchema),
   })
