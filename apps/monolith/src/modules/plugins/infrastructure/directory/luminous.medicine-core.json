@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.medicine-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药核心组件",
+    "en-US": "Medicine core components"
+  },
+  "description": {
+    "zh-CN": "提供用药页的药箱、今日计划、安全引擎与快捷操作等核心组件。",
+    "en-US": "Provides the medicine box, today schedule, safety engine, and quick actions on Medicine."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "medicine.read",
+      "resources": ["medicine"],
+      "reason": "读取药箱与今日用药计划展示用药页核心组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "drug_box.inventory"
+      },
+      {
+        "id": "dose.records"
+      },
+      {
+        "id": "dose.safety_engine"
+      },
+      {
+        "id": "quick_action.medicine"
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

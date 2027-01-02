@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.mine-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "我的核心组件",
+    "en-US": "Mine core components"
+  },
+  "description": {
+    "zh-CN": "提供「我的」页的同步横幅、账号、提醒与隐私设置等核心组件。",
+    "en-US": "Provides the sync banner, account hero, alerts, archive summary, privacy notice, reminder settings, and account security on Mine."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "account.read",
+      "resources": ["profile"],
+      "reason": "读取账号与设置状态展示我的页核心组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "sync.banner"
+      },
+      {
+        "id": "account.hero"
+      },
+      {
+        "id": "profile.alerts"
+      },
+      {
+        "id": "archive.summary"
+      },
+      {
+        "id": "privacy.notice"
+      },
+      {
+        "id": "reminder.settings"
+      },
+      {
+        "id": "account.security"
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

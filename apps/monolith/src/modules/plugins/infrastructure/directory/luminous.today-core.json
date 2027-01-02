@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.today-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "今日核心组件",
+    "en-US": "Today core components"
+  },
+  "description": {
+    "zh-CN": "提供今日页的问候、建议、指标摘要、健康事件、观察指标与快捷操作等核心组件。",
+    "en-US": "Provides the greeting, suggestions, metric summary, health event, observation metrics, and quick actions on Today."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "today.read",
+      "resources": ["today"],
+      "reason": "读取今日建议与健康摘要展示核心组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "auth.preview_banner"
+      },
+      {
+        "id": "daily.greeting"
+      },
+      {
+        "id": "suggestion.primary"
+      },
+      {
+        "id": "suggestion.secondary"
+      },
+      {
+        "id": "summary.metrics"
+      },
+      {
+        "id": "health_event.active"
+      },
+      {
+        "id": "observation.metrics"
+      },
+      {
+        "id": "quick_action.strip"
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

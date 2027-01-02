@@ -27,10 +27,11 @@ x-lucent-parent: /explanation/architecture.md
 - 不镜像 GitHub 外仓；目录源是 Luminous 仓内官方集的 bundled 副本
 - 不执行第三方可执行代码；server `contributes.tools` 由 assistant 按已启用插件
   暴露，并把 `plugin_*` 派发到宿主处理器；本模块只管目录与安装状态
-- bundled 目录随 Luminous `plugins/` 同步；含 builtin（`luminous.health-kit` /
-  `luminous.meal-kit` / `luminous.workout-kit` / `luminous.labs-kit` /
-  `luminous.meds-kit` / `luminous.cycle-kit` 六个导入组件包闸）、declarative 与
-  server 官方包
+- bundled 目录随 Luminous `plugins/` 同步；含 builtin（五个表面核心组件插件
+  `luminous.{today,record,medicine,review,mine}-core` 与
+  `luminous.health-kit` / `luminous.meal-kit` / `luminous.workout-kit` /
+  `luminous.labs-kit` / `luminous.meds-kit` / `luminous.cycle-kit` 导入组件包闸）、
+  declarative 与 server 官方包
 
 ## 官方插件边界
 

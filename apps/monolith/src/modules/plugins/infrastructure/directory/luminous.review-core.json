@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.review-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "回顾核心组件",
+    "en-US": "Review core components"
+  },
+  "description": {
+    "zh-CN": "提供回顾页的周期切换、覆盖度、事件回顾、趋势与洞察等核心组件。",
+    "en-US": "Provides the period switch, coverage, event review, trends, and insights on Review."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "review.read",
+      "resources": ["review"],
+      "reason": "读取回顾数据展示回顾页核心组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "period.switch"
+      },
+      {
+        "id": "coverage.strip"
+      },
+      {
+        "id": "overview.noteworthy"
+      },
+      {
+        "id": "overview.record_guide"
+      },
+      {
+        "id": "event.header"
+      },
+      {
+        "id": "event.what_happened"
+      },
+      {
+        "id": "overview.key_changes"
+      },
+      {
+        "id": "overview.completed_actions"
+      },
+      {
+        "id": "overview.next_step"
+      },
+      {
+        "id": "trend.single"
+      },
+      {
+        "id": "trend.multi"
+      },
+      {
+        "id": "metric.grid"
+      },
+      {
+        "id": "history.review"
+      },
+      {
+        "id": "digest.event"
+      },
+      {
+        "id": "preview.overview"
+      },
+      {
+        "id": "preview.no_event_note"
+      },
+      {
+        "id": "status.stale_banner"
+      },
+      {
+        "id": "readiness.period"
+      },
+      {
+        "id": "findings.period"
+      },
+      {
+        "id": "digest.period"
+      },
+      {
+        "id": "patterns.period"
+      },
+      {
+        "id": "history.suggestion"
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}

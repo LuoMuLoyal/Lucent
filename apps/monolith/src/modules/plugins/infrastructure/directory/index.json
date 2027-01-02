@@ -381,6 +381,101 @@
           "path": "plugins/luminous.workout-kit/"
         }
       ]
+    },
+    {
+      "id": "luminous.today-core",
+      "name": {
+        "zh-CN": "今日核心组件",
+        "en-US": "Today core components"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.today-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.record-core",
+      "name": {
+        "zh-CN": "记录核心组件",
+        "en-US": "Record core components"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.record-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.medicine-core",
+      "name": {
+        "zh-CN": "用药核心组件",
+        "en-US": "Medicine core components"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.medicine-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.review-core",
+      "name": {
+        "zh-CN": "回顾核心组件",
+        "en-US": "Review core components"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.review-core/"
+        }
+      ]
+    },
+    {
+      "id": "luminous.mine-core",
+      "name": {
+        "zh-CN": "我的核心组件",
+        "en-US": "Mine core components"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.mine-core/"
+        }
+      ]
     }
   ],
   "blocked": []

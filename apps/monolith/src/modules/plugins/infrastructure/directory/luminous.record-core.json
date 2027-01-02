@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.record-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "记录核心组件",
+    "en-US": "Record core components"
+  },
+  "description": {
+    "zh-CN": "提供记录页的日期、快记、筛选、迷你趋势、时间线与月历等核心组件。",
+    "en-US": "Provides the date, quick entry, filters, mini trend, timeline, and month calendar on Record."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "record.read",
+      "resources": ["daily_records"],
+      "reason": "读取每日记录展示记录页核心组件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "components": [
+      {
+        "id": "calendar.strip"
+      },
+      {
+        "id": "quick_entry.daily"
+      },
+      {
+        "id": "filter.types"
+      },
+      {
+        "id": "trend.mini"
+      },
+      {
+        "id": "timeline.daily"
+      },
+      {
+        "id": "calendar.month"
+      },
+      {
+        "id": "quick_entry.panel"
+      },
+      {
+        "id": "filter.panel"
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": []
+  }
+}
