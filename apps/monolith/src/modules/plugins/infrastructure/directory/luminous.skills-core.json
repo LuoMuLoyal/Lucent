@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["skills"],
       "reason": "提供技能设置页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["skills.repository"],
+      "reason": "向宿主插件内核提供技能仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "skills.repository",
+        "title": {
+          "zh-CN": "技能仓库服务",
+          "en-US": "Skills repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

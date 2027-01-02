@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["runners"],
       "reason": "提供运行器设置页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["runners.repository"],
+      "reason": "向宿主插件内核提供运行器仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "runners.repository",
+        "title": {
+          "zh-CN": "运行器仓库服务",
+          "en-US": "Runners repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

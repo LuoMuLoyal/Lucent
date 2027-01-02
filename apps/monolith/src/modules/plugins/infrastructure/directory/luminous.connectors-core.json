@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["connectors"],
       "reason": "提供连接器设置页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["connectors.repository"],
+      "reason": "向宿主插件内核提供连接器仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "connectors.repository",
+        "title": {
+          "zh-CN": "连接器仓库服务",
+          "en-US": "Connectors repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

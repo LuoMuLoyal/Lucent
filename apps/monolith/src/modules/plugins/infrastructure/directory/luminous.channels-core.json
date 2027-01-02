@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["channels"],
       "reason": "提供通道设置页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["channels.repository"],
+      "reason": "向宿主插件内核提供通道仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "channels.repository",
+        "title": {
+          "zh-CN": "通道仓库服务",
+          "en-US": "Channels repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
