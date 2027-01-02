@@ -37,7 +37,7 @@ describe('BundledIndex manifest contributions', () => {
     const storage = extras.get('luminous.storage-core');
     expect(
       storage?.contributions?.services.map((service) => service.id),
-    ).toEqual(['storage.kv', 'storage.database']);
+    ).toEqual(['storage.kv', 'storage.database', 'media.image_compression']);
     expect(todayCore?.contributions?.assets[0]?.id).toBe('default-layout');
     expect(todayCore?.contributions?.assets[0]?.kind).toBe('layout');
   });
