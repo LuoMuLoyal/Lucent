@@ -10,7 +10,10 @@
     "zh-CN": "设备端离线 OCR，用于识别药盒文字。关闭后仍保留 AI 识别入口。",
     "en-US": "On-device OCR for medicine box text. Disabling keeps the AI recognition path."
   },
-  "publisher": { "id": "luminous", "tier": "official" },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
   "kind": "builtin",
   "host": {
     "pluginApi": "^1",
@@ -33,14 +36,31 @@
       "reason": "下载并校验本地 OCR 模型"
     }
   ],
-  "network": { "allowedDomains": [] },
+  "network": {
+    "allowedDomains": []
+  },
   "contributes": {
     "models": [
       {
         "id": "paddle-ocr",
         "kind": "on-device"
       }
+    ],
+    "actions": [
+      {
+        "id": "scan.ocr",
+        "title": {
+          "zh-CN": "药盒 OCR 识别",
+          "en-US": "Medicine box OCR scan"
+        },
+        "description": {
+          "zh-CN": "在药盒扫描中提供设备端 OCR 文字识别入口",
+          "en-US": "Adds the on-device OCR method to medicine box scanning"
+        }
+      }
     ]
   },
-  "dependencies": { "plugins": [] }
+  "dependencies": {
+    "plugins": []
+  }
 }

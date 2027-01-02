@@ -22268,6 +22268,14 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PluginDirectoryResponseItemsContributionsAssets"
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginDirectoryResponseItemsContributionsRoutes"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginDirectoryResponseItemsContributionsActions"
       required:
         - components
         - layoutTemplates
@@ -22278,6 +22286,8 @@ components:
         - settings
         - models
         - assets
+        - routes
+        - actions
       additionalProperties: false
       description: Full manifest contributes block resolved by Lucent.
     PluginDirectoryResponseItemsContributionsComponents:
@@ -22453,6 +22463,52 @@ components:
       required:
         - id
         - path
+      additionalProperties: false
+    PluginDirectoryResponseItemsContributionsRoutes:
+      type: object
+      properties:
+        id:
+          type: string
+        path:
+          type: string
+        title:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+        description:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+        component:
+          type: string
+        public:
+          type: boolean
+      required:
+        - id
+        - path
+        - title
+        - component
+      additionalProperties: false
+    PluginDirectoryResponseItemsContributionsActions:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+        description:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+      required:
+        - id
+        - title
       additionalProperties: false
     PluginDirectoryResponseBlocked:
       type: object

@@ -10673,6 +10673,7 @@ export type components = {
         };
         /** @description Full manifest contributes block resolved by Lucent. */
         PluginDirectoryResponseItemsContributions: {
+            actions: components["schemas"]["PluginDirectoryResponseItemsContributionsActions"][];
             assets: components["schemas"]["PluginDirectoryResponseItemsContributionsAssets"][];
             components: components["schemas"]["PluginDirectoryResponseItemsContributionsComponents"][];
             connectors: components["schemas"]["PluginDirectoryResponseItemsContributionsConnectors"][];
@@ -10680,10 +10681,22 @@ export type components = {
             models: {
                 [key: string]: unknown;
             }[];
+            routes: components["schemas"]["PluginDirectoryResponseItemsContributionsRoutes"][];
             rules: components["schemas"]["PluginDirectoryResponseItemsContributionsRules"][];
             settings: components["schemas"]["PluginDirectoryResponseItemsContributionsSettings"][];
             skills: components["schemas"]["PluginDirectoryResponseItemsContributionsSkills"][];
             tools: components["schemas"]["PluginDirectoryResponseItemsContributionsTools"][];
+        };
+        PluginDirectoryResponseItemsContributionsActions: {
+            /** @description Locale → display string map. */
+            description?: {
+                [key: string]: string;
+            };
+            id: string;
+            /** @description Locale → display string map. */
+            title: {
+                [key: string]: string;
+            };
         };
         PluginDirectoryResponseItemsContributionsAssets: {
             id: string;
@@ -10719,6 +10732,20 @@ export type components = {
             isDefault?: boolean;
             path: string;
             surface: string;
+        };
+        PluginDirectoryResponseItemsContributionsRoutes: {
+            component: string;
+            /** @description Locale → display string map. */
+            description?: {
+                [key: string]: string;
+            };
+            id: string;
+            path: string;
+            public?: boolean;
+            /** @description Locale → display string map. */
+            title: {
+                [key: string]: string;
+            };
         };
         PluginDirectoryResponseItemsContributionsRules: {
             id?: string;

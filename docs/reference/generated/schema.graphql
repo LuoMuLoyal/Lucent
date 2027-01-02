@@ -6402,15 +6402,26 @@ type PluginDirectoryResponseItems {
 
 """Full manifest contributes block resolved by Lucent."""
 type PluginDirectoryResponseItemsContributions {
+  actions: [PluginDirectoryResponseItemsContributionsActions]!
   assets: [PluginDirectoryResponseItemsContributionsAssets]!
   components: [PluginDirectoryResponseItemsContributionsComponents]!
   connectors: [PluginDirectoryResponseItemsContributionsConnectors]!
   layoutTemplates: [PluginDirectoryResponseItemsContributionsLayoutTemplates]!
   models: [JSON]!
+  routes: [PluginDirectoryResponseItemsContributionsRoutes]!
   rules: [PluginDirectoryResponseItemsContributionsRules]!
   settings: [PluginDirectoryResponseItemsContributionsSettings]!
   skills: [PluginDirectoryResponseItemsContributionsSkills]!
   tools: [PluginDirectoryResponseItemsContributionsTools]!
+}
+
+type PluginDirectoryResponseItemsContributionsActions {
+  """Locale → display string map."""
+  description: JSON
+  id: String!
+
+  """Locale → display string map."""
+  title: JSON!
 }
 
 type PluginDirectoryResponseItemsContributionsAssets {
@@ -6460,6 +6471,19 @@ type PluginDirectoryResponseItemsContributionsLayoutTemplates {
   isDefault: Boolean
   path: String!
   surface: String!
+}
+
+type PluginDirectoryResponseItemsContributionsRoutes {
+  component: String!
+
+  """Locale → display string map."""
+  description: JSON
+  id: String!
+  path: String!
+  public: Boolean
+
+  """Locale → display string map."""
+  title: JSON!
 }
 
 type PluginDirectoryResponseItemsContributionsRules {

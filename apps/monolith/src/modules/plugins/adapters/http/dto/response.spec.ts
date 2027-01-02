@@ -43,6 +43,22 @@ const baseItem = {
         sha256: 'a'.repeat(64),
       },
     ],
+    routes: [
+      {
+        id: 'demo.page',
+        path: '/plugin-demo',
+        title: { 'en-US': 'Demo' },
+        component: 'demo.page_card',
+        public: true,
+      },
+    ],
+    actions: [
+      {
+        id: 'scan.ocr',
+        title: { 'en-US': 'OCR' },
+        description: { 'en-US': 'Scan medicine box' },
+      },
+    ],
   },
 };
 
@@ -54,6 +70,8 @@ describe('plugin directory response schema', () => {
     });
     expect(parsed.items[0]?.contributions.settings[0]?.type).toBe('select');
     expect(parsed.items[0]?.contributions.assets[0]?.kind).toBe('layout');
+    expect(parsed.items[0]?.contributions.routes[0]?.public).toBe(true);
+    expect(parsed.items[0]?.contributions.actions[0]?.id).toBe('scan.ocr');
   });
 
   it('rejects unknown setting types', () => {

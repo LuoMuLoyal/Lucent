@@ -24,6 +24,7 @@ describe('BundledIndex manifest contributions', () => {
     const ocr = extras.get('luminous.ocr');
     expect(ocr?.network?.allowedDomains).toEqual([]);
     expect(ocr?.contributions?.models[0]?.['id']).toBe('paddle-ocr');
+    expect(ocr?.contributions?.actions[0]?.id).toBe('scan.ocr');
 
     const todayLayout = extras.get('luminous.today-focus-layout');
     expect(todayLayout?.contributions?.layoutTemplates[0]?.surface).toBe(
