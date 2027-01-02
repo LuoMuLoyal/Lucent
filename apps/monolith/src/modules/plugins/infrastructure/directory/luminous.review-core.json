@@ -35,12 +35,44 @@
       "scope": "layout.write",
       "resources": ["review"],
       "reason": "将 review 表面默认布局作为插件贡献提供"
+    },
+    {
+      "scope": "service.provide",
+      "resources": [
+        "review.repository",
+        "review.dashboard_repository",
+        "review.digest_repository"
+      ],
+      "reason": "向宿主插件内核提供回顾、仪表盘与摘要仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
   "contributes": {
+    "services": [
+      {
+        "id": "review.repository",
+        "title": {
+          "zh-CN": "健康事件回顾仓库服务",
+          "en-US": "Health event review repository service"
+        }
+      },
+      {
+        "id": "review.dashboard_repository",
+        "title": {
+          "zh-CN": "回顾仪表盘仓库服务",
+          "en-US": "Review dashboard repository service"
+        }
+      },
+      {
+        "id": "review.digest_repository",
+        "title": {
+          "zh-CN": "回顾摘要仓库服务",
+          "en-US": "Review digest repository service"
+        }
+      }
+    ],
     "components": [
       {
         "id": "period.switch",
