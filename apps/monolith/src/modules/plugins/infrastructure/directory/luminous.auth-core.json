@@ -37,6 +37,6 @@
   },
   "contributes": {},
   "dependencies": {
-    "plugins": []
+    "plugins": ["luminous.storage-core"]
   }
 }

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.storage-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "本地存储核心",
+    "en-US": "Local storage core"
+  },
+  "description": {
+    "zh-CN": "提供本地键值存储能力，供插件设置、布局缓存、导航与鉴权会话等模块使用。",
+    "en-US": "Provides local key-value storage for plugin settings, layout caches, navigation, and auth sessions."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "storage.local",
+      "resources": ["kv"],
+      "reason": "读写本地键值存储"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

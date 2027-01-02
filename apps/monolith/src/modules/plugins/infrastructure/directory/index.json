@@ -799,6 +799,25 @@
           "path": "plugins/luminous.health-data-core/"
         }
       ]
+    },
+    {
+      "id": "luminous.storage-core",
+      "name": {
+        "zh-CN": "本地存储核心",
+        "en-US": "Local storage core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.storage-core/"
+        }
+      ]
     }
   ],
   "blocked": []
