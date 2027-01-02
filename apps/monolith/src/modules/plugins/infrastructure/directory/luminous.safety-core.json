@@ -33,8 +33,8 @@
     },
     {
       "scope": "service.provide",
-      "resources": ["safety.risk_repository"],
-      "reason": "向宿主插件内核提供服务实现：safety.risk_repository"
+      "resources": ["safety.risk_repository", "safety.relations_repository"],
+      "reason": "向宿主插件内核提供服务实现：safety.risk_repository、safety.relations_repository"
     }
   ],
   "network": {
@@ -47,6 +47,13 @@
         "title": {
           "zh-CN": "用药风险检查规则引擎服务",
           "en-US": "Medication risk-check engine service"
+        }
+      },
+      {
+        "id": "safety.relations_repository",
+        "title": {
+          "zh-CN": "药品关系图仓库服务",
+          "en-US": "Medicine relations repository service"
         }
       }
     ]
