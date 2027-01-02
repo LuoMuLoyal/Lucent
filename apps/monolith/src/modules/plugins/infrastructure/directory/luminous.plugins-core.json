@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["plugins"],
       "reason": "提供插件目录与设置页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["plugins.executable_loader"],
+      "reason": "向宿主插件内核提供失败关闭的可执行插件加载边界"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "plugins.executable_loader",
+        "title": {
+          "zh-CN": "可执行插件加载器服务",
+          "en-US": "Executable plugin loader service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
