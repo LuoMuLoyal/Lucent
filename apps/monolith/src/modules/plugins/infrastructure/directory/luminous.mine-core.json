@@ -35,12 +35,26 @@
       "scope": "layout.write",
       "resources": ["mine"],
       "reason": "将 mine 表面默认布局作为插件贡献提供"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["mine.repository"],
+      "reason": "向宿主插件内核提供我的仪表盘仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
   "contributes": {
+    "services": [
+      {
+        "id": "mine.repository",
+        "title": {
+          "zh-CN": "我的仪表盘仓库服务",
+          "en-US": "Mine dashboard repository service"
+        }
+      }
+    ],
     "components": [
       {
         "id": "sync.banner",
