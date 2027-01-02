@@ -17,6 +17,7 @@ const baseItem = {
   safetyCritical: false,
   defaultEnabled: false,
   network: { allowedDomains: [] },
+  dependencies: { plugins: ['luminous.medicine-core'] },
   contributions: {
     components: [],
     layoutTemplates: [],
@@ -81,6 +82,9 @@ describe('plugin directory response schema', () => {
     });
     expect(parsed.items[0]?.contributions.settings[0]?.type).toBe('select');
     expect(parsed.items[0]?.contributions.assets[0]?.kind).toBe('layout');
+    expect(parsed.items[0]?.dependencies.plugins).toEqual([
+      'luminous.medicine-core',
+    ]);
     expect(parsed.items[0]?.contributions.tabs[0]?.order).toBe(0);
     expect(parsed.items[0]?.contributions.tabs[0]?.group?.['en-US']).toBe(
       'Daily',

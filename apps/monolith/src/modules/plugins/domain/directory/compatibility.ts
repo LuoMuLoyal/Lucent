@@ -8,9 +8,11 @@ import semver from 'semver';
 
 import {
   emptyPluginContributions,
+  emptyPluginDependencies,
   emptyPluginNetwork,
   type LocalizedString,
   type PluginBlockedRule,
+  type PluginDependencyDeclaration,
   type PluginDirectoryItem,
   type PluginIndex,
   type PluginIndexEntry,
@@ -28,6 +30,7 @@ export interface ManifestExtras {
   readonly defaultEnabled: boolean;
   readonly network?: PluginNetworkDeclaration;
   readonly contributions?: PluginManifestContributions;
+  readonly dependencies?: PluginDependencyDeclaration;
 }
 
 /**
@@ -97,6 +100,7 @@ export function filterDirectory(
       defaultEnabled: extras?.defaultEnabled ?? false,
       network: extras?.network ?? emptyPluginNetwork,
       contributions: extras?.contributions ?? emptyPluginContributions,
+      dependencies: extras?.dependencies ?? emptyPluginDependencies,
       ...(chosen.sha256 !== undefined ? { sha256: chosen.sha256 } : {}),
       ...(chosen.signature !== undefined
         ? { signature: chosen.signature }

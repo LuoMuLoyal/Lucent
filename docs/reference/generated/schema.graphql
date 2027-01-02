@@ -6376,6 +6376,7 @@ type PluginDirectoryResponseItems {
   """Full manifest contributes block resolved by Lucent."""
   contributions: PluginDirectoryResponseItemsContributions!
   defaultEnabled: Boolean!
+  dependencies: PluginDirectoryResponseItemsDependencies!
 
   """Locale → display string map."""
   description: JSON
@@ -6543,6 +6544,10 @@ type PluginDirectoryResponseItemsContributionsTools {
   description: String!
   inputSchema: JSON!
   name: String!
+}
+
+type PluginDirectoryResponseItemsDependencies {
+  plugins: [String]!
 }
 
 enum Kind19 {

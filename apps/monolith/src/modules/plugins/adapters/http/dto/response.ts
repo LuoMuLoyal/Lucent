@@ -117,6 +117,10 @@ export const pluginManifestContributionsSchema = z
   })
   .describe('Full manifest contributes block resolved by Lucent.');
 
+const pluginDependencySchema = z.object({
+  plugins: z.array(z.string()),
+});
+
 export const pluginNetworkDeclarationSchema = z
   .object({ allowedDomains: z.array(z.string()) })
   .describe('Network domains declared by the plugin manifest.');
@@ -141,6 +145,7 @@ export const pluginDirectoryItemSchema = z
     defaultEnabled: z.boolean(),
     network: pluginNetworkDeclarationSchema,
     contributions: pluginManifestContributionsSchema,
+    dependencies: pluginDependencySchema,
   })
   .describe('One directory entry after appVersion / pluginApi filtering.');
 

@@ -61,6 +61,6 @@
     ]
   },
   "dependencies": {
-    "plugins": []
+    "plugins": ["luminous.medicine-core"]
   }
 }

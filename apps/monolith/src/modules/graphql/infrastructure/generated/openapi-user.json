@@ -28725,6 +28725,9 @@
           },
           "contributions": {
             "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributions"
+          },
+          "dependencies": {
+            "$ref": "#/components/schemas/PluginDirectoryResponseItemsDependencies"
           }
         },
         "required": [
@@ -28742,7 +28745,8 @@
           "safetyCritical",
           "defaultEnabled",
           "network",
-          "contributions"
+          "contributions",
+          "dependencies"
         ],
         "additionalProperties": false,
         "description": "One directory entry after appVersion / pluginApi filtering."
@@ -29245,6 +29249,21 @@
         "required": [
           "id",
           "title"
+        ],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsDependencies": {
+        "type": "object",
+        "properties": {
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "plugins"
         ],
         "additionalProperties": false
       },

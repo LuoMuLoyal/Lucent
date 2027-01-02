@@ -49,6 +49,9 @@ interface RawManifest {
     readonly allowedDomains?: readonly string[];
   };
   readonly contributes?: PluginManifestContributions;
+  readonly dependencies?: {
+    readonly plugins?: readonly string[];
+  };
 }
 
 @Injectable()
@@ -150,6 +153,9 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
           allowedDomains: manifest.network?.allowedDomains ?? [],
         },
         contributions: manifest.contributes ?? emptyPluginContributions,
+        dependencies: {
+          plugins: manifest.dependencies?.plugins ?? [],
+        },
       });
 
       for (const tool of manifest.contributes?.tools ?? []) {

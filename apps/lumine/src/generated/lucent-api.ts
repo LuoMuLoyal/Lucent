@@ -10640,6 +10640,7 @@ export type components = {
         PluginDirectoryResponseItems: {
             contributions: components["schemas"]["PluginDirectoryResponseItemsContributions"];
             defaultEnabled: boolean;
+            dependencies: components["schemas"]["PluginDirectoryResponseItemsDependencies"];
             /** @description Locale → display string map. */
             description?: {
                 [key: string]: string;
@@ -10801,6 +10802,9 @@ export type components = {
                 [key: string]: unknown;
             };
             name: string;
+        };
+        PluginDirectoryResponseItemsDependencies: {
+            plugins: string[];
         };
         /** @description Network domains declared by the plugin manifest. */
         PluginDirectoryResponseItemsNetwork: {

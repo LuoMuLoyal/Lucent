@@ -147,6 +147,14 @@ export interface PluginActionContribution {
   readonly description?: LocalizedString;
 }
 
+export interface PluginDependencyDeclaration {
+  readonly plugins: readonly string[];
+}
+
+export const emptyPluginDependencies: PluginDependencyDeclaration = {
+  plugins: [],
+};
+
 export interface PluginManifestContributions {
   readonly components: readonly PluginComponentContribution[];
   readonly layoutTemplates: readonly PluginLayoutTemplateContribution[];
@@ -205,4 +213,5 @@ export interface PluginDirectoryItem {
   readonly defaultEnabled: boolean;
   readonly network: PluginNetworkDeclaration;
   readonly contributions: PluginManifestContributions;
+  readonly dependencies: PluginDependencyDeclaration;
 }

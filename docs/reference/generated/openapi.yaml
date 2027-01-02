@@ -22181,6 +22181,8 @@ components:
           $ref: "#/components/schemas/PluginDirectoryResponseItemsNetwork"
         contributions:
           $ref: "#/components/schemas/PluginDirectoryResponseItemsContributions"
+        dependencies:
+          $ref: "#/components/schemas/PluginDirectoryResponseItemsDependencies"
       required:
         - id
         - name
@@ -22197,6 +22199,7 @@ components:
         - defaultEnabled
         - network
         - contributions
+        - dependencies
       additionalProperties: false
       description: One directory entry after appVersion / pluginApi filtering.
     PluginDirectoryResponseItemsPermissions:
@@ -22548,6 +22551,16 @@ components:
       required:
         - id
         - title
+      additionalProperties: false
+    PluginDirectoryResponseItemsDependencies:
+      type: object
+      properties:
+        plugins:
+          type: array
+          items:
+            type: string
+      required:
+        - plugins
       additionalProperties: false
     PluginDirectoryResponseBlocked:
       type: object

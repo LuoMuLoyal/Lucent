@@ -25,6 +25,7 @@ describe('BundledIndex manifest contributions', () => {
     expect(ocr?.network?.allowedDomains).toEqual([]);
     expect(ocr?.contributions?.models[0]?.['id']).toBe('paddle-ocr');
     expect(ocr?.contributions?.actions[0]?.id).toBe('scan.ocr');
+    expect(ocr?.dependencies?.plugins).toEqual(['luminous.medicine-core']);
     const today = extras.get('luminous.today-core');
     expect(today?.contributions?.tabs[0]?.id).toBe('today');
     expect(today?.contributions?.tabs[0]?.public).toBe(true);
