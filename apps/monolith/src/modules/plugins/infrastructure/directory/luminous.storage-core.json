@@ -33,8 +33,12 @@
     },
     {
       "scope": "service.provide",
-      "resources": ["storage.kv", "storage.database"],
-      "reason": "向宿主插件内核提供服务实现：storage.kv、storage.database"
+      "resources": [
+        "storage.kv",
+        "storage.database",
+        "media.image_compression"
+      ],
+      "reason": "向宿主插件内核提供服务实现：storage.kv、storage.database、media.image_compression"
     }
   ],
   "network": {
@@ -54,6 +58,13 @@
         "title": {
           "zh-CN": "本地数据库服务",
           "en-US": "Local SQLite database service"
+        }
+      },
+      {
+        "id": "media.image_compression",
+        "title": {
+          "zh-CN": "图片压缩服务",
+          "en-US": "Image compression service"
         }
       }
     ]

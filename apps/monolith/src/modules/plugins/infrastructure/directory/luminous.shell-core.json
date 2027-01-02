@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["shell"],
       "reason": "提供外壳导航编排页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["core.logger"],
+      "reason": "向宿主插件内核提供服务实现：core.logger"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "core.logger",
+        "title": {
+          "zh-CN": "宿主日志服务",
+          "en-US": "Host logger service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

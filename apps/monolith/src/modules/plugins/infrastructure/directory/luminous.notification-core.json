@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["notifications"],
       "reason": "提供通知列表与详情页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["core.local_notifications"],
+      "reason": "向宿主插件内核提供服务实现：core.local_notifications"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "core.local_notifications",
+        "title": {
+          "zh-CN": "本地通知网关服务",
+          "en-US": "Local notification gateway service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
