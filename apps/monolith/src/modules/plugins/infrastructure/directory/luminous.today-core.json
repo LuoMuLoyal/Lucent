@@ -35,12 +35,26 @@
       "scope": "layout.write",
       "resources": ["today"],
       "reason": "将 today 表面默认布局作为插件贡献提供"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["today.repository"],
+      "reason": "向宿主插件内核提供今日仪表盘仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
   "contributes": {
+    "services": [
+      {
+        "id": "today.repository",
+        "title": {
+          "zh-CN": "今日仪表盘仓库服务",
+          "en-US": "Today dashboard repository service"
+        }
+      }
+    ],
     "components": [
       {
         "id": "auth.preview_banner",
