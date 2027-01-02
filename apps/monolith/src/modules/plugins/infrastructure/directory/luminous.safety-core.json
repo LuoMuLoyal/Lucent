@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.safety-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "用药安全核心",
+    "en-US": "Safety core"
+  },
+  "description": {
+    "zh-CN": "提供用药风险检查规则引擎仓库与安全页面路由，支持用药风险静态/智能评估。",
+    "en-US": "Provides the medication risk check engine repository and safety routes for static and AI-assisted risk assessment."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "safety.read",
+      "resources": ["risk-check"],
+      "reason": "读取与运行用药风险检查"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {},
+  "dependencies": {
+    "plugins": []
+  }
+}

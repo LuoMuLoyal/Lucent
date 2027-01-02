@@ -837,6 +837,25 @@
           "path": "plugins/luminous.sync-core/"
         }
       ]
+    },
+    {
+      "id": "luminous.safety-core",
+      "name": {
+        "zh-CN": "用药安全核心",
+        "en-US": "Safety core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.safety-core/"
+        }
+      ]
     }
   ],
   "blocked": []
