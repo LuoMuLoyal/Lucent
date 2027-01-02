@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["settings"],
       "reason": "提供设置主页面及各设置子页路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["settings.user_settings_repository"],
+      "reason": "向宿主插件内核提供用户设置仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "settings.user_settings_repository",
+        "title": {
+          "zh-CN": "用户设置仓库服务",
+          "en-US": "User settings repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
