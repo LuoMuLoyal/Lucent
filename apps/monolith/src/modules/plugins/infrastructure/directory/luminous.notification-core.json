@@ -33,8 +33,8 @@
     },
     {
       "scope": "service.provide",
-      "resources": ["core.local_notifications"],
-      "reason": "向宿主插件内核提供服务实现：core.local_notifications"
+      "resources": ["core.local_notifications", "notification.repository"],
+      "reason": "向宿主插件内核提供服务实现：core.local_notifications、notification.repository"
     }
   ],
   "network": {
@@ -47,6 +47,13 @@
         "title": {
           "zh-CN": "本地通知网关服务",
           "en-US": "Local notification gateway service"
+        }
+      },
+      {
+        "id": "notification.repository",
+        "title": {
+          "zh-CN": "通知收件箱仓库服务",
+          "en-US": "Notification inbox repository service"
         }
       }
     ]
