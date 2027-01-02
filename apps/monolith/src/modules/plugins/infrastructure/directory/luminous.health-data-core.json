@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["health_data"],
       "reason": "提供健康数据同步页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["health.context_repository"],
+      "reason": "向宿主插件内核提供健康上下文仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "health.context_repository",
+        "title": {
+          "zh-CN": "健康上下文仓库服务",
+          "en-US": "Health context repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

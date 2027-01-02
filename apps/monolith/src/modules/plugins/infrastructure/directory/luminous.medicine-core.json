@@ -38,8 +38,12 @@
     },
     {
       "scope": "service.provide",
-      "resources": ["medicine.workspace_repository"],
-      "reason": "向宿主插件内核提供药品工作区仓库服务"
+      "resources": [
+        "medicine.workspace_repository",
+        "medicine.reminder_repository",
+        "medicine.dose_log_repository"
+      ],
+      "reason": "向宿主插件内核提供药品工作区、提醒与剂量日志仓库服务"
     }
   ],
   "network": {
@@ -52,6 +56,20 @@
         "title": {
           "zh-CN": "药品工作区仓库服务",
           "en-US": "Medicine workspace repository service"
+        }
+      },
+      {
+        "id": "medicine.reminder_repository",
+        "title": {
+          "zh-CN": "用药提醒仓库服务",
+          "en-US": "Medicine reminder repository service"
+        }
+      },
+      {
+        "id": "medicine.dose_log_repository",
+        "title": {
+          "zh-CN": "用药剂量日志仓库服务",
+          "en-US": "Dose log repository service"
         }
       }
     ],
