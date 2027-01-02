@@ -38,8 +38,8 @@
     },
     {
       "scope": "service.provide",
-      "resources": ["record.daily_repository"],
-      "reason": "向宿主插件内核提供每日记录仓库服务"
+      "resources": ["record.daily_repository", "record.repository"],
+      "reason": "向宿主插件内核提供每日记录与记录仪表盘仓库服务"
     }
   ],
   "network": {
@@ -52,6 +52,13 @@
         "title": {
           "zh-CN": "每日记录仓库服务",
           "en-US": "Daily record repository service"
+        }
+      },
+      {
+        "id": "record.repository",
+        "title": {
+          "zh-CN": "记录仪表盘仓库服务",
+          "en-US": "Record dashboard repository service"
         }
       }
     ],
