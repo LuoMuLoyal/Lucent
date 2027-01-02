@@ -101,6 +101,10 @@
           "zh-CN": "我的",
           "en-US": "Mine"
         },
+        "group": {
+          "zh-CN": "账户",
+          "en-US": "Account"
+        },
         "icon": "user-round",
         "order": 4,
         "public": true

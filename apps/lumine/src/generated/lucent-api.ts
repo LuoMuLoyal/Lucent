@@ -10780,6 +10780,10 @@ export type components = {
         };
         PluginDirectoryResponseItemsContributionsTabs: {
             defaultVisible?: boolean;
+            /** @description Locale → display string map. */
+            group?: {
+                [key: string]: string;
+            };
             icon?: string;
             id: string;
             order?: number;

@@ -29151,6 +29151,13 @@
             },
             "description": "Locale → display string map."
           },
+          "group": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Locale → display string map."
+          },
           "icon": {
             "type": "string"
           },

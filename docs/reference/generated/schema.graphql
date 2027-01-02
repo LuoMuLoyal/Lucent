@@ -6525,6 +6525,9 @@ type PluginDirectoryResponseItemsContributionsSkills {
 
 type PluginDirectoryResponseItemsContributionsTabs {
   defaultVisible: Boolean
+
+  """Locale → display string map."""
+  group: JSON
   icon: String
   id: String!
   order: Int

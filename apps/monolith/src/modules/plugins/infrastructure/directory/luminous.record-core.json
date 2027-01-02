@@ -106,6 +106,10 @@
           "zh-CN": "记录",
           "en-US": "Record"
         },
+        "group": {
+          "zh-CN": "日常",
+          "en-US": "Daily"
+        },
         "icon": "notebook-pen",
         "order": 1,
         "public": true

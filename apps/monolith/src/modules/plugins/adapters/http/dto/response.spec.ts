@@ -48,6 +48,7 @@ const baseItem = {
         id: 'today',
         path: '/',
         title: { 'zh-CN': '今日', 'en-US': 'Today' },
+        group: { 'zh-CN': '日常', 'en-US': 'Daily' },
         icon: 'house',
         order: 0,
         public: true,
@@ -81,6 +82,9 @@ describe('plugin directory response schema', () => {
     expect(parsed.items[0]?.contributions.settings[0]?.type).toBe('select');
     expect(parsed.items[0]?.contributions.assets[0]?.kind).toBe('layout');
     expect(parsed.items[0]?.contributions.tabs[0]?.order).toBe(0);
+    expect(parsed.items[0]?.contributions.tabs[0]?.group?.['en-US']).toBe(
+      'Daily',
+    );
     expect(parsed.items[0]?.contributions.routes[0]?.public).toBe(true);
     expect(parsed.items[0]?.contributions.actions[0]?.id).toBe('scan.ocr');
   });

@@ -86,6 +86,10 @@
           "zh-CN": "用药",
           "en-US": "Medicine"
         },
+        "group": {
+          "zh-CN": "知识",
+          "en-US": "Knowledge"
+        },
         "icon": "pill",
         "order": 2,
         "public": true

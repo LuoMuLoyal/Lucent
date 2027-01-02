@@ -124,6 +124,7 @@ export interface PluginTabContribution {
   readonly id: string;
   readonly path: string;
   readonly title: LocalizedString;
+  readonly group?: LocalizedString;
   readonly icon?: string;
   readonly order?: number;
   readonly defaultVisible?: boolean;

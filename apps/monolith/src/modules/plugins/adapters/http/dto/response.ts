@@ -77,6 +77,7 @@ const pluginTabSchema = z.object({
   id: z.string(),
   path: z.string(),
   title: localizedStringSchema,
+  group: localizedStringSchema.optional(),
   icon: z.string().optional(),
   order: z.number().int().optional(),
   defaultVisible: z.boolean().optional(),

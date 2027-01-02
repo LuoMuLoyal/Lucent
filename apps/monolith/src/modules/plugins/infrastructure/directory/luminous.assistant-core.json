@@ -44,6 +44,10 @@
           "zh-CN": "助手",
           "en-US": "Assistant"
         },
+        "group": {
+          "zh-CN": "知识",
+          "en-US": "Knowledge"
+        },
         "icon": "sparkles",
         "order": 5,
         "defaultVisible": false,
