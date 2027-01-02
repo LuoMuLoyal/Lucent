@@ -6,14 +6,18 @@
 
 import semver from 'semver';
 
-import type {
-  LocalizedString,
-  PluginBlockedRule,
-  PluginDirectoryItem,
-  PluginIndex,
-  PluginIndexEntry,
-  PluginIndexVersion,
-  PluginManifestPermission,
+import {
+  emptyPluginContributions,
+  emptyPluginNetwork,
+  type LocalizedString,
+  type PluginBlockedRule,
+  type PluginDirectoryItem,
+  type PluginIndex,
+  type PluginIndexEntry,
+  type PluginIndexVersion,
+  type PluginManifestContributions,
+  type PluginManifestPermission,
+  type PluginNetworkDeclaration,
 } from './entry.js';
 
 export interface ManifestExtras {
@@ -22,6 +26,8 @@ export interface ManifestExtras {
   readonly removable: boolean;
   readonly safetyCritical: boolean;
   readonly defaultEnabled: boolean;
+  readonly network?: PluginNetworkDeclaration;
+  readonly contributions?: PluginManifestContributions;
 }
 
 /**
@@ -89,6 +95,8 @@ export function filterDirectory(
       removable: extras?.removable ?? true,
       safetyCritical: extras?.safetyCritical ?? false,
       defaultEnabled: extras?.defaultEnabled ?? false,
+      network: extras?.network ?? emptyPluginNetwork,
+      contributions: extras?.contributions ?? emptyPluginContributions,
       ...(chosen.sha256 !== undefined ? { sha256: chosen.sha256 } : {}),
       ...(chosen.signature !== undefined
         ? { signature: chosen.signature }

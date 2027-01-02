@@ -6373,6 +6373,8 @@ type PluginDirectoryResponseBlocked {
 
 """One directory entry after appVersion / pluginApi filtering."""
 type PluginDirectoryResponseItems {
+  """Full manifest contributes block resolved by Lucent."""
+  contributions: PluginDirectoryResponseItemsContributions!
   defaultEnabled: Boolean!
 
   """Locale → display string map."""
@@ -6383,6 +6385,9 @@ type PluginDirectoryResponseItems {
 
   """Locale → display string map."""
   name: JSON!
+
+  """Network domains declared by the plugin manifest."""
+  network: PluginDirectoryResponseItemsNetwork!
   path: String!
   permissions: [PluginDirectoryResponseItemsPermissions]!
   pluginApi: String!
@@ -6395,10 +6400,85 @@ type PluginDirectoryResponseItems {
   version: String!
 }
 
+"""Full manifest contributes block resolved by Lucent."""
+type PluginDirectoryResponseItemsContributions {
+  assets: [JSON]!
+  components: [PluginDirectoryResponseItemsContributionsComponents]!
+  connectors: [PluginDirectoryResponseItemsContributionsConnectors]!
+  layoutTemplates: [PluginDirectoryResponseItemsContributionsLayoutTemplates]!
+  models: [JSON]!
+  rules: [PluginDirectoryResponseItemsContributionsRules]!
+  settings: [JSON]!
+  skills: [PluginDirectoryResponseItemsContributionsSkills]!
+  tools: [PluginDirectoryResponseItemsContributionsTools]!
+}
+
+"""One component contributed by a builtin/declarative plugin."""
+type PluginDirectoryResponseItemsContributionsComponents {
+  configSchema: String
+  data: [JSON]
+  id: String!
+  render: JSON
+  sizes: [SizesListItem]
+  surfaces: [String]
+}
+
+enum SizesListItem {
+  COMPACT
+  REGULAR
+  WIDE
+}
+
+type PluginDirectoryResponseItemsContributionsConnectors {
+  authMode: AuthMode2!
+  displayName: String!
+  slug: String!
+  transport: Transport3
+  url: String!
+}
+
+enum AuthMode2 {
+  NONE
+  TOKEN
+  OAUTH
+}
+
+enum Transport3 {
+  STREAMABLEHTTP
+  SSE
+}
+
+type PluginDirectoryResponseItemsContributionsLayoutTemplates {
+  id: String!
+  path: String!
+  surface: String!
+}
+
+type PluginDirectoryResponseItemsContributionsRules {
+  id: String
+  path: String
+  ruleIds: [String]
+}
+
+type PluginDirectoryResponseItemsContributionsSkills {
+  path: String!
+}
+
+type PluginDirectoryResponseItemsContributionsTools {
+  description: String!
+  inputSchema: JSON!
+  name: String!
+}
+
 enum Kind19 {
   BUILTIN
   DECLARATIVE
   SERVER
+}
+
+"""Network domains declared by the plugin manifest."""
+type PluginDirectoryResponseItemsNetwork {
+  allowedDomains: [String]!
 }
 
 """Permission disclosed at install time."""
@@ -7781,12 +7861,6 @@ input CreateConnectorRequestInput {
   toolDenyList: [String]
   transport: Transport2
   url: String
-}
-
-enum AuthMode2 {
-  NONE
-  TOKEN
-  OAUTH
 }
 
 enum TokenIn {

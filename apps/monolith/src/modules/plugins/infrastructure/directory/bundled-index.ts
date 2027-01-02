@@ -17,7 +17,11 @@ import type {
   PluginRulePackContribution,
   PluginToolContribution,
 } from '../../domain/directory/contributions.js';
-import type { PluginIndex } from '../../domain/directory/entry.js';
+import {
+  emptyPluginContributions,
+  type PluginIndex,
+  type PluginManifestContributions,
+} from '../../domain/directory/entry.js';
 
 type AddFormats = (ajv: InstanceType<typeof Ajv2020>) => unknown;
 const addFormatsModule = ajvFormats as unknown as {
@@ -41,18 +45,10 @@ interface RawManifest {
     readonly safetyCritical: boolean;
     readonly defaultEnabled: boolean;
   };
-  readonly contributes?: {
-    readonly tools?: readonly {
-      readonly name: string;
-      readonly description: string;
-      readonly inputSchema: Record<string, unknown>;
-    }[];
-    readonly rules?: readonly {
-      readonly path?: string;
-      readonly id?: string;
-      readonly ruleIds?: readonly string[];
-    }[];
+  readonly network?: {
+    readonly allowedDomains?: readonly string[];
   };
+  readonly contributes?: PluginManifestContributions;
 }
 
 @Injectable()
@@ -97,7 +93,11 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
 
   private load(): void {
     const here = dirname(fileURLToPath(import.meta.url));
-    const ajv = new Ajv2020({ allErrors: true, strict: false });
+    const ajv = new Ajv2020({
+      allErrors: true,
+      strict: false,
+      useDefaults: true,
+    });
     addFormats(ajv);
 
     const indexSchema = JSON.parse(
@@ -146,6 +146,10 @@ export class BundledIndex extends DirectorySource implements OnModuleInit {
         removable: manifest.distribution.removable,
         safetyCritical: manifest.distribution.safetyCritical,
         defaultEnabled: manifest.distribution.defaultEnabled,
+        network: {
+          allowedDomains: manifest.network?.allowedDomains ?? [],
+        },
+        contributions: manifest.contributes ?? emptyPluginContributions,
       });
 
       for (const tool of manifest.contributes?.tools ?? []) {

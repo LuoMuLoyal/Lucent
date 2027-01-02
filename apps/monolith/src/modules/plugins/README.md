@@ -19,6 +19,7 @@ x-lucent-parent: /explanation/architecture.md
 **做什么**
 
 - 按 `appVersion` 过滤官方目录（`semver` + Ajv 校验 bundled `index.json`）
+- 从每个 bundled 清单返回完整 `contributions`（components/layoutTemplates/skills/connectors/tools/rules/settings/models/assets）与 `network.allowedDomains`；清单 schema 提供空数组默认值，Ajv `useDefaults` 在加载时补齐，不手写归一化
 - 按用户存取安装/启用状态（乐观并发 `revision`）
 
 **不做什么**

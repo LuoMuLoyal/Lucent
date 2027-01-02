@@ -10638,6 +10638,7 @@ export type components = {
         };
         /** @description One directory entry after appVersion / pluginApi filtering. */
         PluginDirectoryResponseItems: {
+            contributions: components["schemas"]["PluginDirectoryResponseItemsContributions"];
             defaultEnabled: boolean;
             /** @description Locale → display string map. */
             description?: {
@@ -10653,6 +10654,7 @@ export type components = {
             name: {
                 [key: string]: string;
             };
+            network: components["schemas"]["PluginDirectoryResponseItemsNetwork"];
             /** @example plugins/luminous.safety-tip/ */
             path: string;
             permissions: components["schemas"]["PluginDirectoryResponseItemsPermissions"][];
@@ -10668,6 +10670,71 @@ export type components = {
             tier: "official" | "community" | "private";
             /** @example 1.0.0 */
             version: string;
+        };
+        /** @description Full manifest contributes block resolved by Lucent. */
+        PluginDirectoryResponseItemsContributions: {
+            assets: {
+                [key: string]: unknown;
+            }[];
+            components: components["schemas"]["PluginDirectoryResponseItemsContributionsComponents"][];
+            connectors: components["schemas"]["PluginDirectoryResponseItemsContributionsConnectors"][];
+            layoutTemplates: components["schemas"]["PluginDirectoryResponseItemsContributionsLayoutTemplates"][];
+            models: {
+                [key: string]: unknown;
+            }[];
+            rules: components["schemas"]["PluginDirectoryResponseItemsContributionsRules"][];
+            settings: {
+                [key: string]: unknown;
+            }[];
+            skills: components["schemas"]["PluginDirectoryResponseItemsContributionsSkills"][];
+            tools: components["schemas"]["PluginDirectoryResponseItemsContributionsTools"][];
+        };
+        /** @description One component contributed by a builtin/declarative plugin. */
+        PluginDirectoryResponseItemsContributionsComponents: {
+            configSchema?: string;
+            data?: {
+                [key: string]: unknown;
+            }[];
+            /** @example daily.greeting */
+            id: string;
+            render?: {
+                [key: string]: unknown;
+            };
+            sizes?: ("compact" | "regular" | "wide")[];
+            surfaces?: string[];
+        };
+        PluginDirectoryResponseItemsContributionsConnectors: {
+            /** @enum {string} */
+            authMode: "none" | "token" | "oauth";
+            displayName: string;
+            slug: string;
+            /** @enum {string} */
+            transport?: "streamableHttp" | "sse";
+            url: string;
+        };
+        PluginDirectoryResponseItemsContributionsLayoutTemplates: {
+            id: string;
+            path: string;
+            surface: string;
+        };
+        PluginDirectoryResponseItemsContributionsRules: {
+            id?: string;
+            path?: string;
+            ruleIds?: string[];
+        };
+        PluginDirectoryResponseItemsContributionsSkills: {
+            path: string;
+        };
+        PluginDirectoryResponseItemsContributionsTools: {
+            description: string;
+            inputSchema: {
+                [key: string]: unknown;
+            };
+            name: string;
+        };
+        /** @description Network domains declared by the plugin manifest. */
+        PluginDirectoryResponseItemsNetwork: {
+            allowedDomains: string[];
         };
         /** @description Permission disclosed at install time. */
         PluginDirectoryResponseItemsPermissions: {

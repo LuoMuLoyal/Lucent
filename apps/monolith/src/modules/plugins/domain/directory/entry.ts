@@ -57,6 +57,77 @@ export interface PluginManifestDistribution {
   readonly defaultEnabled: boolean;
 }
 
+export interface PluginComponentContribution {
+  readonly id: string;
+  readonly surfaces?: readonly string[];
+  readonly sizes?: readonly string[];
+  readonly render?: Readonly<Record<string, unknown>>;
+  readonly configSchema?: string;
+  readonly data?: readonly Readonly<Record<string, unknown>>[];
+}
+
+export interface PluginLayoutTemplateContribution {
+  readonly id: string;
+  readonly surface: string;
+  readonly path: string;
+}
+
+export interface PluginSkillContribution {
+  readonly path: string;
+}
+
+export interface PluginConnectorContribution {
+  readonly slug: string;
+  readonly displayName: string;
+  readonly url: string;
+  readonly authMode: string;
+  readonly transport?: string;
+}
+
+export interface PluginToolManifestContribution {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+}
+
+export interface PluginRuleManifestContribution {
+  readonly id?: string;
+  readonly path?: string;
+  readonly ruleIds?: readonly string[];
+}
+
+export interface PluginManifestContributions {
+  readonly components: readonly PluginComponentContribution[];
+  readonly layoutTemplates: readonly PluginLayoutTemplateContribution[];
+  readonly skills: readonly PluginSkillContribution[];
+  readonly connectors: readonly PluginConnectorContribution[];
+  readonly tools: readonly PluginToolManifestContribution[];
+  readonly rules: readonly PluginRuleManifestContribution[];
+  readonly settings: readonly Readonly<Record<string, unknown>>[];
+  readonly models: readonly Readonly<Record<string, unknown>>[];
+  readonly assets: readonly Readonly<Record<string, unknown>>[];
+}
+
+export interface PluginNetworkDeclaration {
+  readonly allowedDomains: readonly string[];
+}
+
+export const emptyPluginContributions: PluginManifestContributions = {
+  components: [],
+  layoutTemplates: [],
+  skills: [],
+  connectors: [],
+  tools: [],
+  rules: [],
+  settings: [],
+  models: [],
+  assets: [],
+};
+
+export const emptyPluginNetwork: PluginNetworkDeclaration = {
+  allowedDomains: [],
+};
+
 /** Slimmed directory item returned on the wire (chosen compatible version). */
 export interface PluginDirectoryItem {
   readonly id: string;
@@ -75,4 +146,6 @@ export interface PluginDirectoryItem {
   readonly removable: boolean;
   readonly safetyCritical: boolean;
   readonly defaultEnabled: boolean;
+  readonly network: PluginNetworkDeclaration;
+  readonly contributions: PluginManifestContributions;
 }

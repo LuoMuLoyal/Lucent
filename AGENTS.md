@@ -197,6 +197,7 @@ pnpm --filter monolith typecheck:tools                   # scripts/ 的独立 ts
 ## Working Rules
 
 - API contract changed → `pnpm export:openapi`. Do not hand-write endpoint docs.
+- Serialization/parsing: contract DTOs and responses are generated from zod schemas; manifest/JSON parsing uses Ajv/zod schemas (including defaults), not hand-written `Map` normalization or `toJson()` → `fromJson()` round trips. Client domain value objects use generated `freezed`/`json_serializable` codecs.
 - OpenAPI spec stays OAS 3.0 direct output — 3.1/3.2 upgrade is deferred (upstream
   dart-dio bugs + validator gaps): see docs/archive/2026-09/2026-09-05.md for the
   "why not" decision record.

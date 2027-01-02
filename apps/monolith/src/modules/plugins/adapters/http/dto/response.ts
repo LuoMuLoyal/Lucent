@@ -12,6 +12,63 @@ const permissionSchema = z
   })
   .describe('Permission disclosed at install time.');
 
+const pluginComponentSchema = z
+  .object({
+    id: z.string().meta({ example: 'daily.greeting' }),
+    surfaces: z.array(z.string()).optional(),
+    sizes: z.array(z.enum(['compact', 'regular', 'wide'])).optional(),
+    render: z.record(z.string(), z.unknown()).optional(),
+    configSchema: z.string().optional(),
+    data: z.array(z.record(z.string(), z.unknown())).optional(),
+  })
+  .describe('One component contributed by a builtin/declarative plugin.');
+
+const pluginLayoutTemplateSchema = z.object({
+  id: z.string(),
+  surface: z.string(),
+  path: z.string(),
+});
+
+const pluginSkillSchema = z.object({ path: z.string() });
+
+const pluginConnectorSchema = z.object({
+  slug: z.string(),
+  displayName: z.string(),
+  url: z.string(),
+  authMode: z.enum(['none', 'token', 'oauth']),
+  transport: z.enum(['streamableHttp', 'sse']).optional(),
+});
+
+const pluginToolSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  inputSchema: z.record(z.string(), z.unknown()),
+});
+
+const pluginRuleSchema = z.object({
+  id: z.string().optional(),
+  path: z.string().optional(),
+  ruleIds: z.array(z.string()).optional(),
+});
+
+export const pluginManifestContributionsSchema = z
+  .object({
+    components: z.array(pluginComponentSchema),
+    layoutTemplates: z.array(pluginLayoutTemplateSchema),
+    skills: z.array(pluginSkillSchema),
+    connectors: z.array(pluginConnectorSchema),
+    tools: z.array(pluginToolSchema),
+    rules: z.array(pluginRuleSchema),
+    settings: z.array(z.record(z.string(), z.unknown())),
+    models: z.array(z.record(z.string(), z.unknown())),
+    assets: z.array(z.record(z.string(), z.unknown())),
+  })
+  .describe('Full manifest contributes block resolved by Lucent.');
+
+export const pluginNetworkDeclarationSchema = z
+  .object({ allowedDomains: z.array(z.string()) })
+  .describe('Network domains declared by the plugin manifest.');
+
 export const pluginDirectoryItemSchema = z
   .object({
     id: z.string().meta({ example: 'luminous.safety-tip' }),
@@ -30,6 +87,8 @@ export const pluginDirectoryItemSchema = z
     removable: z.boolean(),
     safetyCritical: z.boolean(),
     defaultEnabled: z.boolean(),
+    network: pluginNetworkDeclarationSchema,
+    contributions: pluginManifestContributionsSchema,
   })
   .describe('One directory entry after appVersion / pluginApi filtering.');
 

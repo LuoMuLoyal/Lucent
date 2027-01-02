@@ -29477,6 +29477,12 @@
           },
           "defaultEnabled": {
             "type": "boolean"
+          },
+          "network": {
+            "$ref": "#/components/schemas/PluginDirectoryResponseItemsNetwork"
+          },
+          "contributions": {
+            "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributions"
           }
         },
         "required": [
@@ -29492,7 +29498,9 @@
           "permissions",
           "removable",
           "safetyCritical",
-          "defaultEnabled"
+          "defaultEnabled",
+          "network",
+          "contributions"
         ],
         "additionalProperties": false,
         "description": "One directory entry after appVersion / pluginApi filtering."
@@ -29518,6 +29526,219 @@
         "required": ["scope", "reason"],
         "additionalProperties": false,
         "description": "Permission disclosed at install time."
+      },
+      "PluginDirectoryResponseItemsNetwork": {
+        "type": "object",
+        "properties": {
+          "allowedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["allowedDomains"],
+        "additionalProperties": false,
+        "description": "Network domains declared by the plugin manifest."
+      },
+      "PluginDirectoryResponseItemsContributions": {
+        "type": "object",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsComponents"
+            }
+          },
+          "layoutTemplates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsLayoutTemplates"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsSkills"
+            }
+          },
+          "connectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsConnectors"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsTools"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsRules"
+            }
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "components",
+          "layoutTemplates",
+          "skills",
+          "connectors",
+          "tools",
+          "rules",
+          "settings",
+          "models",
+          "assets"
+        ],
+        "additionalProperties": false,
+        "description": "Full manifest contributes block resolved by Lucent."
+      },
+      "PluginDirectoryResponseItemsContributionsComponents": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "daily.greeting"
+          },
+          "surfaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["compact", "regular", "wide"]
+            }
+          },
+          "render": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "configSchema": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": ["id"],
+        "additionalProperties": false,
+        "description": "One component contributed by a builtin/declarative plugin."
+      },
+      "PluginDirectoryResponseItemsContributionsLayoutTemplates": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "surface", "path"],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsSkills": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsConnectors": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": ["none", "token", "oauth"]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["streamableHttp", "sse"]
+          }
+        },
+        "required": ["slug", "displayName", "url", "authMode"],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsTools": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": ["name", "description", "inputSchema"],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsRules": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "PluginDirectoryResponseBlocked": {
         "type": "object",
