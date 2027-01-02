@@ -30,6 +30,11 @@
       "scope": "review.read",
       "resources": ["review"],
       "reason": "读取回顾数据展示回顾页核心组件"
+    },
+    {
+      "scope": "layout.write",
+      "resources": ["review"],
+      "reason": "将 review 表面默认布局作为插件贡献提供"
     }
   ],
   "network": {
@@ -38,70 +43,122 @@
   "contributes": {
     "components": [
       {
-        "id": "period.switch"
+        "id": "period.switch",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "coverage.strip"
+        "id": "coverage.strip",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "overview.noteworthy"
+        "id": "overview.noteworthy",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "overview.record_guide"
+        "id": "overview.record_guide",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "event.header"
+        "id": "event.header",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "event.what_happened"
+        "id": "event.what_happened",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "overview.key_changes"
+        "id": "overview.key_changes",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "overview.completed_actions"
+        "id": "overview.completed_actions",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "overview.next_step"
+        "id": "overview.next_step",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "trend.single"
+        "id": "trend.single",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "trend.multi"
+        "id": "trend.multi",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "metric.grid"
+        "id": "metric.grid",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "history.review"
+        "id": "history.review",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "digest.event"
+        "id": "digest.event",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "preview.overview"
+        "id": "preview.overview",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "preview.no_event_note"
+        "id": "preview.no_event_note",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "status.stale_banner"
+        "id": "status.stale_banner",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "readiness.period"
+        "id": "readiness.period",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "findings.period"
+        "id": "findings.period",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "digest.period"
+        "id": "digest.period",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "patterns.period"
+        "id": "patterns.period",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "history.suggestion"
+        "id": "history.suggestion",
+        "surfaces": ["review"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ],
+    "layoutTemplates": [
+      {
+        "id": "review-default",
+        "surface": "review",
+        "path": "layouts/default.json",
+        "isDefault": true
       }
     ]
   },

@@ -10714,6 +10714,7 @@ export type components = {
         };
         PluginDirectoryResponseItemsContributionsLayoutTemplates: {
             id: string;
+            isDefault?: boolean;
             path: string;
             surface: string;
         };

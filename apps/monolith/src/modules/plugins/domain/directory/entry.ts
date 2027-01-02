@@ -70,6 +70,7 @@ export interface PluginLayoutTemplateContribution {
   readonly id: string;
   readonly surface: string;
   readonly path: string;
+  readonly isDefault?: boolean;
 }
 
 export interface PluginSkillContribution {

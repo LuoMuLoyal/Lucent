@@ -27,6 +27,7 @@ const pluginLayoutTemplateSchema = z.object({
   id: z.string(),
   surface: z.string(),
   path: z.string(),
+  isDefault: z.boolean().optional(),
 });
 
 const pluginSkillSchema = z.object({ path: z.string() });

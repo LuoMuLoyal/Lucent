@@ -6450,6 +6450,7 @@ enum Transport3 {
 
 type PluginDirectoryResponseItemsContributionsLayoutTemplates {
   id: String!
+  isDefault: Boolean
   path: String!
   surface: String!
 }

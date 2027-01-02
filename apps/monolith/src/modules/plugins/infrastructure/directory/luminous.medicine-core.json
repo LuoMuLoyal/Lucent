@@ -30,6 +30,11 @@
       "scope": "medicine.read",
       "resources": ["medicine"],
       "reason": "读取药箱与今日用药计划展示用药页核心组件"
+    },
+    {
+      "scope": "layout.write",
+      "resources": ["medicine"],
+      "reason": "将 medicine 表面默认布局作为插件贡献提供"
     }
   ],
   "network": {
@@ -38,16 +43,32 @@
   "contributes": {
     "components": [
       {
-        "id": "drug_box.inventory"
+        "id": "drug_box.inventory",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "dose.records"
+        "id": "dose.records",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "dose.safety_engine"
+        "id": "dose.safety_engine",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "quick_action.medicine"
+        "id": "quick_action.medicine",
+        "surfaces": ["medicine"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ],
+    "layoutTemplates": [
+      {
+        "id": "medicine-default",
+        "surface": "medicine",
+        "path": "layouts/default.json",
+        "isDefault": true
       }
     ]
   },

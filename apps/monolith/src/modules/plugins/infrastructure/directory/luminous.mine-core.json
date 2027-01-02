@@ -30,6 +30,11 @@
       "scope": "account.read",
       "resources": ["profile"],
       "reason": "读取账号与设置状态展示我的页核心组件"
+    },
+    {
+      "scope": "layout.write",
+      "resources": ["mine"],
+      "reason": "将 mine 表面默认布局作为插件贡献提供"
     }
   ],
   "network": {
@@ -38,25 +43,47 @@
   "contributes": {
     "components": [
       {
-        "id": "sync.banner"
+        "id": "sync.banner",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "account.hero"
+        "id": "account.hero",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "profile.alerts"
+        "id": "profile.alerts",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "archive.summary"
+        "id": "archive.summary",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "privacy.notice"
+        "id": "privacy.notice",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "reminder.settings"
+        "id": "reminder.settings",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "account.security"
+        "id": "account.security",
+        "surfaces": ["mine"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ],
+    "layoutTemplates": [
+      {
+        "id": "mine-default",
+        "surface": "mine",
+        "path": "layouts/default.json",
+        "isDefault": true
       }
     ]
   },

@@ -30,6 +30,11 @@
       "scope": "record.read",
       "resources": ["daily_records"],
       "reason": "读取每日记录展示记录页核心组件"
+    },
+    {
+      "scope": "layout.write",
+      "resources": ["record"],
+      "reason": "将 record 表面默认布局作为插件贡献提供"
     }
   ],
   "network": {
@@ -38,28 +43,52 @@
   "contributes": {
     "components": [
       {
-        "id": "calendar.strip"
+        "id": "calendar.strip",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "quick_entry.daily"
+        "id": "quick_entry.daily",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "filter.types"
+        "id": "filter.types",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "trend.mini"
+        "id": "trend.mini",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "timeline.daily"
+        "id": "timeline.daily",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "calendar.month"
+        "id": "calendar.month",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "quick_entry.panel"
+        "id": "quick_entry.panel",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "filter.panel"
+        "id": "filter.panel",
+        "surfaces": ["record"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ],
+    "layoutTemplates": [
+      {
+        "id": "record-default",
+        "surface": "record",
+        "path": "layouts/default.json",
+        "isDefault": true
       }
     ]
   },

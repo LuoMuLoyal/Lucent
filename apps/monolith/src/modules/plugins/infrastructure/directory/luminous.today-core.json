@@ -30,6 +30,11 @@
       "scope": "today.read",
       "resources": ["today"],
       "reason": "读取今日建议与健康摘要展示核心组件"
+    },
+    {
+      "scope": "layout.write",
+      "resources": ["today"],
+      "reason": "将 today 表面默认布局作为插件贡献提供"
     }
   ],
   "network": {
@@ -38,28 +43,52 @@
   "contributes": {
     "components": [
       {
-        "id": "auth.preview_banner"
+        "id": "auth.preview_banner",
+        "surfaces": ["today", "review"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "daily.greeting"
+        "id": "daily.greeting",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "suggestion.primary"
+        "id": "suggestion.primary",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "suggestion.secondary"
+        "id": "suggestion.secondary",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "summary.metrics"
+        "id": "summary.metrics",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "health_event.active"
+        "id": "health_event.active",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "observation.metrics"
+        "id": "observation.metrics",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
       },
       {
-        "id": "quick_action.strip"
+        "id": "quick_action.strip",
+        "surfaces": ["today"],
+        "sizes": ["compact", "regular", "wide"]
+      }
+    ],
+    "layoutTemplates": [
+      {
+        "id": "today-default",
+        "surface": "today",
+        "path": "layouts/default.json",
+        "isDefault": true
       }
     ]
   },

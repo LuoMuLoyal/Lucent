@@ -22323,6 +22323,8 @@ components:
           type: string
         path:
           type: string
+        isDefault:
+          type: boolean
       required:
         - id
         - surface
