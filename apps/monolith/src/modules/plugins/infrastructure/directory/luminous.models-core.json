@@ -33,8 +33,8 @@
     },
     {
       "scope": "service.provide",
-      "resources": ["models.repository"],
-      "reason": "向宿主插件内核提供服务实现：models.repository"
+      "resources": ["models.repository", "local.assistant"],
+      "reason": "向宿主插件内核提供服务实现：models.repository、local.assistant"
     }
   ],
   "network": {
@@ -47,6 +47,13 @@
         "title": {
           "zh-CN": "模型配置仓库服务",
           "en-US": "Assistant model configuration repository service"
+        }
+      },
+      {
+        "id": "local.assistant",
+        "title": {
+          "zh-CN": "本地助手运行时服务",
+          "en-US": "Local assistant runtime service"
         }
       }
     ]

@@ -875,6 +875,25 @@
           "path": "plugins/luminous.network-core/"
         }
       ]
+    },
+    {
+      "id": "luminous.analytics-core",
+      "name": {
+        "zh-CN": "产品分析核心",
+        "en-US": "Product analytics core"
+      },
+      "publisher": "luminous",
+      "tier": "official",
+      "kind": "builtin",
+      "latest": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.1.0",
+          "pluginApi": "^1",
+          "path": "plugins/luminous.analytics-core/"
+        }
+      ]
     }
   ],
   "blocked": []

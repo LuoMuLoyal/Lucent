@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "luminous.analytics-core",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "产品分析核心",
+    "en-US": "Product analytics core"
+  },
+  "description": {
+    "zh-CN": "提供隐私最小化的产品事件上报服务，离线进入待同步队列重放。",
+    "en-US": "Provides privacy-minimal product event recording with offline queue replay."
+  },
+  "publisher": {
+    "id": "luminous",
+    "tier": "official"
+  },
+  "kind": "builtin",
+  "host": {
+    "pluginApi": "^1",
+    "minAppVersion": "0.1.0",
+    "platforms": ["android", "ios", "ohos", "windows", "macos", "linux", "web"]
+  },
+  "distribution": {
+    "removable": true,
+    "safetyCritical": false,
+    "defaultEnabled": true
+  },
+  "permissions": [
+    {
+      "scope": "service.provide",
+      "resources": ["analytics.product_events"],
+      "reason": "向宿主插件内核提供产品事件服务"
+    },
+    {
+      "scope": "analytics.write",
+      "resources": ["product_events"],
+      "reason": "记录隐私最小化的产品事件"
+    }
+  ],
+  "network": {
+    "allowedDomains": []
+  },
+  "contributes": {
+    "services": [
+      {
+        "id": "analytics.product_events",
+        "title": {
+          "zh-CN": "产品事件服务",
+          "en-US": "Product event service"
+        }
+      }
+    ]
+  },
+  "dependencies": {
+    "plugins": ["luminous.sync-core"]
+  }
+}
