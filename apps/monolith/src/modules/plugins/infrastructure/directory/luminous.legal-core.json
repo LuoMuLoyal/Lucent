@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["legal"],
       "reason": "提供法务文档页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["legal.repository"],
+      "reason": "向宿主插件内核提供法务文档仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "legal.repository",
+        "title": {
+          "zh-CN": "法务文档仓库服务",
+          "en-US": "Legal documents repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
