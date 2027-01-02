@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["search"],
       "reason": "提供全局搜索页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["search.repository"],
+      "reason": "向宿主插件内核提供药品搜索仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "search.repository",
+        "title": {
+          "zh-CN": "药品搜索仓库服务",
+          "en-US": "Medicine search repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

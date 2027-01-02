@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["customizer"],
       "reason": "提供表面布局编排页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["customizer.layout_repository"],
+      "reason": "向宿主插件内核提供表面布局仓库服务"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "customizer.layout_repository",
+        "title": {
+          "zh-CN": "布局仓库服务",
+          "en-US": "Layout repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
