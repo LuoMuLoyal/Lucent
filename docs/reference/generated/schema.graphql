@@ -153,7 +153,7 @@ type Query {
     startDate: String
 
     """Filter by suggestion type."""
-    type: Type7
+    type: Type8
   ): SuggestionHistoryResponse
 
   """Get a lab report"""
@@ -1938,12 +1938,12 @@ type CycleResponse {
   id: String!
   predicted: Boolean!
   symptoms: [String]!
-  type: Type6!
+  type: Type7!
   uncertain: Boolean!
   updatedAt: String!
 }
 
-enum Type6 {
+enum Type7 {
   PERIOD
   SYMPTOMS
   INTIMACY
@@ -3184,7 +3184,7 @@ enum LifecycleState2 {
   DISMISSED
 }
 
-enum Type7 {
+enum Type8 {
   CONFIRMED_RISK
   COMPLIANCE
   TREND
@@ -4155,7 +4155,7 @@ type MedicineRiskCheckRecordsResponseLlmResultFindings {
   severity: Severity4!
 
   """Finding kind."""
-  type: Type4!
+  type: Type5!
 }
 
 enum Context {
@@ -4209,7 +4209,7 @@ enum Severity4 {
   INFO
 }
 
-enum Type4 {
+enum Type5 {
   INTERACTION
   DUPLICATEINGREDIENT
   ALLERGY
@@ -4336,7 +4336,7 @@ type MedicineRiskCheckRecordsResponseStaticResultFindings {
   severity: Severity4!
 
   """Finding kind."""
-  type: Type4!
+  type: Type5!
 }
 
 """
@@ -5751,7 +5751,7 @@ type CycleListResponseItems {
   id: String!
   predicted: Boolean!
   symptoms: [String]!
-  type: Type6!
+  type: Type7!
   uncertain: Boolean!
   updatedAt: String!
 }
@@ -6402,15 +6402,22 @@ type PluginDirectoryResponseItems {
 
 """Full manifest contributes block resolved by Lucent."""
 type PluginDirectoryResponseItemsContributions {
-  assets: [JSON]!
+  assets: [PluginDirectoryResponseItemsContributionsAssets]!
   components: [PluginDirectoryResponseItemsContributionsComponents]!
   connectors: [PluginDirectoryResponseItemsContributionsConnectors]!
   layoutTemplates: [PluginDirectoryResponseItemsContributionsLayoutTemplates]!
   models: [JSON]!
   rules: [PluginDirectoryResponseItemsContributionsRules]!
-  settings: [JSON]!
+  settings: [PluginDirectoryResponseItemsContributionsSettings]!
   skills: [PluginDirectoryResponseItemsContributionsSkills]!
   tools: [PluginDirectoryResponseItemsContributionsTools]!
+}
+
+type PluginDirectoryResponseItemsContributionsAssets {
+  id: String!
+  kind: String
+  path: String!
+  sha256: String
 }
 
 """One component contributed by a builtin/declarative plugin."""
@@ -6459,6 +6466,32 @@ type PluginDirectoryResponseItemsContributionsRules {
   id: String
   path: String
   ruleIds: [String]
+}
+
+type PluginDirectoryResponseItemsContributionsSettings {
+  defaultValue: JSON
+
+  """Locale → display string map."""
+  description: JSON
+  key: String!
+  options: [PluginDirectoryResponseItemsContributionsSettingsOptions]
+
+  """Locale → display string map."""
+  title: JSON!
+  type: Type4!
+}
+
+type PluginDirectoryResponseItemsContributionsSettingsOptions {
+  """Locale → display string map."""
+  label: JSON!
+  value: String!
+}
+
+enum Type4 {
+  BOOLEAN
+  STRING
+  NUMBER
+  SELECT
 }
 
 type PluginDirectoryResponseItemsContributionsSkills {
@@ -7914,7 +7947,7 @@ input CreateCycleRequestInput {
   flow: Flow
   predicted: Boolean
   symptoms: [String]
-  type: Type6!
+  type: Type7!
   uncertain: Boolean
 }
 
@@ -10081,7 +10114,7 @@ type MedicineRiskCheckRecordResponseResultFindings {
   severity: Severity4!
 
   """Finding kind."""
-  type: Type4!
+  type: Type5!
 }
 
 """
@@ -10125,7 +10158,7 @@ input RunRiskCheckRequestInput {
   candidate: RunRiskCheckRequestCandidateInput
 
   """Type of risk check to run"""
-  type: Type5!
+  type: Type6!
 }
 
 """加药前预检的可信药品库候选；仅 type=static 时允许；预检不落库"""
@@ -10142,7 +10175,7 @@ enum Source8 {
   CN
 }
 
-enum Type5 {
+enum Type6 {
   STATIC
   LLM
 }
@@ -10657,7 +10690,7 @@ input UpdateCycleRequestInput {
   flow: Flow
   predicted: Boolean
   symptoms: [String]
-  type: Type6
+  type: Type7
   uncertain: Boolean
 }
 

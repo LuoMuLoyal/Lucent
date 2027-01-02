@@ -29,5 +29,7 @@ describe('BundledIndex manifest contributions', () => {
     expect(todayLayout?.contributions?.layoutTemplates[0]?.surface).toBe(
       'today',
     );
+    expect(todayCore?.contributions?.assets[0]?.id).toBe('default-layout');
+    expect(todayCore?.contributions?.assets[0]?.kind).toBe('layout');
   });
 });

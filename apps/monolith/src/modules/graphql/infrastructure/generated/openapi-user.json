@@ -28830,8 +28830,7 @@
           "settings": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsSettings"
             }
           },
           "models": {
@@ -28844,8 +28843,7 @@
           "assets": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsAssets"
             }
           }
         },
@@ -29016,6 +29014,104 @@
             }
           }
         },
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsSettings": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "string",
+              "number",
+              "select"
+            ]
+          },
+          "title": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Locale → display string map."
+          },
+          "description": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Locale → display string map."
+          },
+          "defaultValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginDirectoryResponseItemsContributionsSettingsOptions"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsSettingsOptions": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Locale → display string map."
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "PluginDirectoryResponseItemsContributionsAssets": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path"
+        ],
         "additionalProperties": false
       },
       "PluginDirectoryResponseBlocked": {

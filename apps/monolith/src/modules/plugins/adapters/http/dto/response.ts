@@ -52,6 +52,27 @@ const pluginRuleSchema = z.object({
   ruleIds: z.array(z.string()).optional(),
 });
 
+const pluginSettingOptionSchema = z.object({
+  value: z.string(),
+  label: localizedStringSchema,
+});
+
+const pluginSettingSchema = z.object({
+  key: z.string(),
+  type: z.enum(['boolean', 'string', 'number', 'select']),
+  title: localizedStringSchema,
+  description: localizedStringSchema.optional(),
+  defaultValue: z.union([z.string(), z.number(), z.boolean()]).optional(),
+  options: z.array(pluginSettingOptionSchema).optional(),
+});
+
+const pluginAssetSchema = z.object({
+  id: z.string(),
+  path: z.string(),
+  kind: z.string().optional(),
+  sha256: z.string().optional(),
+});
+
 export const pluginManifestContributionsSchema = z
   .object({
     components: z.array(pluginComponentSchema),
@@ -60,9 +81,9 @@ export const pluginManifestContributionsSchema = z
     connectors: z.array(pluginConnectorSchema),
     tools: z.array(pluginToolSchema),
     rules: z.array(pluginRuleSchema),
-    settings: z.array(z.record(z.string(), z.unknown())),
+    settings: z.array(pluginSettingSchema),
     models: z.array(z.record(z.string(), z.unknown())),
-    assets: z.array(z.record(z.string(), z.unknown())),
+    assets: z.array(pluginAssetSchema),
   })
   .describe('Full manifest contributes block resolved by Lucent.');
 

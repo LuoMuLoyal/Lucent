@@ -10673,9 +10673,7 @@ export type components = {
         };
         /** @description Full manifest contributes block resolved by Lucent. */
         PluginDirectoryResponseItemsContributions: {
-            assets: {
-                [key: string]: unknown;
-            }[];
+            assets: components["schemas"]["PluginDirectoryResponseItemsContributionsAssets"][];
             components: components["schemas"]["PluginDirectoryResponseItemsContributionsComponents"][];
             connectors: components["schemas"]["PluginDirectoryResponseItemsContributionsConnectors"][];
             layoutTemplates: components["schemas"]["PluginDirectoryResponseItemsContributionsLayoutTemplates"][];
@@ -10683,11 +10681,15 @@ export type components = {
                 [key: string]: unknown;
             }[];
             rules: components["schemas"]["PluginDirectoryResponseItemsContributionsRules"][];
-            settings: {
-                [key: string]: unknown;
-            }[];
+            settings: components["schemas"]["PluginDirectoryResponseItemsContributionsSettings"][];
             skills: components["schemas"]["PluginDirectoryResponseItemsContributionsSkills"][];
             tools: components["schemas"]["PluginDirectoryResponseItemsContributionsTools"][];
+        };
+        PluginDirectoryResponseItemsContributionsAssets: {
+            id: string;
+            kind?: string;
+            path: string;
+            sha256?: string;
         };
         /** @description One component contributed by a builtin/declarative plugin. */
         PluginDirectoryResponseItemsContributionsComponents: {
@@ -10722,6 +10724,28 @@ export type components = {
             id?: string;
             path?: string;
             ruleIds?: string[];
+        };
+        PluginDirectoryResponseItemsContributionsSettings: {
+            defaultValue?: string | number | boolean;
+            /** @description Locale → display string map. */
+            description?: {
+                [key: string]: string;
+            };
+            key: string;
+            options?: components["schemas"]["PluginDirectoryResponseItemsContributionsSettingsOptions"][];
+            /** @description Locale → display string map. */
+            title: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            type: "boolean" | "string" | "number" | "select";
+        };
+        PluginDirectoryResponseItemsContributionsSettingsOptions: {
+            /** @description Locale → display string map. */
+            label: {
+                [key: string]: string;
+            };
+            value: string;
         };
         PluginDirectoryResponseItemsContributionsSkills: {
             path: string;

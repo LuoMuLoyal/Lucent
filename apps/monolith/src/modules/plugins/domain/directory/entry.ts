@@ -97,6 +97,29 @@ export interface PluginRuleManifestContribution {
   readonly ruleIds?: readonly string[];
 }
 
+export type PluginSettingType = 'boolean' | 'string' | 'number' | 'select';
+
+export interface PluginSettingOption {
+  readonly value: string;
+  readonly label: LocalizedString;
+}
+
+export interface PluginSettingContribution {
+  readonly key: string;
+  readonly type: PluginSettingType;
+  readonly title: LocalizedString;
+  readonly description?: LocalizedString;
+  readonly defaultValue?: string | number | boolean;
+  readonly options?: readonly PluginSettingOption[];
+}
+
+export interface PluginAssetContribution {
+  readonly id: string;
+  readonly path: string;
+  readonly kind?: string;
+  readonly sha256?: string;
+}
+
 export interface PluginManifestContributions {
   readonly components: readonly PluginComponentContribution[];
   readonly layoutTemplates: readonly PluginLayoutTemplateContribution[];
@@ -104,9 +127,9 @@ export interface PluginManifestContributions {
   readonly connectors: readonly PluginConnectorContribution[];
   readonly tools: readonly PluginToolManifestContribution[];
   readonly rules: readonly PluginRuleManifestContribution[];
-  readonly settings: readonly Readonly<Record<string, unknown>>[];
+  readonly settings: readonly PluginSettingContribution[];
   readonly models: readonly Readonly<Record<string, unknown>>[];
-  readonly assets: readonly Readonly<Record<string, unknown>>[];
+  readonly assets: readonly PluginAssetContribution[];
 }
 
 export interface PluginNetworkDeclaration {

@@ -70,6 +70,13 @@
         "path": "layouts/default.json",
         "isDefault": true
       }
+    ],
+    "assets": [
+      {
+        "id": "default-layout",
+        "path": "layouts/default.json",
+        "kind": "layout"
+      }
     ]
   },
   "dependencies": {
