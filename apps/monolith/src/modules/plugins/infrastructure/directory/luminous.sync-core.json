@@ -30,12 +30,27 @@
       "scope": "sync.local",
       "resources": ["pending_sync"],
       "reason": "重放本地待同步队列"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["sync.worker"],
+      "reason": "向宿主插件内核提供服务实现：sync.worker"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "sync.worker",
+        "title": {
+          "zh-CN": "离线同步 Worker 服务",
+          "en-US": "Offline sync worker service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": ["luminous.storage-core"]
   }

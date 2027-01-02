@@ -34,6 +34,10 @@ describe('BundledIndex manifest contributions', () => {
     expect(todayLayout?.contributions?.layoutTemplates[0]?.surface).toBe(
       'today',
     );
+    const storage = extras.get('luminous.storage-core');
+    expect(
+      storage?.contributions?.services.map((service) => service.id),
+    ).toEqual(['storage.kv', 'storage.database']);
     expect(todayCore?.contributions?.assets[0]?.id).toBe('default-layout');
     expect(todayCore?.contributions?.assets[0]?.kind).toBe('layout');
   });

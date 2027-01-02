@@ -30,12 +30,27 @@
       "scope": "network.http",
       "resources": ["lucent-api"],
       "reason": "创建并配置与 Lucent 通信的 HTTP 客户端"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["network.client_factory"],
+      "reason": "向宿主插件内核提供服务实现：network.client_factory"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "network.client_factory",
+        "title": {
+          "zh-CN": "网络客户端工厂服务",
+          "en-US": "HTTP/API client factory service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": ["luminous.auth-core"]
   }

@@ -10684,6 +10684,7 @@ export type components = {
             }[];
             routes: components["schemas"]["PluginDirectoryResponseItemsContributionsRoutes"][];
             rules: components["schemas"]["PluginDirectoryResponseItemsContributionsRules"][];
+            services: components["schemas"]["PluginDirectoryResponseItemsContributionsServices"][];
             settings: components["schemas"]["PluginDirectoryResponseItemsContributionsSettings"][];
             skills: components["schemas"]["PluginDirectoryResponseItemsContributionsSkills"][];
             tabs: components["schemas"]["PluginDirectoryResponseItemsContributionsTabs"][];
@@ -10753,6 +10754,17 @@ export type components = {
             id?: string;
             path?: string;
             ruleIds?: string[];
+        };
+        PluginDirectoryResponseItemsContributionsServices: {
+            /** @description Locale → display string map. */
+            description?: {
+                [key: string]: string;
+            };
+            id: string;
+            /** @description Locale → display string map. */
+            title: {
+                [key: string]: string;
+            };
         };
         PluginDirectoryResponseItemsContributionsSettings: {
             defaultValue?: string | number | boolean;

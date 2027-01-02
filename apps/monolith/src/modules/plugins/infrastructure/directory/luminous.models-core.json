@@ -30,12 +30,27 @@
       "scope": "ui.read",
       "resources": ["models"],
       "reason": "提供模型设置页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["models.repository"],
+      "reason": "向宿主插件内核提供服务实现：models.repository"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "models.repository",
+        "title": {
+          "zh-CN": "模型配置仓库服务",
+          "en-US": "Assistant model configuration repository service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

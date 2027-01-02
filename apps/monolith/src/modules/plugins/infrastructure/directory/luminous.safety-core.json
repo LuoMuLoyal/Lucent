@@ -30,12 +30,27 @@
       "scope": "safety.read",
       "resources": ["risk-check"],
       "reason": "读取与运行用药风险检查"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["safety.risk_repository"],
+      "reason": "向宿主插件内核提供服务实现：safety.risk_repository"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "safety.risk_repository",
+        "title": {
+          "zh-CN": "用药风险检查规则引擎服务",
+          "en-US": "Medication risk-check engine service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }

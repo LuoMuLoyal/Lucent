@@ -6411,6 +6411,7 @@ type PluginDirectoryResponseItemsContributions {
   models: [JSON]!
   routes: [PluginDirectoryResponseItemsContributionsRoutes]!
   rules: [PluginDirectoryResponseItemsContributionsRules]!
+  services: [PluginDirectoryResponseItemsContributionsServices]!
   settings: [PluginDirectoryResponseItemsContributionsSettings]!
   skills: [PluginDirectoryResponseItemsContributionsSkills]!
   tabs: [PluginDirectoryResponseItemsContributionsTabs]!
@@ -6492,6 +6493,15 @@ type PluginDirectoryResponseItemsContributionsRules {
   id: String
   path: String
   ruleIds: [String]
+}
+
+type PluginDirectoryResponseItemsContributionsServices {
+  """Locale → display string map."""
+  description: JSON
+  id: String!
+
+  """Locale → display string map."""
+  title: JSON!
 }
 
 type PluginDirectoryResponseItemsContributionsSettings {

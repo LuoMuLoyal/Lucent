@@ -132,6 +132,12 @@ export interface PluginTabContribution {
   readonly public?: boolean;
 }
 
+export interface PluginServiceContribution {
+  readonly id: string;
+  readonly title: LocalizedString;
+  readonly description?: LocalizedString;
+}
+
 export interface PluginRouteContribution {
   readonly id: string;
   readonly path: string;
@@ -166,6 +172,7 @@ export interface PluginManifestContributions {
   readonly models: readonly Readonly<Record<string, unknown>>[];
   readonly assets: readonly PluginAssetContribution[];
   readonly tabs: readonly PluginTabContribution[];
+  readonly services: readonly PluginServiceContribution[];
   readonly routes: readonly PluginRouteContribution[];
   readonly actions: readonly PluginActionContribution[];
 }
@@ -185,6 +192,7 @@ export const emptyPluginContributions: PluginManifestContributions = {
   models: [],
   assets: [],
   tabs: [],
+  services: [],
   routes: [],
   actions: [],
 };

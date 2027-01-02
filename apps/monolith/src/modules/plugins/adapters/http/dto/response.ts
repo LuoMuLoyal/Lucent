@@ -85,6 +85,12 @@ const pluginTabSchema = z.object({
   public: z.boolean().optional(),
 });
 
+const pluginServiceSchema = z.object({
+  id: z.string(),
+  title: localizedStringSchema,
+  description: localizedStringSchema.optional(),
+});
+
 const pluginRouteSchema = z.object({
   id: z.string(),
   path: z.string(),
@@ -112,6 +118,7 @@ export const pluginManifestContributionsSchema = z
     models: z.array(z.record(z.string(), z.unknown())),
     assets: z.array(pluginAssetSchema),
     tabs: z.array(pluginTabSchema),
+    services: z.array(pluginServiceSchema),
     routes: z.array(pluginRouteSchema),
     actions: z.array(pluginActionSchema),
   })

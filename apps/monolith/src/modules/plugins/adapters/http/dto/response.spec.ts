@@ -55,6 +55,12 @@ const baseItem = {
         public: true,
       },
     ],
+    services: [
+      {
+        id: 'demo.service',
+        title: { 'zh-CN': '演示服务', 'en-US': 'Demo service' },
+      },
+    ],
     routes: [
       {
         id: 'demo.page',
@@ -82,6 +88,7 @@ describe('plugin directory response schema', () => {
     });
     expect(parsed.items[0]?.contributions.settings[0]?.type).toBe('select');
     expect(parsed.items[0]?.contributions.assets[0]?.kind).toBe('layout');
+    expect(parsed.items[0]?.contributions.services[0]?.id).toBe('demo.service');
     expect(parsed.items[0]?.dependencies.plugins).toEqual([
       'luminous.medicine-core',
     ]);

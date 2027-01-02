@@ -22275,6 +22275,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PluginDirectoryResponseItemsContributionsTabs"
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginDirectoryResponseItemsContributionsServices"
         routes:
           type: array
           items:
@@ -22294,6 +22298,7 @@ components:
         - models
         - assets
         - tabs
+        - services
         - routes
         - actions
       additionalProperties: false
@@ -22504,6 +22509,25 @@ components:
       required:
         - id
         - path
+        - title
+      additionalProperties: false
+    PluginDirectoryResponseItemsContributionsServices:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+        description:
+          type: object
+          additionalProperties:
+            type: string
+          description: Locale → display string map.
+      required:
+        - id
         - title
       additionalProperties: false
     PluginDirectoryResponseItemsContributionsRoutes:

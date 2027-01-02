@@ -30,12 +30,34 @@
       "scope": "ui.read",
       "resources": ["auth"],
       "reason": "提供登录、注册与账号管理页面路由。"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["auth.session_store", "auth.gateway"],
+      "reason": "向宿主插件内核提供服务实现：auth.session_store、auth.gateway"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "auth.session_store",
+        "title": {
+          "zh-CN": "会话令牌存储服务",
+          "en-US": "Session token store service"
+        }
+      },
+      {
+        "id": "auth.gateway",
+        "title": {
+          "zh-CN": "账号会话网关服务",
+          "en-US": "Account session gateway service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": ["luminous.storage-core"]
   }

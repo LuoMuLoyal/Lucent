@@ -30,6 +30,11 @@
       "scope": "assistant.read",
       "resources": ["assistant"],
       "reason": "展示助手入口与助手页面"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["assistant.repository", "assistant.attachments"],
+      "reason": "向宿主插件内核提供服务实现：assistant.repository、assistant.attachments"
     }
   ],
   "network": {
@@ -55,7 +60,23 @@
         "public": true
       }
     ],
-    "routes": []
+    "routes": [],
+    "services": [
+      {
+        "id": "assistant.repository",
+        "title": {
+          "zh-CN": "助手会话仓库服务",
+          "en-US": "Assistant conversation repository service"
+        }
+      },
+      {
+        "id": "assistant.attachments",
+        "title": {
+          "zh-CN": "助手附件仓库服务",
+          "en-US": "Assistant attachment repository service"
+        }
+      }
+    ]
   },
   "dependencies": {
     "plugins": []

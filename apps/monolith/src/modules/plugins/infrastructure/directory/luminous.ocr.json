@@ -34,6 +34,11 @@
       "scope": "device.storage",
       "resources": ["ocr-models"],
       "reason": "下载并校验本地 OCR 模型"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["scan.ocr"],
+      "reason": "向宿主插件内核提供服务实现：scan.ocr"
     }
   ],
   "network": {
@@ -56,6 +61,15 @@
         "description": {
           "zh-CN": "在药盒扫描中提供设备端 OCR 文字识别入口",
           "en-US": "Adds the on-device OCR method to medicine box scanning"
+        }
+      }
+    ],
+    "services": [
+      {
+        "id": "scan.ocr",
+        "title": {
+          "zh-CN": "药盒 OCR 识别服务",
+          "en-US": "Medicine box OCR service"
         }
       }
     ]

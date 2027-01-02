@@ -30,12 +30,34 @@
       "scope": "storage.local",
       "resources": ["kv"],
       "reason": "读写本地键值存储"
+    },
+    {
+      "scope": "service.provide",
+      "resources": ["storage.kv", "storage.database"],
+      "reason": "向宿主插件内核提供服务实现：storage.kv、storage.database"
     }
   ],
   "network": {
     "allowedDomains": []
   },
-  "contributes": {},
+  "contributes": {
+    "services": [
+      {
+        "id": "storage.kv",
+        "title": {
+          "zh-CN": "本地键值存储服务",
+          "en-US": "Local key-value storage service"
+        }
+      },
+      {
+        "id": "storage.database",
+        "title": {
+          "zh-CN": "本地数据库服务",
+          "en-US": "Local SQLite database service"
+        }
+      }
+    ]
+  },
   "dependencies": {
     "plugins": []
   }
